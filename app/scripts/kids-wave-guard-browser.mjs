@@ -16,6 +16,10 @@
  *   E. Under the kid bar (W5 D2/D5/D7): on the wave-4/5 mission surfaces (The Lost Tune, The
  *      Bottle Post; the Garage → Big track drive and its arrival card in B) no control or text sits
  *      under the kid bar, at the top of each state and scrolled to its end.
+ *   F. Room spots on tablets (W8 gap 1): in every room, at each of the four tablet boxes (768 x
+ *      1024, 820 x 1180, 1024 x 768, 1180 x 820; the tablet cell is resized, EN and HE), no spot,
+ *      cast member or mission door on the plate sits under the kid bar, no two hit areas overlap,
+ *      each is at least 48 x 48 CSS px, and the Play pill of a spot near the top opens below the bar.
  *
  * Cells: the smallest phone box (DEVICE_VIEWPORTS `se`, read only) and ONE tablet box
  * (768 x 1024, defined here, not in the shared release config), EN and HE, reduced motion
@@ -38,7 +42,7 @@ import { DEVICE_VIEWPORTS } from './capture/release-config.mjs';
 const output = path.resolve(process.env.KIDS_WAVE_GUARD_EVIDENCE_DIR || 'output/kids-wave-guard');
 await mkdir(output, { recursive: true });
 const checkArg = process.argv.indexOf('--check');
-const CHECKS = new Set(checkArg > 0 ? process.argv[checkArg + 1].split(',') : ['A', 'B', 'C', 'D', 'E']);
+const CHECKS = new Set(checkArg > 0 ? process.argv[checkArg + 1].split(',') : ['A', 'B', 'C', 'D', 'E', 'F']);
 const cellArg = process.argv.indexOf('--cell');
 
 /** The smallest phone box of record (read from the shared config, never changed here) and one
@@ -410,6 +414,69 @@ async function checkUnderBar(cell, record) {
   await press('[data-bottle-post-close]');
 }
 
+// ── F. Room spots on tablets ─────────────────────────────────────────────────────────────
+/** The four tablet boxes (defined here, like TABLET; the release config is not changed). */
+const TABLET_BOXES = [[768, 1024], [820, 1180], [1024, 768], [1180, 820]];
+const ROOMS = ['toybox', 'story', 'sound', 'trail', 'cozy'];
+/** Every tappable thing on the plate (spots, cast, mission doors; not the Play pill), in plate
+ *  coordinates (the plate scrolls sideways, so its own box is the frame), and the bar's bottom. */
+async function plateTargets(page) {
+  return page.evaluate(KID_BAR => {
+    const plate = document.querySelector('.s3-room__plate'), p = plate.getBoundingClientRect();
+    const bar = document.querySelector(KID_BAR).getBoundingClientRect();
+    const name = element => element.getAttribute('data-studio3-spot') || (element.getAttribute('data-studio3-cast') && `cast ${element.getAttribute('data-studio3-cast')}`) || element.getAttribute('aria-label') || element.className;
+    const targets = [...plate.querySelectorAll('button, [role="button"]')].filter(element => {
+      const style = getComputedStyle(element), box = element.getBoundingClientRect();
+      return box.width > 0 && box.height > 0 && style.visibility !== 'hidden' && style.display !== 'none' && !element.closest('.s3-play');
+    }).map(element => { const box = element.getBoundingClientRect(); return { name: name(element), x: box.left - p.left, y: box.top - p.top, w: box.width, h: box.height }; });
+    return { barBottom: bar.bottom - p.top, targets };
+  }, KID_BAR);
+}
+async function checkTabletRooms(cell, record) {
+  const { page, press } = cell;
+  record.rooms = {};
+  for (const room of ROOMS) {
+    await page.setViewportSize({ width: TABLET_BOXES[0][0], height: TABLET_BOXES[0][1] });
+    await cell.go();
+    await press(`[data-studio3-portal="${room}"]`);
+    await page.locator(`[data-studio3-room="${room}"]`).waitFor();
+    for (const [w, h] of TABLET_BOXES) {
+      await page.setViewportSize({ width: w, height: h });
+      await settle(page); await settle(page);
+      const where = `${cell.tag} ${room} at ${w}x${h}`;
+      const { barBottom, targets } = await plateTargets(page);
+      record.rooms[`${room} ${w}x${h}`] = targets.length;
+      for (const t of targets) {
+        assert.ok(t.y >= barBottom - 1, `${where}: "${t.name}" is clear of the kid bar (top ${t.y.toFixed(1)} < ${barBottom.toFixed(1)})`);
+        assert.ok(t.w >= MIN_TARGET - 0.5 && t.h >= MIN_TARGET - 0.5, `${where}: "${t.name}" is at least ${MIN_TARGET} px (${t.w.toFixed(1)} x ${t.h.toFixed(1)})`);
+      }
+      for (let i = 0; i < targets.length; i++) for (let j = i + 1; j < targets.length; j++) {
+        const a = targets[i], b = targets[j];
+        const overlapX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), overlapY = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+        assert.ok(overlapX <= 0.5 || overlapY <= 0.5, `${where}: "${a.name}" and "${b.name}" do not overlap (${overlapX.toFixed(1)} x ${overlapY.toFixed(1)})`);
+      }
+      // A door near the top: its Play pill would fit above it on the plate, but not below the bar.
+      const high = await page.locator('.s3-room__plate [data-studio3-spot][aria-expanded]').evaluateAll((elements, bar) => elements
+        .filter(element => element.getBoundingClientRect().top < bar + 160).map(element => [element.getAttribute('data-studio3-spot')]), barBottom);
+      for (const [key] of high) {
+        const spot = page.locator(`.s3-room__plate [data-studio3-spot="${key}"]`);
+        await spot.evaluate(element => { const box = element.getBoundingClientRect(); element.closest('.s3-room__scroll').scrollBy({ left: box.x + box.width / 2 - innerWidth / 2, behavior: 'instant' }); });
+        await spot.tap(); // a first tap chooses it (a second would open it)
+        const pill = page.locator(`[data-studio3-open="${key}"]`);
+        await pill.waitFor();
+        await settle(page);
+        const pillTop = await pill.evaluate(element => element.getBoundingClientRect().top);
+        const barNow = await page.locator(KID_BAR).evaluate(element => element.getBoundingClientRect().bottom);
+        assert.ok(pillTop >= barNow - 1, `${where}: the Play pill of "${key}" opens below the kid bar (top ${pillTop.toFixed(1)} < ${barNow.toFixed(1)})`);
+        // A cast member's tap lets go of the chosen door (a second tap on the door would open it).
+        await page.locator('.s3-room__plate [data-studio3-cast]').first().evaluate(element => element.click());
+        await page.locator(`[data-studio3-open="${key}"]`).waitFor({ state: 'detached' });
+      }
+    }
+    await cell.shot(`tablet-${room}`);
+  }
+}
+
 // ── Run ─────────────────────────────────────────────────────────────────────────────────
 const CHECK_RUNS = [
   ['A', 'Sound room targets', checkSound, () => true],
@@ -418,6 +485,7 @@ const CHECK_RUNS = [
   ['C', 'Festival fits the smallest phone', checkFestivalFit, viewport => viewport.id.startsWith('se-')],
   ['D', 'Escape closes the reader', checkEscape, () => true],
   ['E', 'Nothing under the kid bar', checkUnderBar, () => true],
+  ['F', 'Room spots on tablets', checkTabletRooms, viewport => viewport.id.startsWith('tablet')],
 ];
 const browser = await chromium.launch();
 const results = [];
