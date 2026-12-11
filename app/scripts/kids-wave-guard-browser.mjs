@@ -22,6 +22,10 @@
  *      each is at least 48 x 48 CSS px, and the Play pill of a spot near the top opens below the bar.
  *   G. Games behind All games (W8 gap 2): Hero Band's move pads sit inside its stage (not
  *      clipped), and on the tablet its pads and controls and Calm Builder's HUD buttons are 48 px.
+ *   I. Phones (W9): on the smallest phone box (se) Hero Band fits the screen in its first beat,
+ *      while building your own dance and in the show: nothing scrolls, every pad, step and button
+ *      is on screen below the kid bar, at least 48 x 48 and clear of the others. Every kid bar
+ *      button is at least 48 x 48 in a game, in each room and in My creations.
  *   B is 0 ms since W8 gap 3: no 40 ms sample and no painted frame has focus off the dialog.
  *
  * Cells: the smallest phone box (DEVICE_VIEWPORTS `se`, read only) and ONE tablet box
@@ -45,7 +49,7 @@ import { DEVICE_VIEWPORTS } from './capture/release-config.mjs';
 const output = path.resolve(process.env.KIDS_WAVE_GUARD_EVIDENCE_DIR || 'output/kids-wave-guard');
 await mkdir(output, { recursive: true });
 const checkArg = process.argv.indexOf('--check');
-const CHECKS = new Set(checkArg > 0 ? process.argv[checkArg + 1].split(',') : ['A', 'B', 'C', 'D', 'E', 'F']);
+const CHECKS = new Set(checkArg > 0 ? process.argv[checkArg + 1].split(',') : ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'I']);
 const cellArg = process.argv.indexOf('--cell');
 
 /** The smallest phone box of record (read from the shared config, never changed here) and one
@@ -539,6 +543,94 @@ async function checkGames(cell, record) {
   record.calmHud = hud.length;
 }
 
+// ── I. Hero Band and the kid bar on the smallest phone (W9) ───────────────────────────────
+/** Self-contained (W9): Hero Band in three phases and the kid bar in a game, each room and My
+ *  creations, on the se phone box. Targets are read by their data attributes and classes. */
+async function checkPhoneFit(cell, record) {
+  const { page, press } = cell;
+  const overlapping = targets => {
+    const pairs = [];
+    for (let i = 0; i < targets.length; i++) for (let j = i + 1; j < targets.length; j++) {
+      const a = targets[i], b = targets[j];
+      const x = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), y = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+      if (x > 0.5 && y > 0.5) pairs.push(`${a.name} / ${b.name}`);
+    }
+    return pairs;
+  };
+  const barButtons = async where => {
+    const found = await page.evaluate(bar => [...document.querySelector(bar).querySelectorAll('button')].filter(el => el.getClientRects().length).map(el => {
+      const r = el.getBoundingClientRect();
+      return { name: el.getAttribute('aria-label') || Object.keys(el.dataset).join(' '), x: r.x, y: r.y, w: r.width, h: r.height, inside: r.left >= -0.5 && r.right <= innerWidth + 0.5 };
+    }), KID_BAR);
+    assert.ok(found.length >= 3, `${cell.tag} ${where}: the kid bar's buttons are drawn (${found.length})`);
+    for (const b of found) {
+      assert.ok(b.w >= MIN_TARGET - 0.5 && b.h >= MIN_TARGET - 0.5, `${cell.tag} ${where}: kid bar "${b.name}" is at least ${MIN_TARGET} x ${MIN_TARGET} (${b.w.toFixed(1)} x ${b.h.toFixed(1)})`);
+      assert.ok(b.inside, `${cell.tag} ${where}: kid bar "${b.name}" is on the screen`);
+    }
+    assert.deepEqual(overlapping(found), [], `${cell.tag} ${where}: no two kid bar buttons overlap`);
+    record.bar[where] = found.length;
+  };
+  const bandFits = async state => {
+    await settle(page); await settle(page);
+    const fit = await page.evaluate(bar => {
+      const band = document.querySelector('.adventure--band');
+      let scroller = band.parentElement;
+      while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+      const barBottom = document.querySelector(bar).getBoundingClientRect().bottom;
+      const targets = [...band.querySelectorAll('button')].filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden').map(el => {
+        const r = el.getBoundingClientRect();
+        return { name: (el.getAttribute('aria-label') || el.textContent).trim().slice(0, 28), x: r.x, y: r.y, w: r.width, h: r.height };
+      });
+      return { overflow: scroller ? scroller.scrollHeight - scroller.clientHeight : 0, barBottom, vh: innerHeight, targets };
+    }, KID_BAR);
+    assert.ok(fit.overflow <= 1, `${cell.tag} Hero Band ${state}: fits the screen without scrolling (${fit.overflow} px more)`);
+    assert.ok(fit.targets.length >= 2, `${cell.tag} Hero Band ${state}: its controls are drawn (${fit.targets.length})`);
+    for (const t of fit.targets) {
+      assert.ok(t.y >= fit.barBottom - 0.5 && t.y + t.h <= fit.vh + 0.5, `${cell.tag} Hero Band ${state}: "${t.name}" is on the screen below the kid bar (${t.y.toFixed(0)}..${(t.y + t.h).toFixed(0)}, bar ${fit.barBottom.toFixed(0)}, screen ${fit.vh})`);
+      assert.ok(t.w >= MIN_TARGET - 0.5 && t.h >= MIN_TARGET - 0.5, `${cell.tag} Hero Band ${state}: "${t.name}" is at least ${MIN_TARGET} x ${MIN_TARGET} (${t.w.toFixed(1)} x ${t.h.toFixed(1)})`);
+    }
+    assert.deepEqual(overlapping(fit.targets), [], `${cell.tag} Hero Band ${state}: no two targets overlap`);
+    record.heroBandFit[state] = fit.targets.length;
+  };
+  record.heroBandFit = {}; record.bar = {};
+  await cell.go();
+  await press('[data-studio3-all][aria-controls="s3-all-games"]');
+  await press('#s3-all-games [data-studio3-sheet-tile="rhythm-garden"]');
+  await page.locator('[data-studio-start]').waitFor();
+  await press('[data-studio-start]');
+  await page.locator('.adventure--band .band-pad').first().waitFor();
+  // The first beat: the dance shows itself at once (quick start), or waits on Show me.
+  await bandFits('first beat');
+  await cell.shot('hero-band-phone');
+  await barButtons('Hero Band');
+  // Building your own dance: pause the showing if it runs, then Make my own dance.
+  if (await page.locator('.adventure--band[data-phase="show"]').count()) {
+    await press('.adventure--band .adventure-actions button');
+    await page.locator('.adventure--band[data-phase="ready"]').waitFor();
+  }
+  await page.locator('.adventure--band .adventure-actions button:not([data-band-open])').last().evaluate(el => el.click());
+  await page.locator('.adventure--band[data-phase="jam"]').waitFor();
+  await press('.adventure--band .band-pad');
+  await bandFits('own dance');
+  await cell.shot('hero-band-phone-own');
+  await press('.adventure--band .adventure-go');
+  await page.locator('.adventure--band[data-phase="stage"]').waitFor();
+  await bandFits('show');
+  // The kid bar in each room (the frosted overlay bar) and in My creations.
+  for (const room of ROOMS) {
+    await cell.go();
+    await press(`[data-studio3-portal="${room}"]`);
+    await page.locator(`[data-studio3-room="${room}"]`).waitFor();
+    await page.locator(`${KID_BAR} [data-kid-bar-creations]`).waitFor();
+    await barButtons(`room ${room}`);
+  }
+  await press(`${KID_BAR} [data-kid-bar-creations]`);
+  await page.locator(`${KID_BAR} [data-kid-bar-creations]`).waitFor({ state: 'detached' });
+  await settle(page);
+  await barButtons('My creations');
+  await cell.shot('kid-bar-creations');
+}
+
 // ── Run ─────────────────────────────────────────────────────────────────────────────────
 const CHECK_RUNS = [
   ['A', 'Sound room targets', checkSound, () => true],
@@ -550,6 +642,8 @@ const CHECK_RUNS = [
   ['F', 'Room spots on tablets', checkTabletRooms, viewport => viewport.id.startsWith('tablet')],
   // W8 gap 2: the phone in English, the tablet in Hebrew.
   ['G', 'Games behind All games', checkGames, viewport => viewport.id === 'se-en' || viewport.id === 'tablet768-he'],
+  // W9: the smallest phone, EN and HE.
+  ['I', 'Hero Band and the kid bar fit the phone', checkPhoneFit, viewport => viewport.id.startsWith('se-')],
 ];
 const browser = await chromium.launch();
 const results = [];
