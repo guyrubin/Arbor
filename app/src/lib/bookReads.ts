@@ -120,6 +120,11 @@ export function validBookHistoryInstant(timestamp: unknown, latestMs: number): n
 export function ledgerFinishes<T>(rows: readonly T[] | null | undefined, nowMs: number = Date.now()): LedgerFinish<T>[] {
   if (!Array.isArray(rows) || !Number.isFinite(nowMs)) return [];
   const out: LedgerFinish<T>[] = [];
+  // A write is keyed by catalogue book + finish instant (bookReadRow).
+  // Imported pre-fix duplicates can have different row IDs or timezone
+  // spellings. Collapse only identical instants, never nearby re-reads.
+  // Do not rewrite, delete or merge any stored child records.
+  const seen = new Set<string>();
   for (const row of rows) {
     if (!row || typeof row !== "object") continue;
     const r = row as { bookId?: unknown; finishedAt?: unknown; lang?: unknown };
@@ -127,6 +132,9 @@ export function ledgerFinishes<T>(rows: readonly T[] | null | undefined, nowMs: 
     if (!bookId || typeof r.finishedAt !== "string" || !r.finishedAt.trim()) continue;
     const at = validBookHistoryInstant(r.finishedAt, nowMs);
     if (at === null) continue;
+    const finishKey = `${bookId}--${at}`;
+    if (seen.has(finishKey)) continue;
+    seen.add(finishKey);
     out.push({ bookId, lang: r.lang === "he" ? "he" : r.lang === "en" ? "en" : null, at, row });
   }
   return out;
