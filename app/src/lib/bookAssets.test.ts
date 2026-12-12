@@ -12,6 +12,7 @@ import { fetchBookAsset, fetchBookAssetResult, purgeBookAssets, setBookAssetBack
 import { fillSharedNarration, libraryBookEntries, resolveBookAssets } from "./bookAssets";
 import { bookPoseIds, missingBookPoses } from "./library/bookPoses";
 import { fiveSmoothStones as book } from "./library/books/fiveSmoothStones";
+import { abramsLongRoad } from "./library/books/abramsLongRoad";
 import type { BookAssetsDoc } from "./library/bookAssetPaths";
 
 const POSES = bookPoseIds(book);
@@ -51,6 +52,14 @@ function memoryBackend(): BookAssetBackend & { recs: Map<string, CachedFile> } {
 }
 
 describe("which books a child sees", () => {
+  it("B-BOOK-27: even a complete engine fixture sheet cannot publish a fixture on the child shelf", () => {
+    const fixture = docWith(bookPoseIds(abramsLongRoad), { id: abramsLongRoad.id, bookId: abramsLongRoad.id });
+    const uploadedPoses = Object.keys(fixture.sheetManifest.poses);
+    expect(missingBookPoses(abramsLongRoad, uploadedPoses)).toEqual([]);
+    expect(libraryBookEntries([fixture])).toEqual([]);
+    expect(libraryBookEntries([fixture, docWith(POSES)]).map((entry) => entry.book.id)).toEqual([book.id]);
+  });
+
   it("the book needs every page pose, repair end pose, costume pose and art-state pose", () => {
     for (const p of ["look-up", "stand-tall", "sit-hunched", "sling-release", "worried-tunic", "free-stretch", "walk-bread"]) expect(POSES, p).toContain(p);
   });

@@ -1,7 +1,7 @@
 /**
  * lib/library/books — B-BOOK-02: the authored books of the new kid library and
- * their plate tables. Not wired into the production kid library (the proof is
- * reviewed through the DEV route only — components/library/devBookRoute.tsx).
+ * their plate tables. The production library uses real books only; the DEV
+ * review route (components/library/devBookRoute.tsx) also opens engine fixtures.
  *
  * - LIBRARY_BOOKS: real books — "Five Smooth Stones" (the proof, RULINGS BR1).
  * - FIXTURE_BOOKS: "Abram's Long Road", the engine's test fixture, reviewable
@@ -50,10 +50,9 @@ export function isStockLibraryBook(book: Book): boolean {
   return pages.every((p) => !p.hero && !p.repair?.heroAfter && !Object.keys(p.heroAlt ?? {}).length);
 }
 
-/** A real book, else a fixture book, else undefined. */
+/** Production catalogue: authored real books only. Test fixtures are never child-shelf entries. */
 export function getLibraryBook(id: string): Book | undefined {
-  if (own(LIBRARY_BOOKS, id)) return LIBRARY_BOOKS[id];
-  return own(FIXTURE_BOOKS, id) ? FIXTURE_BOOKS[id] : undefined;
+  return own(LIBRARY_BOOKS, id) ? LIBRARY_BOOKS[id] : undefined;
 }
 
 export function getPlate(bookId: string, plateId: string): BookPlate | undefined {
@@ -71,7 +70,7 @@ export function allBooks(): Book[] {
  *  Production plan books are per-child documents (lib/library/plans/planBookDoc),
  *  never looked up here. */
 export function getAnyBook(id: string): AnyBook | undefined {
-  return getLibraryBook(id) ?? getPlanFixtureBook(id);
+  return getLibraryBook(id) ?? (own(FIXTURE_BOOKS, id) ? FIXTURE_BOOKS[id] : undefined) ?? getPlanFixtureBook(id);
 }
 
 /** The plate table a book reads from: its own (canonical) or its pattern's

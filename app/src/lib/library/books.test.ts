@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { allBooks, BOOK_PLATES, DEFAULT_REVIEW_BOOK, getLibraryBook, getPlate, LIBRARY_BOOKS } from "./books";
+import { allBooks, BOOK_PLATES, DEFAULT_REVIEW_BOOK, getAnyBook, getLibraryBook, getPlate, LIBRARY_BOOKS } from "./books";
 import { abramsLongRoad } from "./books/abramsLongRoad";
 import { ART_PENDING, fiveSmoothStones, fiveSmoothStonesGeometry, GEOMETRY_FALLBACKS } from "./books/fiveSmoothStones";
 import { readFileSync as readJson, existsSync } from "node:fs";
@@ -55,9 +55,12 @@ function slots(page: Page): Slot[] {
 
 describe.each(allBooks())("book $id", (book) => {
   it("is registered under its own id", () => {
-    expect(getLibraryBook(book.id)).toBe(book);
-    expect(getLibraryBook("no-such-book")).toBeUndefined();
-    expect(getLibraryBook("constructor")).toBeUndefined();
+    expect(getAnyBook(book.id)).toBe(book);
+    expect(getLibraryBook(book.id)).toBe(Object.prototype.hasOwnProperty.call(LIBRARY_BOOKS, book.id) ? book : undefined);
+    for (const id of ["no-such-book", "constructor", "__proto__", "toString"]) {
+      expect(getLibraryBook(id)).toBeUndefined();
+      expect(getAnyBook(id)).toBeUndefined();
+    }
   });
 
   it("every page has EN + HE m + HE f text (echo, closing and after-repair lines too)", () => {
