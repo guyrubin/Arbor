@@ -6,6 +6,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { RELEASE_VIEWPORTS, DEVICE_VIEWPORTS } from './capture/release-config.mjs';
 import { verifyBookPictureRecovery } from './kids-book-browser.mjs';
+import { verifyMountedBookIdentity } from './kids-book-identity-browser.mjs';
 import { verifyStudioWorldPlates } from './kids-stage-art-browser.mjs';
 import { verifyDefaultGameCycles } from './kids-game-cycle-browser.mjs';
 import { verifyJosephStory } from './kids-joseph-browser.mjs';
@@ -194,6 +195,7 @@ try {
   const completeFlows = await Promise.allSettled([
     verifyStudioWorldPlates({ browser, base, output }),
     verifyBookPictureRecovery({ browser, base, output }),
+    verifyMountedBookIdentity({ browser, base, output }),
     verifyDefaultGameCycles({ browser, base, output }),
     verifyJosephStory({ browser, base, output }),
     verifyStoryCatalogue({ browser, base, output }),
