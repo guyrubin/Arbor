@@ -1,0 +1,156 @@
+/* Physical positions match the same paintings in both directions. */
+.story-prop {
+  position: absolute;
+  left: 13%;
+  bottom: 8%;
+  inline-size: 74%;
+  block-size: auto;
+  filter: drop-shadow(0 3px 1px var(--studio-shade)) drop-shadow(0 5px 7px var(--studio-shade));
+  pointer-events: none;
+}
+.kid-book-cover__object:has([data-kid-book-own-figure]) .story-prop,
+.kid-book-cover__object:has([data-kid-book-own-hero]) .story-prop {
+  left: 7%;
+  inline-size: 49%;
+}
+[data-kid-book="joseph-and-his-brothers"] .story-prop {
+  left: 5%;
+  bottom: 5%;
+  inline-size: 34%;
+}
+[data-kid-book="joseph-and-his-brothers"] .kid-book-cover__object:has([data-kid-book-img]) .story-prop {
+  left: 2%;
+  inline-size: 32%;
+}
+.arbor-play [data-kid-library-grid] .kid-book-cover__object:has(.story-prop) .kid-book-cover__figure {
+  left: 72%;
+  block-size: 51%;
+  max-inline-size: 51%;
+}
+.kid-book-cover__object:has(.story-prop) .kid-book-cover__ground {
+  inset-inline: auto;
+  left: 53%;
+  inline-size: 40%;
+}
+.arbor-play [data-kid-library-grid] .kid-book-cover__object:has(.story-prop) [data-kid-book-titlecard] [data-kid-book-own-hero] {
+  inset: auto 5% 8% auto !important;
+  max-inline-size: 35%;
+  block-size: auto !important;
+  aspect-ratio: 1;
+}
+.arbor-play [data-kid-book-cover] [data-kid-book-art] > .story-prop {
+  left: 10%;
+  bottom: 12%;
+  inline-size: 44%;
+  max-block-size: 52%;
+}
+.arbor-play [data-kid-book-reader] [data-kid-book-cover] [data-kid-book-titlecard] > [data-kid-book-own-hero] {
+  inset: auto 6% 8% auto !important;
+  transform: none;
+  inline-size: min(36%, 162px) !important;
+  block-size: auto !important;
+  aspect-ratio: 1;
+}
+.arbor-play [data-kid-book-titlecard] > [data-kid-book-own-hero] > * {
+  max-inline-size: 100%;
+  max-block-size: 100%;
+}
+.arbor-play [data-kid-book-reader] .story-prop-play {
+  position: absolute;
+  left: 5%;
+  bottom: 5%;
+  display: grid;
+  justify-items: center;
+  background: transparent;
+  cursor: pointer;
+  inline-size: min(41%, 180px);
+  min-inline-size: 48px;
+  min-block-size: 48px;
+  padding: 0;
+  border: none;
+  border-radius: var(--k-r-sm);
+}
+.story-prop-play > span:first-child { display: contents; }
+.story-prop-play .story-prop {
+  position: static;
+  inline-size: 78%;
+  max-block-size: 19dvh;
+  transform-origin: 50% 80%;
+}
+.story-prop-play .story-prop-caption {
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  padding: 6px 10px;
+  border-radius: 14px;
+  color: var(--studio-graphite);
+  background: var(--studio-surface);
+  font: 800 16px/1.2 var(--studio-font);
+  box-shadow: var(--k-d1);
+}
+.story-prop-play:active .story-prop-caption {
+  color: var(--studio-done-ink);
+  background: var(--studio-done);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story-prop-play [data-playing=true] .story-prop {
+    animation: story-sway 420ms ease-out;
+  }
+  .story-prop-play [data-playing=true] [data-story-prop=fish] {
+    animation-name: story-dive;
+  }
+  .story-prop-play [data-playing=true] [data-story-prop=night-path] path {
+    animation: story-shine 520ms ease-out;
+  }
+  .story-prop-play [data-playing=true] [data-story-prop=riverbank] > g:last-child {
+    animation: story-ripple 460ms ease-out;
+  }
+}
+@keyframes story-sway {
+  28% { transform: rotate(-12deg) translateY(-4%); }
+  65% { transform: rotate(6deg); }
+}
+@keyframes story-dive {
+  28% { transform: translate(10%, -19%) rotate(9deg); }
+  70% { transform: translate(-8%, 2%) rotate(-12deg); }
+}
+@keyframes story-ripple { 30% { transform: translateY(-5%); } 70% { transform: translateY(3%); } }
+@keyframes story-shine { 30% { fill: var(--studio-surface); } }
+@media (forced-colors: active) {
+  .story-prop-play .story-prop-caption { border: 2px solid ButtonText; }
+}
+
+/* These are labels on the cover's one button, never separate targets. */
+.arbor-play [data-kid-book-return] {
+  display: block;
+  margin-block-start: 5px;
+  font: 800 15px/1.25 var(--studio-font);
+  color: var(--studio-teal-ink);
+}
+.arbor-play [data-kid-book-return="continue"] {
+  margin-inline: auto;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  padding: 3px 8px;
+  border-radius: var(--k-r-pill);
+  background: var(--studio-teal-soft);
+}
+
+/* Joseph's approved portrait sits in the centre of its own painted slot. */
+.arbor-play [data-kid-book-reader][data-story-authored] .story-prop-play {
+  left: 2%;
+  inline-size: 29%;
+  bottom: 4%;
+}
+@media (max-height: 520px) {
+  .arbor-play [data-kid-book-reader] .story-prop-play .story-prop-caption {
+    font-size: 14px;
+    padding: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arbor-play .story-prop-play,
+  .arbor-play .story-prop-play * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

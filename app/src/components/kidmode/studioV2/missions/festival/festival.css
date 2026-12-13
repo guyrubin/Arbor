@@ -69,10 +69,8 @@
 }
 
 /* The book's three designs share one temporary hoop from preview through replay. */
-.fest-book-hoop{display:flex;align-items:center;justify-content:center;inline-size:100%;aspect-ratio:1;border-radius:50%;background:url("/visuals/studio-v2/bop/scene-table-480.webp") center / 111% no-repeat;pointer-events:none}
-.fest-book-hoop img{display:block;inline-size:23%;block-size:auto;filter:drop-shadow(0 1px 1px var(--studio-shade))}
-.fest-book-hoop img:nth-child(2){inline-size:29%}
-.fest-book-hoop img:only-child{inline-size:64%}
+.fest-book-hoop{position:relative;display:block;inline-size:100%;aspect-ratio:1;border-radius:50%;background:url("/visuals/studio-v2/bop/scene-table-480.webp") center / 111% no-repeat;pointer-events:none}
+.fest-book-hoop img{position:absolute;display:block;inline-size:auto;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 1px var(--studio-shade))}
 .fest .fest__go .fest-book-hoop{inline-size:40px}
 .fest-book-picks{display:flex;align-items:center;gap:var(--studio-space-2);flex-basis:100%;justify-content:center}
 .fest .fest-book-pick{display:block;inline-size:56px;aspect-ratio:1;padding:2px;cursor:pointer;background:var(--studio-surface);border:2px solid var(--studio-line);border-radius:50%}

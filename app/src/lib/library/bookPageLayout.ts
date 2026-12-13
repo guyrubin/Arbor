@@ -864,10 +864,15 @@ function layoutStacked(c: Ctx, artGive = 0): BookPageLayout {
   // estimated: the words and controls fit beside a picture this tall
   const fits = natural >= (short ? artH : floorArtH) - 0.5;
   // a short window keeps the 300 px width (never wider than the plate at this height)
-  const artW = short ? Math.floor(Math.min(colW, artH * aspect, Math.max(artH * PHONE_WINDOW, floors.minW))) : Math.floor(artH * PHONE_WINDOW);
+  // The chosen design is drawn on the plate. Use the full column available
+  // above the cards to keep its outer pieces in view, as on upright tablets.
+  // Compute this before a selection so the scene stays still between previews.
+  const preview = !!choosingPlan && artH > 0 && !!page.overlays?.some((o) => o.forChoices?.length);
+  const artW = preview ? Math.floor(Math.min(colW, artH * aspect))
+    : short ? Math.floor(Math.min(colW, artH * aspect, Math.max(artH * PHONE_WINDOW, floors.minW))) : Math.floor(artH * PHONE_WINDOW);
   const art: Rect = { x: Math.round((W - artW) / 2), y: 0, w: artW, h: artH };
   const plateDisplayW = artH * aspect;
-  const win = short ? widenWindow(phoneWindow(page, c.slot, c.plate, c.anchorOf), artW / plateDisplayW) : phoneWindow(page, c.slot, c.plate, c.anchorOf);
+  const win = short || preview ? widenWindow(phoneWindow(page, c.slot, c.plate, c.anchorOf), artW / plateDisplayW) : phoneWindow(page, c.slot, c.plate, c.anchorOf);
   // wave 8: no companion sprite (Gobgob on Festival p1/p4/p5) cut at the picture's edge
   const crop = wholeCastWindow(win, page, c.slot, aspect, c.anchorOf);
   const plate: Rect = { x: art.x - crop.x0 * plateDisplayW, y: 0, w: plateDisplayW, h: artH };

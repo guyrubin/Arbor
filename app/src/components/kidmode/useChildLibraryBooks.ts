@@ -13,7 +13,7 @@
 import { useMemo } from "react";
 import { useChildCollection } from "../../hooks/useChildCollection";
 import { bookDocsOnDevice, libraryBookEntries, stockLibraryBookEntries, type LibraryBookEntry } from "../../lib/bookAssets";
-import { bandFor, knownAgeMonthsOf, type AgedChild } from "../../lib/age/forChild";
+import { knownAgeMonthsOf, type AgedChild } from "../../lib/age/forChild";
 import type { BookAssetsDoc } from "../../lib/library/bookAssetPaths";
 import type { PlanBookDoc } from "../../lib/library/plans/planBookDoc";
 
@@ -23,11 +23,11 @@ export function useChildLibraryBooks(childId: string, child?: AgedChild | null):
   // the words are recomposed on read). Shown only with a complete plan sheet.
   const plans = useChildCollection<PlanBookDoc>(childId, "books");
   const own = useMemo(
-    () => (col.loaded && (col.remote || bookDocsOnDevice()) ? libraryBookEntries(col.items, plans.loaded ? plans.items : [], new Date()) : []),
-    [col.items, col.remote, col.loaded, plans.items, plans.loaded],
+    () => (col.loaded && !col.error && (col.remote || bookDocsOnDevice()) ? libraryBookEntries(col.items, plans.loaded && !plans.error ? plans.items : [], new Date()) : []),
+    [col.items, col.remote, col.loaded, col.error, plans.items, plans.loaded, plans.error],
   );
-  // The child's band is the only input (memo key): a re-rendered profile object changes nothing.
-  const band = child && knownAgeMonthsOf(child) !== null ? bandFor(child).id : null;
-  const stock = useMemo(() => (band ? stockLibraryBookEntries(child) : []), [band]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A birthday can change eligibility within a band. Use exact months (memo key): a re-rendered profile object changes nothing.
+  const months = knownAgeMonthsOf(child);
+  const stock = useMemo(() => (months !== null ? stockLibraryBookEntries(child) : []), [months]); // eslint-disable-line react-hooks/exhaustive-deps
   return useMemo(() => (stock.length ? [...own, ...stock.filter((s) => !own.some((e) => e.book.id === s.book.id))] : own), [own, stock]);
 }

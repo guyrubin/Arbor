@@ -211,17 +211,12 @@ describe("KidBookCover — the one cover", () => {
     expect(big.match(/Noah&#x27;s Ark/g)).toHaveLength(1);
     const tab = readFileSync(path.join(__dirname, "..", "tabs", "HeroJourneyTab.tsx"), "utf8");
     expect(tab).toContain("const coverHero = heroAvatarUrl ? <HeroAvatar size={150} mood=\"wave\" animate={false} ring={false} badge={false} decorative /> : undefined;");
-    // B-KID-172 re-pin: the reader's cover stands on the same kit picture as the shelf tile.
-    expect(tab).toMatch(/<KidBookTitleCard title=\{[^}]+\}[^>]*hero=\{coverHero\} heroSize=\{162\} titleSize=\{28\} theme=\{kidTheme\} \/>/);
-    // The fallback title is visible on the card normally, and on the facing
-    // page in short landscape, where the fixed-size portrait hid its words.
-    expect(big).toContain('data-kid-book-card-title=""');
-    expect(tab).toContain('data-kid-book-fallback-title={!bookArt ? "" : undefined}');
+    // A title that grows at high zoom lives on the paper leaf, never over the portrait.
+    expect(tab).toMatch(/<KidBookTitleCard title=""[^>]*storyId=\{activeStory.id\} hero=\{coverHero\} heroSize=\{162\} theme=\{kidTheme\} \/>/);
+    expect(tab.match(/data-kid-book-title=""/g)).toHaveLength(1);
+    expect(tab).not.toContain("data-kid-book-fallback-title");
     const css = readFileSync(path.join(__dirname, "..", "stories", "legacyBook.css"), "utf8");
-    expect(css).toContain('[data-kid-book-fallback-title] { display: none; }');
-    const sideways = css.slice(css.indexOf('@media (min-width: 640px) and (max-height: 520px)'));
-    expect(sideways).toContain('[data-kid-book-cover] [data-kid-book-card-title] { display: none !important; }');
-    expect(sideways).toContain('[data-kid-book-cover] [data-kid-book-fallback-title] { display: block; }');
+    expect(css).toContain("[data-kid-book-title] { text-wrap: balance; overflow-wrap: anywhere; }");
   });
 
   it("B-KID-122: the library marks its first row eager; a priority scene loads eagerly", () => {

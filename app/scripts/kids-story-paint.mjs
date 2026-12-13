@@ -26,22 +26,25 @@ export function canonicalBookPaintReady({ expectedChoiceIds = [] } = {}, root = 
   const group = text?.querySelector('.bk-choices[data-plan="second"]');
   // Matches isSidewaysPhone + sidewaysCards in bookPageLayout.ts. Neither
   // an arbitrary zero rectangle nor a missing picture enables this branch.
+  // Only the two-corner quilt has two options. All other sideways
+  // spreads, including Festival, must still paint all three options.
+  const plate = new URL(base.currentSrc || base.src);
+  const required = plate.pathname === '/visuals/books/last-little-sound/PLhidden.webp' ? 2 : 3;
   const fullChoice = reader.getAttribute('data-mode') === 'wide'
     && reader.getAttribute('data-page-type') === 'facing'
     && stage && stage.width >= 560 && stage.width < 900 && stage.width >= stage.height * 1.25
     && text?.hasAttribute('data-choosing') && group
     && artBox?.width === 0 && artBox?.height === 0 && same(paper, book)
-    && expectedChoiceIds.length === 3 && new Set(expectedChoiceIds).size === 3;
+    && expectedChoiceIds.length === required && new Set(expectedChoiceIds).size === required;
   const surfaces = [current, ...current.querySelectorAll('.bk-art, .bk-text, .bk-cover-title, .bk-state-plate')];
   if (!surfaces.filter(element => !fullChoice || element !== art).every(element => painted(element))) return false;
   if (!fullChoice) return images.every(img => painted(img));
 
   if (current.querySelector('[data-book-state-plate]') || !painted(group)) return false;
   const cards = [...group.querySelectorAll('[data-choice-card]')];
-  if (cards.length !== 3 || cards.some((card, index) => card.getAttribute('data-choice-card') !== expectedChoiceIds[index])) return false;
+  if (cards.length !== required || cards.some((card, index) => card.getAttribute('data-choice-card') !== expectedChoiceIds[index])) return false;
   // Festival composites each choice on the same linen. The hidden full-page
   // picture alone cannot prove that the three visible designs have painted.
-  const plate = new URL(base.currentSrc || base.src);
   const festival = plate.pathname === '/visuals/books/festival-of-many-flowers/PLcloth.webp';
   const flower = new URL('/visuals/studio-v2/bop/rover-bloom-open.webp', plate).href;
   const rings = new URL('/visuals/studio-v2/bop/rover-rug.webp', plate).href;
@@ -54,7 +57,7 @@ export function canonicalBookPaintReady({ expectedChoiceIds = [] } = {}, root = 
     const range = root.createRange(); range.selectNodeContents(label);
     const lines = [...range.getClientRects()].filter(line => line.width && line.height);
     if (!lines.length || !lines.every(line => inside(line, box) && inside(line, paper))) return false;
-    // These authored cards use three distinct focus crops of the SAME
+    // These authored cards use distinct focus crops of the SAME
     // already decoded PL4 resource, rather than separate <img> elements.
     // Verify that actual CSS image source, not merely a colored card box.
     const style = view.getComputedStyle(picture);
@@ -86,7 +89,7 @@ export function canonicalBookPaintReady({ expectedChoiceIds = [] } = {}, root = 
       positions.add(art[0].currentSrc || art[0].src);
     }
   }
-  if (positions.size !== 3 || modes.size !== 1) return false;
+  if (positions.size !== required || modes.size !== 1) return false;
   const back = current.querySelector('[data-book-back]'), go = current.querySelector('[data-book-go]');
   return [back, go].every(button => painted(button, button?.disabled ? .45 : 1)
     && rect(button).width >= 44 && rect(button).height >= 44 && inside(rect(button), paper));

@@ -10,7 +10,7 @@
  *   a fresh `new Audio()` per page was refused on iOS Safari and the book was
  *   silent there). A page change pauses the channel and detaches its handlers.
  * - A file is tried as `.mp3`, then as `.wav` (a performed reading set may be
- *   delivered as WAV); a path that failed once is not asked again.
+ *   delivered as WAV); retrying after a connection loss is always possible.
  * - `settled` turns true when the narration ends, fails, or never starts.
  * - `heard`: audio actually started on this page show (else the page is
  *   SILENT: the art states use their silent timings). `heard` is keyed by
@@ -24,15 +24,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { pageHasUserGesture } from "../kidmode/audio/kidAudio";
 import { kidVoiceElement } from "../../lib/kidVoicePlayer";
+import stockPhrases from "../../lib/library/stockPhrases.json";
 import type { NarrationClock } from "../../lib/library/bookArtStates";
 
-const failed = new Set<string>();
+const hidden = () => typeof document !== "undefined" && document.visibilityState === "hidden";
 
 /** The URLs to try for a narration file: the file, then its `.wav` twin. */
 export function narrationCandidates(src: string): string[] {
   const out = [src];
   if (/\.mp3$/.test(src)) out.push(src.replace(/\.mp3$/, ".wav"));
-  return out.filter((u) => !failed.has(u));
+  return out;
 }
 
 /** Set an element's speed so it holds across its next load. */
@@ -52,7 +53,15 @@ export interface NarrationState {
   playing: boolean;
   /** Audio started on this page show. */
   heard: boolean;
+  replay: () => void;
+  replayPhrase: () => void;
+  hasPhrases: boolean;
   playClip: (src: string | null | undefined) => void;
+}
+
+/** At a phrase boundary leave a short grace period for the reaction tap. */
+export function phraseStart(starts: readonly number[], seconds: number): number {
+  return starts.reduce((at, cue) => cue >= 0 && cue <= seconds - 0.3 && cue > at ? cue : at, 0);
 }
 
 export function useNarration(
@@ -67,8 +76,15 @@ export function useNarration(
   rateRef.current = rate;
   const onClock = useRef(opts.onClock);
   onClock.current = opts.onClock;
-  const pageAudio = useRef<HTMLAudioElement | null>(null);
-  const clipAudio = useRef<HTMLAudioElement | null>(null);
+  const stopPage = useRef<() => void>(() => {});
+  const stopClip = useRef<() => void>(() => {});
+  const clipDone = useRef<(() => void) | null>(null);
+  const clipActive = useRef(false);
+  const starts = src && Object.prototype.hasOwnProperty.call(stockPhrases, src)
+    ? (stockPhrases as Record<string, number[]>)[src] : [];
+  const seek = useRef<{ key: string; seconds: number } | null>(null);
+  const position = useRef(0);
+  const [attempt, retry] = useState(0);
   const [settled, setSettled] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [heardFor, setHeardFor] = useState<string | null>(null);
@@ -76,119 +92,146 @@ export function useNarration(
   useEffect(() => {
     setSettled(false);
     setPlaying(false);
-    let cancelled = false;
-    const finish = () => {
-      if (cancelled) return;
-      setSettled(true);
-      setPlaying(false);
-    };
-    const hidden = typeof document !== "undefined" && document.visibilityState === "hidden";
-    const urls = src ? narrationCandidates(src) : [];
+    setHeardFor(null);
+    const target = seek.current?.key === showKey ? seek.current.seconds : 0;
+    seek.current = null;
+    position.current = target;
     const channel = kidVoiceElement("page");
-    if (!enabled || !src || muted || !urls.length || !pageHasUserGesture() || hidden || !channel) {
-      finish();
-      return () => {
-        cancelled = true;
-      };
+    if (!enabled || !src || muted || !pageHasUserGesture() || hidden() || !channel) {
+      setSettled(true);
+      return;
     }
-    let audio: HTMLAudioElement | null = null;
-    let wait: ReturnType<typeof setTimeout> | undefined;
+    const urls = narrationCandidates(src);
+    let revision = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    let active = true;
+    const finish = (unmount = false) => {
+      if (!active) return;
+      active = false;
+      clearTimeout(timer);
+      clipDone.current = null;
+      channel.onended = channel.onerror = channel.ontimeupdate = null;
+      channel.pause();
+      if (!unmount) {
+        setSettled(true);
+        setPlaying(false);
+      }
+    };
+    stopPage.current = finish;
     const clock = (a: HTMLAudioElement, ended: boolean) =>
       onClock.current?.({ positionMs: a.currentTime * 1000, durationMs: Number.isFinite(a.duration) ? a.duration * 1000 : NaN, ended });
     const play = (i: number) => {
-      if (cancelled) return;
-      if (i >= urls.length) return finish();
+      if (!active) return;
+      if (i >= urls.length || hidden()) return finish();
       const a = channel;
-      audio = a;
-      pageAudio.current = a;
+      const run = ++revision;
+      const current = () => active && revision === run;
+      const watch = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => finish(), 9000);
+      };
+      const next = () => { if (current()) play(i + 1); };
       a.src = urls[i];
       setRate(a, rateRef.current);
+      if (target > 0) {
+        try { a.currentTime = target; } catch { /* No seeking support. Replay the page. */ }
+      }
       a.onended = () => {
-        if (cancelled) return;
+        if (!current()) return;
+        position.current = a.currentTime;
         clock(a, true);
         finish();
       };
-      a.onerror = () => {
-        failed.add(urls[i]);
-        play(i + 1);
+      a.onerror = next;
+      a.ontimeupdate = () => {
+        if (!current()) return;
+        watch();
+        position.current = a.currentTime;
+        clock(a, false);
       };
-      a.ontimeupdate = () => !cancelled && clock(a, false);
-      a.play()
-        .then(() => {
-          if (cancelled) return;
-          setPlaying(true);
-          setHeardFor(showKey);
-        })
-        .catch((e: unknown) => {
-          // not allowed to play (no gesture): silence; a missing or
-          // undecodable file is handled by onerror (the next candidate)
-          if ((e as { name?: string } | null)?.name === "NotAllowedError") finish();
-        });
+      watch();
+      a.play().then(() => {
+        if (!current()) return;
+        setPlaying(true);
+        setHeardFor(showKey);
+      }).catch((e: unknown) => {
+        if (!current()) return;
+        if ((e as { name?: string } | null)?.name === "NotAllowedError") finish();
+        else next();
+      });
     };
-    // A tap's clip (a repair item's line) finishes before the next part starts.
-    const clip = clipAudio.current;
-    const onClipEnd = () => {
-      if (wait) clearTimeout(wait);
-      play(0);
-    };
-    if (clip && !clip.paused && !clip.ended) {
-      wait = setTimeout(onClipEnd, 6000);
-      clip.addEventListener("ended", onClipEnd, { once: true });
+    // A selected label or the last repair line may finish before the next page.
+    if (clipActive.current) {
+      clipDone.current = () => { clipDone.current = null; play(0); };
     } else play(0);
-    return () => {
-      cancelled = true;
-      if (wait) clearTimeout(wait);
-      clip?.removeEventListener("ended", onClipEnd);
-      const a = audio as HTMLAudioElement | null;
-      if (a) {
-        a.onended = null;
-        a.onerror = null;
-        a.ontimeupdate = null;
-        a.pause();
-        if (pageAudio.current === a) pageAudio.current = null;
-      }
+    return () => { finish(true); stopPage.current = () => {}; };
+  }, [src, showKey, muted, enabled, attempt]);
+
+  const playClip = useCallback((clip: string | null | undefined) => {
+    if (!enabled || muted || hidden()) return;
+    stopPage.current();
+    stopClip.current();
+    if (!clip) return;
+    const a = kidVoiceElement("clip");
+    if (!a) return;
+    const urls = narrationCandidates(clip);
+    let revision = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    let active = true;
+    clipActive.current = true;
+    const done = () => {
+      if (!active) return;
+      active = false;
+      clearTimeout(timer);
+      a.onerror = a.onended = null;
+      a.pause();
+      clipActive.current = false;
+      clipDone.current?.();
     };
-  }, [src, showKey, muted, enabled]);
+    stopClip.current = done;
+    const tryAt = (i: number) => {
+      if (!active) return;
+      if (i >= urls.length || hidden()) return done();
+      const run = ++revision;
+      const next = () => { if (active && run === revision) tryAt(i + 1); };
+      a.src = urls[i];
+      setRate(a, rateRef.current);
+      a.onerror = next;
+      a.onended = done;
+      a.play().catch(next);
+    };
+    timer = setTimeout(done, 10000);
+    tryAt(0);
+  }, [muted, enabled]);
 
-  // Sound turned off mid-page: stop at once.
+  const stop = useCallback(() => {
+    stopPage.current();
+    stopClip.current();
+  }, []);
+  const replayPhrase = () => {
+    seek.current = { key: showKey, seconds: phraseStart(starts, position.current) };
+    stop();
+    retry(n => n + 1);
+  };
+  const replay = useCallback(() => {
+    seek.current = null;
+    stop();
+    retry(n => n + 1);
+  }, [stop]);
   useEffect(() => {
-    if (muted) {
-      pageAudio.current?.pause();
-      clipAudio.current?.pause();
-    }
-  }, [muted]);
+    if (muted || !enabled) stop();
+  }, [muted, enabled, stop]);
+  useEffect(() => {
+    const onVisibility = () => { if (hidden()) stop(); };
+    globalThis.document?.addEventListener?.("visibilitychange", onVisibility);
+    globalThis.window?.addEventListener?.("pagehide", stop);
+    return () => {
+      globalThis.document?.removeEventListener?.("visibilitychange", onVisibility);
+      globalThis.window?.removeEventListener?.("pagehide", stop);
+      clipDone.current = null;
+      stopClip.current();
+    };
+  }, [stop]);
 
-  const playClip = useCallback(
-    (clip: string | null | undefined) => {
-      if (!clip || muted || typeof Audio === "undefined") return;
-      const urls = narrationCandidates(clip);
-      if (!urls.length) return;
-      pageAudio.current?.pause();
-      clipAudio.current?.pause();
-      const a = kidVoiceElement("clip");
-      if (!a) return;
-      const tryAt = (i: number) => {
-        if (i >= urls.length) return;
-        clipAudio.current = a;
-        a.src = urls[i];
-        setRate(a, rateRef.current);
-        a.onerror = () => {
-          failed.add(urls[i]);
-          tryAt(i + 1);
-        };
-        a.play().catch(() => {});
-      };
-      tryAt(0);
-    },
-    [muted],
-  );
-
-  useEffect(
-    () => () => {
-      clipAudio.current?.pause();
-    },
-    [],
-  );
-
-  return { settled, playing, heard: heardFor === showKey, playClip };
+  return { settled, playing, heard: heardFor === showKey, playClip, replay, replayPhrase, hasPhrases: starts.length > 1 };
 }

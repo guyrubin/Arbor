@@ -32,19 +32,27 @@ import { heroSheetOwnerKey, subscribeHeroSheetOwner } from "../../lib/heroSheetS
 import { scopedKidLibraryKey } from "./kidLibraryScope";
 import type { KidBook } from "./kidBooks";
 import { useHeroSheetState } from "./hero/useHeroSheet";
-import { resolvePose, type HeroPoseId } from "./hero/heroSheet";
+import type { HeroPoseId, HeroSheet } from "./hero/heroSheet";
+import { BookReturns } from "./BookReturn";
 import type { LibraryBookEntry } from "../../lib/bookAssets";
 import { StockBookTile } from "./studioV2/missions/book/StockBookTile";
 import "./kidLibrary.css";
 
 // Keep the cover recognisable before a child can read its title. Use only
-// poses on the same approved sheet, with resolvePose's existing idle fallback.
+// poses on the same approved sheet. A missing pose goes straight to idle.
 const COVER_POSE: Partial<Record<string, HeroPoseId>> = {
+  "joseph-and-his-brothers": "hold-up",
+  "moses-and-pharaoh": "freeze-b",
   "david-and-goliath": "dash",
   "noahs-ark": "cheer",
   "jonah-and-the-great-fish": "tiptoe",
   "jacob-wrestling-the-angel": "freeze-a",
 };
+
+export function coverFigure(sheet: HeroSheet | null, id: string): string | null {
+  const sprite = sheet?.poses[COVER_POSE[id] ?? "idle"] ?? sheet?.poses.idle;
+  return sprite?.url ?? null;
+}
 
 export interface KidLibraryProps {
   books: readonly KidBook[];
@@ -54,7 +62,7 @@ export interface KidLibraryProps {
   /** The story whose book is opening (its cover is busy; the grid is inert). */
   loadingId: string | null;
   onOpen: (story: HeroStorySpec) => void;
-  /** Stock library books shown first (no hero, no private files), and their opener. */
+  /** Eligible editions in reader order, including this child’s approved private books. */
   libraryBooks?: readonly LibraryBookEntry[];
   /** Book ids whose true ending the read ledger holds (the small read mark). */
   readLibraryBooks?: ReadonlySet<string>;
@@ -91,7 +99,7 @@ export default function KidLibrary(props: KidLibraryProps) {
 }
 
 function ScopedKidLibrary({ books, theme, lang, childProfile, loadingId, onOpen, owner, scope, libraryBooks = [], readLibraryBooks, onOpenLibraryBook }: KidLibraryProps & { owner: string; scope: string }) {
-  const stock = onOpenLibraryBook ? libraryBooks : [];
+  const editions = onOpenLibraryBook ? libraryBooks : [];
   // This state belongs to exactly one owner/child lifetime, not just a child id.
   // A saved comic open in the reader takes the whole surface.
   const [readingComic, setReadingComic] = useState(false);
@@ -108,9 +116,10 @@ function ScopedKidLibrary({ books, theme, lang, childProfile, loadingId, onOpen,
   const plates = kidBookPlates(books.map((b) => ({ pack: b.story.pack, titleCard: !storyCoverArt(theme, b.story.id) })), columns);
   return (
     <div className="space-y-6" data-testid="kid-library">
-      {!readingComic && (books.length + stock.length > 0 ? (
+      {!readingComic && (books.length + editions.length > 0 ? (
+        <BookReturns childId={childProfile.id} finished={readLibraryBooks}>
         <ul ref={setGrid} data-kid-studio="" className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(160px,240px))] sm:justify-center" data-kid-library-grid="" style={{ listStyle: "none", margin: 0, padding: 0 }} aria-busy={loadingId ? true : undefined}>
-          {stock.map((entry) => (
+          {editions.map((entry) => (
             <li key={`library:${entry.book.id}`} style={{ opacity: loadingId ? 0.6 : 1 }}>
               <StockBookTile entry={entry} childId={childProfile.id} lang={lang} theme={theme} read={!!readLibraryBooks?.has(entry.book.id)} readLabel={kidsStoriesText("kidBooks.readMark", lang)} onOpen={() => { if (!loadingId) onOpenLibraryBook?.(entry.book.id); }} />
             </li>
@@ -120,6 +129,7 @@ function ScopedKidLibrary({ books, theme, lang, childProfile, loadingId, onOpen,
               <KidBookCover
                 layout="grid"
                 shelfCaption
+                lang={lang}
                 eager={i < KID_BOOK_EAGER_COUNT}
                 storyId={b.story.id}
                 title={kidIsolate(lang === "he" ? b.story.titleHe : b.story.title)}
@@ -129,12 +139,13 @@ function ScopedKidLibrary({ books, theme, lang, childProfile, loadingId, onOpen,
                 readLabel={kidsStoriesText("kidBooks.readMark", lang)}
                 onOpen={() => { if (!loadingId) onOpen(b.story); }}
                 hero={ownHero}
-                figure={resolvePose(sheet, COVER_POSE[b.story.id] ?? "idle")?.sprite.url ?? null}
+                figure={coverFigure(sheet, b.story.id)}
                 plate={plates[i]}
               />
             </li>
           ))}
         </ul>
+        </BookReturns>
       ) : (
         // B-KID-172: the Studio's frosted card, not the comic ink panel.
         <div className="flex flex-col items-center gap-3 p-6 text-center" data-testid="kid-library-empty" data-kid-studio="" style={{ border: "1px solid var(--studio-surface)", borderRadius: "var(--studio-radius-card)", background: "var(--studio-frost)", boxShadow: "0 6px 18px var(--studio-shade)" }}>

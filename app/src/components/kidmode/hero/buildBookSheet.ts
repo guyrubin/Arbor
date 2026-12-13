@@ -30,7 +30,7 @@ import { authHeaders } from "../../../lib/api";
 import { HERO_POSE_REFUSALS, planRoutePose, type HeroPoseId } from "../../../lib/heroSheetContract";
 import { PLAN_SHEET_BOOK_ID, type PlanPose } from "../../../lib/library/plans/planPoses";
 import { bookAssetUrl, type BookAssetsDoc } from "../../../lib/library/bookAssetPaths";
-import { getLibraryBook } from "../../../lib/library/books";
+import { personalBook } from "../../../lib/library/books";
 import { bookSheetChoiceRel, bookSheetDrawPoses, bookSheetId, bookSheetPoseRel, sheetFileIn } from "../../../lib/library/bookSheet";
 import type { Book } from "../../../lib/library/types";
 import { bookSpriteAnchor, keyBookSprite, type BookSpriteAnchor, type RgbaImage } from "./heroKeyer";
@@ -131,7 +131,7 @@ async function drawBookPose(childId: string, pose: string, avatarHash: string, d
 /** Build (or resume) the book sheet of the child's current hero. */
 export async function buildBookSheet(input: { childId: string; avatarHash: string; bookId?: string; poses?: readonly string[] }, deps: BookBuilderDeps): Promise<BookBuildResult> {
   const bookId = input.bookId ?? DEFAULT_SHEET_BOOK;
-  const book = getLibraryBook(bookId);
+  const book = personalBook(bookId);
   const { childId, avatarHash } = input;
   let calls = 0;
   const count = () => { calls++; };
@@ -211,7 +211,7 @@ export async function buildBookSheet(input: { childId: string; avatarHash: strin
  */
 export async function redrawBookPose(input: { childId: string; avatarHash: string; pose: string; bookId?: string; poses?: readonly string[] }, deps: BookBuilderDeps): Promise<{ ok: boolean; reason?: string; doc?: BookAssetsDoc }> {
   const { childId, avatarHash, pose } = input;
-  const book = getLibraryBook(input.bookId ?? DEFAULT_SHEET_BOOK);
+  const book = personalBook(input.bookId ?? DEFAULT_SHEET_BOOK);
   const inSheet = input.poses ? input.poses.includes(pose) : !!book && bookSheetDrawPoses(book).includes(pose);
   if (!inSheet) return { ok: false, reason: "not-in-sheet" };
   const d = await drawBookPose(childId, pose, avatarHash, deps, () => undefined);

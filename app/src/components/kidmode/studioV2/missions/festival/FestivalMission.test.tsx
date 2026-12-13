@@ -221,6 +221,16 @@ describe("The book banner", () => {
     expect(html).toContain('data-festival-banner="own"');
     expect(html).not.toContain("data-festival-motif=");
   });
+  it.each(["en", "he"] as const)("shows four flowers in their original positions around the ring on the %s stage", (lang) => {
+    const html = renderToStaticMarkup(<FestivalStage banner={{ source: "ready", cloth: FESTIVAL_READY_BANNER }} bookMotif="both" lang={lang} label="Hoop" show />);
+    expect(html).toContain('data-festival-motif="both"');
+    expect(html.match(/data-festival-piece="flower-/g)).toHaveLength(4);
+    const positions = [...html.matchAll(/data-festival-piece="([^"]+)"[^>]*style="left:([.0-9]+)%;top:([.0-9]+)%/g)]
+      .map(([, id, x, y]) => [id, Math.sign(Number(x) - 50), Math.sign(Number(y) - 50)]);
+    expect(positions).toEqual([
+      ["ring", 0, 0], ["flower-top", 0, -1], ["flower-start", -1, 0], ["flower-end", 1, 0], ["flower-bottom", 0, 1],
+    ]);
+  });
   it("rings use the actual ring picture, including on the Hebrew stage", () => {
     const html = renderToStaticMarkup(<FestivalStage banner={{ source: "ready", cloth: FESTIVAL_READY_BANNER }} bookMotif="rings" lang="he" label="עיגולים" />);
     expect(html).toContain('data-festival-motif="rings"');

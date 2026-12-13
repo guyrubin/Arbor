@@ -59,3 +59,10 @@
   .studio-keepsakes--collection .studio-keepsakes__shelf { padding-inline: 10px; }
   .studio-keepsakes--collection .studio-keepsakes__item { padding-inline: 6px; }
 }
+.studio-keepsakes--collection .studio-keepsakes__book .story-prop {
+  left: 8%;
+  inline-size: 70%;
+}
+.studio-keepsakes--collection [data-kid-book="joseph-and-his-brothers"] .studio-keepsakes__book .story-prop {
+  inline-size: 46%;
+}

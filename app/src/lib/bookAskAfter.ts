@@ -7,7 +7,7 @@
  * legacy story: the first `parentReflection` question. The child's name token
  * is filled with the first name.
  */
-import { getLibraryBook } from "./library/books";
+import { publishedBook } from "./library/books";
 import { getPattern } from "./library/plans/planBooks";
 import { fillHero, heGender, lineFor } from "./library/bookText";
 import type { BookLine } from "./library/types";
@@ -56,7 +56,7 @@ export function bookAskAfter(bookId: string, lang: "en" | "he", gender: "boy" | 
 function resolve(bookId: string, lang: "en" | "he", gender: "boy" | "girl" | string | undefined, name: string): BookAskAfter | null {
   const g = heGender(gender === "girl" ? "girl" : gender === "boy" ? "boy" : undefined);
   const line = (l: BookLine) => fillHero(lineFor(l, lang, g), name, lang).trim();
-  const book = getLibraryBook(bookId);
+  const book = publishedBook(bookId);
   if (book) return { title: lang === "he" ? book.title.he : book.title.en, question: line(book.parent.askAfter) };
   const plan = getPattern(bookId);
   if (plan) return { title: lang === "he" ? plan.title.he : plan.title.en, question: line(plan.parent.askAfter) };

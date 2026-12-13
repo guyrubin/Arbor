@@ -17,7 +17,8 @@ import { Icon } from '../../src/components/ui/Icon';
 import { setAuthTokenProvider } from '../../src/lib/api';
 import { KID_SHELF_STORIES } from '../../src/lib/heroJourneys';
 import { authoredScene, authoredChoice } from '../../src/lib/heroJourneyRender';
-import { LIBRARY_BOOKS } from '../../src/lib/library/books';
+import { stockBookAssets } from "../../src/lib/bookAssets";
+import { LIBRARY_BOOKS, isStockLibraryBook } from '../../src/lib/library/books';
 import { PLAN_FIXTURE_BOOKS, authoredPatterns } from '../../src/lib/library/plans/planBooks';
 import { bookChoices } from '../../src/lib/library/bookShape';
 import { bookPoseIds } from '../../src/lib/library/bookPoses';
@@ -54,9 +55,11 @@ function LegacyReview({ storyId }: { storyId: string }) {
 function CanonicalReview({ book, lang, child, sheet, onComplete }: { book: AnyBook; lang: 'en' | 'he'; child: BookReaderChild; sheet: HeroSheet; onComplete: () => void }) {
   const [closed, setClosed] = useState(false);
   useEffect(() => { setKidAudioChild(CHILD_ID); return () => closeKidAudio(); }, []);
+  const voiced = new URLSearchParams(location.search).get("audio") === "stock" && book.kind !== "plan" && isStockLibraryBook(book);
+  const assets = voiced ? stockBookAssets(book.id, lang === "en" ? "en" : heGender(child.gender) === "f" ? "he-f" : "he-m") : null;
   return <div className="arbor-play" data-story-catalogue-review={book.kind === 'plan' ? 'plan' : 'book'}>
     {closed ? <p data-catalogue-closed="">{lang === 'he' ? 'התצוגה נסגרה' : 'Review closed'}</p> : <BookReader book={book} lang={lang} child={child} onClose={() => { closeKidAudio(); setClosed(true); }} onComplete={onComplete}
-      dev={false} narration="off" sheet={sheet} assets={{ files: {}, cues: {} }} />}
+      dev={false} narration={voiced ? "probe" : "off"} voiceSet={voiced ? "stock" : undefined} sheet={assets?.sheet ?? sheet} assets={assets?.narration ?? { files: {}, cues: {} }} />}
   </div>;
 }
 
@@ -71,7 +74,7 @@ export function mountStoryCatalogueReview(root: HTMLElement): void {
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
   setAuthTokenProvider(async () => 'synthetic-story-catalogue');
-  setKidReadAloudMuted(CHILD_ID, true);
+  setKidReadAloudMuted(CHILD_ID, params.get("audio") !== "stock");
   const catalogue = { legacy: KID_SHELF_STORIES.map(s => s.id), books: Object.keys(LIBRARY_BOOKS), plans: authoredPatterns().map(p => p.id) };
   const evidence = { kind, id, childId: CHILD_ID, lang, gender, hero: HERO, synthetic: true, catalogue, completed: 0, narration: 'unavailable' };
   let view: React.ReactNode;
