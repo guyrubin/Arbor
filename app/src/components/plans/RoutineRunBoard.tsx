@@ -363,6 +363,12 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
     : st === "done" ? sq.state.doneThen : sq.state.unmarkedThen);
   const partOfDay = template ? sq.part[routineSlot(template.id)] : null;
   const templateTime = template ? localized(template.time, lang) : plan.routineSchedule?.time ?? null;
+  // DS-Spec › status: the hero's one save word. Never "Saved" before the server answered;
+  // a tick held on this phone is still on its way (Saving), a rejected one Didn't save.
+  const heroState: "none" | "pend" | "ack" | "fail" = live?.status === "failed" ? "fail"
+    : pending || live?.status === "queued" || (!live && held) ? "pend"
+    : live?.status === "saved" || complete ? "ack"
+    : "none";
   return (
     <div data-testid="routine-run-board" data-variant={focus ? "focus" : undefined} className={focus ? "space-y-3" : "rs space-y-3"}>
       {focus ? (
@@ -425,29 +431,40 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
       {!focus && <div className="rs-grid" data-view={today ? "today" : "past"}>
       <div className="rs-pane" id={paneId}>
       {showCurrent && (
-        <section ref={currentRef} data-testid="routine-run-current" tabIndex={-1} aria-labelledby={dayHeadingId} className="rs-current space-y-2 rounded-2xl px-4 py-3"
-          style={{ background: "var(--arbor-paper-elevated)", border: "1px solid var(--arbor-rule)" }}>
-          <p id={dayHeadingId} data-testid="routine-run-current-day" className="t-sm" style={{ color: "var(--arbor-muted)" }}>{t("elev.plans.routineRun.current.day", { date: dayLabel })}</p>
+        /* AB-Routine-Phone › Now first: the step you're on is the screen's one dark hero —
+           "Now · step n of m" and the day, the step in display type, what follows, the
+           step segments, ONE big control and the save state in the four honest words. */
+        <section ref={currentRef} data-testid="routine-run-current" tabIndex={-1} aria-labelledby={dayHeadingId} className="rs-current" data-state={firstOpen < 0 ? "done" : "now"}>
+          <div className="rs-now-top">
+            {firstOpen >= 0 && <p data-testid="routine-run-current-step" className="rs-now-eb">{t("elev.plans.routineRun.current.step", { n: firstOpen + 1, m: steps.length })}</p>}
+            <p id={dayHeadingId} data-testid="routine-run-current-day" className="rs-now-day">{t("elev.plans.routineRun.current.day", { date: dayLabel })}</p>
+          </div>
+          {firstOpen >= 0
+            ? <p data-testid="routine-run-current-text" dir="auto" className="rs-now-title">{steps[firstOpen]}</p>
+            : <p data-testid="routine-run-current-all" className="rs-now-title">{sq.allDone(steps.length)}</p>}
+          {firstOpen >= 0 && nextOpen >= 0 && <p data-testid="routine-run-current-next" dir="auto" className="rs-now-sub">{t("elev.plans.routineRun.current.next", { step: steps[nextOpen] })}</p>}
+          {steps.length > 1 && (
+            <span className="rs-now-segs" role="img" aria-label={sq.segments(done, steps.length)} data-testid="routine-run-current-segs">
+              {steps.map((_, i) => <i key={i} className={ticked.includes(i) ? "d" : i === firstOpen ? "n" : undefined} />)}
+            </span>
+          )}
           {firstOpen >= 0 && (
             <>
-              <p className="t-sm font-semibold" style={{ color: "var(--arbor-ink-soft)" }}>{t("elev.plans.routineRun.current.step", { n: firstOpen + 1 })}</p>
-              <p data-testid="routine-run-current-text" dir="auto" className="t-lg font-semibold" style={{ color: "var(--arbor-ink)" }}>{steps[firstOpen]}</p>
-              {nextOpen >= 0 && <p data-testid="routine-run-current-next" dir="auto" className="t-sm" style={{ color: "var(--arbor-muted)" }}>{t("elev.plans.routineRun.current.next", { step: steps[nextOpen] })}</p>}
               <button type="button" data-testid="routine-run-current-done" {...stampAttrs} onClick={markCurrent} disabled={pending}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full px-4 t-base font-semibold"
-                style={{ minBlockSize: "var(--touch-min)", border: "1px solid var(--arbor-rule)", background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)", ...(stampStyle ?? {}) }}>
-                <Icon name="check" size={20} />{t("elev.plans.routineRun.current.done")}
+                className="rs-now-go" style={{ minBlockSize: "var(--touch-min)", ...(stampStyle ?? {}) }}>
+                <Icon name="check" size={20} /><span dir="auto">{t("elev.plans.routineRun.current.done", { step: steps[firstOpen] })}</span>
               </button>
               {currentAside?.({ index: firstOpen, text: steps[firstOpen], day })}
             </>
           )}
-          {undoable !== null && (
-            <button type="button" data-testid="routine-run-undo" onClick={undoMarked}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 t-sm font-semibold"
-              style={{ color: "var(--arbor-clay-deep)", border: "1px solid var(--arbor-rule)" }}>
-              <Icon name="undo" size={18} /><span dir="auto">{t("elev.plans.routineRun.current.undo", { step: steps[undoable] })}</span>
-            </button>
-          )}
+          <div className="rs-now-state" role="status" data-testid="routine-run-current-state">
+            <span className="arbor-status" data-state={heroState}>{sq.status[heroState]}</span>
+            {undoable !== null && (
+              <button type="button" data-testid="routine-run-undo" onClick={undoMarked} className="rs-now-undo">
+                <Icon name="undo" size={18} /><span dir="auto">{t("elev.plans.routineRun.current.undo", { step: steps[undoable] })}</span>
+              </button>
+            )}
+          </div>
         </section>
       )}
       {!showCurrent && (

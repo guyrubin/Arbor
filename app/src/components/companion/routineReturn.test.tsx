@@ -79,7 +79,7 @@ function place(html: string) {
   return {
     routine: html.match(/data-testid="together-routine-sheet" data-routine="([^"]+)"/)?.[1],
     day: html.match(/data-testid="routine-run-current-day"[^>]*>([^<]+)</)?.[1],
-    step: html.match(/data-testid="routine-run-current"[\s\S]*?<p class="t-sm font-semibold"[^>]*>([^<]+)</)?.[1],
+    step: html.match(/data-testid="routine-run-current-step"[^>]*>([^<]+)</)?.[1],
     text: html.match(/data-testid="routine-run-current-text"[^>]*>([^<]+)</)?.[1],
     ticked: [...html.matchAll(/data-testid="routine-run-step-(\d+)"/g)].filter((m) => html.slice(0, m.index).lastIndexOf('aria-checked="true"') > html.slice(0, m.index).lastIndexOf("<button")).map((m) => Number(m[1])),
   };
@@ -97,7 +97,7 @@ for (const lang of ["en", "he"] as const) describe(`V15 IA-04 · a routine step,
     expect(before.routine).toBe(ROUTINE);
     expect(before.ticked).toEqual([0]);
     expect(before.day).toBeTruthy();
-    expect(before.step).toBe(translate(lang, "elev.plans.routineRun.current.step", { n: 2 }));
+    expect(before.step).toBe(translate(lang, "elev.plans.routineRun.current.step", { n: 2, m: plan.phases.flatMap((p) => p.steps).length }));
     expect(before.text).toBe(plan.phases.flatMap((p) => p.steps.map((s) => s.text))[1]);
     // Leave (the sheet unmounts with the route) and come back on Back: the
     // stored plan and the clock are all the board reads.

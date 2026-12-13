@@ -109,7 +109,6 @@ export default function RoutineRunSheet({ routine, plan, start, childName, onSta
         {plan ? (
           <>
             <RoutineRunBoard plan={plan} focusCurrent={returning} header who={who} selection={sel} onSelect={select}
-              primaryProps={{ style: { background: "var(--arbor-clay)", color: "var(--arbor-on-accent)", border: "1px solid var(--arbor-clay)" } }}
               currentAside={(current) => <RoutineWhy routine={routine} current={current} onAsk={compact ? undefined : onClose} />}
               stepAside={(step) => <RoutineStepDoors routine={routine} step={step} onAsk={onAsk} />} />
             <RoutineKnowledge routine={routine} day={today} step={sel.step ?? firstOpen} onAsk={onAsk} />

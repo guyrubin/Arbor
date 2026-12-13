@@ -6,7 +6,6 @@ import { isolate } from "../../lib/i18n";
 
 const en = {
   areas: { talking: "Talking", moving: "Moving", hands: "Hands", thinking: "Thinking", playing: "Playing", feelings: "Feelings", body: "Body", family: "Family" },
-  eyebrow: (day: string) => `Together · ${day}`,
   dispLead: "Together,",
   dispTail: "this week",
   tonight: "Tonight",
@@ -39,7 +38,7 @@ const en = {
   },
   ai: {
     routines: { t: "Arbor adjusts routines from your look-back.", d: "Say what got easier or harder and it suggests one change, in pencil, until you keep it.", b: "Ask about a routine", prompt: "Help me adjust one of our routines" },
-    play: { t: "Arbor builds games around what your child loves.", d: "Tell it something new and the next game changes.", b: "Make a new game", prompt: "Make a new short game for us to play together today" },
+    play: { t: "Arbor builds games around what {name} loves.", d: "Tell it something new and the next game changes.", b: "Make a new game", prompt: "Make a new short game for us to play together today" },
     stories: { t: "Arbor can turn today into a story.", d: "It uses only moments you kept, and shows you the text before anyone reads it.", b: "Write today's story", prompt: "Write a short bedtime story from today" },
     programs: { t: "Arbor fits each day's practice into a moment you already have.", d: "Bath, snack, the car. Say “that didn't work” and next week gets easier.", b: "Ask about a program", prompt: "What is this week's program practice for, and when could we fit it in?" },
   },
@@ -134,7 +133,6 @@ export type TogetherFrameCopy = typeof en;
 
 const he: TogetherFrameCopy = {
   areas: { talking: "דיבור", moving: "תנועה", hands: "ידיים", thinking: "חשיבה", playing: "משחק", feelings: "רגשות", body: "גוף", family: "משפחה" },
-  eyebrow: (day: string) => `ביחד · ${day}`,
   dispLead: "ביחד,",
   dispTail: "השבוע",
   tonight: "הערב",
@@ -167,7 +165,7 @@ const he: TogetherFrameCopy = {
   },
   ai: {
     routines: { t: "ארבור מתאים שגרות לפי מבט לאחור.", d: "ספרו מה נהיה קל או קשה, והוא יציע שינוי אחד, בעיפרון, עד שתשמרו.", b: "לשאול על שגרה", prompt: "עזרו לי להתאים את אחת השגרות שלנו" },
-    play: { t: "ארבור בונה משחקים סביב מה שהילד אוהב.", d: "ספרו לו משהו חדש, והמשחק הבא ישתנה.", b: "משחק חדש", prompt: "הציעו משחק קצר חדש לשחק יחד היום" },
+    play: { t: "ארבור בונה משחקים סביב הדברים האהובים על {name}.", d: "ספרו לו משהו חדש, והמשחק הבא ישתנה.", b: "משחק חדש", prompt: "הציעו משחק קצר חדש לשחק יחד היום" },
     stories: { t: "ארבור יכול להפוך את היום לסיפור.", d: "הוא משתמש רק ברגעים ששמרתם, ומראה לכם את הטקסט לפני שמישהו קורא.", b: "לכתוב את הסיפור של היום", prompt: "כתבו סיפור קצר לפני השינה מהיום" },
     programs: { t: "ארבור משבץ את התרגול היומי ברגע שכבר קיים.", d: "אמבטיה, ארוחת ביניים, הנסיעה. אמרו ״זה לא עבד״ והשבוע הבא יהיה קל יותר.", b: "לשאול על תוכנית", prompt: "בשביל מה התרגול של השבוע בתוכנית, ומתי אפשר לשבץ אותו?" },
   },
