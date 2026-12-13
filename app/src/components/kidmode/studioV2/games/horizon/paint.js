@@ -1,3 +1,5 @@
+import { flightLens, roofLens, project, unproject } from "./camera";
+import { crystal3D, flapjack3D, glider3D } from "./models";
 import { doors, landing, panX, panY, T, gravity, orders, value } from "./round";
 
 /** A painter per mount. No network, canvas readback, storage, or profile images.
@@ -8,26 +10,46 @@ export function createPainter(c, art, actors, he, low) {
     cos = Math.cos,
     abs = Math.abs,
     clamp = (n, a, b) => Math.max(a, Math.min(n, b));
-  let fx = [],
+  let ripples = [],
+    fx = [],
     words = [],
     clock = 0,
     t = 0;
   function ready(image) {
     return image?.complete && image.naturalWidth > 0;
   }
-  function scene(band) {
+  // Render in world units. A portrait screen reveals extra space above
+  // and below instead of distorting the geometry or the tap coordinates.
+  let extra = 0,
+    lens = roofLens({ x: 480, y: 277 }, true),
+    chase = !low;
+  let flight = flightLens(0, 283),
+    readyTime = 0;
+  function scene(pan = 0, tilt = 0) {
     if (!ready(art.atlas)) return false;
     const a = art.atlas,
-      h = a.naturalHeight / 3;
-    c.drawImage(a, 0, h * band + 4, a.naturalWidth, h - 8, 0, 0, 960, 540);
+      ratio = a.naturalWidth / a.naturalHeight;
+    const height = Math.max(960 / ratio, 540 + 2 * extra) * (low ? 1.002 : 1.074);
+    c.drawImage(
+      a,
+      480 - (height * ratio) / 2 + (low ? 0 : pan),
+      270 - height / 2 + (low ? 0 : tilt),
+      height * ratio,
+      height,
+    );
     return true;
+  }
+  function pointer(id, u, v) {
+    const p = { x: u * 960, y: v * (540 + 2 * extra) - extra };
+    const q = id === "echo-heist" ? unproject(lens, p) : p;
+    return { x: clamp(q.x, 67, 893), y: clamp(q.y, 102, 461) };
   }
   function move(index, x, y, size, face = 1, angle = 0, opacity = 1) {
     const el = actors[index];
     if (!el) return;
     el.hidden = false;
     el.style.left = x / 9.6 + "%";
-    el.style.top = y / 5.4 + "%";
+    el.style.top = ((y + extra) * 100) / (540 + 2 * extra) + "%";
     el.style.transform =
       "translate(-50%, -50%) rotate(" + angle + "rad) scale(" + size * face + "," + size + ")";
     el.style.opacity = opacity;
@@ -135,7 +157,8 @@ export function createPainter(c, art, actors, he, low) {
     end();
   }
   function burst(x, y, col, n = 13) {
-    if (low) n = 3;
+    if (low) return;
+    if (fx.length > 105) fx.splice(0, n);
     for (let i = 0; i < n; i++) {
       let a = (TAU * i) / n,
         v = 55 + Math.random() * 160;
@@ -146,6 +169,14 @@ export function createPainter(c, art, actors, he, low) {
     words.push({ txt, x: clamp(x, 108, 852), y: clamp(y, 126, 485), color, age: 0 });
   }
   function effects(dt) {
+    for (let ring of ripples) {
+      ring.age += dt;
+      group(ring.x, ring.y);
+      c.globalAlpha = clamp(1 - ring.age * 2, 0, 1);
+      dot(0, 0, 15 + ring.age * 192, null, ring.col, 5);
+      end();
+    }
+    ripples = ripples.filter((r) => r.age < 0.5);
     for (let f of fx) {
       f.age += dt;
       f.x += f.vx * dt;
@@ -160,7 +191,7 @@ export function createPainter(c, art, actors, he, low) {
       w.age += dt;
       group(w.x, w.y - (low ? 0 : w.age * 55), -0.05, 1 + (low ? 0 : 0.17 * Math.exp(-w.age * 11)));
       c.globalAlpha = clamp((1 - w.age) * 3, 0, 1);
-      label(w.txt, 0, 0, 27, w.color, "Turbo", "#11183c");
+      label(w.txt, 0, 0, 34, w.color, "Turbo", "#11183c");
       end();
     }
     fx = fx.filter((f) => f.age < 0.57);
@@ -175,7 +206,24 @@ export function createPainter(c, art, actors, he, low) {
 
   function signal({ cue, x, y, points }) {
     const col = cue === "drop" ? "#ff9eff" : cue === "gem" || cue === "lift" ? "#76fff5" : "#ffd367";
-    if (cue === "finish") return;
+    if (cue === "finish") {
+      if (!low) for (const x of [130, 480, 830]) burst(x, 150, "#ffe064", 21);
+      return;
+    }
+    if (["dash", "drop", "gem", "bank"].includes(cue)) {
+      const q = project(lens, x, y);
+      x = q.x;
+      y = q.y;
+    } else if (
+      chase &&
+      (["lift", "star", "gate-clear", "rush"].includes(cue) || (cue === "miss" && x === 265))
+    ) {
+      const q = flight(0, y);
+      x = q.x + 48;
+      y = q.y;
+    }
+    if (!low && cue !== "lift") ripples.push({ x, y, col, age: 0 });
+    if (cue === "dash") say(he ? "זינוק!" : "Dash!", x, y - 45, "#93ffff");
     burst(x, y, col, cue === "lift" ? 5 : 15);
     if (points)
       say((cue === "rush" ? "×2  " : "") + "+" + points, x, y + (cue === "berry" ? 54 : -45), "#fff9b0");
@@ -217,21 +265,174 @@ export function createPainter(c, art, actors, he, low) {
     end();
   }
 
+  function portal(projected, r, gold, near, drift) {
+    const { x, y, k } = projected;
+    const radius = r * k,
+      thick = clamp(16 * k, 6, 36);
+    const mid = gold ? "#ffb120" : "#20eadf",
+      shadow = gold ? "#742238" : "#063076";
+    group(x, y);
+    // Metal rim with a deeper outer barrel, luminous inset and traveling lamps.
+    dot(0, -3 * k, radius + thick * 0.3, null, shadow, thick * 1.35);
+    dot(
+      0,
+      0,
+      radius,
+      near ? (gold ? "#ffa60028" : "#30ffec22") : null,
+      grad(-radius, radius * 2, "#fffde0", mid, shadow, mid, "#fffeef"),
+      thick,
+    );
+    dot(0, 0, Math.max(1, radius - thick * 0.28), null, "#f7ffff", 2.4 * k);
+    for (let i = 0; i < 12; i++) {
+      group(0, 0, (i * TAU) / 12);
+      if (i % 3 === 0) {
+        box(
+          -thick * 0.94,
+          -radius - thick * 0.99,
+          1.88 * thick,
+          thick * 1.36,
+          thick * 0.26,
+          shadow,
+          "#eaffff",
+          1.3,
+        );
+        box(-thick * 0.57, -radius - thick * 0.67, 1.14 * thick, thick * 0.45, thick * 0.18, mid);
+      } else dot(0, -radius, Math.max(1, thick * 0.17), "#fffdeb");
+      end();
+    }
+    if (near) {
+      for (let i = 0; i < 3; i++) {
+        group(0, 0, clock * 1.5 + (TAU * i) / 3);
+        glow(0, -radius, 24 * k, "#ffffe0cf");
+        end();
+      }
+      glow(0, 0, 48 * k, "#ffdd4988");
+      star(0, 0, (24 + 2 * sin(clock * 4)) * k);
+      if (gold) label("250", 0, -radius - thick - 22, 27, "#fff599", "", shadow);
+      if (drift)
+        for (let d of [-1, 1]) line([radius + 15, 0, radius + 26, d * 10, radius + 37, 0], shadow, 4);
+    }
+    end();
+  }
+
+  function chaseArt(g) {
+    const powered = g.rush > 0;
+    flight = flightLens(g.run, g.y);
+    // Pairs of racing beacons recede towards the vanishing point. Hold
+    // the camera clear of the pilot and favour the next actionable ring.
+    for (const side of [-1, 1]) {
+      const rail = [];
+      for (let z = 1770; z >= -160; z -= 26) {
+        const f = flight(z, 538, side * 251);
+        rail.push(f.x, f.y);
+      }
+      line(rail, "#071f4b77", 7);
+      line(rail, side < 0 ? "#ffae79" : "#5bf2fc", 4);
+      line(rail, "#fffff2", 1.3);
+    }
+    for (let i = 12; i >= 0; i--) {
+      const z = 150 * i - ((g.run + 30) % 150);
+      for (let side of [-1, 1]) {
+        const p = flight(z, 496, side * 251);
+        if (p.x < -50 || p.x > 1010) continue;
+        group(p.x, p.y, 0, p.k);
+        box(-4, -21, 8, 64, 4, "#264476");
+        oval(0, 42, 19, 7, "#275baa", "#98faff", 2);
+        glow(0, 46, 22, "#4ffffdab");
+        oval(0, 48, 10, 3, "#fbfffa");
+        box(-9, -25, 18, 28, 6, "#ff7335", "#fffbd2", 2);
+        dot(0, -20, 4, "#fff9cf");
+        path(
+          [0, -14, side * (39 + sin(clock * 6 + i) * 5), -5 + sin(clock * 7 + i) * 4, 0, 4],
+          side < 0 ? "#f66047" : "#14d2cc",
+          "#fff",
+          1.5,
+        );
+        end();
+      }
+    }
+    for (let i = Math.min(g.passed + 3, g.gates.length - 1); i >= Math.max(0, g.passed - 1); i--) {
+      const a = g.gates[i],
+        z = a.x - g.run - 210;
+      if (z < -204) continue;
+      group();
+      c.globalAlpha = i < g.passed ? 0.48 * clamp(1 + z / 204, 0, 1) : 1 / (1 + (i - g.passed) * 1.6);
+      for (let [y, r, b] of doors(a, t, g.pace)) portal(flight(z, y), r, b, i === g.passed, a.drift);
+      end();
+    }
+    const pilot = flight(0, g.y),
+      x = pilot.x,
+      y = pilot.y;
+    const bank = low ? 0 : sin(g.run / 165) * 0.16 + g.vy * 0.00044;
+    for (const side of [-1, 1]) {
+      const jet = [];
+      for (let i = g.tail.length - 1; i >= 0; i -= 2) {
+        const p = g.tail[i],
+          z = (p.x - g.run) * 2.1;
+        const f = flight(z, p.y + 37, side * 30);
+        jet.push(f.x, f.y + side * bank * 32);
+      }
+      if (jet.length >= 4) {
+        line(jet, powered ? "#ff900680" : "#2472dc85", powered ? 28 : 17);
+        line(jet, powered ? "#ffd928" : "#55fffb", 10);
+        line(jet, "#ffffea", 4);
+      }
+    }
+    if (!low)
+      for (let i = 0; i < (powered ? 64 : 24); i++) {
+        const a = i * 13.8,
+          p = ((i * 29 + g.run * (powered ? 1.8 : 1)) % 720) / 720;
+        const r = 130 + p * p * 530,
+          b = powered ? 1.22 : 1.07;
+        line(
+          [480 + r * cos(a), 235 + r * sin(a), 480 + r * b * cos(a), 235 + r * b * sin(a)],
+          powered ? "#fff1a8da" : "#ffffff82",
+          1 + p * 2,
+        );
+      }
+    glow(x, y + 47, 78, powered ? "#ffdd74ce" : "#73fffa96");
+    glider3D(c, x, y + 55, 1.32, bank, 0.21 + 0.16 * sin(g.run / 300), powered);
+    for (const side of [-1, 1]) {
+      const ax = x + side * 35,
+        ay = y + 63 + side * bank * 32;
+      glow(ax, ay, powered ? 42 : 25, powered ? "#ffaf1ad9" : "#4ffffdce");
+      oval(ax, ay, 10, 4, powered ? "#fff1a7" : "#cfffff");
+    }
+    move(0, x, y - 4, 1.59, 1, bank * 0.65, g.hurt > 0 ? 0.64 : 1);
+    const next = g.gates[g.passed];
+    if (next) {
+      const holes = doors(next, t, g.pace);
+      const [gy, rad] = holes.reduce((best, p) => (abs(p[0] - g.y) < abs(best[0] - g.y) ? p : best));
+      const dir = abs(gy - g.y) > rad * 0.52 ? Math.sign(gy - g.y) : 0;
+      // The altitude cue remains visible when the pilot fills the ring.
+      group(x - 103, y);
+      box(-15, -53, 30, 106, 14, "#0b214cb8", "#daffffbf", 2);
+      const q = clamp((gy - g.y) * 0.29, -37, 37);
+      box(-9, q - 9, 18, 18, 6, "#ffe167");
+      line([-15, 0, 15, 0], "#fff", 5);
+      if (dir) line([-9, dir * 62, 0, dir * 71, 9, dir * 62], "#fffef1", 6);
+      end();
+    }
+    if (next?.fork) tip(he ? "זהב 250     •     כחול 100" : "Gold 250     •     Blue 100", 506 + extra);
+  }
   function skyArt(g) {
     const d = g.run,
-      biome = Math.min(2, Math.floor(g.passed / 6));
-    if (!scene(0)) box(0, 0, 960, 540, 0, grad(0, 540, "#0879b8", "#56cfff", "#ffe7bc"));
-    if (biome)
-      box(
-        0,
-        0,
-        960,
-        540,
-        0,
-        biome === 1
-          ? grad(0, 540, "#8729a273", "#ff83297b", "#f78d4280")
-          : grad(0, 540, "#051139f5", "#19165acc", "#2346938c"),
-      );
+      progress = g.run / (g.gates.at(-1).x - 210),
+      biome = progress < 0.31 ? 0 : progress < 0.67 ? 1 : 2;
+    if (!scene(-28 * sin(d / 630), clamp((270 - g.y) * 0.069, -16, 16)))
+      box(0, 0, 960, 540, 0, grad(0, 540, "#0879b8", "#56cfff", "#ffe7bc"));
+    if (biome) {
+      group();
+      c.globalAlpha = clamp((progress - 0.31) * 4, 0, 1);
+      box(0, -extra, 960, 540 + 2 * extra, 0, grad(0, 540, "#8729a273", "#ff83297b", "#f78d4280"));
+      end();
+      if (biome === 2) {
+        group();
+        c.globalAlpha = clamp((progress - 0.67) * 6, 0, 1);
+        box(0, -extra, 960, 540 + extra * 2, 0, grad(0, 540, "#051139f5", "#19165acc", "#2346938c"));
+        end();
+      }
+    }
     if (biome === 2)
       for (let i = 0; i < 75; i++)
         dot(
@@ -240,6 +441,14 @@ export function createPainter(c, art, actors, he, low) {
           (i % 4) * 0.36,
           "#fffae8",
         );
+    // Distant gulls flap independently from the flight and camera.
+    for (let i = 0; i < 5; i++) {
+      const x = 893 - i * 39 - ((clock * 32) % 1140),
+        y = 91 + 18 * sin(i + clock * 0.5),
+        flap = sin(clock * 5 + i) * 6;
+      line([x - 13, y + flap, x - 6, y - 2, x, y + 3, x + 6, y - 2, x + 14, y + flap], "#2240678a", 2);
+    }
+    if (chase) return chaseArt(g);
     if (!low)
       for (let i = 0; i < 12; i++) {
         let x = ((155 * i + 11100 - d * 1.24) % 1200) - 110;
@@ -310,11 +519,11 @@ export function createPainter(c, art, actors, he, low) {
   }
 
   function flipArt(g) {
-    let order = orders[Math.min(g.shot, 7)],
+    let order = orders[Math.min(g.shot, g.tosses - 1)],
       px = g.plateX(),
       b = g.ball,
       land = b ? landing(b) : g.aimX();
-    if (!scene(1)) box(0, 0, 960, 540, 0, grad(0, 540, "#fda645", "#fff1a8", "#de773a"));
+    if (!scene()) box(0, -extra, 960, 540 + 2 * extra, 0, grad(0, 540, "#fda645", "#fff1a8", "#de773a"));
     oval(795, 460, 89, 13, "#96311455");
     oval(129, 457, 95, 16, "#96311455");
     const bounce = low ? 0 : g.splash > 0 && g.landed === 1 ? sin(g.splash * 23) * 4 : 0;
@@ -328,7 +537,11 @@ export function createPainter(c, art, actors, he, low) {
     } else label(he ? "כובע" : "HAT", 794, 416, 24, "#fff", "Studio", "#773322");
     box(686, 458, 218, 16, 8, "#783523");
     box(683, 455, 223, 13, 6, "#feb557");
-    if (ready(art.pep)) c.drawImage(art.pep, 265, 356, 90, 104);
+    if (ready(art.pep)) {
+      const hop = low || !b ? 0 : Math.max(0, sin(b.age * 5)) * 21;
+      oval(304, 457, 48, 8, "#6e321f49");
+      c.drawImage(art.pep, 256, 351 - hop, 94, 109);
+    }
     move(0, 81, 369 - (b && !low ? Math.max(0, 1 - b.age * 3) * 31 : 0), 2.02, 1, b && !low ? -0.11 : 0);
     group(panX, panY + 13, b ? -0.27 * Math.max(0, 1 - b.age * 3) : 0);
     box(-110, -1, 74, 16, 6, "#30263c", "#ffeaad", 2);
@@ -336,7 +549,7 @@ export function createPainter(c, art, actors, he, low) {
     oval(0, -1, 66, 8, "#343345", "#8a8792", 3);
     line([-38, 16, 43, 16], "#757185", 3);
     end();
-    if (!b && g.wait <= 0) cake(panX, panY, 0, 1.13, true);
+
     oval(px, 459, 98, 11, "#97422655");
     box(px - 14, 352, 28, 102, 7, "#eee4c4", "#b8694d", 3);
     oval(px, 450, 50, 10, "#fff6d8", "#ce6749", 3);
@@ -344,142 +557,283 @@ export function createPainter(c, art, actors, he, low) {
     oval(px, 355, 85, 12, "#fffdf3", "#6eb7c6", 3);
     for (let j = 0; j < 2; j++) {
       let x = j ? 794 : px;
+      group(x, panY);
+      if (!low && g.landed === j && g.splash > 0) c.rotate((0.06 * sin(26 * g.splash) * g.splash) / 0.45);
+      c.translate(-x, -panY);
       for (let i = 0; i < Math.min(g.cakes[j], 5); i++)
         cake(x, panY - i * 6, 0, 1.13, i === Math.min(g.cakes[j], 5) - 1);
+      end();
       let y = g.targetY(j);
       if (j === order) {
         oval(x, y + 3, j ? 58 : 71, 19, null, "#472c36", 6);
         oval(x, y + 3, j ? 58 : 71, 19, null, "#fff859", 3.6);
-        let top = y - 65;
-        box(x - 53, top - 16, 106, 32, 12, "#192146");
-        label(j ? (he ? "כובע" : "HAT") : he ? "צלחת" : "PLATE", x, top + 1, 20, "#fff98b", "Turbo");
+        let top = y - 93;
+        box(x - 58, top - 19, 116, 38, 15, "#192146");
+        label(j ? (he ? "כובע" : "HAT") : he ? "צלחת" : "PLATE", x, top + 1, 24, "#fff98b", "Turbo");
       }
     }
     if (g.wait <= 0) {
+      // The aiming marks and the flying arc both use the flight equations.
+      const goal = order ? 794 : px;
+      const lined =
+        abs(land - goal) <= (order ? 53 : 64) + (g.pace === "gentle" ? 16 : g.pace === "classic" ? 8 : 0);
       if (!b) {
         for (let i = 1; i < 22; i++) {
-          let f = i / 22;
-          if (f > 0.87) continue;
-          dot(
-            panX + (land - panX) * f,
-            panY - (gravity * T * T * f * (1 - f)) / 2,
-            3.8,
-            "#fffbe6",
-            "#974027",
-            1.5,
-          );
+          const f = i / 22;
+          const x = panX + (land - panX) * f,
+            y = panY - (gravity * T * T * f * (1 - f)) / 2;
+          dot(x, y, 4.2, lined ? "#b1ffed" : "#fffcdd", "#692e21", 1.8);
         }
+        if (!low)
+          for (let j = 0; j < 3; j++) {
+            const age = (clock * 0.85 + j * 0.3) % 1;
+            group(panX - 26 + j * 23, panY - 24);
+            c.globalAlpha = 1 - age;
+            line([0, 0, -6, -12 - age * 10, 3, -23 - age * 20, -1, -36 - age * 32], "#fffce9ac", 4);
+            end();
+          }
       }
       if (land < 952) {
-        path([land, 319, land - 11, 297, land + 11, 297], "#ff5355", "#451729", 2.7);
+        const y = g.targetY(order) - 18;
+        glow(land, y, 33, lined ? "#6affc9cc" : "#ff6935bb");
+        path([land, y, land - 13, y - 22, land + 13, y - 22], lined ? "#32ffbd" : "#ff663e", "#571f26", 3);
       }
-      for (let item of g.blue) if (!item.off) berry(item.x, item.y, 1);
+      for (const item of g.blue) if (!item.off) berry(item.x, item.y, 1.32);
     }
-    if (b) cake(b.x, b.y, (b.age / T) * TAU * 2 + (b.puff ? (b.age - b.puffAt) * 6.7 : 0), 1.08, true);
+    if (b) {
+      // A spinning solid casts a lengthening shadow on the counter. Only
+      // the trail uses past positions; puff changes the remaining flight.
+      const lift = clamp((panY - b.y) / 241, 0, 1);
+      oval(b.x, 460, 43 - 18 * lift, 7 - 3 * lift, "#76321a52");
+      if (!low)
+        for (const [i, p] of g.trail.entries()) {
+          group();
+          c.globalAlpha = ((i + 1) / g.trail.length) * 0.62;
+          dot(p.x, p.y, 4 + (i / g.trail.length) * 6, b.puff ? "#abfffc" : "#fff7b2", "#f4932b", 1);
+          end();
+        }
+      flapjack3D(
+        c,
+        b.x,
+        b.y,
+        1.27 + lift * 0.36,
+        low ? 0 : (b.age / T) * TAU * 1.5 + (b.puff ? (b.age - b.puffAt) * 6.7 : 0),
+        low ? 0 : 0.19 * b.age,
+      );
+    } else if (g.wait <= 0) flapjack3D(c, panX, panY - 4, 1.08, 0, 0);
+    if (g.splash > 0 && !low) {
+      const f = 1 - g.splash / 0.45;
+      const x = g.landed ? 794 : px,
+        y = g.targetY(g.landed);
+      for (let i = 0; i < 9; i++) {
+        const a = i * 2.4;
+        dot(
+          x + cos(a) * (42 + f * 72),
+          y - f * (1 - f) * (238 + 80 * sin(a)),
+          5 * (1 - f) + 1,
+          "#e97712",
+          "#fff1a7",
+          1,
+        );
+      }
+    }
   }
-  function gem(x, y, s) {
-    group(x, y, 0, s);
-    glow(0, 0, 45, "#2bfdf176");
-    path([-21, -6, -10, -17, 10, -17, 21, -6, 0, 18], "#3affe2", "#e1ffed", 2.4);
-    path([-19, -5, -9, -5, 0, 15], "#158ab5");
-    path([19, -5, 9, -5, 0, 15], "#158aba");
-    path([-9, -5, 9, -5, 0, 15], "#17d4b8");
-    path([-7, -6, 0, -15, 8, -6], "#f4fffc");
-    line([-17, -6, 17, -6], "#ffffff", 1.8);
-    line([-10, -15, -15, -9], "#fff", 3);
-    end();
-  }
-
-  function roof() {
-    if (!scene(2)) box(0, 0, 960, 540, 0, grad(0, 540, "#161652", "#6b398f", "#121638"));
-    let p = [79, 72, 881, 72, 927, 119, 927, 437, 876, 490, 84, 490, 32, 437, 32, 121];
-    group(0, 18);
-    path(p, "#1a123e55", "#ae61ce", 3);
-    end();
-    path(p, null, "#09133b", 15);
-    path(p, grad(72, 422, "#1d224dc4", "#3c347cbf", "#171442df"), "#9978ff", 3);
+  function echoArt(g) {
+    lens = roofLens(g, low);
+    const at = (x, y, z = 0) => project(lens, x, y, z);
+    if (!scene((480 - g.x) * 0.04, (270 - g.y) * 0.048))
+      box(0, -extra, 960, 540 + extra * 2, 0, grad(0, 540, "#161652", "#6b398f", "#121638"));
+    const vertices = [
+      [90, 54],
+      [866, 54],
+      [934, 122],
+      [934, 425],
+      [872, 491],
+      [85, 491],
+      [26, 425],
+      [26, 120],
+    ];
+    const coords = (pairs, z = 0) =>
+      pairs.flatMap(([x, y]) => {
+        const p = at(x, y, z);
+        return [p.x, p.y];
+      });
+    // A thick, bevelled platform above the city, with visible panel edges,
+    // a traveling light rail, recessed tiles and reflected pools of light.
+    path(coords(vertices, -53), "#0a0c28", "#080c20", 10);
+    for (let i = 0; i < 8; i++) {
+      const a = vertices[i],
+        b = vertices[(i + 1) % 8];
+      path([...coords([a, b]), ...coords([b, a], -53)], i % 2 ? "#23327d" : "#121853", "#221855", 3);
+      line(coords([a, b], -35), "#ed6cf0", 3);
+    }
+    path(coords(vertices), grad(65, 400, "#313977", "#16265b", "#231c55"), "#0f1339", 18);
     group();
     c.clip();
-    for (let i = 0; i < 16; i++) line([i * 65, 74, i * 65, 490], "#7e90e228", 2);
-    for (let i = 0; i < 8; i++) line([29, 92 + i * 62, 934, 92 + i * 62], "#8683dc28", 2);
-    for (let i = 0; i < 82; i++) {
-      let x = (i * 349) % 940,
-        y = 43 + ((i * 97) % 431);
-      box(x, y, 38, 4, 0, "#a098e00e");
-    }
-    glow(480, 277, 324, "#2cacf22b");
-    end();
-    for (let side of [-1, 1]) {
-      group(480, 282, 0, side, 1);
-      line([417, -139, 417, 138], "#a244db", 8);
-      line([417, -139, 417, 138], "#ffb6ff", 3);
-      for (let y of [-187, 185]) {
-        line([364, y, 287, y], "#5cdcff", 5);
-        line([78, y, 259, y], "#ada6ff", 2);
+    for (let row = 0; row < 6; row++)
+      for (let col = 0; col < 10; col++) {
+        const x = col * 96,
+          y = 45 + row * 75;
+        path(
+          coords([
+            [x + 2, y + 2],
+            [x + 94, y + 2],
+            [x + 94, y + 73],
+            [x + 2, y + 73],
+          ]),
+          (row + col) % 2 ? "#749dd712" : "#15184844",
+          "#92c5ef2d",
+          1.3,
+        );
       }
-      end();
-    }
-  }
-
-  function echoArt(g) {
-    roof();
-    let n = g.history.length;
-    for (let j = 0; j < g.copies.length + 1; j++) {
-      let h = n - j * g.echoDelay - 1,
-        pts = [];
-      for (let i = Math.max(0, h - 100); i <= h; i += 3) pts.push(g.history[i].x, g.history[i].y + 10);
-      if (pts.length > 3) {
-        let col = j === 0 ? "#29ffe9" : "#ff56cd";
-        line(pts, col + "33", 14);
-        line(pts, col + "bd", 3);
-      }
-    }
-    let pulse = low ? 0 : 3 * sin(6 * t);
-    if (g.carried && g.pace === "gentle") {
-      const dx = 480 - g.x, dy = 277 - g.y;
-      for (let k = 1; k < 8; k++) dot(g.x + dx * k / 8, g.y + dy * k / 8, 5, "#ffec80");
-    }
-    glow(480, 277, 108, g.pop > 0 ? "#effa4fbe" : "#ffcd3c35");
-    dot(480, 277, 59 + pulse, "#17254e", "#fecc49", 5);
-    dot(480, 277, 49, null, "#ef7841", 2);
+    glow(200, 166, 224, "#00c1ee42");
+    glow(758, 377, 230, "#ad54fd46");
     for (let i = 0; i < 8; i++) {
-      group(480, 277, (i * TAU) / 8 + (low ? 0 : t * 0.42));
-      box(-3, -65, 6, 10, 2, "#fff297");
+      const p = at(100 + i * 103, 90);
+      line([p.x, p.y, p.x + 15, p.y], "#e4faff82", 3);
+    }
+    end();
+    path(coords(vertices), null, "#5abffc", 5);
+    for (let i = 0; i < 8; i++) {
+      const a = vertices[i],
+        b = vertices[(i + 1) % 8];
+      const f = low ? 0.5 : (clock * 0.38 + i / 4) % 1;
+      const p = at(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f);
+      glow(p.x, p.y, 31, "#64fffcaa");
+      dot(p.x, p.y, 4, "#fff");
+    }
+    // Line up the tails with the very same delayed poses used by collisions.
+    for (let j = 0; j <= g.copies.length; j++) {
+      const h = g.history.length - j * g.echoDelay - 1,
+        pts = [];
+      for (let i = Math.max(0, h - 117); i <= h; i += 4) {
+        const a = g.history[i],
+          p = at(a.x, a.y);
+        pts.push(p.x, p.y);
+      }
+      if (pts.length > 3) {
+        const col = j === 0 ? "#29ffe9" : g.pace === "gentle" ? "#bba2ff" : "#ff56cd";
+        line(pts, col + "40", j === 0 && g.dashLeft > 0 ? 36 : 14);
+        line(pts, col + "ce", j === 0 && g.dashLeft > 0 ? 9 : 4);
+      }
+    }
+    const bank = at(480, 277),
+      bx = bank.x,
+      by = bank.y;
+    const r = (g.pace === "gentle" ? 80 : 58) * bank.k,
+      lit = g.carried > 0;
+    glow(bx, by, 147, g.pop > 0 ? "#fffa8aca" : lit ? "#ffcc497a" : "#ffcd3c33");
+    oval(bx, by + 10, r, r * 0.79, "#612b53", "#ff943d", 3);
+    oval(bx, by, r, r * 0.79, "#452849", lit ? "#fff179" : "#ffb039", 6);
+    oval(bx, by, r - 10, (r - 10) * 0.79, "#613152", "#ef7841", 2);
+    for (let i = 0; i < 12; i++) {
+      const a = (i * TAU) / 12 + clock * 0.45;
+      dot(bx + (r + 1) * cos(a), by + (r + 1) * 0.79 * sin(a), 3.7, "#fffecc");
+    }
+    // Rotating iris opens on approach. Its visible radius matches the bank.
+    for (let i = 0; i < 6; i++) {
+      const a = (i * TAU) / 6 + clock * 0.45;
+      const radius = r * (lit ? 0.71 : 0.59);
+      const blade = (angle, scale) => [
+        bx + cos(angle) * radius * scale,
+        by + sin(angle) * radius * scale * 0.79,
+      ];
+      path(
+        [
+          ...blade(a, 1),
+          ...blade(a + 0.94, 1),
+          ...blade(a + 1.6, lit ? 0.72 : 0.16),
+          ...blade(a + 0.62, lit ? 0.72 : 0.16),
+        ],
+        i % 2 ? "#ffb344" : "#f58333",
+        "#ffd775",
+        1.5,
+      );
+    }
+    if (lit) {
+      glow(bx, by, 60, "#ffd653ab");
+      star(bx, by, 17, "#fff9b3");
+    }
+    if (lit && g.pace === "gentle") {
+      for (let i = 1; i < 8; i++) {
+        const p = at(g.x + ((480 - g.x) * i) / 8, g.y + ((277 - g.y) * i) / 8);
+        dot(p.x, p.y, 4, "#fff68d");
+      }
+    }
+    label(
+      lit ? "+" + value(g.carried) : he ? "כספת" : "BANK",
+      bx,
+      by + (r * 0.8 + 23),
+      24,
+      "#fff19c",
+      "Turbo",
+      "#121635",
+    );
+    for (let i = 0; i < g.diamonds.length; i++) {
+      const d = g.diamonds[i];
+      if (d.off) continue;
+      const p = at(d.x, d.y),
+        phase = clock * 2.7 + i;
+      group();
+      if (d.blocked) c.globalAlpha = 0.38;
+      oval(p.x, p.y + 5, 29 * p.k, 11 * p.k, "#021635a0", "#2ffadacc", 2);
+      glow(p.x, p.y - 17, 60, "#27ffee8a");
+      crystal3D(c, p.x, p.y - 22 + (low ? 0 : 4 * sin(phase)), 1.28 * p.k, clock * 1.6 + i);
+      if (!low && sin(phase) > 0.64) star(p.x + 15, p.y - 38, 10 * (sin(phase) - 0.64) * 2.8, "#ffffff");
       end();
     }
-    for (let d of g.diamonds)
-      if (!d.off) {
-        group();
-        if (d.blocked) c.globalAlpha = 0.35;
-        gem(d.x, d.y + pulse, 1.08);
-        end();
-      }
     if (g.target) {
-      dot(g.target.x, g.target.y, 16, null, "#d7f4ff90", 2);
-      dot(g.target.x, g.target.y, 5, "#fffec7");
+      const p = at(g.target.x, g.target.y);
+      oval(p.x, p.y, 20 + 6 * sin(8 * clock), 13 + 4 * sin(8 * clock), null, "#eaffffea", 3);
+      dot(p.x, p.y, 5, "#fffca4");
     }
-
+    const h = at(g.x, g.y);
     for (let j = 1; j <= 3; j++) {
       const a = g.copies[j - 1];
-      if (a) {
-        glow(a.x, a.y, 55, "#fe36be99");
-        move(j, a.x, a.y, 0.83, a.f, 0, 0.7);
-      } else if (actors[j]) actors[j].hidden = true;
+      if (!a) {
+        if (actors[j]) actors[j].hidden = true;
+        continue;
+      }
+      const p = at(a.x, a.y);
+      const near = Math.hypot(a.x - g.x, a.y - g.y) < 108 && g.pace !== "gentle" && g.safe <= 0;
+      glow(p.x, p.y - 21, 63, near ? "#ff446bbb" : "#f644ec77");
+      oval(p.x, p.y, 33 * p.k, 18 * p.k, null, near ? "#ff876f" : "#e795ff", 3);
+      move(j, p.x, p.y - 36 * p.k, 0.99 * p.k, a.f, 0, 0.68);
     }
-    oval(g.x, g.y + 28, 32, 8, "#080e3399");
-    if (g.safe > 0) dot(g.x, g.y, 41, "#9bfff825", "#85fffd", 3);
-    move(0, g.x, g.y, 0.94, g.face);
-    label(he ? "כספת" : "BANK", 480, 362, 20, "#fff19c", "Turbo", "#121635");
-    if (g.carried) label(value(g.carried), g.x, Math.min(479, g.y + 47), 22, "#b1fff2", "Studio", "#101431");
+    const last = g.history.at(-4);
+    const lean = low || !last ? 0 : clamp((g.x - last.x) * 0.017, -0.32, 0.32);
+    oval(h.x, h.y, 38 * h.k, 10 * h.k, "#07102fb0", "#49fefe", 3);
+    if (g.safe > 0) dot(h.x, h.y - 38 * h.k, 58 * h.k, "#9bfff825", "#85fffd", 3);
+    move(0, h.x, h.y - 44 * h.k, 1.22 * h.k, g.face, lean);
+    for (let i = 0; i < g.carried; i++) {
+      const a = clock * 2 + (i * TAU) / g.carried;
+      crystal3D(c, h.x + 48 * cos(a) * h.k, h.y - 48 * h.k + 16 * sin(a) * h.k, 0.39 * h.k, clock + i);
+    }
   }
-  function draw(g, dt) {
-    c.setTransform(c.canvas.width / 960, 0, 0, c.canvas.height / 540, 0, 0);
+
+  function draw(g, dt, readyPhase = false) {
+    const s = c.canvas.width / 960;
+    extra = Math.max(0, (c.canvas.height / s - 540) / 2);
+    c.setTransform(s, 0, 0, s, 0, s * extra);
+    if (readyPhase) readyTime += dt;
     t = g.time;
-    clock = low ? 0 : t;
+    clock = low ? 0 : t + readyTime;
+    c.fillStyle = "#101838";
+    c.fillRect(0, -extra, 960, 540 + 2 * extra);
     if (g.id === "skyshift") skyArt(g);
     else if (g.id === "flip-fever") flipArt(g);
     else echoArt(g);
     effects(dt);
   }
-  return { draw, signal };
+  return {
+    draw,
+    signal,
+    pointer,
+    view: (enabled) => {
+      chase = enabled;
+      fx = [];
+      ripples = [];
+      words = [];
+    },
+  };
 }
