@@ -287,7 +287,7 @@
 .ds .dm-c, .ds .dm-door, .ds .pl-gm, .ds .tg-ro { transition: background-color 160ms ease, box-shadow 160ms ease; }
 .ds button.dm-c:hover, .ds button.pl-gm:hover, .ds button.tg-ro:hover { background: var(--tint-2); }
 .ds button.dm-door:hover { background: var(--tint-2); }
-.ds button.dm-c:focus-visible, .ds button.dm-door:focus-visible, .ds button.pl-gm:focus-visible, .ds button.tg-ro:focus-visible, .ds button.tg-row:focus-visible { outline: 3px solid var(--focus, #2b7fff); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, #2b7fff47); }
+.ds button.dm-c:focus-visible, .ds button.dm-door:focus-visible, .ds button.pl-gm:focus-visible, .ds button.tg-ro:focus-visible, .ds button.tg-row:focus-visible { outline: 3px solid var(--focus, var(--sapphire-bright)); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, color-mix(in srgb, var(--sapphire-bright) 28%, transparent)); }
 @media (prefers-reduced-motion: reduce) {
   .ds .dm-c, .ds .dm-door, .ds .pl-gm, .ds .tg-ro { transition: none; }
 }
@@ -305,7 +305,7 @@
 .ds .tg-stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 /* The header band's index tiles are buttons in production (they scroll to a band). */
 .ds .mci .mcs { border: 0; font: inherit; text-align: start; cursor: pointer; }
-.ds .mci .mcs:focus-visible { outline: 3px solid var(--focus, #2b7fff); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, #2b7fff47); }
+.ds .mci .mcs:focus-visible { outline: 3px solid var(--focus, var(--sapphire-bright)); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, color-mix(in srgb, var(--sapphire-bright) 28%, transparent)); }
 /* V77 index tiles: the board's height (124 desk, 92 phone). */
 .ds.ds-desk .mci .mcs { min-height: 124px; }
 .ds.ds-phone .mci .mcs { min-height: 92px; }
