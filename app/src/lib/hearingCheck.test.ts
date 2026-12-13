@@ -133,6 +133,6 @@ describe("B-NEXT-01 · the words: a question and a route, never a verdict", () =
       expect(text, k).not.toMatch(lang === "en" ? VERDICT : VERDICT_HE);
       if (lang === "he") { expect(text, k).not.toBe(translate("en", k)); expect(text, k).toMatch(/[֐-׿]/); }
     }
-    expect(translate(lang, "elev.hearing.notSure")).toMatch(lang === "en" ? /nurse[\s\S]*paediatrician/ : /אחות[\s\S]*רופא הילדים/);
+    expect(translate(lang, "elev.hearing.notSure")).toMatch(lang === "en" ? /nurse[\s\S]*pediatrician/ : /אחות[\s\S]*רופא הילדים/);
   });
 });

@@ -384,7 +384,7 @@
 .ds button.wk-chip:active { box-shadow: inset 0 0 0 2px var(--ink); }
 .ds button.wk-q:hover, .ds .wk10-invite > summary:hover { background: var(--tint-2); }
 .ds button.wk-q:active, .ds .wk10-invite > summary:active { box-shadow: inset 0 0 0 2px var(--ink); }
-.ds button.wk-chip:focus-visible, .ds button.wk-q:focus-visible, .ds .wk10-invite > summary:focus-visible, .ds .wk10-step:focus-visible, .ds .wk10-summary:focus-visible { outline: 2px solid var(--sapphire); outline-offset: 2px; }
+.ds button.wk-chip:focus-visible, .ds button.wk-q:focus-visible, .ds .wk10-invite > summary:focus-visible, .ds .wk10-step:focus-visible, .ds .wk10-summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo); }
 .ds .wk10-step:hover, .ds .wk10-summary:hover { background: var(--tint-2); }
 
 /* ── V77 board deltas (N-Week-D/M) ── */
@@ -401,7 +401,7 @@
 .ds .wk10-linkcard > :last-child { color: var(--ink-soft); }
 .ds .wk10-linkcard:hover { background: var(--tint-2); }
 .ds .wk10-linkcard:active { box-shadow: inset 0 0 0 2px var(--ink); }
-.ds .wk10-linkcard:focus-visible { outline: 2px solid var(--sapphire); outline-offset: 2px; }
+.ds .wk10-linkcard:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo); }
 .ds .wk10-helped-side { gap: 12px; min-width: 0; }
 .ds .wk10-helped-side .wk-node { gap: 8px; }
 .ds .wk10-draft .wk10-draftlabel { margin: 0 0 4px; font-size: var(--fs-cap); }

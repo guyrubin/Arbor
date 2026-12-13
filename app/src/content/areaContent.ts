@@ -180,7 +180,7 @@ export const AREA_OTHERS: Readonly<Record<DomainId, AreaOthers>> = {
     door: { kind: "pro", for: "psychology" },
   },
   body: {
-    who: L("Paediatrician or child-health nurse", "רופא/ת ילדים או אחות טיפת חלב"),
+    who: L("Pediatrician or child-health nurse", "רופא/ת ילדים או אחות טיפת חלב"),
     what: L("Sleep and eating as dates and times. Urgent symptoms go straight to care.", "שינה ואכילה כתאריכים ושעות. תסמינים דחופים הולכים ישר לטיפול."),
     button: L("Prepare a note", "להכין פתק"),
     door: { kind: "pro", for: "pediatrician" },

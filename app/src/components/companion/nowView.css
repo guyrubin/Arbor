@@ -169,7 +169,7 @@
 /* ── v3 Now (11 Oct 2026): title, question row, plan card, kid world, week + glance ── */
 .now-page { max-inline-size: 1180px; display: flex; flex-direction: column; gap: 22px; }
 .now-page .now-heading { margin-block-end: 0; }
-.now-page .now-heading h1 { margin-block: 10px 0; font-family: var(--font-display); font-size: clamp(30px, 3.1vw, 44px); font-weight: 500; letter-spacing: -0.02em; line-height: 1.08; text-wrap: balance; }
+.now-page .now-heading h1 { margin-block: 10px 0; font-family: var(--font-display); font-size: var(--fs-h2, 32px); font-weight: 500; letter-spacing: -0.02em; line-height: 1.08; text-wrap: balance; }
 .now-page[dir="rtl"] .now-heading h1 { letter-spacing: 0; line-height: 1.25; }
 .now-kicker { margin: 0; font-size: var(--fs-cap); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--arbor-muted); }
 .now-page[dir="rtl"] .now-kicker { letter-spacing: 0; text-transform: none; }

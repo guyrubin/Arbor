@@ -214,7 +214,7 @@ export const PLAN_POO_SIT: PatternDef = {
   ],
   parent: {
     knows: L(
-      "A child who holds poo in is not being difficult: a hard or painful poo teaches the body to hold on, and holding on makes the next one harder. The plan breaks that loop the way the paediatric guidance does at home: a calm, regular sit after a meal with the feet supported, something pleasant while sitting, and no pressure to produce. Any medicine or diet question stays with your doctor.",
+      "A child who holds poo in is not being difficult: a hard or painful poo teaches the body to hold on, and holding on makes the next one harder. The plan breaks that loop the way the pediatric guidance does at home: a calm, regular sit after a meal with the feet supported, something pleasant while sitting, and no pressure to produce. Any medicine or diet question stays with your doctor.",
       "ילד או ילדה שמתאפקים לא עושים קשיים: קקי קשה או כואב מלמד את הגוף להתאפק, וההתאפקות מקשה על הפעם הבאה. התוכנית שוברת את המעגל הזה כמו שההנחיות לרופאי ילדים מציעות לבית: ישיבה רגועה וקבועה אחרי ארוחה עם רגליים נתמכות, משהו נעים בזמן הישיבה, ובלי לחץ להצליח. כל שאלה על תרופות או תזונה נשארת אצל הרופא שלכם.",
     ),
     whyNow: L(

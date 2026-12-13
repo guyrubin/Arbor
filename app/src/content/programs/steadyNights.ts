@@ -241,7 +241,7 @@ export const STEADY_NIGHTS_META: {
   ],
   boundaries: {
     professional: L(
-      "If sleep troubles go on or worry you, or your child snores loudly with pauses in breathing, talk to your family doctor, paediatrician or Tipat Halav nurse.",
+      "If sleep troubles go on or worry you, or your child snores loudly with pauses in breathing, talk to your family doctor, pediatrician or Tipat Halav nurse.",
       "אם קשיי השינה נמשכים או מדאיגים אתכם, או שהילד/ה נוחר/ת חזק עם הפסקות בנשימה, דברו עם רופא/ת המשפחה, רופא/ת הילדים או האחות בטיפת חלב.",
     ),
     week5Safety: L(
