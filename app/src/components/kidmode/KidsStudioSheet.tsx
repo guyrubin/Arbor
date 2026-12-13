@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Ban, Clock, ShieldCheck } from "lucide-react";
+import { Ban, Clock, Gamepad2, ShieldCheck } from "lucide-react";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { kidModeOpenFor } from "../../lib/age/playGate";
@@ -24,6 +24,8 @@ import { Modal } from "../ui/Modal";
 import { Sheet, useCompactSurface } from "../ui/Sheet";
 import type { ChildProfile } from "../../types";
 import "./kidsStudioSheet.css";
+
+const KidsGamePreview = React.lazy(() => import("./KidsGamePreview"));
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
 
@@ -72,6 +74,8 @@ export function KidsStudioSheetBody({
   rooms?: readonly Studio3RoomId[] | null;
   onRooms?: (rooms: Studio3RoomId[]) => void;
 }) {
+  const [preview, setPreview] = useState(false);
+  const previewLabel = t("kidsStudio.preview.title");
   const copy = kidSessionCopy(lang);
   const kidRooms = studio3Copy(lang).rooms;
   const name = firstName(child, t);
@@ -110,6 +114,14 @@ export function KidsStudioSheetBody({
           );
         })}
       </div>
+      <button type="button" className="ks-pin" data-testid="kids-studio-preview" aria-haspopup="dialog" onClick={() => setPreview(true)}>
+        <Gamepad2 size={20} aria-hidden="true" />{previewLabel}
+      </button>
+      {preview && <Modal open onClose={() => setPreview(false)} title={previewLabel} maxWidth="max-w-3xl">
+        <React.Suspense fallback={<p role="status">{t("aria.loading")}</p>}>
+          <KidsGamePreview lang={lang} onClose={() => setPreview(false)} />
+        </React.Suspense>
+      </Modal>}
       {available ? (
         <>
           <p className="ks-line">{copy.sheet.openToday(name)}</p>
