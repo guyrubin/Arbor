@@ -114,7 +114,7 @@
   .ds .wk14-card { padding: 16px; }
 }
 @container (max-width: 27rem) {
-  .ds .wk14-q { grid-template-columns: 34px minmax(0, 1fr); gap: 8px 12px; }
+  .ds .wk14-q { grid-template-columns: 34px minmax(0, 1fr); gap: 6px 12px; padding-block: 8px; }
   .ds .wk14-q > .wk14-act { grid-column: 2; justify-self: start; }
   .ds .wk14-q.wk14-c { grid-template-columns: 52px minmax(0, 1fr); }
   .ds .wk14-q.wk14-c .wk14-who { grid-column: 2; justify-self: start; }
@@ -142,7 +142,7 @@
 .ds .wk14-range { max-inline-size: 100%; }
 .ds .wk14 .wk14-range button { line-height: 1.25 !important; }
 .ds .wk14-status:empty { display: none; }
-.ds .wk14 .wk14-card > .wk14-cardhead { min-block-size: 44px; }
+.ds .wk14-pair[data-stacked="false"] .wk14-card > .wk14-cardhead { min-block-size: 44px; }
 .ds .wk14-q[data-selected="true"] { border-block-start-color: var(--wk14-do); }
 .ds .wk14-q[data-selected="true"] .wk14-ic { color: var(--wk14-do); background: var(--wk14-p-foryou-w); }
 .ds .wk14-q > .wk14-act, .ds .wk14-who { max-inline-size: min(100%, 13rem); }

@@ -188,7 +188,15 @@ try {
       await at('overview', 'practice-card');
       assert.equal(await page.evaluate(() => localStorage.getItem('arbor.activeChildId')), childId);
       await run('today', async () => {
-        await checkLayouts('today', 'practice-card', checkCard);
+        await checkLayouts('today', 'practice-card', async (_, width) => {
+          await checkCard();
+          if (width < 1024) return;
+          const arc = page.locator('[data-practice-layout] .nw-arc');
+          await visible(arc.locator('.nowt'));
+          // In the compact arc a midday label would collide with the moving time.
+          assert.equal(await arc.locator('.g-hr:not([data-arc-end]):visible').count(), 0);
+          assert.equal(await arc.locator('[data-arc-end]:visible').count(), 2);
+        });
         const before = await measure();
         const original = await ledger();
         await at('overview', 'practice-try');

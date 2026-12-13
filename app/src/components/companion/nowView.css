@@ -358,8 +358,11 @@
    for a long name or 200% text. Only the supporting content is collapsible. */
 .now-page [data-presentation="action-first"] { container: practice / inline-size; overflow-wrap: anywhere; min-inline-size: 0; }
 .now-page .nh-sheet [data-presentation="action-first"] { box-shadow: none; background: transparent; padding: 0; border-radius: 0; overflow: visible; }
-.now-page .practice-kicker-one { margin: 0; font-size: var(--fs-cap); font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--arbor-clay-deep); }
-.now-page[dir="rtl"] .practice-kicker-one { letter-spacing: 0; font-size: var(--fs-sm); text-transform: none; }
+.now-page .practice-kicker-one { margin: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--arbor-clay-deep); }
+/* Keep surrounding labels at reading size and in sentence case. */
+.ds.now-page:has(.practice-kicker-one) :is(.nh-item-eyebrow, .nh-children-title) {
+  letter-spacing: 0; text-transform: none; font-size: var(--fs-sm);
+}
 .now-page .practice-instruction { max-inline-size: 45rem; scroll-margin-block: 6rem; }
 .now-page .practice-title-one { margin: 10px 0 0; font-family: var(--font-display); color: var(--arbor-ink); font-size: var(--fs-h3); font-weight: 500; text-wrap: pretty; }
 .now-page .practice-title-one [data-testid="practice-do"] { display: block; line-height: 1.24; }
@@ -400,8 +403,12 @@
 .ds.now-page [data-practice-layout] .nh-head { display: flex; flex-direction: row-reverse; gap: 18px; align-items: center; justify-content: space-between; }
 .ds.now-page [data-practice-layout] .nh-hello { overflow-wrap: anywhere; min-inline-size: 0; font-size: clamp(2rem, 4cqi, var(--fs-h1)); }
 .ds.now-page [data-practice-layout] .nw-arc { flex: 0 0 210px; padding: 0; margin: 0; }
-.ds.now-page [data-practice-layout] .nw-arc .g-hr { font-size: 20px !important; }
+/* The compact arc has room for the current time and the two ends.
+   The intermediate label would sit underneath the moving clock. */
+.ds.now-page [data-practice-layout] .nw-arc .g-hr { font-size: var(--fs-h3) !important; }
+.ds.now-page [data-practice-layout] .nw-arc .g-hr:not([data-arc-end]) { display: none; }
 .ds.now-page [data-practice-layout] .nw-rail { background: var(--arbor-paper-elevated); border-radius: var(--r-tile); padding: 18px; box-shadow: var(--arbor-shadow-card); }
+.ds.now-page [data-practice-layout] .nw-badge .fig.text > b { font-size: var(--fs-sm) !important; }
 .ds.now-page [data-practice-layout] .nw-rail .now-notice-head { flex-wrap: wrap; }
 .ds.now-page [data-practice-layout] .nw-rail .now-notice-title { flex: 1 1 10rem; }
 .ds.now-page [data-practice-layout] .now-notice { margin-block-start: 0; }
