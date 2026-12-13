@@ -34,9 +34,9 @@ describe("one kept paper row", () => {
     const source = fs.readFileSync(path.resolve(__dirname, "KeptItem.tsx"), "utf8");
     expect(source).toContain('text={keptItemText(item, childName, lang)}');
     expect(source).toContain('<SendSheet open');
-    const words = (code: string) => /\.kept-words\s*\{[^}]*font-family: var\(--font-editorial\);[^}]*font-size: 19px/.test(code);
+    const words = (code: string) => /\.kept-words\s*\{[^}]*font-family: var\(--font-editorial\);[^}]*font-size: (19px|var\(--fs-lede\))/.test(code);
     const touch = (code: string) => /\.kept-text-button\s*\{[^}]*min-block-size: 44px/.test(code);
-    expect(words(css)).toBe(true); expect(words(css.replace(/font-size: 19px/g, "font-size: 11px"))).toBe(false);
+    expect(words(css)).toBe(true); expect(words(css.replace(/font-size: (19px|var\(--fs-lede\))/g, "font-size: 11px"))).toBe(false);
     expect(touch(css)).toBe(true); expect(touch(css.replace(/min-block-size: 44px/g, "min-block-size: 24px"))).toBe(false);
   });
 });

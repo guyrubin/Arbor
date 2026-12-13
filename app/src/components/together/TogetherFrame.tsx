@@ -205,7 +205,7 @@ export default function TogetherFrame({ tab, cards, aiAction, lede, more }: {
   const dir = lang === "he" ? "rtl" : "ltr";
   const cardsNode = (
     <div className="tgf-main">
-      <p className="tgf-lede" dir={dir}>{ledeText}{more && <>{" "}<button type="button" className="tgf-more" data-testid={more.testId ?? "together-more"} aria-haspopup="dialog" onClick={more.onClick}>{more.label}<Icon name="chevron_right" size={15} /></button></>}</p>
+      <p className="tgf-lede" dir={dir}>{ledeText}{more && <>{" "}<button type="button" className="tgf-more" data-testid={more.testId ?? "together-more"} aria-haspopup="dialog" onClick={more.onClick}>{more.label}<Icon name="chevron_right" size={15} className="rtl:-scale-x-100" /></button></>}</p>
       {cards.length === 0 ? (
         <p className="tgf-empty" data-testid="together-cards-empty">{c.emptyCards[tab]}</p>
       ) : (
@@ -406,7 +406,7 @@ function WhoPanel({ c, lang, plan, family, onOpen }: {
         </ul>
       )}
       <p className="tgf-small">{c.whoNote}</p>
-      <button type="button" className="tgf-link" onClick={onOpen}>{c.whoOpen}<Icon name="chevron_right" size={16} /></button>
+      <button type="button" className="tgf-link" onClick={onOpen}>{c.whoOpen}<Icon name="chevron_right" size={16} className="rtl:-scale-x-100" /></button>
     </section>
   );
 }

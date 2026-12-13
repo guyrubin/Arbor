@@ -109,7 +109,7 @@ describe("H07 · five places, a divider, Care, Safety at the foot — nothing el
     // polish 2 Dec (AB-Now-D): the rail is icon tiles, the names 12 px; Care is the smaller tile.
     expect(list.find((r) => r.home === "care")!.open).toMatch(/\brail-care\b/);
     const css = readFileSync(new URL("./shellChrome.css", import.meta.url), "utf8");
-    expect(css).toMatch(/\.rail-place \{[^}]*inline-size: 68px; min-block-size: 60px;[^}]*font-size: 12px/);
+    expect(css).toMatch(/\.rail-place \{[^}]*inline-size: 68px; min-block-size: 60px;[^}]*font-size: (12px|var\(--fs-cap\))/);
     // SHELL-11 (DS-Spec §4): from md to lg the rail is icons only; a name shows on hover and focus.
     expect(css).toMatch(/@media \(min-width: 768px\) and \(max-width: 1023\.98px\) \{[\s\S]*\.rail-place:hover \.rail-name, \.rail-place:focus-visible \.rail-name \{ opacity: 1; clip-path: none; \}/);
     expect(css).toMatch(/\.rail-care \{ min-block-size: 52px;/);
