@@ -9,7 +9,7 @@
   min-block-size: 48px;
   padding-block: 12px;
   padding-inline: 16px;
-  font-size: 14px;
+  font-size: var(--fs-sm);
   line-height: 24px;
   font-weight: 600;
   color: var(--arbor-ink);

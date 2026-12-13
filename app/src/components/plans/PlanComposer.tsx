@@ -65,7 +65,7 @@ function JourneyStrip({ current, lang }: { current: 0 | 1 | 2; lang: BookLang })
         {names.map((n, i) => (
           <React.Fragment key={i}>
             <i className={`at tok plan md${i === current ? " here" : i > current ? " open" : ""}`} style={{ left: `${pts[i].x}%`, top: `${pts[i].y}%` }} aria-hidden="true" />
-            <span className={`jl${i === current ? " cur" : ""}`} style={{ left: `${pts[i].x}%`, top: "calc(100% + 6px)", fontSize: 12 }} aria-hidden="true">{n}</span>
+            <span className={`jl${i === current ? " cur" : ""}`} style={{ left: `${pts[i].x}%`, top: "calc(100% + 6px)", fontSize: "var(--fs-cap)" }} aria-hidden="true">{n}</span>
           </React.Fragment>
         ))}
       </div>
@@ -177,7 +177,7 @@ export default function PlanComposer({ def, child, onSaved, onClose, onSafety, o
                 <ChallengeBook title={title} width={92} label={c.book(title)} />
                 <div className="stack ds-col" style={{ gap: 6 }}>
                   <h1 className="cp-h" dir="auto">{title}</h1>
-                  <p className="cp-lede" dir="auto" style={{ fontFamily: "var(--font-editorial)", fontStyle: "italic", fontSize: 15 }}>{c.quoted(def.parentWords[lang])}</p>
+                  <p className="cp-lede" dir="auto" style={{ fontFamily: "var(--font-editorial)", fontStyle: "italic", fontSize: "var(--fs-body)" }}>{c.quoted(def.parentWords[lang])}</p>
                   <span className="line" style={{ gap: 6, flexWrap: "wrap" }}>
                     <span className="cp-st2">{s("chooser.age", { age: def.ageText })}</span>
                     <span className="cp-st2">{c.days(def.defaultDurationDays)}</span>
@@ -226,7 +226,7 @@ export default function PlanComposer({ def, child, onSaved, onClose, onSafety, o
             <section data-plan-stage="care" data-plan-care="" className="cp-card">
               <h1 className="cp-h">{s("stage.care.title")}</h1>
               <p className="cp-lede">{s("stage.care.body")}</p>
-              <blockquote className="ds-said" style={{ margin: 0, paddingInlineStart: 12, borderInlineStart: "2px solid var(--ink)", color: "var(--ink)", fontSize: 17 }} data-plan-care-line="">{careLine}</blockquote>
+              <blockquote className="ds-said" style={{ margin: 0, paddingInlineStart: 12, borderInlineStart: "2px solid var(--ink)", color: "var(--ink)", fontSize: "var(--fs-lede)" }} data-plan-care-line="">{careLine}</blockquote>
               <div className="line" style={{ gap: 8, flexWrap: "wrap" }}>
                 {onSafety && <button type="button" className={PRIMARY} onClick={onSafety}><Icon name="health_and_safety" size={18} />{s("stage.care.safety")}</button>}
                 <button type="button" className={QUIET} style={{ background: "var(--card)" }} onClick={() => dispatch({ type: "back" })}>{s("stage.care.back")}</button>
@@ -255,7 +255,7 @@ export default function PlanComposer({ def, child, onSaved, onClose, onSafety, o
                 })}
               </ul>
               <div className="line between" style={{ gap: 8, flexWrap: "wrap" }} role="radiogroup" aria-label={s("stage.box.duration")} data-plan-duration="">
-                <span style={{ fontSize: 14, fontWeight: 600 }}>{s("stage.box.duration")}</span>
+                <span style={{ fontSize: "var(--fs-sm)", fontWeight: 600 }}>{s("stage.box.duration")}</span>
                 <span className="line" style={{ gap: 6 }}>
                   {[14, 21, 28].map((d) => (
                     <button key={d} type="button" role="radio" aria-checked={state.durationDays === d} className={state.durationDays === d ? "cp-chip on ds-plans-chipbtn" : "cp-chip ds-plans-chipbtn"} data-plan-duration-pick={d} onClick={() => dispatch({ type: "duration", durationDays: d })}>{d}</button>
@@ -364,7 +364,7 @@ function StepsStage({ def, lang, childName, gender, state, dispatch, problems, o
           {refused && <p role="alert" className="cp-lede" style={{ color: "var(--ink)" }}>{s("stage.steps.ownRefused")}</p>}
           {crisis && (
             <div role="alert" className="stack ds-col" style={{ gap: 6 }} data-plan-own-crisis="">
-              <p style={{ fontSize: 14, color: "var(--ink)" }}>{s("stage.steps.ownCrisis")}</p>
+              <p style={{ fontSize: "var(--fs-sm)", color: "var(--ink)" }}>{s("stage.steps.ownCrisis")}</p>
               {/* B-ASKJB-49: the helplines themselves, in the request's language
                   (the shared crisis card's lines; this alert carries the words). */}
               <UrgentSupport testId="plan-own-urgent-support" requestLang={lang} showInstructions={false} className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 t-sm" />
@@ -484,8 +484,8 @@ function StepsStage({ def, lang, childName, gender, state, dispatch, problems, o
                         <span className="kicker">{`${def.title[lang]} · ${c.stageOf(2, 5)}`}</span>
                         <StartHere>{c.startHere}</StartHere>
                       </span>
-                      <h1 className="hero" style={{ fontSize: 34, lineHeight: 1.08 }}>{s("stage.steps.title")}</h1>
-                      <p style={{ fontSize: 14, lineHeight: 1.42, color: "var(--ink-soft)", maxWidth: 420 }}>{s("stage.steps.body")}</p>
+                      <h1 className="hero" style={{ fontSize: "var(--fs-h2)", lineHeight: 1.08 }}>{s("stage.steps.title")}</h1>
+                      <p style={{ fontSize: "var(--fs-sm)", lineHeight: 1.42, color: "var(--ink-soft)", maxWidth: 420 }}>{s("stage.steps.body")}</p>
                       {/* The board draws "Preview the book" under the cards; at 1280×800 that is below the
                           dock, so the one primary sits under the lede (the sweep's fold bar). */}
                   <div className="line" style={{ gap: 14, paddingTop: 6, flexWrap: "wrap" }}>
@@ -524,7 +524,7 @@ function StepsStage({ def, lang, childName, gender, state, dispatch, problems, o
                 {state.ownStep ? ownPending : <div className="stack ds-col" style={{ gap: 10 }} data-plan-own="">{ownFields}</div>}
               </Tile>
               <Tile className="x4" icon="bookmark" kind="plan" title={s("stage.box.title")} titleId="cp-box-title">
-                <p style={{ fontSize: 13, lineHeight: 1.45, color: "var(--ink-soft)" }} dir="auto">{c.boxLedeDesk(childName)}</p>
+                <p style={{ fontSize: "var(--fs-sm)", lineHeight: 1.45, color: "var(--ink-soft)" }} dir="auto">{c.boxLedeDesk(childName)}</p>
                 <ul className="line" style={{ gap: 8, flexWrap: "wrap", listStyle: "none", margin: 0, padding: 0 }}>
                   {def.boxItems.map((b) => {
                     const on = state.boxItemIds.includes(b.id);
@@ -579,8 +579,8 @@ function StepsStage({ def, lang, childName, gender, state, dispatch, problems, o
                 <span className="cp-n" aria-hidden="true"><b>{slot}</b><Icon name="check" size={18} /></span>
                 {/* CP-2: the step and its time of day (the board's step names are not in the data). */}
                 <span className="stack ds-col" style={{ gap: 0 }}>
-                  <b style={{ fontSize: 15, fontWeight: 600 }} data-plan-step-name="">{slotName(slot)}</b>
-                  {stepTime(slot) && <small style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)" }}>{stepTime(slot)}</small>}
+                  <b style={{ fontSize: "var(--fs-body)", fontWeight: 600 }} data-plan-step-name="">{slotName(slot)}</b>
+                  {stepTime(slot) && <small style={{ fontSize: "var(--fs-cap)", fontWeight: 600, color: "var(--ink)" }}>{stepTime(slot)}</small>}
                 </span>
               </div>
               {youDo && <div className="cp-pl" dir="auto"><small>{c.youDo}</small>{youDo}</div>}

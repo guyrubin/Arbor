@@ -150,13 +150,13 @@ export function ActionPlanStage({ plan, step, today, lang, now, composition, ech
         {step?.offerNext && step.next && (
           <div data-testid="plan-offer-next" className="stack ds-col" style={{ gap: 4 }}>
             <p className="small">{t("elev.plans.today.next")}</p>
-            <p dir="auto" style={{ fontSize: 14, fontWeight: 600, color: "var(--ink)" }}>{step.next.text}</p>
+            <p dir="auto" style={{ fontSize: "var(--fs-sm)", fontWeight: 600, color: "var(--ink)" }}>{step.next.text}</p>
             <CoachTryIt step={step.next.text} today={today} lang={lang} onTryIt={(text) => onTryIt(text, ref(step.next!))} onUndo={onUndo} />
           </div>
         )}
         {due && (
           <div data-testid="plan-weekly-check" className="stack ds-col" style={{ gap: 8, paddingTop: 12, borderTop: "1px solid var(--rule)" }}>
-            <p style={{ fontSize: 14, fontWeight: 600, color: "var(--ink)" }}>{t("elev.plans.check.q")}</p>
+            <p style={{ fontSize: "var(--fs-sm)", fontWeight: 600, color: "var(--ink)" }}>{t("elev.plans.check.q")}</p>
             <p data-testid="plan-will-ask" className="small">{t("elev.words.plans.willAsk")}</p>
             <div className="line" style={{ gap: 8, flexWrap: "wrap" }} role="group" aria-label={t("elev.plans.check.q")}>
               {PLAN_CHECK_ANSWERS.map((a) => (
@@ -203,7 +203,7 @@ export function ActionPlanStage({ plan, step, today, lang, now, composition, ech
           ) : (
             <>
               <h1 className="hero" dir="auto" style={{ fontSize: desk ? 26 : 22, lineHeight: 1.15 }}>{plan.title}</h1>
-              <p className="line" style={{ gap: 8, fontSize: 15, color: "var(--ink)" }}>
+              <p className="line" style={{ gap: 8, fontSize: "var(--fs-body)", color: "var(--ink)" }}>
                 <Icon name="check_circle" size={18} style={{ color: "var(--k-plan)" }} />
                 {t("plan.complete")}
               </p>

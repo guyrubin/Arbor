@@ -84,7 +84,7 @@ export function StartAnother(p: StartAnotherProps) {
      beside it, then the field (no glyph, no lede). */
   const writeTile = desk ? (
     <Tile className="x6" icon="flag" kind="plan" title={c.writeOwn} titleId="plans-start-write">
-      <p style={{ fontSize: 13, lineHeight: 1.4, color: "var(--ink-soft)" }}>{c.writeOwnLede}</p>
+      <p style={{ fontSize: "var(--fs-sm)", lineHeight: 1.4, color: "var(--ink-soft)" }}>{c.writeOwnLede}</p>
       {draft}
       <div className="stack ds-col" style={{ gap: 8, marginTop: 4 }}>{p.writeOwn}</div>
     </Tile>

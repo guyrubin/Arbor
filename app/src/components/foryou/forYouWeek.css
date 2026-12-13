@@ -280,4 +280,4 @@
 /* AB-ForYou-Phone: the shell's header already names the place; the phone draws no second eyebrow. */
 .ds.fyw[data-composition="phone"] .fyw-eyebrow{display:none}
 /* v16 focus ring (arbor2030.css): 3 px ring + 6 px halo, scoped to For you's root (not app-wide). */
-.ds.fyw :where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--focus,var(--sapphire-bright));outline-offset:2px;box-shadow:0 0 0 6px var(--focus-halo,rgba(43,127,255,.28))}
+.ds.fyw :where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--focus,var(--sapphire-bright));outline-offset:2px;box-shadow:0 0 0 6px var(--focus-halo,#2b7fff47)}

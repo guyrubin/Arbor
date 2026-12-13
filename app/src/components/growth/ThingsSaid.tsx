@@ -57,7 +57,7 @@ export function SayBackBlock({ back, first, gender }: { back: SayBack; first: st
           lang={back.lineLocale ?? undefined}
           dir={back.lineLocale === "he" ? "rtl" : "ltr"}
           className="mt-1.5 leading-snug"
-          style={{ fontFamily: "var(--font-editorial)", fontSize: 19, color: "var(--arbor-ink)" }}
+          style={{ fontFamily: "var(--font-editorial)", fontSize: "var(--fs-lede)", color: "var(--arbor-ink)" }}
         >
           “{line}”
         </blockquote>
@@ -234,7 +234,7 @@ export function SaidList({ childId, first, gender, max = 8, language = null, row
           const lang = langs.get(q.id);
           return (
             <li key={q.id} className="py-2.5">
-              <p dir="auto" className="leading-snug" style={{ fontFamily: "var(--font-editorial)", fontSize: 17, color: "var(--arbor-ink)" }}>
+              <p dir="auto" className="leading-snug" style={{ fontFamily: "var(--font-editorial)", fontSize: "var(--fs-lede)", color: "var(--arbor-ink)" }}>
                 “{q.note}”
               </p>
               <p className="mt-0.5 text-[12px]" style={{ color: "var(--arbor-muted)" }}>
