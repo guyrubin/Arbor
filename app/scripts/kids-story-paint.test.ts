@@ -103,6 +103,39 @@ describe('actual canonical book paint predicate', () => {
     const mix = fixture(true); authored(mix, ['a', 'b', 'c'], 1); expect(mix.ready()).toBe(false);
     const raw = fixture(true); authored(raw, ['a', 'b', 'c']); raw.cards[2].single['.bk-card-pic']!.many.img[0].naturalWidth = 0; expect(raw.ready()).toBe(false);
   });
+  it('requires all nine Festival pieces, decoded and visible on the right linen cards', () => {
+    const layered = () => {
+      const f = fixture(true);
+      const cloth = 'http://fixture/visuals/books/festival-of-many-flowers/PLcloth.webp';
+      const bloom = 'http://fixture/visuals/studio-v2/bop/rover-bloom-open.webp';
+      const rug = 'http://fixture/visuals/studio-v2/bop/rover-rug.webp';
+      f.base.currentSrc = f.base.src = cloth;
+      const designs = [[bloom, bloom, bloom], [rug], [rug, bloom, bloom, bloom, bloom]];
+      const pictures = f.cards.map((card, index) => {
+        const picture = card.single['.bk-card-pic']!;
+        picture.style.backgroundImage = 'none';
+        picture.attrs['data-card-preview'] = '';
+        picture.many.img = [cloth, ...designs[index]].map((src, position) => {
+          const img = new Element(position ? box(picture.bounds.left + 20 * position, 110, 18, 18) : picture.bounds);
+          img.tagName = 'IMG'; img.currentSrc = img.src = src;
+          return img;
+        });
+        return picture;
+      });
+      return { ...f, pictures };
+    };
+    expect(layered().ready()).toBe(true);
+    for (const change of [
+      (p: Element[]) => { p[0].many.img.pop(); },
+      (p: Element[]) => { p[1].many.img[1].currentSrc = p[0].many.img[1].currentSrc; },
+      (p: Element[]) => { p[0].many.img[0].currentSrc = SOURCE; },
+      (p: Element[]) => { p[2].many.img[2].naturalWidth = 0; },
+      (p: Element[]) => { p[2].many.img[3].style.opacity = '0'; },
+      (p: Element[]) => { p[2].many.img[4].bounds = box(0, 0, 10, 10); },
+      (p: Element[]) => { p[2].many.img[5].bounds = p[2].many.img[4].bounds; },
+      (p: Element[]) => { delete p[0].attrs['data-card-preview']; },
+    ]) { const f = layered(); change(f.pictures); expect(f.ready()).toBe(false); }
+  });
   it('retains the mandatory decoded and painted art-state plate guard', () => {
     const f = fixture(), state = new Element(box(26, 85, 414, 276)); state.tagName = 'IMG';
     f.current.many['[data-book-plate] > img, [data-book-state-plate] > img'].push(state);
