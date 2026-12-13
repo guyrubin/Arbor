@@ -12,7 +12,7 @@ import { useAskAbout } from "../../coach/objects/askAbout";
 import { useNowClock } from "../../companion/useNowClock";
 import { Icon } from "../../ui/Icon";
 import { AtlasNote } from "./AtlasNote";
-import { AtlasPractice } from "./AtlasPractice";
+import { AtlasPractice } from "./AtlasPracticeLink";
 import { atlasCopy } from "./atlasCopy";
 import { handoffCopy } from "./atlasHandoffCopy";
 import { learnSlot } from "./atlasHandoffModel";
