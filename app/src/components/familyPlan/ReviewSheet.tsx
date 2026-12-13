@@ -209,7 +209,7 @@ export function ReviewSheet({ open, onClose, plan, childName, otherChildNames, l
           {rows.length ? (
             <div className="fp-col" style={{ gap: 8 }}>
               <span className="fw-hd fi-kick">{c.pendingFrom(inbound?.via === "share" ? "shared" : inbound?.via === "voice" ? "voice" : "pasted")}{dupCount > 0 ? ` · ${c.reviewSummary(newCount, dupCount)}` : ""}</span>
-              <h3 className={inline ? "fi-head" : "title"} style={inline ? undefined : { fontSize: 26, lineHeight: 1.15 }}>{inline ? c.readHead(newCount, needCount) : c.reviewThings(rows.length)}</h3>
+              <h3 className={inline ? "fi-head" : "title"} style={inline ? undefined : { fontSize: "var(--fs-h3)", lineHeight: 1.15 }}>{inline ? c.readHead(newCount, needCount) : c.reviewThings(rows.length)}</h3>
               <p className="fp-visually-hidden" role="status">{c.reviewFound(dated.length, notes.length)}</p>
             </div>
           ) : <p className="h3" role="status">{c.reviewNothing}</p>}
@@ -256,7 +256,7 @@ export function ReviewSheet({ open, onClose, plan, childName, otherChildNames, l
                     ? <Token kind="date" state="ai" size="lg" label={`${r.title}, ${whenLabel({ date: r.date, time: r.time || undefined }, lang)}`}>{dayNum(r.date)}</Token>
                     : <span className="gi" aria-hidden="true"><Icon name="description" size={18} /></span>}
                   <div className="fp-col grow" style={{ gap: 2, minWidth: 0 }}>
-                    <b dir="auto" style={{ fontFamily: "var(--font-display)", fontWeight: 500, fontSize: 19, lineHeight: 1.2 }}>{r.title}</b>
+                    <b dir="auto" style={{ fontFamily: "var(--font-display)", fontWeight: 500, fontSize: "var(--fs-lede)", lineHeight: 1.2 }}>{r.title}</b>
                     <span className="small">{!isDay(r.date) ? c.reviewNoDate : r.kind === "deadline" ? c.dueOn(whenLabel({ date: r.date, time: r.time || undefined }, lang)) : r.kind === "join" ? `${whenLabel({ date: r.date, time: r.time || undefined }, lang)} · ${c.kinds.join.toLowerCase()}` : whenLabel({ date: r.date, time: r.time || undefined }, lang)}</span>
                   </div>
                 </div>
@@ -340,7 +340,7 @@ export function ReviewSheet({ open, onClose, plan, childName, otherChildNames, l
     if (!open) return null;
     return (
       <div className="fi-read pencil" data-testid="family-inbox-pending" role="region" aria-label={c.reviewTitle}>
-        {phase.at !== "review" && <h2 className="fi-head" style={{ fontSize: 24 }}>{c.reviewTitle}</h2>}
+        {phase.at !== "review" && <h2 className="fi-head" style={{ fontSize: "var(--fs-h3)" }}>{c.reviewTitle}</h2>}
         {body}
       </div>
     );

@@ -91,7 +91,7 @@ export function LikenessCeremonyView({
           referrerPolicy="no-referrer"
           style={{ display: "block", width: "100%", maxHeight: 280, objectFit: "contain", background: "var(--arbor-paper-deep)", borderRadius: 12 }}
         />
-        <p dir="auto" style={{ margin: 0, fontSize: 15, lineHeight: 1.45, color: "var(--arbor-ink-soft, var(--arbor-ink))" }}>{body}</p>
+        <p dir="auto" style={{ margin: 0, fontSize: "var(--fs-body)", lineHeight: 1.45, color: "var(--arbor-ink-soft, var(--arbor-ink))" }}>{body}</p>
         <div className="flex flex-col gap-2">
           <button
             type="button"

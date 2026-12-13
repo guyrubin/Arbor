@@ -105,7 +105,7 @@ export function ChallengeRunNow({ plan, now, lang, write, onRecord, onUndo }: {
       style={{ padding: 16, borderRadius: 18, gap: 8 }}
     >
       <p data-testid="challenge-run-current-day" className="small" style={{ fontWeight: 600 }}>{c.today(fmtDayV10(now, lang, now))}</p>
-      <p data-testid="challenge-run-current-night" style={{ fontSize: 15, fontWeight: 600, color: "var(--ink)" }}>{c.night(f.night, f.total)} · {f.time}</p>
+      <p data-testid="challenge-run-current-night" style={{ fontSize: "var(--fs-body)", fontWeight: 600, color: "var(--ink)" }}>{c.night(f.night, f.total)} · {f.time}</p>
       {f.stepText && (
         <div className="stack ds-col" style={{ gap: 2 }}>
           <small className="small">{c.stepNow}{f.stepName ? <> · <bdi dir="auto">{f.stepName}</bdi></> : null}</small>

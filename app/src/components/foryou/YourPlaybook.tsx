@@ -103,7 +103,7 @@ export default function YourPlaybook() {
     <section ref={root} id="fy-playbook" className="fy-playbook" data-testid="your-playbook" aria-labelledby="fy-playbook-title" dir={lang === "he" ? "rtl" : "ltr"}>
       <h2 className="sr-only" id="fy-playbook-title">{t("answer.playbook.title")}</h2>
       {receiptAt === "list" && <ReceiptNoteLine note={receipt.note} testId="playbook-receipt" size="sm" />}
-      <div className="fyb">
+      <div className={`fyb${rows.length === 0 ? " is-empty" : ""}`}>
         <div className="fyb-list">
           <p className="fyw-p">{c.bookLede}</p>
           {rows.length === 0 ? (

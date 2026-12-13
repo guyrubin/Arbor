@@ -464,7 +464,7 @@ function ScopedDailyPlayTab() {
             <section data-module="play-readiness" className="vt pl-course" aria-labelledby="play-readiness-title" style={{ gridColumn: "span 5", borderRadius: 18, gap: 8, padding: phone ? "12px 12px 14px" : "14px 18px 16px", minWidth: 0 }}>
               <TomorrowTogether />
               <div>
-                <h2 className="pl-t" id="play-readiness-title" style={{ margin: 0, fontSize: 19 }}>{t("play.readinessTitle")}</h2>
+                <h2 className="pl-t" id="play-readiness-title" style={{ margin: 0, fontSize: "var(--fs-lede)" }}>{t("play.readinessTitle")}</h2>
                 <p className="pl-p" style={{ marginTop: 2 }}>{t("play.readinessSubtitle")}</p>
               </div>
               <div role="tablist" aria-label={t("play.readinessTitle")} className="line" style={{ flexWrap: "wrap", gap: 8 }}>

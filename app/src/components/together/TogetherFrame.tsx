@@ -30,6 +30,7 @@ import { useObservations } from "../../hooks/useObservations";
 import { KID_ORIGINS } from "../../lib/weekGlance";
 import type { LookBackRow } from "../companion/hour/lookBackModel";
 import { TOGETHER_FRAME_COPY, type TogetherFrameCopy } from "./togetherFrameCopy";
+import { isolate } from "../../lib/i18n";
 import { placeTonight, practiceDayKeys, routineMinutes, routineOwner, storyReadToday, tonightRoutines, weekStrip, type TogetherTab } from "./togetherFrameModel";
 import "./togetherFrame.css";
 
@@ -200,7 +201,7 @@ export default function TogetherFrame({ tab, cards, aiAction, lede, more }: {
   const lookBack = tab === "routines" ? recentLookBack(lookBacks, now) : null;
   const ai = lookBack
     ? { t: c.aiLookBack.t, d: c.aiLookBack.d(lookBack.subject, lookBack.feel), b: c.aiLookBack.b, prompt: c.aiLookBack.prompt(lookBack.subject, lookBack.feel) }
-    : c.ai[tab];
+    : withName(c.ai[tab], name || (lang === "he" ? "הילד" : "your child"));
   const dir = lang === "he" ? "rtl" : "ltr";
   const cardsNode = (
     <div className="tgf-main">
@@ -232,7 +233,8 @@ export default function TogetherFrame({ tab, cards, aiAction, lede, more }: {
   return (
     <section className={`tgf${phone ? " m" : ""}`} data-module="together-tonight" data-testid="together-frame" data-tab={tab} dir={lang === "he" ? "rtl" : "ltr"}>
       <div className="tgf-head">
-        <span className="tgf-eyebrow">{c.eyebrow(new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-GB", { weekday: "long", day: "numeric", month: "long" }).format(now))}</span>
+        {/* The shell's header already names the day on desk; the phone header names the place, so the day shows here only. */}
+        {phone && <span className="tgf-eyebrow" data-testid="together-day">{new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-GB", { weekday: "long", day: "numeric", month: "long" }).format(now)}</span>}
         <p className="tgf-disp">{c.dispLead} <i>{c.dispTail}</i></p>
       </div>
       {tonight}
@@ -243,6 +245,11 @@ export default function TogetherFrame({ tab, cards, aiAction, lede, more }: {
       {board.node}
     </section>
   );
+}
+
+/** DS-Words: the child by name, never "your child" (the banner's {name} slot). */
+function withName<T extends { t: string; d: string }>(ai: T, name: string): T {
+  return { ...ai, t: ai.t.split("{name}").join(isolate(name)), d: ai.d.split("{name}").join(isolate(name)) };
 }
 
 /** The ready-made catalog sits behind a disclosure on Routines; open it before scrolling into it. */

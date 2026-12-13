@@ -1,5 +1,5 @@
 /**
- * Arbor 3.0 V15 Lane A — the Knowledge map's words, EN and HE together (shapes
+ * Arbor 3.0 V15 Lane A — the Atlas's words (AB-Atlas-D: tab "Atlas", h1 "the whole picture"), EN and HE together (shapes
  * pinned equal in atlasIndex.test.ts). Hebrew addresses the parent in the
  * plural; a child's gendered form uses the slash helper at the call site
  * (resolveHebrewSlash). No score, percent, verdict, diagnosis or cause word.
@@ -49,14 +49,14 @@ export interface AtlasCopy {
 
 export const ATLAS_COPY: { en: AtlasCopy; he: AtlasCopy } = {
   en: {
-    tab: "Knowledge map",
-    h1: "the knowledge map",
-    title: "The knowledge map",
+    tab: "Atlas",
+    h1: "the whole picture",
+    title: "Atlas",
     sub: "Understand yourself, your child and your connection, then choose one thing to try.",
     levels: ["Overview", "Domain", "Concept family", "Read", "Try it"],
     levelOf: (name, n) => `${name} · ${n} of 5`,
     crumbs: "Where you are in the map",
-    mapRoot: "Map",
+    mapRoot: "Whole picture",
     up: (to) => `Back to ${to}`,
     search: {
       label: "Find in the map", placeholder: "Ask a question or name a topic", go: "Find", clear: "Clear",
@@ -122,7 +122,7 @@ export const ATLAS_COPY: { en: AtlasCopy; he: AtlasCopy } = {
     },
     r5: {
       eyebrow: "Try it", tryToday: "One thing to try today", open: "Open the full read", add: "Add to today", adding: "Adding…", added: "Added to today",
-      listed: "On today’s list", failed: "That did not save. Try again.", ask: "Ask Arbor about it", askNote: "Opens Ask Arbor with the question filled in. Nothing is sent until you press send.",
+      listed: "On today’s list", failed: "Didn't save. Try again.", ask: "Ask Arbor about it", askNote: "Opens Ask Arbor with the question filled in. Nothing is sent until you press send.",
       back: "Back to the read",
     },
     askPrompt: {
@@ -136,14 +136,14 @@ export const ATLAS_COPY: { en: AtlasCopy; he: AtlasCopy } = {
     },
   },
   he: {
-    tab: "מפת הידע",
-    h1: "מפת הידע",
-    title: "מפת הידע",
+    tab: "אטלס",
+    h1: "התמונה המלאה",
+    title: "אטלס",
     sub: "להבין את עצמכם, את הילד/ה ואת הקשר ביניכם, ואז לבחור דבר אחד לנסות.",
     levels: ["מבט כולל", "תחום", "משפחת מושגים", "קריאה", "לנסות"],
     levelOf: (name, n) => `${name} · ${n} מתוך 5`,
     crumbs: "איפה אתם במפה",
-    mapRoot: "מפה",
+    mapRoot: "התמונה המלאה",
     up: (to) => `חזרה אל ${to}`,
     search: {
       label: "חיפוש במפה", placeholder: "שאלו שאלה או כתבו נושא", go: "חיפוש", clear: "ניקוי",
@@ -209,7 +209,7 @@ export const ATLAS_COPY: { en: AtlasCopy; he: AtlasCopy } = {
     },
     r5: {
       eyebrow: "לנסות", tryToday: "דבר אחד לנסות היום", open: "לפתוח את הקריאה המלאה", add: "להוסיף להיום", adding: "מוסיפים…", added: "נוסף להיום",
-      listed: "ברשימה של היום", failed: "זה לא נשמר. נסו שוב.", ask: "לשאול את ארבור על זה", askNote: "פותח את ארבור עם השאלה כתובה. שום דבר לא נשלח עד שתלחצו שליחה.",
+      listed: "ברשימה של היום", failed: "לא נשמר. נסו שוב.", ask: "לשאול את ארבור על זה", askNote: "פותח את ארבור עם השאלה כתובה. שום דבר לא נשלח עד שתלחצו שליחה.",
       back: "חזרה לקריאה",
     },
     askPrompt: {

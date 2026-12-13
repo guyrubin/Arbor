@@ -90,9 +90,9 @@ export const en: Record<string, string> = {
   "elev.plans.routineRun.editSteps": "Edit the steps",
   // Arbor 3.0 V15 slice B: the step to do now, above the whole sequence (the same tick, the same owner).
   "elev.plans.routineRun.current.day": "Today · {date}",
-  "elev.plans.routineRun.current.step": "Step {n} now",
+  "elev.plans.routineRun.current.step": "Now · step {n} of {m}",
   "elev.plans.routineRun.current.next": "Then: {step}",
-  "elev.plans.routineRun.current.done": "Mark this step done",
+  "elev.plans.routineRun.current.done": "Mark {step} done",
   "elev.plans.routineRun.current.undo": "Undo: {step}",
   "elev.plans.routineRun.why.link": "Why this step helps",
   "elev.plans.routineRun.why.aria": "Why this step helps: read “{card}”",
@@ -167,9 +167,9 @@ export const he: Record<string, string> = {
   "elev.plans.routineRun.editSteps": "עריכת הצעדים",
   // Arbor 3.0 V15 slice B: הצעד של עכשיו, מעל כל הרצף (אותו סימון, אותו בעלים).
   "elev.plans.routineRun.current.day": "היום · {date}",
-  "elev.plans.routineRun.current.step": "עכשיו: צעד {n}",
+  "elev.plans.routineRun.current.step": "עכשיו · צעד {n} מתוך {m}",
   "elev.plans.routineRun.current.next": "אחר כך: {step}",
-  "elev.plans.routineRun.current.done": "לסמן שהצעד נעשה",
+  "elev.plans.routineRun.current.done": "סיימנו: {step}",
   "elev.plans.routineRun.current.undo": "לבטל את הסימון: {step}",
   "elev.plans.routineRun.why.link": "למה הצעד הזה עוזר",
   "elev.plans.routineRun.why.aria": "למה הצעד הזה עוזר: לקרוא את „{card}”",

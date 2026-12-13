@@ -195,7 +195,7 @@ export function ChallengeScreen(p: ChallengeScreenProps) {
   const actions = plan && (
     <div className="cp-act" style={{ padding: desk ? "14px 28px 24px" : 0, marginTop: desk ? "auto" : undefined, display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
       {/* Once-only: tonight's step lives in Today (the rail) and the three steps; here only the book. */}
-      {desk && <span style={{ flexBasis: "100%", fontSize: 14, color: "var(--ink)" }} dir="auto"><b style={{ fontWeight: 600 }}>{c.tonightAt}</b> {c.tonightRead(childName)}</span>}
+      {desk && <span style={{ flexBasis: "100%", fontSize: "var(--fs-sm)", color: "var(--ink)" }} dir="auto"><b style={{ fontWeight: 600 }}>{c.tonightAt}</b> {c.tonightRead(childName)}</span>}
       {plan.review && desk && <button type="button" className="btn primary" style={{ minWidth: 160 }} data-plan-keep="" onClick={() => p.onKeep(plan)}>{s("review.keep")}</button>}
       {desk && (
         <button type="button" className={plan.review ? "btn ghost" : "btn primary"} style={plan.review ? { background: "var(--card)" } : { minWidth: 160 }} data-plan-open="" onClick={() => p.onOpenBook(plan)}>
@@ -216,7 +216,7 @@ export function ChallengeScreen(p: ChallengeScreenProps) {
     <div className="stack ds-col" style={{ gap: 10 }} data-plan-night="">
       {!recorded && !notTonight && (
         <>
-          <b style={{ fontSize: 14, fontWeight: 600 }}>{s("today.night.q")}</b>
+          <b style={{ fontSize: "var(--fs-sm)", fontWeight: 600 }}>{s("today.night.q")}</b>
           <div className="cp-yn" role="group" aria-label={s("today.night.q")}>
             <button type="button" data-plan-night-yes="" onClick={() => p.onNight(plan)}>{s("today.night.yes")}</button>
             <button type="button" data-plan-night-no="" onClick={() => setNotTonight(true)}>{s("today.night.no")}</button>
@@ -226,7 +226,7 @@ export function ChallengeScreen(p: ChallengeScreenProps) {
       )}
       {recorded && (
         <div className="line" style={{ gap: 8, flexWrap: "wrap" }} data-plan-night-done="">
-          <p role="status" style={{ fontSize: 14, color: "var(--ink)" }}>{s("today.night.done")}</p>
+          <p role="status" style={{ fontSize: "var(--fs-sm)", color: "var(--ink)" }}>{s("today.night.done")}</p>
           <button type="button" className="btn text sm" data-plan-night-undo="" onClick={() => p.onUndoNight(plan)}>{s("today.night.undo")}</button>
           {journaled ? (
             <p role="status" className="small">{s("today.night.journaled")}</p>
@@ -263,7 +263,7 @@ export function ChallengeScreen(p: ChallengeScreenProps) {
           <h1 className="hero" dir="auto" style={{ fontSize: desk ? 34 : 22, lineHeight: 1.08 }}>{plan.review ? s("review.title") : title}</h1>
           {plan.review && <p data-plan-review="" className="cp-lede">{s("review.body", { count: nightsCount(plan.doc) })}</p>}
           {plan.review ? null : desk ? (
-            <p style={{ fontSize: 14, lineHeight: 1.42, color: "var(--ink-soft)", maxWidth: 470 }} dir="auto">{c.stageLede(childName, plan.doc.durationDays)}</p>
+            <p style={{ fontSize: "var(--fs-sm)", lineHeight: 1.42, color: "var(--ink-soft)", maxWidth: 470 }} dir="auto">{c.stageLede(childName, plan.doc.durationDays)}</p>
           ) : (
             <NightFig lang={lang} night={night} total={total} size="sm" />
           )}
@@ -280,7 +280,7 @@ export function ChallengeScreen(p: ChallengeScreenProps) {
     <>
       <div className="nx-co" style={{ gridTemplateColumns: "minmax(0, 1fr)", gap: 10, alignItems: "start", flex: desk ? 1.6 : undefined }}>
         <div className="line between" style={{ gap: 8, flexWrap: "wrap" }}>
-          <b style={{ fontSize: 14, fontWeight: 600 }}>{s(`time.${plan.doc.time}` as Parameters<typeof planString>[0])}</b>
+          <b style={{ fontSize: "var(--fs-sm)", fontWeight: 600 }}>{s(`time.${plan.doc.time}` as Parameters<typeof planString>[0])}</b>
           <span className="cp-st2 ok"><Icon name="check" size={15} />{c.approvedByYou}</span>
         </div>
         {parentStep && (
@@ -318,7 +318,7 @@ export function ChallengeScreen(p: ChallengeScreenProps) {
         <span className="cp-n"><b>{i + 1}</b><Icon name="check" size={18} /></span>
         <div className="cp-pl" dir="auto"><b className="cp-sh">{stepHead(i)}</b></div>
       </div>
-      <p dir="auto" style={{ fontSize: 13, lineHeight: 1.4, color: "var(--ink)", margin: 0 }}>{line[lang]}</p>
+      <p dir="auto" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.4, color: "var(--ink)", margin: 0 }}>{line[lang]}</p>
       {kidText(i) && <div className="cp-kid" dir="auto"><small>{c.inTheBook(childName)}</small>{kidText(i)}</div>}
     </article>
   ));
@@ -373,7 +373,7 @@ export function ChallengeScreen(p: ChallengeScreenProps) {
     <Tile className={desk ? "x4" : undefined} icon="menu_book" title={c.whereFrom} titleId="cp-sources">
       <div className="cp-src">
       <b>{c.sourcesLabel}</b>
-      <ul className="stack ds-col" style={{ gap: 8, margin: 0, padding: 0, listStyle: "none", fontSize: 13, lineHeight: 1.35 }} data-plan-sources="">
+      <ul className="stack ds-col" style={{ gap: 8, margin: 0, padding: 0, listStyle: "none", fontSize: "var(--fs-sm)", lineHeight: 1.35 }} data-plan-sources="">
         {plan.def.sources.map((src) => (
           <li key={src.id} dir="auto">
             {src.url ? <a href={src.url} target="_blank" rel="noopener noreferrer" style={{ color: "var(--ink)", textDecoration: "underline", textUnderlineOffset: 2 }}>{src.label[lang]}</a> : src.label[lang]}

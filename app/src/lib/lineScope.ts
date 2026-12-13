@@ -45,7 +45,10 @@ export type LinePlaceholderKey =
   | "line:placeholder.together.daily-play.phone"
   | "line:placeholder.together.stories.phone"
   | "line:placeholder.together.programs.phone"
-  | "line:placeholder.week.phone";
+  | "line:placeholder.week.phone"
+  // DS 2030 AB-Care-D: Care's landing asks about the visit (the chip still names only the child).
+  | "line:placeholder.care"
+  | "line:placeholder.care.phone";
 
 /** Critic S2-C1-03 (H03 honesty gate): the chip names the place only once /chat carries it.
  *  Off until Guy decides and the request sends the area or place (CoachTab / ArborContext /
@@ -86,6 +89,7 @@ export function lineScopeFor({ tab, childName, topicTitle, conversationShown = f
   const at = (placeholderKey: LinePlaceholderKey, vars: Record<string, string>, place: LinePlaceTopic | null): LineScope =>
     ({ placeholderKey, vars, knows, topic, place: name && !topic ? place : null });
   if (conversationShown && name) return at("companion.line.placeholder.followup", { name }, null);
+  if (tab === "consult" && name) return at("line:placeholder.care", {}, null);
   const placeId = placeForTab(tab).id;
   if (placeId === "learn") return at("companion.line.placeholder.you", {}, null);
   if (placeId === "family") {

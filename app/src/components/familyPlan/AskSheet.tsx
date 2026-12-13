@@ -93,7 +93,7 @@ export function AskSheet({ item, onClose, plan, lang, c, onInvite, childName, ch
           {item.time && <span>{item.time}</span>}
         </div>
         <div className="fp-col" style={{ gap: 4, minWidth: 0 }}>
-          <b dir="auto" style={{ fontFamily: "var(--font-display)", fontWeight: 500, fontSize: 19, lineHeight: 1.2 }}>{item.title}</b>
+          <b dir="auto" style={{ fontFamily: "var(--font-display)", fontWeight: 500, fontSize: "var(--fs-lede)", lineHeight: 1.2 }}>{item.title}</b>
           {/* FA-Ask: the child it is for, then what is asked (the day is in the tile). */}
           {forWho ? (
             <span className="small line" style={{ gap: 6, alignItems: "center" }}><span className="av sm" aria-hidden="true">{adultInitial(forWho)}</span><bdi>{forWho}</bdi> · {c.kinds[item.kind]}</span>

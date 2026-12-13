@@ -166,7 +166,7 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
           {selected.dates.flatMap((d, i) => [
             <Item key={d.id} n={i + 1} item={d} plan={plan} lang={lang} c={c} onOpen={onOpen} identity={identity} quote={!desk} />,
             ...(d.prep ?? []).map((p) => (
-              <li key={`${d.id}:${p.id}`} className="fi-item prep">
+              <li key={`${d.id}:${p.id}`} className="fi-item prep" data-state={p.done ? "done" : fortnightState(d, plan.clash.get(d.id))}>
                 <span className="nx-n" aria-hidden="true">·</span>
                 <span className="k">{c.kindLabel.bring}</span>
                 <span className="w"><b dir="auto">{p.text}</b><span>{c.bringNote} · <bdi>{d.title}</bdi></span></span>
@@ -255,7 +255,8 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
         </ul>
       )}
       <p className="small">{c.railFoot}</p>
-      <button type="button" className={pending ? "btn ghost sm" : desk ? "btn primary sm" : "btn primary block"} style={{ minHeight: 44, alignSelf: desk ? "flex-start" : undefined }} onClick={onAddMessage}
+      {/* DS-Words "the first button is the only filled one": a held change's Apply is the screen's filled button, so Add steps back to outline. */}
+      <button type="button" className={pending || held ? "btn ghost sm" : desk ? "btn primary sm" : "btn primary block"} style={{ minHeight: 44, alignSelf: desk ? "flex-start" : undefined }} onClick={onAddMessage}
         {...(pending ? {} : stamp.primary("add"))}>
         <Icon name="description" size={16} />{c.addMessage}
       </button>
@@ -297,7 +298,7 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
           {c.never.map((n) => <li key={n}>{n}</li>)}
         </ul>
         <p className="small">{c.everyTick}</p>
-        <h3 className="h3" id="fi-saved-h" style={{ fontSize: 14, marginBlockStart: 4 }}>{c.timeSavedTitle}</h3>
+        <h3 className="h3" id="fi-saved-h" style={{ fontSize: "var(--fs-sm)", marginBlockStart: 4 }}>{c.timeSavedTitle}</h3>
         {askedThisWeek && saved === null ? <p className="small" role="status">{c.timeSavedThanks}</p> : (
           <>
             <div className="fi-saved" role="group" aria-labelledby="fi-saved-h">
@@ -354,7 +355,7 @@ function Item({ n, item, plan, lang, c, onOpen, identity, quote }: { n: number; 
   const row = { item, state, ...(plan.clash.get(item.id) ? { clash: plan.clash.get(item.id)! } : {}) };
   const who = state === "covered" || state === "done" ? coveredLine(item, plan, c) : reasonLine(row, plan, c);
   return (
-    <li className="fi-item" data-kind={kind}>
+    <li className="fi-item" data-kind={kind} data-state={state}>
       <span className="nx-n" aria-hidden="true">{n}</span>
       <span className="k">{c.kindLabel[kind]}</span>
       <span className="w">

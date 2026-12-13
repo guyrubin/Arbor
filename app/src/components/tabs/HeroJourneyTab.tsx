@@ -983,10 +983,10 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
               ? <img src={cover.src} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: cover.objectPosition }} />
               : <KidBookTitleCard title={pinTitle} pack={refusedPin.pack} theme={kidTheme} titleSize={24} />}
           </div>
-          <p lang={uiLang === "he" ? "he" : "en"} dir={langDir(uiLang === "he" ? "he" : "en")} className="font-black px-5" style={{ margin: 0, fontFamily: "var(--studio-font)", fontWeight: 800, fontSize: 26, lineHeight: 1.2, color: "var(--studio-graphite)" }}>{pinTitle}</p>
+          <p lang={uiLang === "he" ? "he" : "en"} dir={langDir(uiLang === "he" ? "he" : "en")} className="font-black px-5" style={{ margin: 0, fontFamily: "var(--studio-font)", fontWeight: 800, fontSize: "var(--fs-h3)", lineHeight: 1.2, color: "var(--studio-graphite)" }}>{pinTitle}</p>
           <div className="flex w-full max-w-md flex-col gap-3 px-5 pb-5">
-            <button type="button" data-kid-book-pin-read="" onClick={() => openKidBook(refusedPin, false)} style={{ minBlockSize: 56, borderRadius: 16, fontFamily: "var(--studio-font)", fontWeight: 800, fontSize: 20, border: "1px solid transparent", cursor: "pointer", background: "var(--studio-action)", color: "var(--studio-action-ink)" }}>{kidsStoriesText("shelf.read", uiLang === "he" ? "he" : "en")}</button>
-            <button type="button" onClick={() => setRefusedPin(null)} style={{ minBlockSize: 56, borderRadius: 16, fontFamily: "var(--studio-font)", fontWeight: 800, fontSize: 20, border: "1px solid var(--studio-line)", cursor: "pointer", background: "var(--studio-surface)", color: "var(--studio-graphite)" }}>{kidsStoriesText("kidBooks.title", uiLang === "he" ? "he" : "en")}</button>
+            <button type="button" data-kid-book-pin-read="" onClick={() => openKidBook(refusedPin, false)} style={{ minBlockSize: 56, borderRadius: 16, fontFamily: "var(--studio-font)", fontWeight: 800, fontSize: "var(--fs-h3)", border: "1px solid transparent", cursor: "pointer", background: "var(--studio-action)", color: "var(--studio-action-ink)" }}>{kidsStoriesText("shelf.read", uiLang === "he" ? "he" : "en")}</button>
+            <button type="button" onClick={() => setRefusedPin(null)} style={{ minBlockSize: 56, borderRadius: 16, fontFamily: "var(--studio-font)", fontWeight: 800, fontSize: "var(--fs-h3)", border: "1px solid var(--studio-line)", cursor: "pointer", background: "var(--studio-surface)", color: "var(--studio-graphite)" }}>{kidsStoriesText("kidBooks.title", uiLang === "he" ? "he" : "en")}</button>
           </div>
         </div>
       ) : null;
@@ -1095,7 +1095,7 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
         <div className="space-y-3">
         {/* The sheet's head is tonight's book: its title and Read it together (the card on the page carries the move). */}
         <div className="line between" data-testid="stories-sheet-head" style={{ gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-          <h2 className="pl-t" style={{ margin: 0, fontSize: 22 }} dir="auto">{tonightTitle ?? t("elev.stories.tonight.h1")}</h2>
+          <h2 className="pl-t" style={{ margin: 0, fontSize: "var(--fs-h3)" }} dir="auto">{tonightTitle ?? t("elev.stories.tonight.h1")}</h2>
           {readTonight}
         </div>
         <section data-module="stories-tonight">
@@ -1689,7 +1689,7 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
       setSceneIndex(0);
       setOnCover(canShowCover(activeStory.id));
     };
-    const bigButton = { minBlockSize: 56, borderRadius: 16, fontFamily: "var(--studio-font)", fontWeight: 800, fontSize: 20, border: "1px solid var(--studio-line)", cursor: "pointer" } as const;
+    const bigButton = { minBlockSize: 56, borderRadius: 16, fontFamily: "var(--studio-font)", fontWeight: 800, fontSize: "var(--fs-h3)", border: "1px solid var(--studio-line)", cursor: "pointer" } as const;
     // B-KID-128: the page's controls sit under the words - on the wide spread
     // that is the text column beside the picture, never under a giant image.
     const bookNav = (
@@ -1733,7 +1733,7 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
                   keeps this book's sticker (its cover, die-cut), earned once. */}
               <div className="pt-4" data-kid-book-ending-keepsake=""><KidFinishMoment childId={childProfile.id} kind="book" refId={activeStory.id} lang={uiLang === "he" ? "he" : "en"} /></div>
               <div className="flex flex-col items-center gap-4 px-5 pt-5 text-center" data-kid-book-ending-actions="">
-                <p lang={uiLang === "he" ? "he" : "en"} dir={langDir(uiLang === "he" ? "he" : "en")} data-kid-book-end-title="" className="font-black" style={{ margin: 0, fontFamily: "var(--studio-font)", fontSize: 32, color: "var(--studio-graphite)" }}>{kidsStoriesText("journey.end", uiLang === "he" ? "he" : "en")}</p>
+                <p lang={uiLang === "he" ? "he" : "en"} dir={langDir(uiLang === "he" ? "he" : "en")} data-kid-book-end-title="" className="font-black" style={{ margin: 0, fontFamily: "var(--studio-font)", fontSize: "var(--fs-h2)", color: "var(--studio-graphite)" }}>{kidsStoriesText("journey.end", uiLang === "he" ? "he" : "en")}</p>
                 <div className="flex w-full max-w-md flex-col gap-3">
                   <button type="button" onClick={readAgain} style={{ ...bigButton, background: "var(--studio-action)", color: "var(--studio-action-ink)" }}>{kidsStoriesText("reader.again", uiLang === "he" ? "he" : "en")}</button>
                   <button type="button" onClick={exitJourney} style={{ ...bigButton, background: "var(--studio-surface)", color: "var(--studio-graphite)" }}>{kidsStoriesText("kidBooks.title", uiLang === "he" ? "he" : "en")}</button>
@@ -1744,7 +1744,7 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
             <motion.div key="kid-book-cover" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} data-kid-book-cover="" className={KID_BOOK_SPREAD_CLASS}>
               {bookArtBox}
               <div className={KID_BOOK_SIDE_CLASS}>
-              <p lang={renderLang} dir={langDir(renderLang)} data-kid-book-title="" data-kid-book-fallback-title={!bookArt ? "" : undefined} className="font-black px-5 pt-4 text-center" style={{ margin: 0, fontFamily: "var(--studio-font)", fontSize: 26, lineHeight: 1.2, color: "var(--studio-graphite)" }}>{isolateNameIn(render.title || activeStory.title, childProfile.name?.split(" ")[0], renderLang)}</p>
+              <p lang={renderLang} dir={langDir(renderLang)} data-kid-book-title="" data-kid-book-fallback-title={!bookArt ? "" : undefined} className="font-black px-5 pt-4 text-center" style={{ margin: 0, fontFamily: "var(--studio-font)", fontSize: "var(--fs-h3)", lineHeight: 1.2, color: "var(--studio-graphite)" }}>{isolateNameIn(render.title || activeStory.title, childProfile.name?.split(" ")[0], renderLang)}</p>
               {bookSide}
               </div>
             </motion.div>

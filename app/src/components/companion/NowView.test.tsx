@@ -751,7 +751,7 @@ describe("v3 F-NOW-1 · the plan card's body and the guide reader", () => {
     const phone = css.slice(css.indexOf("@container now (max-width: 860px)") + 1);
     expect(phone).toMatch(/^[^@]*\.now-plan-art \{ min-block-size: 190px; \}/);
     expect(phone).toMatch(/^[^@]*\.now-plan-medallion \{[^}]*inline-size: 72px; block-size: 72px;/);
-    expect(phone).toMatch(/^[^@]*\.now-plan-say \{[^}]*font-size: 23px;/);
+    expect(phone).toMatch(/^[^@]*\.now-plan-say \{[^}]*font-size: (23px|var\(--fs-h3\));/);
     expect(css).not.toContain(".now-question-talk");
   });
 

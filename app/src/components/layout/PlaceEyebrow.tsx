@@ -7,7 +7,7 @@ import { PillTabs, pillLabel, pillRowHomeName } from "./PlaceTabs";
 import "./shellChrome.css";
 
 /** FAMILY-06: the Family place's views, named in the header (the page's own segmented control switches them). */
-const FAMILY_VIEW_KEY: Record<string, string> = { overview: "nav.view.family.overview", inbox: "nav.view.family.inbox", weeks: "nav.view.family.weeks" };
+const FAMILY_VIEW_KEY: Record<string, string> = { inbox: "nav.view.family.inbox", weeks: "nav.view.family.weeks", board: "nav.view.family.board" };
 
 /**
  * The words of the phone header's eyebrow: the place, then the view it shows (A-System §3,
@@ -26,8 +26,8 @@ export function placeEyebrowParts(
   if (home === "care" && tab !== "safety") return { place: t("nav.eyebrow.care"), view: null };
   const place = pillRowHomeName(tab, uiLang, t);
   if (home === "family") {
-    // The page opens on its overview when no ?view= is set (FamilyPlanView), so the eyebrow names it.
-    const key = FAMILY_VIEW_KEY[query.get("view") ?? "overview"];
+    // The page opens on its Inbox when ?view= is absent or unknown (familyPlanViewOf), so the eyebrow names that view.
+    const key = FAMILY_VIEW_KEY[query.get("view") ?? "inbox"] ?? FAMILY_VIEW_KEY.inbox;
     return { place, view: key ? t(key) : null };
   }
   const row = pillRowFor(sectionForTab(tab), tab);

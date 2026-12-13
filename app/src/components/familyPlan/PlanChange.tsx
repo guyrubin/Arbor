@@ -38,8 +38,8 @@ export function HeldChangeCard({ item, plan, lang, c, onAsk, desk = false, neste
         <Icon name="arrow_forward" size={22} className="rtl:-scale-x-100" />
         <b>{sameDay && p.time ? p.time : whenLabel({ date: p.date, time: p.time }, lang)}</b>
       </span>
-      <b dir="auto" style={{ fontSize: 14, fontWeight: 600 }}>{item.title}, {whenLabel({ date: p.date }, lang)}</b>
-      {desk && p.sourceLine && <q dir="auto" className="ds-said" style={{ fontSize: 15 }}>{p.sourceLine}</q>}
+      <b dir="auto" style={{ fontSize: "var(--fs-sm)", fontWeight: 600 }}>{item.title}, {whenLabel({ date: p.date }, lang)}</b>
+      {desk && p.sourceLine && <q dir="auto" className="ds-said" style={{ fontSize: "var(--fs-body)" }}>{p.sourceLine}</q>}
       <span className="small" style={{ color: "var(--ink-soft)" }}>{c.changeStill(whenLabel(item, lang))} {who ? c.reviewIfApply(whoName) : c.reviewIfApplyNobody}</span>
       {plan.error && <p role="alert" className="fp-err">{c.saveError}</p>}
       <div className="fp-actions">
