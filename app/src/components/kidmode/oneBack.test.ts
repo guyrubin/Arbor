@@ -31,11 +31,11 @@ describe("B-KID-53: one title — the destination's own name", () => {
       expect(translate("he", key), key).not.toBe(key);
     }
   });
-  it("the arcade publishes the open world's kid name; the reader publishes the book's title", () => {
+  it("the arcade publishes the open world's kid name; the reader publishes the title only after its named cover", () => {
     expect(arcade).toContain("const openTitleKey = kidMode && openId ? KID_WORLD_NAME_KEY[openId] : undefined;");
     expect(arcade).toMatch(/setKidSurfaceTitle\(openTitle\);\s*return \(\) => setKidSurfaceTitle\(null\);/);
     expect(tab).toContain('const kidStoryTitle = kidMode && activeStory && render ? (uiLang === "he" ? activeStory.titleHe : activeStory.title) : null;');
-    expect(tab).toMatch(/setKidSurfaceTitle\(kidStoryTitle\);\s*return \(\) => setKidSurfaceTitle\(null\);/);
+    expect(tab).toMatch(/setKidSurfaceTitle\(onCover \? null : kidStoryTitle\);\s*return \(\) => setKidSurfaceTitle\(null\);/);
   });
 });
 

@@ -1,20 +1,18 @@
-import { studioBopArt } from "../../../../../lib/kidThemeManifest";
-import { festivalMotifFor, festivalOfManyFlowers, type FestivalMotif } from "../../../../../lib/library/books/festivalOfManyFlowers";
+import { FESTIVAL_PATTERN, festivalMotifFor, festivalOfManyFlowers, type FestivalMotif } from "../../../../../lib/library/books/festivalOfManyFlowers";
 
 /** A transient stage prop. The book's public felt pieces stay separate from a child's saved textile. */
 export function bookMotifName(motif: FestivalMotif, lang: "en" | "he"): string {
   return festivalOfManyFlowers.decision.choices.find((c) => festivalMotifFor(c.id) === motif)!.label[lang];
 }
 
-const pieces = {
-  flowers: ["bloom-open", "bloom-open", "bloom-open"],
-  rings: ["rug"],
-  both: ["bloom-open", "rug", "bloom-open"],
-};
-
+// Project the very same arrangement as the page onto the inside edge of the wooden hoop.
+const radius = 43;
 export function FestivalBookHoop({ motif }: { motif: FestivalMotif }) {
   return <span className="fest-book-hoop" data-festival-motif={motif} aria-hidden="true" dir="ltr">
-    {pieces[motif].map((part, i) => <img key={i} src={studioBopArt(`rover-${part}`)} alt="" draggable={false} />)}
+    {FESTIVAL_PATTERN[motif].map(({ id, art, x, y, height }) =>
+      <img key={id} data-festival-piece={id} src={art.file} alt="" draggable={false}
+        style={{ left: `${50 + x * radius}%`, top: `${50 + y * radius}%`, height: `${height * radius}%` }} />
+    )}
   </span>;
 }
 

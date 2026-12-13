@@ -17,6 +17,8 @@ import React, { useState } from "react";
 import type { HeroPackId } from "../../types";
 import { kidArtSrcSet, sharedKidArt, storyCoverArt, storySceneArt, storySceneHasCast, type KidArt, type KidThemeId, type StudioArtKey } from "../../lib/kidThemeManifest";
 import { storyBookArt } from "../../lib/storyPlateArt";
+import { BookReturn } from "./BookReturn";
+import { StoryProp } from "./StoryProp";
 import "./kidBookCover.css";
 
 /** Legacy pack colours remain available to catalogue callers. The shared
@@ -50,6 +52,7 @@ export interface KidBookCoverProps {
   layout: "row" | "grid";
   /** My books aligns its titles below the illustrations, including scenes. */
   shelfCaption?: boolean;
+  lang?: "en" | "he";
   /** B-KID-122: a cover in the first row loads eagerly (no blank card for
    *  seconds on first paint); the rest stay lazy. */
   eager?: boolean;
@@ -155,7 +158,7 @@ export function isKidCoverLoaded(currentArtSrc: string | null, loadedArtSrc: str
   return currentArtSrc !== null && currentArtSrc === loadedArtSrc;
 }
 
-export function KidBookCover({ storyId, title, pack, theme, read, readLabel, onOpen, layout, eager = false, hero, plate, figure, shelfCaption = false }: KidBookCoverProps) {
+export function KidBookCover({ storyId, title, pack, theme, read, readLabel, onOpen, layout, eager = false, hero, plate, figure, shelfCaption = false, lang = "en" }: KidBookCoverProps) {
   const art = storyCoverArt(theme, storyId);
   const portraitSlot = storyBookArt(theme, storyId)?.cover.heroSlot;
   // B-KID-122: until the picture has loaded the slot shows the book's own
@@ -184,13 +187,13 @@ export function KidBookCover({ storyId, title, pack, theme, read, readLabel, onO
         gap: 6,
         flexShrink: 0,
         inlineSize: layout === "row" ? KID_BOOK_ROW_WIDTH : "100%",
-        minBlockSize: 44,
+        minBlockSize: 48,
       }}
     >
       <span className="kid-book-cover__object" style={{ position: "relative", display: "block", overflow: "hidden", inlineSize: "100%", aspectRatio: KID_BOOK_ASPECT, background: "var(--studio-pearl)" }}>
         {art ? (
           <>
-          <KidBookTitleCard title={title} pack={pack} />
+          <KidBookTitleCard title={shelfCaption ? "" : title} pack={pack} />
           <img
             src={art.src480}
             srcSet={kidArtSrcSet(art)}
@@ -214,6 +217,7 @@ export function KidBookCover({ storyId, title, pack, theme, read, readLabel, onO
         ) : (
           <KidBookTitleCard title={shelfCaption ? "" : title} pack={pack} hero={hero} heroSize={layout === "row" ? 34 : 44} titleSize={layout === "row" ? 13 : 16} theme={theme} plate={plate} storyId={storyId} figure={figure} />
         )}
+        {shelfCaption && <StoryProp id={storyId} />}
         {read && (
           <span
             role="img"
@@ -231,6 +235,7 @@ export function KidBookCover({ storyId, title, pack, theme, read, readLabel, onO
           kept for the button's accessible name only (visually hidden), never shown twice. */}
       <span data-kid-book-caption={titledCard ? "named" : undefined} style={titledCard ? VISUALLY_HIDDEN : { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden", fontFamily: "var(--studio-font)", fontWeight: 800, fontSize: "var(--kid-t-label)", lineHeight: 1.2, color: "var(--studio-graphite)" }}>
         {title}
+        {shelfCaption && read && <BookReturn id={storyId} lang={lang} read />}
       </span>
     </button>
   );

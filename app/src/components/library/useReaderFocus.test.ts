@@ -43,6 +43,24 @@ function page(controls: El[]) {
 const render = (reader: El, stage: El, step: string) => { h.cursor = 0; useReaderFocus({ current: reader as never }, { current: stage as never }, step); };
 
 describe("the book reader's focus", () => {
+  it("finds the gesture that reveals the next picture and follows each repair piece to its successor", () => {
+    const waiting = new El("tap", [], ["[data-wait-for-tap]"]);
+    const next = new El("next", [], ["[data-book-next]"]);
+    const p = page([next, waiting]);
+    render(p.reader, p.stage, "picture:waiting");
+    expect(doc.activeElement).toBe(waiting);
+    for (const id of ["top", "bottom"]) {
+      const piece = new El(id, [], ["[data-book-item]"]);
+      p.stage.kids = [piece];
+      doc.activeElement = body;
+      render(p.reader, p.stage, "repair:" + id);
+      expect(doc.activeElement).toBe(piece);
+    }
+    doc.activeElement = body;
+    p.stage.kids = [next];
+    render(p.reader, p.stage, "repair:done");
+    expect(doc.activeElement).toBe(next);
+  });
   it("prefers the page's main control; a held (disabled) Next gives way to the page's words", () => {
     const open = new El("open", [], ["[data-book-open]"]);
     expect(readerFocusTarget(page([open]).reader)).toBe(open);

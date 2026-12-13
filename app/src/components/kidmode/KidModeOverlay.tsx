@@ -290,13 +290,18 @@ export default function KidModeOverlay() {
     if (studioSurfaceFor(id) === "arcade") openSurface("arcade", id, from);
     else openStudio("studio-game", id, from);
   };
+  const [returnStoryId, setReturnStoryId] = useState<string>();
+  useEffect(() => {
+    if (!isKidModeOpen || (view !== "journeys" && view !== "studio-collection")) setReturnStoryId(undefined);
+  }, [view, isKidModeOpen]);
   const openBooks = () => openSurface("journeys", undefined, here());
   const openGarage = (secret?: boolean, from: StudioOrigin = here()) => openStudio("studio-garage", secret ? "secret" : undefined, from);
   // KS3-I A9: ONE Back router for both homes. Inside an open book, Back first closes the book
   // (My books); otherwise it goes to the recorded origin (studio3Origin), on 2.0 a game with no
   // record goes to its world.
   const surfaceBack = useKidSurfaceBack();
-  const bookBack = view === "journeys" ? surfaceBack : null;
+  // A keepsake opened directly from Mine returns there in one step.
+  const bookBack = view === "journeys" && !(returnStoryId && origin?.kind === "collection") ? surfaceBack : null;
   const backOrigin = studio3BackOrigin(view, arcadeWorldId, origin, { rooms: studio3On, child: childProfile });
   // Story Stage's "Back to the books" pill is true only when the child arrived on the stage from
   // My books (a book opened on the stage, then Back); any other arrival names the real origin.
@@ -347,6 +352,7 @@ export default function KidModeOverlay() {
   useLayoutEffect(() => {
     if (priorScope.current === scopeKey) return;
     priorScope.current = scopeKey;
+    setReturnStoryId(undefined);
     setOpenBookId(null); setArcadeWorldId(null); setOrigin(null); setView("home");
     homeScrollRef.current = 0; homeGreetedRef.current = false; setHandedOver(false); kidHush();
   }, [scopeKey]);
@@ -573,7 +579,11 @@ export default function KidModeOverlay() {
     : arcadeWorldId === STAGE_WATCH && backOrigin.kind === "stage" ? { scene: (scene) => { if (isStageScene(scene)) theatreScene.current = scene; } }
     : undefined;
   // A book reopened over the stage (its "Back to the book") keeps the stage's own origin.
-  const bookMoment = stageOpen && openBookId ? (title: BookLabel) => {
+  const afterBook = openBookId === "best-thing-ever" ? { id: "tiny-builders", label: kidLang === "he" ? "לבנות בקוביות" : "Build with blocks" } as const
+    : openBookId === "a-tiny-seed" ? { id: "stitch-garden", label: kidLang === "he" ? "לרקום גינה" : "Stitch a garden" } as const
+    : openBookId === "echo-map" ? { id: "echo-heist", label: kidLang === "he" ? "בעקבות ההד" : "Follow the echo" } as const
+    : null;
+  const bookMoment = stageOpen && openBookId && !afterBook && openBookId !== "last-little-sound" ? (title: BookLabel) => {
     const id = openBookId;
     setOpenBookId(null); setReadTogether(false);
     playMoment(bookMomentOrigin(view, here(), backOrigin), { id, title }, "book");
@@ -584,7 +594,11 @@ export default function KidModeOverlay() {
   const bookMission = bookMissionId ? { label: valleyBookCopy(kidLang).make, onGo: (choice: string | null) => {
     setOpenBookId(null); setReadTogether(false);
     launchValleyBookMission(bookMissionId, childProfile.id, (room) => openStudio("studio-room", room, here()), choice);
-  } } : undefined;
+  } } : studio3On && afterBook && roomAllowsActivity(afterBook.id, rooms, childProfile)
+    && studioActivityFits(afterBook.id, childProfile, kidLang) ? {
+      label: afterBook.label,
+      onGo: () => { setOpenBookId(null); setReadTogether(false); openActivity(afterBook.id); },
+    } : undefined;
   // KS3-I A10: a child under five gets the larger touch size (--kid-touch, studioBar.css).
   const ageMonths = ageMonthsFromProfile(childProfile);
   const young = typeof ageMonths === "number" && ageMonths < 60;
@@ -808,7 +822,7 @@ export default function KidModeOverlay() {
                   ) : view === "studio-game" ? (
                     <Suspense fallback={<KidStageFallback studio />}><StudioGame activityId={arcadeWorldId as StudioActivityId} onBack={studioBack} origin={gameOrigin} stageProps={stageProps} stageDoor={stageDoor} /></Suspense>
                   ) : view === "studio-collection" ? (
-                    <Suspense fallback={<KidStageFallback studio />}><StudioCollection onOpenStory={(storyId) => openSurface("journeys", storyId, here())} onQuest={!studio3On || rooms.includes("cozy") ? () => openStudio("studio-quest", undefined, here()) : undefined} onActivity={openActivity} onOpenBook={setOpenBookId} onHome={() => setView("home")} rooms={studio3On ? rooms : undefined} onBooks={studio3On ? openBooks : undefined} /></Suspense>
+                    <Suspense fallback={<KidStageFallback studio />}><StudioCollection returnStoryId={returnStoryId} onOpenStory={(storyId) => { setReturnStoryId(storyId); openSurface("journeys", storyId, here()); }} onQuest={!studio3On || rooms.includes("cozy") ? () => openStudio("studio-quest", undefined, here()) : undefined} onActivity={openActivity} onOpenBook={setOpenBookId} onHome={() => setView("home")} rooms={studio3On ? rooms : undefined} onBooks={studio3On ? openBooks : undefined} /></Suspense>
                   ) : view === "studio-quest" ? (
                     <Suspense fallback={<KidStageFallback studio />}><StudioQuest onHome={() => setView("home")} /></Suspense>
                   ) : view === "arcade" ? (

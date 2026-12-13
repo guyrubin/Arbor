@@ -1,0 +1,273 @@
+{
+  "bookId": "festival-of-many-flowers",
+  "critic": "Codex AI author desk review, 2026-12-13. No human approval or child testing.",
+  "paths": [
+    {
+      "choiceId": "a",
+      "scores": {
+        "C1": {
+          "score": 2,
+          "quote": "“Where’s the stage?”"
+        },
+        "C2": {
+          "score": 1,
+          "quote": "What will they see from the back row?"
+        },
+        "C3": {
+          "score": 2,
+          "quote": "Tap each flower to smooth its petals."
+        },
+        "C4": {
+          "score": 2,
+          "quote": "The wind curled three felt flowers."
+        },
+        "C5": {
+          "score": 2,
+          "quote": "Two lay flat. One little petal still waved."
+        },
+        "C6": {
+          "score": 2,
+          "quote": "One little petal waved back."
+        },
+        "C7": {
+          "score": 2,
+          "quote": "Tap each flower to smooth its petals."
+        },
+        "C8": {
+          "score": 1,
+          "quote": "A shadow mouse crept past a sleeping lion."
+        },
+        "C9": {
+          "score": 2,
+          "quote": "Tap, tap, tap. The curtain opened. “There it is!” called the tiny voice."
+        },
+        "C10": {
+          "score": 2,
+          "quote": "The wind curled three felt flowers."
+        },
+        "C11": {
+          "score": 2,
+          "quote": "Then even the mouse was still."
+        },
+        "C12": {
+          "score": 2,
+          "quote": "On a re-read, choose another idea for the cloth and notice that the show still works."
+        },
+        "C13": {
+          "score": 2,
+          "quote": "An original Arbor story with the Kids Studio cast; not film or episode canon."
+        },
+        "C14": {
+          "score": 2,
+          "quote": "The friends need a sign the back row can see. Each of three designs gives the little voice a way to find the stage."
+        }
+      },
+      "depth": {
+        "D1": {
+          "score": 2,
+          "quote": "“There it is!” called the tiny voice."
+        },
+        "D2": {
+          "score": 1,
+          "quote": "טק, טק, טק. הווילון נפתח. ״הנה הבמה!״ קרא הקול הקטן."
+        },
+        "D3": {
+          "score": 2,
+          "quote": "From the back row came a tiny giggle."
+        },
+        "D4": {
+          "score": 2,
+          "quote": "Make a sign together. Hang it up, walk across the room and check what you can see."
+        },
+        "D5": {
+          "score": 2,
+          "quote": "One little petal waved back."
+        },
+        "D6": {
+          "score": 2,
+          "quote": "Original Arbor story — valley missions pack, read-play-make proof (7 Dec 2026)"
+        }
+      },
+      "autoFails": [],
+      "notes": "The three folded shapes open separately. The last petal answers the giggle. The final wave is suggested by motion of the whole flower rather than an independently animated petal. The back row has a voice before the choice, though the “higher” call comes later. The dog, the lamp at dusk and the audience gathering add unspoken detail. Some page art still illustrates exactly what is said. The repeated taps frame the problem and answer, with less repetition of the making itself. Source fidelity is assessed against the original Festival outline. Editorial, independent and native Hebrew review remain open."
+    },
+    {
+      "choiceId": "b",
+      "scores": {
+        "C1": {
+          "score": 2,
+          "quote": "“Where’s the stage?”"
+        },
+        "C2": {
+          "score": 1,
+          "quote": "What will they see from the back row?"
+        },
+        "C3": {
+          "score": 2,
+          "quote": "Tap the cloth to send it home."
+        },
+        "C4": {
+          "score": 2,
+          "quote": "One ring rolled away."
+        },
+        "C5": {
+          "score": 2,
+          "quote": "The rings nestled together, one inside the next."
+        },
+        "C6": {
+          "score": 2,
+          "quote": "The rings rippled like a pond."
+        },
+        "C7": {
+          "score": 2,
+          "quote": "Tap the cloth to send it home."
+        },
+        "C8": {
+          "score": 1,
+          "quote": "A shadow mouse crept past a sleeping lion."
+        },
+        "C9": {
+          "score": 2,
+          "quote": "Tap, tap, tap. The curtain opened. “There it is!” called the tiny voice."
+        },
+        "C10": {
+          "score": 2,
+          "quote": "One ring rolled away."
+        },
+        "C11": {
+          "score": 2,
+          "quote": "Then even the mouse was still."
+        },
+        "C12": {
+          "score": 2,
+          "quote": "On a re-read, choose another idea for the cloth and notice that the show still works."
+        },
+        "C13": {
+          "score": 2,
+          "quote": "An original Arbor story with the Kids Studio cast; not film or episode canon."
+        },
+        "C14": {
+          "score": 2,
+          "quote": "The friends need a sign the back row can see. Each of three designs gives the little voice a way to find the stage."
+        }
+      },
+      "depth": {
+        "D1": {
+          "score": 2,
+          "quote": "“There it is!” called the tiny voice."
+        },
+        "D2": {
+          "score": 1,
+          "quote": "טק, טק, טק. הווילון נפתח. ״הנה הבמה!״ קרא הקול הקטן."
+        },
+        "D3": {
+          "score": 2,
+          "quote": "From the back row came a tiny giggle."
+        },
+        "D4": {
+          "score": 2,
+          "quote": "Make a sign together. Hang it up, walk across the room and check what you can see."
+        },
+        "D5": {
+          "score": 2,
+          "quote": "The rings rippled like a pond."
+        },
+        "D6": {
+          "score": 2,
+          "quote": "Original Arbor story — valley missions pack, read-play-make proof (7 Dec 2026)"
+        }
+      },
+      "autoFails": [],
+      "notes": "This is the single-action path. Only the reader can return the ring. It appears at the rim and then in the middle. Both images use the woven ring prop, which makes the visual change less distinct than the other two paths. The back row has a voice before the choice, though the “higher” call comes later. The dog, the lamp at dusk and the audience gathering add unspoken detail. Some page art still illustrates exactly what is said. The repeated taps frame the problem and answer, with less repetition of the making itself. Source fidelity is assessed against the original Festival outline. Editorial, independent and native Hebrew review remain open."
+    },
+    {
+      "choiceId": "c",
+      "scores": {
+        "C1": {
+          "score": 2,
+          "quote": "“Where’s the stage?”"
+        },
+        "C2": {
+          "score": 1,
+          "quote": "What will they see from the back row?"
+        },
+        "C3": {
+          "score": 2,
+          "quote": "Tap each one to tuck it in."
+        },
+        "C4": {
+          "score": 2,
+          "quote": "The ring filled the middle."
+        },
+        "C5": {
+          "score": 2,
+          "quote": "A flower above, one below, one on each side."
+        },
+        "C6": {
+          "score": 2,
+          "quote": "Four flowers swayed around their ring."
+        },
+        "C7": {
+          "score": 2,
+          "quote": "Tap each one to tuck it in."
+        },
+        "C8": {
+          "score": 1,
+          "quote": "A shadow mouse crept past a sleeping lion."
+        },
+        "C9": {
+          "score": 2,
+          "quote": "Tap, tap, tap. The curtain opened. “There it is!” called the tiny voice."
+        },
+        "C10": {
+          "score": 2,
+          "quote": "The ring filled the middle."
+        },
+        "C11": {
+          "score": 2,
+          "quote": "Then even the mouse was still."
+        },
+        "C12": {
+          "score": 2,
+          "quote": "On a re-read, choose another idea for the cloth and notice that the show still works."
+        },
+        "C13": {
+          "score": 2,
+          "quote": "An original Arbor story with the Kids Studio cast; not film or episode canon."
+        },
+        "C14": {
+          "score": 2,
+          "quote": "The friends need a sign the back row can see. Each of three designs gives the little voice a way to find the stage."
+        }
+      },
+      "depth": {
+        "D1": {
+          "score": 2,
+          "quote": "“There it is!” called the tiny voice."
+        },
+        "D2": {
+          "score": 1,
+          "quote": "טק, טק, טק. הווילון נפתח. ״הנה הבמה!״ קרא הקול הקטן."
+        },
+        "D3": {
+          "score": 2,
+          "quote": "From the back row came a tiny giggle."
+        },
+        "D4": {
+          "score": 2,
+          "quote": "Make a sign together. Hang it up, walk across the room and check what you can see."
+        },
+        "D5": {
+          "score": 2,
+          "quote": "Four flowers swayed around their ring."
+        },
+        "D6": {
+          "score": 2,
+          "quote": "Original Arbor story — valley missions pack, read-play-make proof (7 Dec 2026)"
+        }
+      },
+      "autoFails": [],
+      "notes": "Four separate touches find room on the rim in any order. The four flowers keep their positions in the final picture and on the optional festival stage. The back row has a voice before the choice, though the “higher” call comes later. The dog, the lamp at dusk and the audience gathering add unspoken detail. Some page art still illustrates exactly what is said. The repeated taps frame the problem and answer, with less repetition of the making itself. Source fidelity is assessed against the original Festival outline. Editorial, independent and native Hebrew review remain open."
+    }
+  ]
+}

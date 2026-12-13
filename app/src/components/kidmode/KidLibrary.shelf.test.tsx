@@ -8,6 +8,7 @@ import type { ChildProfile } from "../../types";
 import KidLibrary from "./KidLibrary";
 import { kidIsolate } from "./kidText";
 
+vi.mock("../../context/AuthContext", () => ({ useAuth: () => ({ user: { uid: "local-sandbox" } }) }));
 vi.mock("./KidComicsShelf", () => ({ default: () => null }));
 vi.mock("./hero/useHeroSheet", () => ({
   useHeroSheetState: ({ id }: ChildProfile) => ({

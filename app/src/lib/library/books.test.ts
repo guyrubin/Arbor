@@ -4,8 +4,8 @@
  * has EN + HE m + HE f, every plate is registered (window, variants, focus
  * rects), every slot and repair item sits inside the plate, words per page are
  * capped (EN <= 40, HE <= 34 — RULINGS BR9; echo, closing and after-repair
- * text included), the decision offers exactly 3 typed choices of 1-2 branch
- * pages with a picture each, only the EASY branch repairs, and all three
+ * text included), the decision offers 3 typed choices (2 for preschoolers)
+ * of 1-2 illustrated pages, only EASY or THIRD repairs, and all
  * paths reach the same ending. Plus the fixture's lane A specifics (C8 fix).
  */
 import { describe, expect, it } from "vitest";
@@ -17,6 +17,7 @@ import { abramsLongRoad } from "./books/abramsLongRoad";
 import { ART_PENDING, fiveSmoothStones, fiveSmoothStonesGeometry, GEOMETRY_FALLBACKS } from "./books/fiveSmoothStones";
 import { readFileSync as readJson, existsSync } from "node:fs";
 import { readPath } from "./bookFlow";
+import { manuscriptBand } from "./manuscriptLint";
 import { CANONICAL_BANDS } from "../domains/ageBands";
 import { pageArtStates } from "./bookArtStates";
 import type { Book, BookLine, Page, Slot } from "./types";
@@ -139,13 +140,13 @@ describe.each(allBooks())("book $id", (book) => {
     }
   });
 
-  it("the decision offers exactly 3 typed choices, each with 1-2 branch pages, a <= 5-word label and a picture", () => {
+  it("the decision offers age-appropriate typed choices with 1-2 branch pages, a <= 5-word label and a picture", () => {
     const { choices, pageId } = book.decision;
     const decisionPage = book.pages.find((p) => p.id === pageId);
     expect(decisionPage).toBeDefined();
     const decisionPlate = getPlate(book.id, decisionPage!.plateId)!;
-    expect(choices).toHaveLength(3);
-    expect(choices.map((c) => c.type).sort()).toEqual(["easy", "hard", "third"]);
+    const pair = manuscriptBand(book) === "3-4" && choices.length === 2;
+    expect(choices.map((c) => c.type).sort()).toEqual(pair ? ["easy", "hard"] : ["easy", "hard", "third"]);
     for (const c of choices) {
       expect(c.branch.length).toBeGreaterThanOrEqual(1);
       expect(c.branch.length).toBeLessThanOrEqual(2);
@@ -160,7 +161,7 @@ describe.each(allBooks())("book $id", (book) => {
     expect(Math.max(...lens) - Math.min(...lens)).toBeLessThanOrEqual(1);
   });
 
-  it("all three paths reach the same rejoin page and the same ending", () => {
+  it("all paths reach the same rejoin page and the same ending", () => {
     const endings = new Set<string>();
     for (const c of book.decision.choices) {
       const ids = readPath(book, c.id).map((p) => p.id);

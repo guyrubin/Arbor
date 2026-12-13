@@ -77,7 +77,10 @@ import { kidBookOpenable, kidBooks, kidShelfFor } from "../kidmode/kidBooks";
 import { useChildLibraryBooks } from "../kidmode/useChildLibraryBooks";
 import { adoptSavedRender, hydrateHeroRenders, resolvePersonalisedRender, type SavedHeroRender } from "../../lib/heroRenderStore";
 import { KidBookTitleCard } from "../kidmode/KidBookCover";
+import { StoryProp } from "../kidmode/StoryProp";
+import { heroSheetOwnerKey } from "../../lib/heroSheetStore";
 import { useLegacyNarration } from "../kidmode/useLegacyNarration";
+import { bookString } from "../../lib/library/bookStrings";
 import { legacyPageUnits } from "../../lib/library/legacyNarration";
 import { kidSfx } from "../kidmode/audio/kidAudio";
 import { KidFinishMoment } from "../kidmode/rewards/KidSouvenir";
@@ -99,6 +102,12 @@ import { NOW_COPY } from "../companion/nowViewCopy";
 import "../companion/now10/nowV10.css";
 import { storiesWorthCardId, storiesWorthKicker } from "../together/storiesWorth";
 import { BookPrintCard } from "../stories/BookPrintCard";
+
+function ReplayLegacyPage({ lang, onPlay }: { lang: "en" | "he"; onPlay: () => void }) {
+  return <button type="button" className="legacy-book-replay" onClick={onPlay} aria-label={bookString("sound.replay", lang)}>
+    <Icon name="replay" size={24} />
+  </button>;
+}
 
 /** The route's declared move (surfaceContract "read-tonights-story"): tonight's book card reads it. */
 const READ_TONIGHT_MOVE = { "data-primary-move": "read-tonights-story" } as const;
@@ -253,7 +262,10 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
 
   const runsCol = useChildCollection<HeroJourneyRun>(childProfile.id, "heroRuns");
   // B-BOOK-51: the one finished-book ledger (a Kid Mode finish, once per opening).
-  const readsCol = useChildCollection<BookRead>(childProfile.id, BOOK_READS);
+  const reads = useChildCollection<BookRead>(childProfile.id, BOOK_READS);
+  // A failed cloud listener may expose a device fallback. Keep its write
+  // handle, but never use such rows as evidence for another child's shelf.
+  const readsCol = reads.error ? { ...reads, items: [] } : reads;
   const finishedOpening = useRef<string | null>(null);
   // B-BOOK-28: kept renders belong only to the parent door. An empty child
   // scope disables useChildCollection's device read and account subscription.
@@ -291,11 +303,10 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
       isCurrent: () => !isKidModeActive() && parentRequestEpoch.current === epoch,
     });
   };
-  const runs = runsCol.items;
+  const runs = kidMode && runsCol.error ? [] : runsCol.items;
   // K2: one David book per child - a child who has Five Smooth Stones no longer
   // sees the legacy story on the kid shelf or as Tonight's story
   const libraryBooks = useChildLibraryBooks(childProfile.id, childProfile);
-  const stockBooks = useMemo(() => libraryBooks.filter((e) => e.stock), [libraryBooks]);
   const kidShelf = useMemo(() => kidShelfFor(libraryBooks), [libraryBooks]);
   // B-KID-46 (KB-03): the language a story is told in. A story that cannot be
   // told in it (no Hebrew beats) is not listed — catalogue and Tonight pick
@@ -455,6 +466,7 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
   // or synthesized while a child reads. Files play on the blessed page channel
   // an iPhone allows outside the tap (lib/kidVoicePlayer). Turning the page,
   // closing the book or leaving Kid Mode stops it (and any parent narration).
+  const [replay, setReplay] = useState(0);
   const legacyVoice = useLegacyNarration(kidMode ? childProfile.id : null, kidMode ? activeStory?.id ?? null : null, renderLang, childProfile.gender);
   useEffect(() => {
     stopVoice();
@@ -463,7 +475,7 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
       : () => {};
     return () => { stop(); stopVoice(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kidMode, activeStory?.id, sceneIndex, onCover, atEnd, choiceId, legacyVoice.status, legacyVoice.play]);
+  }, [kidMode, activeStory?.id, sceneIndex, onCover, atEnd, choiceId, legacyVoice.status, legacyVoice.play, replay]);
   useEffect(() => { setAtEnd(false); }, [activeStory?.id]);
 
   const visibleStories = storiesForLanguage(
@@ -528,11 +540,28 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
   // the overlay's Home is the one back (the reader drops its own back + title).
   const kidStoryTitle = kidMode && activeStory && render ? (uiLang === "he" ? activeStory.titleHe : activeStory.title) : null;
   useEffect(() => {
-    setKidSurfaceTitle(kidStoryTitle);
+    // The open cover already carries its own title, so keep the shelf name above it.
+    setKidSurfaceTitle(onCover ? null : kidStoryTitle);
     return () => setKidSurfaceTitle(null);
-  }, [kidStoryTitle]);
+  }, [kidStoryTitle, onCover]);
   // Kids Studio 3.0: inside an open book, the bar's Back returns to My books (the overlay reads this).
   const exitJourneyRef = useRef<() => void>(() => {});
+  // The cover DOM goes away during an open legacy book. Record only the
+  // invoking tile; a pin from Mine has its own return target in the overlay.
+  const openedFromShelf = useRef<{ id: string; owner: string; child: string } | null>(null);
+  useEffect(() => {
+    if (activeStory || !kidMode || !openedFromShelf.current || typeof document === "undefined") return;
+    const target = openedFromShelf.current;
+    const frame = requestAnimationFrame(() => {
+      openedFromShelf.current = null;
+      if (target.owner !== heroSheetOwnerKey() || target.child !== childProfile.id) return;
+      const tile = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-kid-library-grid] [data-kid-book]"))
+        .find(node => node.dataset.kidBook === target.id);
+      tile?.focus({ preventScroll: true });
+      tile?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [activeStory, kidMode, childProfile.id]);
   const bookOpenInKidMode = Boolean(kidStoryTitle);
   useEffect(() => {
     if (!bookOpenInKidMode) return;
@@ -550,6 +579,9 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
   const pinRef = useRef<string | null>(kidPinInit.current ? pinKey : null);
   const openKidBook = (story: HeroStorySpec, gated: boolean) => {
     parentRequestEpoch.current += 1;
+    if (!activeStory && !gated && !refusedPin) {
+      openedFromShelf.current = { id: story.id, owner: heroSheetOwnerKey(), child: childProfile.id };
+    }
     if (gated && !kidBookOpenable(story, { lang: storyLang, ageMonths: childMonths, showAllAges })) {
       exitJourney();
       setRefusedPin(story);
@@ -1050,7 +1082,7 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
           childProfile={childProfile}
           loadingId={loadingId}
           onOpen={(story) => { openKidBook(story, false); }}
-          libraryBooks={stockBooks}
+          libraryBooks={libraryBooks}
           readLibraryBooks={new Set(lastFinishByBook(readsCol.items, Date.now()).keys())}
           onOpenLibraryBook={onOpenLibraryBook}
         />
@@ -1662,19 +1694,17 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
   if (kidMode) {
     const bookArt = storyCover(activeStory.id)?.src;
     const authoredCover = storyBookArt(kidTheme, activeStory.id)?.cover;
-    // B-BOOK-26: no shared picture (B-BOOK-31 dropped the reference family's
-    // cover) -> the book's title card with the child's OWN portrait, the shelf
-    // tile's composition scaled up. On a short landscape screen the title
-    // moves onto the facing page, leaving room for the same own portrait.
-    // The title is visible once. A hero-less child: the complete card.
+    // Keep the entire title in the paper column at every width. The cover
+    // remains a single painting, with the approved portrait and story prop.
     const coverHero = heroAvatarUrl ? <HeroAvatar size={150} mood="wave" animate={false} ring={false} badge={false} decorative /> : undefined;
     const bookArtBox = (
       <div className={KID_BOOK_ART_CLASS} data-kid-book-art="" style={{ background: "var(--arbor-paper-deep)" }}>
         {authoredCover
-          ? <StoryArtwork art={authoredCover} lang={renderLang} heroUrl={heroAvatarUrl ?? heroCameoUrl} heroName={childProfile.name?.split(" ")[0]} />
+          ? <StoryArtwork art={authoredCover} guideOutside={!heroCameoUrl} lang={renderLang} heroUrl={heroAvatarUrl ?? heroCameoUrl} heroName={childProfile.name?.split(" ")[0]} />
           : bookArt
           ? <img src={bookArt} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: storyCover(activeStory.id)?.objectPosition }} />
-          : <KidBookTitleCard title={isolateNameIn(render.title || activeStory.title, childProfile.name?.split(" ")[0], renderLang)} pack={activeStory.pack} hero={coverHero} heroSize={162} titleSize={28} theme={kidTheme} />}
+          : <KidBookTitleCard title="" pack={activeStory.pack} storyId={activeStory.id} hero={coverHero} heroSize={162} theme={kidTheme} />}
+        {!authoredCover && <StoryProp id={activeStory.id} />}
       </div>
     );
     const isLastBeat = !onCover && sceneIndex === scenes.length - 1;
@@ -1692,6 +1722,7 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
     const bigButton = { minBlockSize: 56, borderRadius: 16, fontFamily: "var(--studio-font)", fontWeight: 800, fontSize: 20, border: "1px solid var(--studio-line)", cursor: "pointer" } as const;
     // B-KID-128: the page's controls sit under the words - on the wide spread
     // that is the text column beside the picture, never under a giant image.
+    const replayPage = legacyVoice.canReplay?.(legacyPageUnits({ onCover, atEnd, beatId: beat?.id, choiceId, choiceIds: choices.map(c => c.id) }));
     const bookNav = (
           <div className="flex items-stretch gap-3 px-5 pb-5 pt-4" data-kid-book-nav="">
             <button
@@ -1704,6 +1735,7 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
             >
               <Icon name="chevron_left" size={24} style={uiLang === "he" ? { transform: "scaleX(-1)" } : undefined} />
             </button>
+            {replayPage && <ReplayLegacyPage lang={renderLang} onPlay={() => setReplay(n => n + 1)} />}
             {/* The Decision page moves on by its answers (a tap turns the
                 page); a Next that cannot work until then is not shown. */}
             {(onCover || canAdvance) && <button
@@ -1725,10 +1757,10 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
       </>
     );
     return (
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} data-kid-book-reader="" data-kid-studio="" data-story-authored={authoredCover ? activeStory.id : undefined} dir={langDir(renderLang)} lang={renderLang} style={{ marginInline: -20, marginBlockStart: -24 }}>
+      <motion.div initial={reducedMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reducedMotion ? 0 : .14 }} data-kid-book-reader="" data-kid-studio="" data-story-authored={authoredCover ? activeStory.id : undefined} dir={langDir(renderLang)} lang={renderLang} style={{ marginInline: -20, marginBlockStart: -24 }}>
         <AnimatePresence mode="wait" initial={false}>
           {atEnd ? (
-            <motion.div key="kid-book-end" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} data-kid-book-ending="">
+            <motion.div key="kid-book-end" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reducedMotion ? 0 : .14 }} data-kid-book-ending="">
               {/* B-KID-94: the ONE finish moment — the hero cheers and the child
                   keeps this book's sticker (its cover, die-cut), earned once. */}
               <div className="pt-4" data-kid-book-ending-keepsake=""><KidFinishMoment childId={childProfile.id} kind="book" refId={activeStory.id} lang={uiLang === "he" ? "he" : "en"} /></div>
@@ -1741,15 +1773,16 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
               </div>
             </motion.div>
           ) : onCover ? (
-            <motion.div key="kid-book-cover" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} data-kid-book-cover="" className={KID_BOOK_SPREAD_CLASS}>
+            <motion.div key="kid-book-cover" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reducedMotion ? 0 : .14 }} data-kid-book-cover="" className={KID_BOOK_SPREAD_CLASS}>
               {bookArtBox}
               <div className={KID_BOOK_SIDE_CLASS}>
-              <p lang={renderLang} dir={langDir(renderLang)} data-kid-book-title="" data-kid-book-fallback-title={!bookArt ? "" : undefined} className="font-black px-5 pt-4 text-center" style={{ margin: 0, fontFamily: "var(--studio-font)", fontSize: 26, lineHeight: 1.2, color: "var(--studio-graphite)" }}>{isolateNameIn(render.title || activeStory.title, childProfile.name?.split(" ")[0], renderLang)}</p>
+              <p lang={renderLang} dir={langDir(renderLang)} data-kid-book-title="" className="font-black px-5 pt-4 text-center" style={{ margin: 0, fontFamily: "var(--studio-font)", fontSize: 26, lineHeight: 1.2, color: "var(--studio-graphite)" }}>{isolateNameIn(render.title || activeStory.title, childProfile.name?.split(" ")[0], renderLang)}</p>
               {bookSide}
               </div>
             </motion.div>
           ) : displayScene ? (
-            <motion.div key={`kid-book-${displayScene.beatId}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.div key={`kid-book-${displayScene.beatId}`} initial={reducedMotion ? false : { opacity: 0, x: renderLang === "he" ? -12 : 12 }}
+              animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: reducedMotion ? 0 : .14 }}>
               <HeroScenePlayer
                 layout="book"
                 scene={displayScene}

@@ -35,7 +35,8 @@ import { KidToy } from "../kidmode/KidToy";
 import { kidSfx, useKidReadAloudMuted } from "../kidmode/audio/kidAudio";
 import { Icon } from "../ui/Icon";
 import { BookPage, type BookPageItem, type BookPageOverlay } from "./BookPage";
-import { BookEnd, BookSoundToggle, PointingHand } from "./BookParts";
+import { BookCredits, BookEnd, BookReplay, BookSoundToggle, PointingHand } from "./BookParts";
+import { bookNotes, REVEAL_NOTE, useBookFoley } from "./bookFoley";
 import { useNarration } from "./useNarration";
 import { ART_STATE_HOLD_MS, audioStage, cuesPath, nextIntent, overlayHiddenAt, pageArtStates, readCues, stagedOverlayIds, statePlateAt, statePoseAt, timerDelay, type CueTimes, type NarrationClock } from "../../lib/library/bookArtStates";
 import { loadStaticJson } from "../../lib/library/staticJson";
@@ -58,9 +59,10 @@ import { computeBookPageLayout, overlayRect, type Box, type LayoutContent, type 
 import { focusBackground, overlaySources, plateSources, type BookPlate, type PlateTable } from "../../lib/library/bookPlates";
 import { bookPlatesFor } from "../../lib/library/books";
 import { bookChoices, decisionOf, narrationBookId } from "../../lib/library/bookShape";
+import { pictureDescription } from "../../lib/library/pictureDescriptions";
 import { bookString } from "../../lib/library/bookStrings";
 import { TURN_GLYPHS } from "../../lib/library/bookGlyphs";
-import { heGender, heroDisplayName, heroParts, labelFor, lineFor, pageParagraphs, paragraphChars, repairStateParagraphs } from "../../lib/library/bookText";
+import { fillHero, heGender, heroDisplayName, heroParts, labelFor, lineFor, pageParagraphs, paragraphChars, repairStateParagraphs } from "../../lib/library/bookText";
 import { choicePictureSources, heroPrint, heroSpriteUrl, resolveHeroSheet, resolvePose, sheetAnchorOf, type HeroSheet } from "../../lib/library/heroSheet";
 import { declaredAudio, DEV_NARRATION_ROOT, NARRATION_ROOT, narrationKey, narrationSetsPath, pageNarrationSrc, pickNarrationSet } from "../../lib/library/narration";
 import type { AnyBook, BookLang, BookReaderChild, Page, PageOverlay } from "../../lib/library/types";
@@ -231,6 +233,7 @@ export function BookReader({
   const [togetherSound, setTogetherSound] = useState(false);
   const muted = readMode === "together" ? !togetherSound : childMuted;
   const sfxGain = readMode === "bedtime" ? BEDTIME_SFX_GAIN : 1;
+  const foley = useBookFoley(book, lang, state.at, muted || narration === "off", sfxGain);
   const dir = lang === "he" ? "rtl" : "ltr";
 
   // ── the stage box ──────────────────────────────────────────────────────────
@@ -285,8 +288,13 @@ export function BookReader({
   // an art state may set the hero's pose (p9's `sling-release` in flight)
   const stagePose = statePoseAt(artStates, stage);
   const authoredSlot = repairSlot && stagePose ? { ...repairSlot, pose: stagePose } : repairSlot;
-  // v2 poses the sheet does not have yet show their stopgap (Book.poseFallbacks)
-  const shownPose = authoredSlot ? resolvePose(sheet, authoredSlot.pose, book.poseFallbacks) : null;
+  // Use only this edition's own poses and anchors, including when a pose
+  // exists in the manifest but its image could not be decoded.
+  const [failedPose, setFailedPose] = useState<string | null>(null);
+  const preferredPose = authoredSlot ? resolvePose(sheet, authoredSlot.pose, book.poseFallbacks) : null;
+  const useIdle = preferredPose && sheet?.poses.idle &&
+    (!sheet.poses[preferredPose] || failedPose === sheet.poses[preferredPose]);
+  const shownPose = useIdle ? "idle" : preferredPose;
   const slot = authoredSlot && shownPose !== authoredSlot.pose ? { ...authoredSlot, pose: shownPose! } : authoredSlot;
 
   // The decision page's second state (its cards) is laid out on its own: on a
@@ -376,9 +384,10 @@ export function BookReader({
   const voice = useNarration(pageSrc, { showKey, muted, enabled: narration !== "off", onClock, rate: readMode === "bedtime" ? BEDTIME_PLAYBACK_RATE : 1 });
   // Sound off / no file: the states' silent timings; with audio, timed cues
   const silent = muted || narration === "off" || !pageSrc || (voice.settled && !voice.heard);
+  const waitingForTap = !!artStates[stage]?.waitForTap;
   const audioPending = !silent && !voice.settled && !voice.heard;
   useEffect(() => {
-    if (!staged || audioPending) return;
+    if (!staged || (audioPending && artStates[stage]?.cue !== "start")) return;
     const d = timerDelay(artStates, stage, silent);
     if (d == null) return;
     const t = setTimeout(() => advance(stage + 1), d);
@@ -387,7 +396,7 @@ export function BookReader({
   // after the last state: stillness before Next (ruling 5)
   const [holdUntil, setHoldUntil] = useState(0);
   const [, setTick] = useState(0);
-  const skipHold = useRef(initialRevealed !== false && initialRevealed !== 0);
+  const skipHold = useRef(allShown);
   useEffect(() => {
     if (!allShown) return;
     if (skipHold.current) {
@@ -450,11 +459,19 @@ export function BookReader({
   // ── page-turn cue ──────────────────────────────────────────────────────────
   const lastAt = useRef(state.at);
   useEffect(() => {
-    if (lastAt.current !== state.at && state.dir !== 0) kidSfx("pageTurn", sfxGain);
+    if (!muted && narration !== "off" && lastAt.current !== state.at && state.dir !== 0) kidSfx("pageTurn", sfxGain);
     lastAt.current = state.at;
-  }, [state.at, state.dir]);
+  }, [state.at, state.dir, muted, narration]);
 
   // ── actions ────────────────────────────────────────────────────────────────
+  const reveal = useCallback(() => {
+    const upcoming = artStates[stage];
+    if (!upcoming) return;
+    const note = upcoming.sound ?? (upcoming.waitForTap ? REVEAL_NOTE : undefined);
+    if (!muted && narration !== "off" && !foley(note, voice.playing)) kidSfx("tap", sfxGain);
+    advance(stage + 1);
+  }, [advance, stage, artStates, muted, narration, foley, voice.playing, sfxGain]);
+
   /** Next: while an art state is still to come, a press brings it; while the
    *  stillness after the last holds, nothing. */
   const next = useCallback(() => {
@@ -463,9 +480,9 @@ export function BookReader({
       return;
     }
     const intent = nextIntent(staged, allShown, holding);
-    if (intent === "reveal") advance(stage + 1);
+    if (intent === "reveal") reveal();
     else if (intent === "turn") dispatch({ type: "next" });
-  }, [staged, allShown, holding, stage, advance, state.at, twoState, choosing]);
+  }, [staged, allShown, holding, reveal, state.at, twoState, choosing]);
   /** Back from the cards state returns to the words of the same page. */
   const back = useCallback(() => {
     if (choosing) setChoosingAt(null);
@@ -473,33 +490,36 @@ export function BookReader({
   }, [choosing]);
   const tapItem = (id: string) => {
     if (done.has(id) || (nextItem && nextItem !== id)) return;
-    kidSfx("tap", sfxGain);
     const item = repair?.items.find((it) => it.id === id);
-    voice.playClip(item?.sound ?? via(probe && item?.line ? narrationKey({ ...keyBase, pageId: `${page.id}-${id}` }, root) : null));
+    const sample = bookNotes(item?.sound).length > 0;
+    const clip = (!sample && item?.sound) || via(probe && item?.line ? narrationKey({ ...keyBase, pageId: `${page.id}-${id}` }, root) : null);
+    if (!muted && narration !== "off" && !foley(item?.sound, !!clip || voice.playing)) kidSfx("tap", sfxGain);
+    if (clip) voice.playClip(clip);
     dispatch({ type: "repair", itemId: id });
   };
   const choose = (choiceId: string) => {
     const c = choices.find((x) => x.id === choiceId);
-    voice.playClip(declaredAudio(c?.audio, lang, gender) ?? via(probe && decisionPageId ? narrationKey({ ...keyBase, pageId: `${decisionPageId}-choice`, choiceId }, root) : null));
+    const clip = declaredAudio(c?.audio, lang, gender) ?? via(probe && decisionPageId ? narrationKey({ ...keyBase, pageId: `${decisionPageId}-choice`, choiceId }, root) : null);
+    if (!muted && narration !== "off" && !foley(c?.sound, !!clip)) kidSfx("tap", sfxGain);
+    voice.playClip(clip);
     // a tap selects (and speaks); "This one!" commits (ruling 2)
     if (state.selected !== choiceId) dispatch({ type: "choose", choiceId });
   };
-  const hearCover = () => {
-    if (narration === "off") return;
-    voice.playClip(declaredAudio(book.cover.audio, lang, gender) ?? via(probe ? narrationKey({ ...keyBase, pageId: "cover" }, root) : null));
-  };
+  const coverClip = onCover && !muted && narration !== "off"
+    ? declaredAudio(book.cover.audio, lang, gender) ?? via(probe ? narrationKey({ ...keyBase, pageId: "cover" }, root) : null)
+    : null;
 
   // ── focus: into the reader on open, onto the new page's main control on a turn ──
   const readerRef = useRef<HTMLDivElement | null>(null);
   // An art state's hold disables Next under the child's finger: the hold is a step too (focus goes to
   // the words while Next waits, and back to Next when it is ready).
-  useReaderFocus(readerRef, stageRef, `${state.at}:${choosing ? "pick" : "read"}:${holding ? "hold" : "go"}`);
+  useReaderFocus(readerRef, stageRef, `${state.at}:${choosing ? "pick" : "read"}:${holding ? "hold" : "go"}:${done.size}:${waitingForTap ? stage : ""}`);
 
   // ── keyboard: arrows (mirrored in HE), Space, Esc ──────────────────────────
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || t?.closest?.("dialog, input, textarea, select, [contenteditable=true]")) return;
       if (e.key === "Escape") {
         e.preventDefault();
         onClose();
@@ -545,6 +565,7 @@ export function BookReader({
       setFit({ ...was, give });
       setPageGive({ key: giveKey, give });
     }
+    else if (atEnd && layout.mode === "stacked" && !endCompact) setFit({ ...was, endCompact: true });
     else if (wordsOver > 1 && typePx > 18) setFit({ ...was, shrink: shrink + 1 });
     else if (wordsOver > 1) setFit({ ...was, scroll: true });
   });
@@ -582,7 +603,12 @@ export function BookReader({
     }));
 
   const pictured = overlays.some((o) => o.forChoices && !o.hidden) ? choices.find((c) => c.id === artChoice) : undefined;
-  const pictureLabel = pictured ? `${bookString("picture", lang)} — ${labelFor(pictured.label, lang)}` : bookString("picture", lang);
+  const activeArt = artStates[stage - 1];
+  const description = activeArt?.description ?? (repaired ? repair?.description : undefined)
+    ?? pictureDescription(book, page, activeArt?.id ?? (repaired ? "after" : undefined));
+  const scene = description ? fillHero(labelFor(description, lang), name, lang)
+    : onCover ? book.title[lang] : bookString("picture", lang);
+  const pictureLabel = pictured ? `${scene} — ${labelFor(pictured.label, lang)}` : scene;
 
   // ── the turn ───────────────────────────────────────────────────────────────
   const turnClass = state.dir === 1 ? "fwd" : state.dir === -1 ? "back" : "none";
@@ -622,7 +648,7 @@ export function BookReader({
     }
     if (pending) return null;
     if (!canTurnForward(book, state) && !ending) return null;
-    const label = bookString("next", lang);
+    const label = bookString(waitingForTap ? "picture.reveal" : "next", lang);
     return layout.mode === "wide" ? (
       <KidToy tone="go" size="l" shape="round" glyph={TURN_GLYPHS.next} data-book-next="" data-holding={holding ? "" : undefined} disabled={holding} aria-label={label} onClick={next} />
     ) : (
@@ -637,7 +663,7 @@ export function BookReader({
       aria-label={bookString("choices.aria", lang)}
       data-arrangement={plan.arrangement}
       data-plan={plan.mode}
-      style={{ gap: px(plan.gap), "--card-w": px(plan.cardW), "--pic-w": px(plan.picW), "--pic-h": px(plan.picH) } as CSSProperties}
+      style={{ gap: px(plan.gap), "--card-count": choices.length, "--card-w": px(plan.cardW), "--pic-w": px(plan.picW), "--pic-h": px(plan.picH) } as CSSProperties}
     >
       {choices.map((c, i) => {
         const focus = decisionPlate?.focus?.[c.id];
@@ -704,6 +730,9 @@ export function BookReader({
       <header className="bk-bar" style={{ blockSize: px(wide ? BAR_WIDE : BAR_NARROW) }}>
         <KidToy tone="paper" shape="round" size="s" glyph="close" data-book-close="" aria-label={bookString("close", lang)} onClick={onClose} />
         <span className="bk-bar-fill" style={progressNotice ? { minWidth: 0, textAlign: "center" } : undefined}>{progressNotice}</span>
+        {onCover && book.credits && <BookCredits credits={book.credits} lang={lang} />}
+        {!muted && pageSrc && <BookReplay lang={lang} failed={voice.settled && !voice.heard}
+          onReplay={voice.replay} onReplayPhrase={voice.hasPhrases ? voice.replayPhrase : undefined} />}
         <BookSoundToggle childId={child.id} lang={lang} {...(readMode === "together" ? { muted, onToggle: () => setTogetherSound((on) => !on) } : {})} />
       </header>
       <div className="bk-stage" ref={stageRef}>
@@ -722,12 +751,15 @@ export function BookReader({
               occluders={page.occluders}
               fgSrc={plate?.fg}
               heroSrc={heroSrc}
+              onHeroFailed={shownPose !== "idle" && sheet?.poses.idle ? setFailedPose : undefined}
               heroKey={`${page.id}|${slot?.pose ?? ""}`}
               overlays={overlays}
               items={items}
               onItem={tapItem}
-              onArtTap={onCover ? hearCover : staged && !allShown ? () => advance(stage + 1) : undefined}
-              pictureLabel={onCover ? bookString("hearTitle", lang) : pictureLabel}
+              onArtTap={coverClip ? () => voice.playClip(coverClip) : staged && !allShown ? reveal : undefined}
+              artTapLabel={bookString(onCover ? "hearTitle" : "picture.reveal", lang)}
+              waitingForTap={waitingForTap}
+              pictureLabel={pictureLabel}
             />
             {coverFront ? (
               <>
@@ -758,7 +790,7 @@ export function BookReader({
                 tabIndex={-1}
                 data-book-text=""
                 data-end={atEnd ? "" : undefined}
-                data-end-fit={atEnd && endCompact ? "" : undefined}
+                data-end-fit={atEnd && endCompact && layout.mode === "wide" ? "" : undefined}
                 data-kind={layout.pageType === "spread" ? "panel" : layout.mode === "wide" ? "page" : "sheet"}
                 data-choosing={choosing ? "" : undefined}
                 data-reading-scroll={scrollReading ? "" : undefined}
@@ -766,7 +798,10 @@ export function BookReader({
                 style={textStyle}
               >
                 {atEnd ? (
-                  <BookEnd book={book} lang={lang} gender={gender} name={name} titlePx={layout.titlePx} typePx={typePx} compact={layout.mode === "stacked" || box.height < 500 || endCompact} onReadAgain={() => {
+                  <BookEnd book={book} lang={lang} gender={gender} name={name} titlePx={layout.titlePx} typePx={typePx}
+                    compact={layout.mode === "stacked" || box.height < 500 || endCompact}
+                    shortPage={layout.mode === "stacked" && (endCompact || (!!playMoment && layout.textPage.h < 360))}
+                    onReadAgain={() => {
                     // A fresh read begins with its question and first picture
                     // state, and may speak its repair prompts again.
                     setChoosingAt(null);

@@ -110,10 +110,10 @@ describe("B-KID-172 the reader: Studio type and the Studio Next", () => {
     expect(pin).toContain('background: "var(--studio-action)"');
     expect(pin).toContain("<KidBookTitleCard title={pinTitle} pack={refusedPin.pack} theme={kidTheme}");
   });
-  it("a short landscape cover hides the title plate with the title (the facing page names the book)", () => {
-    const css = read("..", "stories", "legacyBook.css");
-    const sideways = css.slice(css.indexOf("@media (min-width: 640px) and (max-height: 520px)"));
-    expect(sideways).toContain("[data-kid-book-cover] [data-kid-book-title-plate] { display: none !important; }");
+  it("the facing page names a cover at every size and the painting remains title-free", () => {
+    const cover = tab.slice(tab.indexOf("const bookArtBox"), tab.indexOf("const isLastBeat", tab.indexOf("const bookArtBox")));
+    expect(cover).toContain('<KidBookTitleCard title=""');
+    expect(tab).toMatch(/data-kid-book-cover=""[\s\S]*className=\{KID_BOOK_SIDE_CLASS\}[\s\S]*data-kid-book-title=""/);
   });
 });
 

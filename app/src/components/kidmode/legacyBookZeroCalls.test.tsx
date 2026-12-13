@@ -188,7 +188,7 @@ describe("B-BOOK-28: actual legacy kid open/page/choice/ending boundaries", () =
   // Valley book (7 Dec 2026): The Festival of Many Flowers is a stock library book on My books for
   // ages 5-8. Listing it and handing its id to the library reader cost no text, image, TTS, store
   // or network call (its full read is in allBooks.fullRead.zeroCall).
-  for (const lang of ["en", "he"] as const) for (const age of [5, 6, 8, 9, 10] as const) it(`valley book ${lang}/age ${age}: My books lists the festival book for 5-8 only and opens it with zero calls`, () => {
+  for (const lang of ["en", "he"] as const) for (const age of [3, 4, 5, 6, 7, 8, 9, 10, 12, 13] as const) it(`stock shelf ${lang}/age ${age}: My books opens each eligible title with zero calls`, () => {
     env.lang = lang;
     env.profile = { ...env.profile, age, birthDate: undefined } as ChildProfile;
     env.library = stockLibraryBookEntries(env.profile, new Date("2026-10-09T18:00:00Z"));
@@ -197,11 +197,17 @@ describe("B-BOOK-28: actual legacy kid open/page/choice/ending boundaries", () =
     const library = find(tab.tree, node => node.type === KidLibrary)!;
     expect(library).toBeTruthy();
     const ids = (library.props.libraryBooks ?? []).map((entry: any) => entry.book.id);
-    if (age <= 8) {
-      expect(ids).toEqual([FESTIVAL_BOOK_ID]);
-      library.props.onOpenLibraryBook(FESTIVAL_BOOK_ID);
-      expect(open).toHaveBeenCalledWith(FESTIVAL_BOOK_ID);
-    } else expect(ids).toEqual([]);
+    expect(ids).toEqual([
+      ...(age >= 5 && age <= 8 ? [FESTIVAL_BOOK_ID] : []),
+      ...(age >= 4 && age <= 6 ? ["best-thing-ever"] : []),
+      ...(age >= 6 && age <= 8 ? ["a-tiny-seed"] : []),
+      ...(age >= 3 && age <= 5 ? ["last-little-sound"] : []),
+      ...(age >= 9 && age <= 12 ? ["echo-map"] : []),
+    ]);
+    for (const id of ids) {
+      library.props.onOpenLibraryBook(id);
+      expect(open).toHaveBeenLastCalledWith(id);
+    }
     expect(env.text).not.toHaveBeenCalled(); expect(env.image).not.toHaveBeenCalled();
     expect(env.speech).not.toHaveBeenCalled(); expect(fetchSpy).not.toHaveBeenCalled();
     tab.unmount();

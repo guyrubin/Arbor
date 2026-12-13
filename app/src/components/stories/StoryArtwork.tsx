@@ -17,11 +17,12 @@ export function StoryArtwork(props: {
   heroUrl?: string;
   heroName?: string;
   decision?: boolean;
+  guideOutside?: boolean;
 }) {
   return <StoryArtworkImage key={props.art.src} {...props} />;
 }
 
-function StoryArtworkImage({ art, lang, heroUrl, heroName, decision = false }: Parameters<typeof StoryArtwork>[0]) {
+function StoryArtworkImage({ art, lang, heroUrl, heroName, decision = false, guideOutside = false }: Parameters<typeof StoryArtwork>[0]) {
   const [failedAttempt, setFailedAttempt] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [failedHero, setFailedHero] = useState<string | null>(null);
@@ -58,7 +59,7 @@ function StoryArtworkImage({ art, lang, heroUrl, heroName, decision = false }: P
       style={{ objectPosition: art.objectPosition }}
       onError={() => setFailedAttempt(attempt)}
     />}
-    <div
+    {!guideOutside && <div
       className="story-artwork-portrait"
       data-story-own-hero={heroUrl && failedHero !== heroUrl ? "approved" : "mascot"}
       style={{ left: `${art.heroSlot.centerX * 100}%`, bottom: `${(1 - art.heroSlot.bottom) * 100}%`, height: `${art.heroSlot.height * 100}%` }}
@@ -66,7 +67,7 @@ function StoryArtworkImage({ art, lang, heroUrl, heroName, decision = false }: P
       {heroUrl && failedHero !== heroUrl
         ? <img src={heroUrl} alt={heroLabel} className="story-artwork-hero" onError={() => setFailedHero(heroUrl)} draggable={false} referrerPolicy="no-referrer" />
         : <ArborMascot size={120} mood="wave" animate={false} className="story-artwork-hero" />}
-    </div>
+    </div>}
     {unavailable && <div className="story-artwork-recovery" data-story-picture-recovery="">
       <p role="status">{bookString("picture.unavailable", lang)}</p>
       <button type="button" data-story-picture-retry="" aria-label={bookString("picture.retry", lang)} onClick={() => setAttempt(value => value + 1)}>

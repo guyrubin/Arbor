@@ -9,6 +9,8 @@ import "./studioCollection.css";
 import { useKidTheme } from "../../../hooks/useKidTheme";
 import { ageMonthsFromProfile } from "../../../lib/childAge";
 import { kidArtSrcSet, storyCoverArt, storySceneArt } from "../../../lib/kidThemeManifest";
+import { BookReturn, BookReturns } from "../BookReturn";
+import { StoryProp } from "../StoryProp";
 import { LibraryBookCover } from "../LibraryBookCover";
 import { useChildLibraryBooks } from "../useChildLibraryBooks";
 import { collectionTiles } from "./collectionBooks";
@@ -53,7 +55,23 @@ function KeepsakesFirst({ childId, lang, start, label, action }: { childId: stri
   </div>;
 }
 
+// Mount only when the matching, available story actually renders. This
+// waits for the private ledger without polling or looking up an imported id.
+function RestoreStoryFocus() {
+  const marker = React.useRef<HTMLSpanElement>(null);
+  React.useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const tile = marker.current?.closest("button");
+      tile?.focus({ preventScroll: true });
+      tile?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return <span hidden ref={marker} />;
+}
+
 export interface StudioCollectionProps {
+  returnStoryId?: string;
   onActivity: (id: StudioActivityId) => void;
   /** A book keepsake opens its own book (the overlay's library reader). */
   onOpenBook: (bookId: string) => void;
@@ -70,7 +88,7 @@ export interface StudioCollectionProps {
  *  (the child's creations, each with its save state, reopening in its maker) and "I found" (the
  *  souvenirs; a book keepsake is its cover and opens its book). Each shelf sits on its own panel
  *  with its own empty line; a child with neither sees only the designed first page. */
-export function StudioCollection({ onActivity, onOpenBook, onOpenStory, onQuest, onHome, rooms, onBooks }: StudioCollectionProps) {
+export function StudioCollection({ returnStoryId, onActivity, onOpenBook, onOpenStory, onQuest, onHome, rooms, onBooks }: StudioCollectionProps) {
   const { childProfile } = useArbor(); const { uiLang, aiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
   const ledger = useKidSouvenirs(childProfile.id); const copy = studioCollectionText[lang];
@@ -105,7 +123,7 @@ export function StudioCollection({ onActivity, onOpenBook, onOpenStory, onQuest,
         <h2 id="studio-shelf-found">{shelves.found}</h2>
         {!ledger.loaded ? <p role="status">{copy.loading}</p> : foundEmpty
           ? <p className="studio-keepsakes__shelf-empty">{shelves.foundEmpty}</p>
-          : <ul className="studio-keepsakes__collection">
+          : <BookReturns childId={childProfile.id}><ul className="studio-keepsakes__collection">
             {items.map(({ item, book }) => {
               const isQuest = item.kind === "world" && item.refId === QUEST_SOUVENIR_REF;
               const activity = item.kind === "world" ? studioActivityFromLegacy(item.refId) : undefined;
@@ -116,12 +134,15 @@ export function StudioCollection({ onActivity, onOpenBook, onOpenStory, onQuest,
                 : book?.kind === "story" && onOpenStory ? () => onOpenStory(book.id)
                 : activity && canPlay(activity.id) ? () => onActivity(activity.id) : undefined;
               const content = <>
+                {open && book?.kind === "story" && book.id === returnStoryId && <RestoreStoryFocus />}
                 {item.kind === "book" ? <span className="studio-keepsakes__book" aria-hidden="true">
                   <BookOpen size={36} />
                   {book?.kind === "library" && <LibraryBookCover childId={childProfile.id} entry={book.entry} />}
-                  {book?.kind === "story" && <StoryPicture id={book.id} />}
+                  {book?.kind === "story" && <><StoryPicture id={book.id} /><StoryProp id={book.id} /></>}
                 </span> : <KidSouvenirSticker kind={item.kind} refId={item.refId} />}
-                <span className="studio-keepsakes__name" dir="auto">{title}</span>
+                <span className="studio-keepsakes__name" dir="auto">
+                  {book && open ? <>{title}<BookReturn id={book.id} lang={lang} entry={book.kind === "library" ? book.entry : undefined} /></> : title}
+                </span>
               </>;
               return <li key={item.id}>{open
                 ? <button type="button" className="studio-v2__glass-button studio-keepsakes__item" data-studio-keepsake={item.kind}
@@ -133,7 +154,7 @@ export function StudioCollection({ onActivity, onOpenBook, onOpenStory, onQuest,
                 </div>}
               </li>;
             })}
-          </ul>}
+          </ul></BookReturns>}
       </section>
       {madeEmpty && made}
     </>}

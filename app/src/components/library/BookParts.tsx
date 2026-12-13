@@ -9,7 +9,7 @@
  *   the frame line, Read again + close, and under a quiet divider the parent
  *   panel collapsed behind "For the grown-up" (parent type scale).
  */
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { KidToy } from "../kidmode/KidToy";
 import { setKidReadAloudMuted, useKidReadAloudMuted } from "../kidmode/audio/kidAudio";
 import { bookString, type BookStringKey } from "../../lib/library/bookStrings";
@@ -41,6 +41,79 @@ export function BookSoundToggle({ childId, lang, muted: mutedOverride, onToggle 
         )}
       </svg>
     </KidToy>
+  );
+}
+
+/** Credits stay on the cover, outside the illustration and its crop. The
+ *  source and licence URLs are readable here without leaving Kids Studio. */
+export function BookCredits({ credits, lang }: { credits: NonNullable<AnyBook["credits"]>; lang: BookLang }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const title = bookString("credits", lang);
+  const label = labelFor(credits.label, lang);
+  const details = labelFor(credits.details, lang);
+  useEffect(() => {
+    // The Studio shell listens in document capture. Let Escape return to
+    // the cover before the shell handles a request to leave the reader.
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !dialog.current?.open) return;
+      event.preventDefault();
+      event.stopPropagation();
+      dialog.current.close();
+    };
+    window.addEventListener("keydown", dismiss, true);
+    return () => window.removeEventListener("keydown", dismiss, true);
+  }, []);
+  return (
+    <>
+      <button type="button" className="bk-credits" data-book-credits="" aria-haspopup="dialog"
+        aria-label={`${title} — ${label}`} onClick={() => {
+          dialog.current?.showModal();
+          heading.current?.focus();
+        }}>
+        <img src={credits.logo} alt="" draggable={false} />
+        <span>{label}</span>
+      </button>
+      <dialog ref={dialog} className="bk-credit-sheet" data-book-credits-dialog="" aria-label={title}>
+        <div className="bk-credit-copy" tabIndex={0} role="region" aria-label={title}>
+          <h2 ref={heading} tabIndex={-1}>{title}</h2>
+          {!details.includes(label) && <strong>{label}</strong>}
+          <p>{details.split(/(https:\/\/\S+)/g).map((part, i) => part.startsWith("https://")
+            ? <bdi dir="ltr" key={i}>{part}</bdi> : part)}</p>
+        </div>
+        <KidToy tone="go" size="s" glyph="close" onClick={() => dialog.current?.close()}>
+          {bookString("credits.close", lang)}
+        </KidToy>
+      </dialog>
+    </>
+  );
+}
+
+export function BookReplay({ lang, onReplay, onReplayPhrase, failed }: {
+  lang: BookLang;
+  onReplay: () => void;
+  onReplayPhrase?: () => void;
+  failed: boolean;
+}) {
+  const label = bookString(failed ? "sound.unavailable" : "sound.replay", lang);
+  const phraseLabel = bookString("sound.phrase", lang);
+  return (
+    <>
+      <KidToy tone="paper" shape={failed ? "bar" : "round"} size="s" glyph="replay" data-book-replay=""
+        data-audio-retry={failed ? "" : undefined} aria-label={label} title={label} onClick={onReplay}>
+        {failed && <span role="status">{bookString("sound.retry", lang)}</span>}
+      </KidToy>
+      {!failed && onReplayPhrase && (
+        <KidToy tone="paper" shape="round" size="s" data-book-replay-phrase=""
+          aria-label={phraseLabel} title={phraseLabel} onClick={onReplayPhrase}>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false" style={{ display: "block" }}>
+            <path d="M6 3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-8l-5 3v-3a3 3 0 0 1-2-3V6a3 3 0 0 1 3-3Z"
+              stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+            <path d="M6 10.5 11.5 7v7L6 10.5Zm5.5 0L17 7v7l-5.5-3.5Z" fill="currentColor" />
+          </svg>
+        </KidToy>
+      )}
+    </>
   );
 }
 
@@ -104,6 +177,7 @@ export function BookEnd({
   initialGrownUp = false,
   goodnight = false,
   compact = false,
+  shortPage = false,
   playMoment,
 }: {
   book: AnyBook;
@@ -121,6 +195,8 @@ export function BookEnd({
   goodnight?: boolean;
   /** Compact paper pages keep all closing actions at 56px or larger. */
   compact?: boolean;
+  /** Short phones keep the two reading actions side by side. */
+  shortPage?: boolean;
   /** KS-05 joins (A2-09, kid mode only): "Play this moment" takes the book onto Story Stage
    *  (Read → Play → Make → Return). Never at bedtime: the goodnight ending only closes. */
   playMoment?: { label: string; onPlay: () => void };
@@ -152,8 +228,14 @@ export function BookEnd({
       </section>
     );
   }
+  const short = shortPage && !goodnight;
+  const close = (
+    <KidToy tone="paper" size="l" glyph={short ? undefined : "close"} data-book-end-close="" onClick={onClose}>
+      {bookString("close", lang)}
+    </KidToy>
+  );
   return (
-    <section className="bk-end" data-book-end-screen="" data-goodnight={goodnight ? "" : undefined} data-compact={compact ? "" : undefined}>
+    <section className="bk-end" data-book-end-screen="" data-goodnight={goodnight ? "" : undefined} data-compact={compact ? "" : undefined} data-short-page={short ? "" : undefined}>
       <div className="bk-end-main">
         <h1 className="bk-end-title" style={titlePx ? { fontSize: `${titlePx}px` } : undefined}>
           {bookString(goodnight ? "goodnight" : "theEnd", lang)}
@@ -166,18 +248,17 @@ export function BookEnd({
       </div>
       <div className="bk-end-toys">
         {!goodnight && (
-          <KidToy tone="go" size="l" glyph="replay" data-book-read-again="" onClick={onReadAgain}>
+          <KidToy tone="go" size="l" glyph={short ? undefined : "replay"} data-book-read-again="" onClick={onReadAgain}>
             {bookString("readAgain", lang)}
           </KidToy>
         )}
+        {short && close}
         {!goodnight && playMoment && (
-          <KidToy tone="sapphire" size="l" glyph="celebration" data-book-play-moment="" onClick={playMoment.onPlay}>
+          <KidToy tone="sapphire" size="l" glyph={short ? undefined : "celebration"} data-book-play-moment="" onClick={playMoment.onPlay}>
             {playMoment.label}
           </KidToy>
         )}
-        <KidToy tone="paper" size="l" glyph="close" data-book-end-close="" onClick={onClose}>
-          {bookString("close", lang)}
-        </KidToy>
+        {!short && close}
       </div>
       {toggle}
     </section>

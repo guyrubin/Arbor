@@ -1,15 +1,5 @@
-/**
- * lib/library/books — B-BOOK-02: the authored books of the new kid library and
- * their plate tables. Not wired into the production kid library (the proof is
- * reviewed through the DEV route only — components/library/devBookRoute.tsx).
- *
- * - LIBRARY_BOOKS: real books — "Five Smooth Stones" (the proof, RULINGS BR1).
- * - FIXTURE_BOOKS: "Abram's Long Road", the engine's test fixture, reviewable
- *   on the DEV route.
- * - STOCK_LIBRARY_BOOK_IDS: the real books with NO hero slot on any page ("The Festival of Many
- *   Flowers", the valley's own book): they need no private hero sheet, so the kid door offers them
- *   to every child whose age band they carry (lib/bookAssets stockLibraryBookEntries).
- */
+/** Published books and illustration tables. Only the development resolver can read fixtures.
+ * A stock title carries no private sheet and is always resolved against the active child. */
 import type { BookPlate, PlateTable } from "../bookPlates";
 import { getPlanFixtureBook } from "../plans/planBooks";
 import { planPlateTable } from "../plans/planPlates";
@@ -17,10 +7,18 @@ import { isPlanBook, type AnyBook, type Book } from "../types";
 import { abramsLongRoad, abramsLongRoadPlates } from "./abramsLongRoad";
 import { fiveSmoothStones, fiveSmoothStonesPlates } from "./fiveSmoothStones";
 import { festivalOfManyFlowers, festivalOfManyFlowersPlates } from "./festivalOfManyFlowers";
+import { lastLittleSound, lastLittleSoundPlates } from "./lastLittleSound";
+import { bestThingEver, bestThingEverPlates } from "./bestThingEver";
+import { echoMap, echoMapPlates } from "./echoMap";
+import { aTinySeed, aTinySeedPlates } from "./aTinySeed";
 
 export const LIBRARY_BOOKS: Readonly<Record<string, Book>> = {
   [fiveSmoothStones.id]: fiveSmoothStones,
   [festivalOfManyFlowers.id]: festivalOfManyFlowers,
+  [aTinySeed.id]: aTinySeed,
+  [echoMap.id]: echoMap,
+  [bestThingEver.id]: bestThingEver,
+  [lastLittleSound.id]: lastLittleSound,
 };
 
 /** The book the DEV review route opens when none is named. */
@@ -34,13 +32,34 @@ export const FIXTURE_BOOKS: Readonly<Record<string, Book>> = {
 export const BOOK_PLATES: Readonly<Record<string, PlateTable>> = {
   [fiveSmoothStones.id]: fiveSmoothStonesPlates,
   [festivalOfManyFlowers.id]: festivalOfManyFlowersPlates,
+  [aTinySeed.id]: aTinySeedPlates,
+  [echoMap.id]: echoMapPlates,
+  [bestThingEver.id]: bestThingEverPlates,
+  [lastLittleSound.id]: lastLittleSoundPlates,
   [abramsLongRoad.id]: abramsLongRoadPlates,
 };
 
 const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 
-/** The real books every eligible child may open without private files (no hero anywhere). */
-export const STOCK_LIBRARY_BOOK_IDS: readonly string[] = [festivalOfManyFlowers.id];
+/** Half-open month ranges, bounded even where a canonical band spans the last birthday.
+ * Each title can be withdrawn independently without removing its files or bookmarks. */
+export const STOCK_EDITIONS: Readonly<Record<string, { from: number; until: number; enabled: boolean }>> = {
+  "festival-of-many-flowers": { from: 60, until: 108, enabled: true },
+  "best-thing-ever": { from: 48, until: 84, enabled: true },
+  "a-tiny-seed": { from: 72, until: 108, enabled: true },
+  "last-little-sound": { from: 36, until: 72, enabled: true },
+  "echo-map": { from: 108, until: 156, enabled: true },
+};
+export const STOCK_LIBRARY_BOOK_IDS = Object.keys(STOCK_EDITIONS).filter(id => STOCK_EDITIONS[id].enabled);
+
+export function publishedBook(id: string): Book | undefined {
+  return own(LIBRARY_BOOKS, id) && (!own(STOCK_EDITIONS, id) || STOCK_EDITIONS[id].enabled) ? LIBRARY_BOOKS[id] : undefined;
+}
+
+/** Device and server builders may only personalize a published private title. */
+export function personalBook(id: string): Book | undefined {
+  return own(STOCK_EDITIONS, id) ? undefined : publishedBook(id);
+}
 
 /** A stock book: registered as one AND no page (cover, linear, branch, after-repair) has a hero
  *  slot, so nothing in it can ask for a child's private sheet. */
