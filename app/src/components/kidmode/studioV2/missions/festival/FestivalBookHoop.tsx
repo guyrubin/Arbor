@@ -1,3 +1,4 @@
+import { studioBopArt } from "../../../../../lib/kidThemeManifest";
 import { festivalMotifFor, festivalOfManyFlowers, type FestivalMotif } from "../../../../../lib/library/books/festivalOfManyFlowers";
 
 /** A transient stage prop. The book's public felt pieces stay separate from a child's saved textile. */
@@ -13,7 +14,7 @@ const pieces = {
 
 export function FestivalBookHoop({ motif }: { motif: FestivalMotif }) {
   return <span className="fest-book-hoop" data-festival-motif={motif} aria-hidden="true" dir="ltr">
-    {pieces[motif].map((part, i) => <img key={i} src={`/visuals/studio-v2/bop/rover-${part}.webp`} alt="" draggable={false} />)}
+    {pieces[motif].map((part, i) => <img key={i} src={studioBopArt(`rover-${part}`)} alt="" draggable={false} />)}
   </span>;
 }
 
