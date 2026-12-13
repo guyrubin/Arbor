@@ -279,7 +279,7 @@ async function portal(cell, room) {
   await waitView(cell.page, `studio-room:${room}`, `portal ${room}`);
 }
 async function barBack(cell) { await cell.press(cell.page.locator(BAR_BACK)); }
-// 5 Dec (stage home): All games is the last picture card among the places, not a dock button.
+// All games is the first picture card among the places.
 const ALL_GAMES = '[data-studio3-all][aria-controls="s3-all-games"]';
 /** KS3-I A1/A5: Chaos Garage opens from the All games sheet's garage tile (under the Toybox), as the
  *  Toybox's own garage spot and (KS-Studio, 4 Dec) the dock's Let's make also do. */
@@ -1996,17 +1996,23 @@ async function part21ValleyGames(cell, record) {
   record.games = games;
 }
 
-/** A ten-year-old's original games use only the ordinary Studio doors, portrait
- * resolution, origin stack and child audio switch. No live family or API. */
+/** The New games row uses the current hero and an age-appropriate pace.
+ * Cover the real home, parent bar and return path without a live family or API. */
 async function horizonRound(cell, record) {
-  const { page, press, viewport } = cell;
+  const { page, press, viewport, months } = cell;
+  const pace = months < 72 ? 'gentle' : months < 108 ? 'classic' : 'expert';
   await cell.go();
+  assert.ok(await page.locator('.s3-place').first().evaluate(button => button.hasAttribute('data-studio3-all')));
   await press(page.locator(ALL_GAMES));
   const games = ['skyshift', 'flip-fever', 'echo-heist'];
+  const shelf = page.locator('#s3-all-games [data-horizon-game]');
+  await shelf.first().waitFor();
+  assert.deepEqual(await shelf.evaluateAll(tiles => tiles.map(tile => tile.dataset.horizonGame)), games);
   for (const id of games) {
-    await press(page.locator('[data-studio3-sheet-tile="' + id + '"]'));
+    await press(page.locator('#s3-all-games [data-horizon-game="' + id + '"]'));
     const game = page.locator('[data-horizon="' + id + '"]');
     await game.waitFor();
+    assert.equal(await game.getAttribute('data-pace'), pace, id + ' pace');
     await game.locator('[data-horizon-actor="0"][data-game-hero-source="current-character"] img[data-hero-pose]').first().waitFor({ state: 'attached' });
     const canvas = game.locator('canvas');
     const box = await canvas.boundingBox();
@@ -2034,6 +2040,8 @@ const results = [], failures = [], started = Date.now();
 const runs = [
   [21, 'valley-games', part21ValleyGames, {}, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [21, 'valley-games-young', part21ValleyGames, { months: 38 }, ['mobile-en']],
+  [23, 'horizon-gentle', horizonRound, { months: 60, realHero: true }, ['mobile390-en', 'mobile-he']],
+  [23, 'horizon-classic', horizonRound, { months: 85, realHero: true }, ['mobile-en', 'desktop-he']],
   [23, 'horizon-arcade', horizonRound, { months: 120, realHero: true }, ['mobile-en', 'mobile-he', 'landscape-he', 'desktop-en']],
   [1, 'valley', part1Valley, {}],
   [2, 'rooms-74m', part2Rooms, { months: 74 }],
