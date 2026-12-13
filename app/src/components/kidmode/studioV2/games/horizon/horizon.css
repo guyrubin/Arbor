@@ -1,5 +1,4 @@
 .studio-game-view--play:has(.hzn) {
-  min-block-size: calc(100dvh - 86px);
   align-content: center;
   padding: 6px 12px 12px;
 }
@@ -102,20 +101,17 @@
   justify-content: center;
   gap: 10px 16px;
   padding: 12px 16px;
-  background: var(--studio-surface, #fff);
   border-radius: 24px;
-  box-shadow: 0 5px 16px #071b5221;
 }
 .hzn__panel p,
 .hzn__panel strong {
   margin: 0;
   text-wrap: pretty;
   font: 750 clamp(15px, 1.65vw, 19px)/1.32 var(--studio-font);
-  color: var(--studio-text);
+  color: #f3fbff;
 }
 .hzn__panel strong {
   font-weight: 900;
-  color: var(--studio-action);
 }
 .hzn__panel p {
   flex: 1 1 270px;
@@ -146,10 +142,6 @@
   touch-action: none;
   user-select: none;
   -webkit-touch-callout: none;
-}
-.hzn .hzn__panel .hzn__primary {
-  background: var(--studio-action);
-  color: var(--studio-on-action, #fff);
 }
 .hzn .hzn__panel button:active {
   transform: translateY(2px);
@@ -188,7 +180,6 @@
 @media (max-height: 560px) and (orientation: landscape) {
   .studio-game-view--play:has(.hzn) {
     padding: 2px 6px;
-    min-block-size: 0;
   }
   .hzn {
     grid-template-columns: minmax(0, 1fr) clamp(145px, 24vw, 238px);
@@ -252,16 +243,12 @@
   z-index: -1;
   background:
     linear-gradient(175deg, #1218368f, #091736bb 52%, #071029f2),
-    url("./valley.webp") 50% var(--zone) / max(100%, 179dvh) auto no-repeat;
+    url("/visuals/studio-v2/horizon/valley.webp") 50% var(--zone) / max(100%, 179dvh) auto no-repeat;
 }
 .hzn__panel {
   background: #091535f5;
   border: 1px solid #ffffff36;
   box-shadow: 0 12px 30px #03092166;
-}
-.hzn__panel p,
-.hzn__panel strong {
-  color: #f3fbff;
 }
 .hzn .hzn__panel .hzn__primary {
   background: var(--beam);
@@ -320,10 +307,5 @@
   }
   .hzn .hzn__panel .hzn__primary {
     min-width: min(42vw, 205px);
-  }
-}
-@media (max-height: 560px) and (orientation: landscape) {
-  .studio-game-view--play:has(.hzn) {
-    min-block-size: calc(100dvh - 76px);
   }
 }

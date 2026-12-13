@@ -1,17 +1,11 @@
 import type { HorizonId } from "./catalogue";
 
-const artwork = {
-  skyshift: new URL("./skyshift.svg", import.meta.url).href,
-  "flip-fever": new URL("./flip-fever.svg", import.meta.url).href,
-  "echo-heist": new URL("./echo-heist.svg", import.meta.url).href,
-};
-
 /** Original room and shelf marks. Reuse the anchor's sizing and hit area. */
 export function HorizonBadge({ id, pin }: { id: HorizonId; pin?: boolean }) {
   return (
     <img
       alt=""
-      src={artwork[id]}
+      src={`/visuals/studio-v2/horizon/${id}.svg`}
       draggable={false}
       data-horizon-art={id}
       style={{

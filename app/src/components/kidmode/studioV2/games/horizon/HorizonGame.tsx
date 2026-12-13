@@ -11,7 +11,6 @@ import { type HorizonId, horizonCopy } from "./catalogue";
 import { newRound, orders, step, value, type Round, type Point } from "./round";
 import { createPainter } from "./paint";
 import { horizonSound } from "./sound";
-import atlas from "./valley.webp";
 import "./horizon.css";
 
 type Props = { onBack?: () => void };
@@ -230,7 +229,7 @@ function HorizonGame({ id, onBack }: Props & { id: HorizonId }) {
       };
       img.src = src;
     }
-    load(art.atlas, atlas);
+    load(art.atlas, "/visuals/studio-v2/horizon/valley.webp");
     if (id === "flip-fever") {
       load(art.pep, STUDIO3_CAST.pep.src360);
       load(art.chock, STUDIO3_CAST.chock.src360);

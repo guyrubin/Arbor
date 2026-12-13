@@ -249,7 +249,7 @@ export function StudioGameSession({ activityId, onBack, origin, stageProps, stag
   </section>;
 
   if (phase === "play") return <div ref={fullViewRef} className={`studio-game-view studio-game-view--play${activityId === "sneak" ? " studio-game-view--full" : ""}`} data-studio-game={activityId} data-studio-phase="play" role="region" aria-label={copy.title} dir={lang === "he" ? "rtl" : "ltr"} style={activityId === "sneak" && fullHeight !== undefined ? { blockSize: fullHeight } : undefined}>
-    {environment}
+    {!isHorizon(activityId) && environment}
     <div className="studio-game-view__mechanic">
       <GameCompletionProvider onComplete={onComplete} replay={round}>
         <StudioPlaceContext.Provider value={roomPlate && origin ? origin.name : null}>
