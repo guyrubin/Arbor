@@ -11,7 +11,7 @@ import { sneakFreezeFlagOn } from "../../kidWorlds";
 import { studioCopy } from "../studioCopy";
 import { studioActivity, type StudioActivityId } from "../studioCatalog";
 import { useKidSouvenirs } from "../../rewards/useKidSouvenirs";
-import { STUDIO3_LANDSCAPE_MEDIA, STUDIO3_PHONE_MEDIA, STUDIO3_TABLET_MEDIA, studio3PhonePillVars, studio3PhoneVars, studio3Spots, studio3TabletVars, type Studio3Spot } from "./studio3Rooms";
+import { STUDIO3_LANDSCAPE_MEDIA, STUDIO3_PHONE_MEDIA, STUDIO3_TABLET_MEDIA, studio3PhonePillVars, studio3PhoneVars, studio3Spots, studio3TabletShelfVars, studio3TabletVars, type Studio3Spot } from "./studio3Rooms";
 import { studio3Copy } from "./studio3Copy";
 import { storyStageCopy } from "./storyStageModel";
 import { useGameVoice } from "../../game/useGameVoice";
@@ -506,11 +506,11 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
           const zone = !s.toy && !s.sprite;
           const sheet = s.sprite ? STUDIO3_SPRITES[s.sprite] : null;
           const kept = keptOf(s);
-          const tablet = studio3TabletVars(room, s.key, s), phone = studio3PhoneVars(room, s.key, s);
-          return <button key={s.key} type="button" className="s3-spot" data-studio3-spot={s.key} data-zone={zone ? "" : undefined} data-s3-tablet={tablet ? "" : undefined} data-s3-phone={phone ? "" : undefined} data-kept={s.target.kind === "activity" ? kept : undefined}
+          const tablet = studio3TabletVars(room, s.key, s), phone = studio3PhoneVars(room, s.key, s), shelf = studio3TabletShelfVars(room, s.key, s);
+          return <button key={s.key} type="button" className="s3-spot" data-studio3-spot={s.key} data-zone={zone ? "" : undefined} data-s3-tablet={tablet ? "" : undefined} data-s3-tablet-shelf={shelf ? "" : undefined} data-s3-phone={phone ? "" : undefined} data-kept={s.target.kind === "activity" ? kept : undefined}
             data-react={react?.key === s.key ? s.reaction : undefined} aria-expanded={s.target.kind === "toy" ? undefined : chosen === s.key}
             aria-label={title ? [title, s.target.kind === "activity" ? copy.spotNames[s.key] : undefined, kept ? copy.kept : undefined].filter(Boolean).join(", ") : copy.spotNames[s.key] ?? copy.rooms[room].title} onClick={() => touch(s, i)}
-            style={{ left: `${s.x}%`, top: `${s.y}%`, height: `${s.h}%`, width: zone ? `${s.w}%` : undefined, ...tablet, ...phone }}>
+            style={{ left: `${s.x}%`, top: `${s.y}%`, height: `${s.h}%`, width: zone ? `${s.w}%` : undefined, ...tablet, ...shelf, ...phone }}>
             {s.toy && <img src={STUDIO3_TOYS[s.toy]} alt="" draggable={false} decoding="async" />}
             {s.decor === "glassDiscs" && <span className="s3-glass" aria-hidden="true" data-studio3-glass="">
               {STUDIO3_GLASS_SHELF.discs.map((d, k) => <img key={d.tint} src={d.src} alt="" draggable={false} decoding="async" style={{ bottom: `${k * 15}%`, aspectRatio: `${STUDIO3_GLASS_SHELF.aspect}` }} />)}
@@ -522,9 +522,9 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
               : <span className="s3-pin" aria-hidden="true" style={{ animationDelay: `${i * -0.4}s` }}><Play size={16} /></span>)}
           </button>;
         })}
-        {lantern && <button type="button" className="s3-spot lantern-entry" data-lantern-entry="" data-react={react?.key === "lantern" ? "wobble" : undefined} data-s3-tablet={studio3TabletVars(room, "lantern", LANTERN_SPOT) ? "" : undefined} data-s3-phone={lanternPhone ? "" : undefined}
+        {lantern && <button type="button" className="s3-spot lantern-entry" data-lantern-entry="" data-react={react?.key === "lantern" ? "wobble" : undefined} data-s3-tablet={studio3TabletVars(room, "lantern", LANTERN_SPOT) ? "" : undefined} data-s3-tablet-shelf={studio3TabletShelfVars(room, "lantern", LANTERN_SPOT) ? "" : undefined} data-s3-phone={lanternPhone ? "" : undefined}
           aria-expanded={chosen === "lantern"} aria-label={lantern.title} onClick={touchLantern}
-          style={{ left: `${LANTERN_SPOT.x}%`, top: `${LANTERN_SPOT.y}%`, height: `${LANTERN_SPOT.h}%`, ...studio3TabletVars(room, "lantern", LANTERN_SPOT), ...lanternPhone }}>
+          style={{ left: `${LANTERN_SPOT.x}%`, top: `${LANTERN_SPOT.y}%`, height: `${LANTERN_SPOT.h}%`, ...studio3TabletVars(room, "lantern", LANTERN_SPOT), ...studio3TabletShelfVars(room, "lantern", LANTERN_SPOT), ...lanternPhone }}>
           <LanternGlyph className="lantern-glyph" />
           {react?.key === "lantern" && <span className="s3-ping" key={react.n} aria-hidden="true"><Sparkle size={18} /></span>}
           {chosen !== "lantern" && <span className="s3-pin" aria-hidden="true"><Play size={16} /></span>}

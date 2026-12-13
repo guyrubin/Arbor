@@ -516,6 +516,9 @@
 @media (min-width:700px) and (max-width:1199.98px) and (min-height:700px){
   .s3-room__plate [data-s3-tablet]{left:var(--s3-tx)!important;top:var(--s3-ty)!important;height:var(--s3-th)!important}
   .s3-room__plate [data-s3-tablet][data-zone]{width:var(--s3-tw)!important}
+  /* W11: the Toybox shelf toys stand as tall as fits between the bar and the shelf (studio3Rooms
+     STUDIO3_TABLET_SHELF, --s3-tsh), not W8's 8 %. */
+  .s3-room__plate [data-s3-tablet][data-s3-tablet-shelf]{height:var(--s3-tsh)!important}
 }
 /* W9 (phones): an object with a phone place (studio3Rooms STUDIO3_PHONE_PLACES, carried as --s3-p*
    upright and --s3-l* on its side) takes it here, so no spot sits under the kid bar and no two hit
