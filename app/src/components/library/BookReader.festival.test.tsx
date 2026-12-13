@@ -68,7 +68,7 @@ describe.each(["en", "he"] as const)("Festival design in %s", (lang) => {
     expect(changed.choiceId).toBe("a");
     expect(shown(render(lang, changed))).toEqual(["rings"]);
     expect(bookFlowReducer(book, changed, { type: "go" }).choiceId).toBe("b");
-    expect(shown(render(lang, bookFlowReducer(book, changed, { type: "toCover" })))).toEqual([]);
+    expect(shown(render(lang, bookFlowReducer(book, changed, { type: "toCover" })))).toEqual(["cloth", "first-petal", "pep"]);
   });
 
   it("keeps every choice piece wholly inside the phone, tablet and desktop pictures", () => {

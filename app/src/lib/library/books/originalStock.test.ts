@@ -105,5 +105,5 @@ it("the visual route builds out then back even in silence, and the same three no
   const visible = (at: number) => states[1].overlays.filter(id => !overlayHiddenAt(states, at, id));
   expect(visible(0)).toEqual([]);
   expect(visible(1)).toEqual(["outward", "signal"]);
-  expect(visible(2)).toEqual(["outward", "signal", "return", "reply"]);
+  expect(visible(2)).toEqual(["outward", "signal", "return", "hollow-strip"]);
 });

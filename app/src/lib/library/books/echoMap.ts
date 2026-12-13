@@ -38,7 +38,7 @@ export const echoMapPlates: PlateTable = {
   PLmap: plate("PLmap"),
 };
 
-const mark = (name: "signal" | "reply" | "response", x: number, y: number, scale = 0.1, extra: Partial<PageOverlay> = {}): PageOverlay =>
+const mark = (name: "signal" | "hollow-strip" | "response", x: number, y: number, scale = 0.1, extra: Partial<PageOverlay> = {}): PageOverlay =>
   ({ id: name, file: file(name), x, y, scale, aspect: 420 / 120, anchor: "center", ...extra });
 const arrow = (name: "outward" | "return"): PageOverlay =>
   ({ id: name, file: file(name), x: 0.5, y: 0.8, scale: 0.6, aspect: 600 / 480, anchor: "center" });
@@ -62,9 +62,9 @@ const compare: Page = {
   description: { en: "The solid strip and the hollow strip lie apart on the map.", he: "הרצועה עם הסימנים המלאים נפרדת מזו עם הסימנים החלולים." },
   overlays: [
     mark("signal", 0.425, 0.46, 0.1, { showWhen: { item: "first", done: false } }),
-    mark("reply", 0.575, 0.76, 0.1, { showWhen: { item: "second", done: false } }),
+    mark("hollow-strip", 0.575, 0.76, 0.1, { showWhen: { item: "second", done: false } }),
     mark("signal", 0.5, 0.435, 0.1, { id: "solid-aligned", motion: "settle", showWhen: { item: "first", done: true } }),
-    mark("reply", 0.5, 0.56, 0.1, { id: "hollow-aligned", motion: "settle", showWhen: { item: "second", done: true } }),
+    mark("hollow-strip", 0.5, 0.56, 0.1, { id: "hollow-aligned", motion: "settle", showWhen: { item: "second", done: true } }),
   ],
   repair: {
     description: both,
@@ -81,8 +81,8 @@ const compare: Page = {
 const locate: Page = {
   id: "p4b", plateId: "PLmap", hero: null, description: dot,
   text: line("Aya stood on the brass dot and shut her eyes. The reply came from straight ahead. Tap to trace its route back to her.", "איה נעמדה על נקודת הפליז ועצמה עיניים. התשובה באה היישר מלפנים. בנגיעה נגלה את הדרך שעשתה בחזרה אליה."),
-  overlays: [arrow("return"), mark("reply", 0.5, 0.44, 0.073)],
-  artStates: [reveal("from-wall", ["return", "reply"], phrase, route)],
+  overlays: [arrow("return"), mark("hollow-strip", 0.5, 0.44, 0.073)],
+  artStates: [reveal("from-wall", ["return", "hollow-strip"], phrase, route)],
 };
 
 const experiment: Page = {
@@ -102,7 +102,7 @@ const experiment: Page = {
 
 const memory = (x: number, y: number): PageOverlay[] => [
   mark("signal", x, y, 0.066, { forChoices: ["a"] }),
-  mark("reply", x, y, 0.066, { forChoices: ["b"] }),
+  mark("hollow-strip", x, y, 0.066, { forChoices: ["b"] }),
   mark("response", x, y, 0.066, { forChoices: ["c"] }),
 ];
 
@@ -132,13 +132,13 @@ export const echoMap: Book = {
       id: "p2", plateId: "PLgarden", hero: null,
       description: { en: "Aya turns her ears toward the far wall.", he: "איה מפנה את האוזניים אל הקיר הרחוק." },
       text: line("Tock, tock, tiiing. Two short knocks and a long, bright note. A pause. Then, from across the terrace, the same three sounds. Tap for the signal and again for the reply.", "טוק, טוק, טינג. שתי נקישות קצרות וצליל ארוך וצלול. הפוגה. ואז, מעבר לרחבה, אותם שלושה צלילים. נגיעה אחת לאות ועוד אחת לתשובה."),
-      overlays: [aya("back", 0.42, 0.91, 0.495), mark("signal", 0.591, 0.748, 0.087), mark("reply", 0.535, 0.342, 0.072)],
-      artStates: [reveal("call", ["signal"], phrase, first), reveal("answer", ["signal", "reply"], phrase, both)],
+      overlays: [aya("back", 0.42, 0.91, 0.495), mark("signal", 0.591, 0.748, 0.087), mark("hollow-strip", 0.535, 0.342, 0.072)],
+      artStates: [reveal("call", ["signal"], phrase, first), reveal("answer", ["signal", "hollow-strip"], phrase, both)],
     },
     {
       id: "p3", plateId: "PLmap", hero: null, description: both,
       text: line("Aya drew the first rhythm in solid marks. She left the reply hollow. Two musicians trading a signal? Or one tune arriving twice? What could we test?", "איה ציירה את המקצב הראשון בסימנים מלאים. את התשובה השאירה חלולה. שני נגנים מחליפים אותות? או מנגינה אחת שמגיעה פעמיים? מה אפשר לבדוק?"),
-      overlays: [mark("signal", 0.5, 0.43, 0.108), mark("reply", 0.5, 0.564, 0.108)],
+      overlays: [mark("signal", 0.5, 0.43, 0.108), mark("hollow-strip", 0.5, 0.564, 0.108)],
     },
     {
       id: "p5", plateId: "PLwall", hero: null,
@@ -164,10 +164,10 @@ export const echoMap: Book = {
     {
       id: "p7", plateId: "PLmap", hero: null, description: dot,
       text: line("The path ended at the chime. Where did the sound go next? Tap to draw its outward journey. Tap again to bring it home.", "השביל נגמר בפעמון. לאן המשיך הצליל? בנגיעה נצייר את הדרך שעבר. בנגיעה נוספת נחזיר אותו הביתה."),
-      overlays: [arrow("outward"), arrow("return"), mark("signal", 0.5, 0.419, 0.069), mark("reply", 0.5, 0.525, 0.069)],
+      overlays: [arrow("outward"), arrow("return"), mark("signal", 0.5, 0.419, 0.069), mark("hollow-strip", 0.5, 0.525, 0.069)],
       artStates: [
         reveal("out", ["outward", "signal"], phrase, { en: "The solid rhythm travels from the brass dot to the wall.", he: "המקצב בסימנים המלאים נע מנקודת הפליז אל הקיר." }),
-        reveal("home", ["outward", "signal", "return", "reply"], phrase, { en: "The hollow rhythm returns to the dot, completing a loop.", he: "המקצב בסימנים החלולים חוזר לנקודה ומשלים מעגל." }),
+        reveal("home", ["outward", "signal", "return", "hollow-strip"], phrase, { en: "The hollow rhythm returns to the dot, completing a loop.", he: "המקצב בסימנים החלולים חוזר לנקודה ומשלים מעגל." }),
       ],
     },
     {
@@ -190,7 +190,7 @@ export const echoMap: Book = {
       { id: "b", type: "hard", label: { en: "Trace the reply", he: "לעקוב אחרי התשובה" }, icon: "spa", sound: phrase, branch: [locate] },
       { id: "c", type: "third", label: { en: "Try a single knock", he: "לנסות נקישה אחת" }, icon: "auto_awesome", sound: knock, branch: [experiment] },
     ],
-    choiceArt: { a: file("signal"), b: file("reply"), c: file("response") },
+    choiceArt: { a: file("signal"), b: file("hollow-strip"), c: file("response") },
   },
   rejoinPageId: "p5",
   parent: {
