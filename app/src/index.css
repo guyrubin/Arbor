@@ -1386,7 +1386,7 @@ html[lang="he"] .arbor-play,
 @media (max-height: 520px) {
   .arbor-play [data-kid-decision] { grid-template-columns: minmax(0, 1fr) !important; max-inline-size: 760px; margin-inline: auto; }
   .arbor-play [data-kid-decision] [data-kid-book-art] { display: none; }
-  .arbor-play [data-kid-decision] [data-kid-book-text] { font-size: var(--kid-t-say) !important; padding-block-start: 8px !important; min-block-size: 0 !important; }
+  .arbor-play [data-kid-decision] [data-kid-book-text] { font-size: 20px !important; padding-block-start: 8px !important; min-block-size: 0 !important; }
   .arbor-play [data-kid-decision] [data-kid-question] { max-inline-size: none; }
   .arbor-play [data-kid-decision] [data-kid-question] > p { display: none; }
   .arbor-play [data-kid-decision] [data-kid-book-nav] { padding-block: 6px 8px; }
@@ -1802,7 +1802,7 @@ html[lang="he"] .arbor-app .display-title { letter-spacing: 0; font-variation-se
 /* NOW-10 (AB-Now-D / AB-Week-D): the eyebrow — 12/700, tracked capitals, muted
    ("MONDAY 16 NOVEMBER · 19:40", "NOW › WEEK"). The board draws 11.5; B-INF-09 keeps
    chrome at 12 or more. Hebrew has no capitals, so only the tracking relaxes. */
-.arbor-app .eyebrow { font-size: var(--fs-cap); font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--arbor-muted); line-height: 1.3; }
+.arbor-app .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--arbor-muted); line-height: 1.3; }
 html[lang="he"] .arbor-app .eyebrow { letter-spacing: .02em; }
 
 /* ════════════════════════════════════════════════════════════════════════════
