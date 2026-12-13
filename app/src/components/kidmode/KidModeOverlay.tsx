@@ -150,6 +150,40 @@ export function arrivalScrollTop(view: View, savedHomeScroll: number): number {
   return view === "home" ? Math.max(0, savedHomeScroll) : 0;
 }
 
+/** W11 (13 Dec 2026): on a phone held upright (KID_BAR_TITLE_FIT_MEDIA, the bar's 440 px rules in
+ *  studioBar.css) a place's long name, e.g. the Hebrew Toybox "בלגן בארגז הצעצועים" at 375 px,
+ *  took a second line in the bar. Its type now steps down half a pixel at a time, only as far as
+ *  needed for one line and never under KID_BAR_TITLE_MIN_PX, through one custom property that only
+ *  that query reads; the name, the bar's height and its 48 px buttons are unchanged. A name that
+ *  still needs two lines at the floor keeps them (the bar's existing rule). Tablets and desktop never
+ *  match the query: nothing is set there. Returns the size it set, or null. */
+export const KID_BAR_TITLE_FIT_MEDIA = "(max-width:440px)";
+export const KID_BAR_TITLE_MIN_PX = 14;
+export function fitKidBarTitle(el: HTMLElement, win: Pick<Window, "matchMedia" | "getComputedStyle"> = window): number | null {
+  // The size changes at once: a transition (even reduced motion's 0.01 ms) would leave the old
+  // size in place while the lines are counted.
+  el.style.setProperty("transition-property", "none", "important");
+  el.removeAttribute("data-kid-bar-title-fit");
+  el.style.removeProperty("--kid-bar-title-fit");
+  if (!win.matchMedia?.(KID_BAR_TITLE_FIT_MEDIA).matches) return null;
+  const base = parseFloat(win.getComputedStyle(el).fontSize);
+  if (!(base > KID_BAR_TITLE_MIN_PX) || kidBarTitleLines(el) <= 1) return null;
+  let px = base;
+  while (px > KID_BAR_TITLE_MIN_PX) {
+    px = Math.max(KID_BAR_TITLE_MIN_PX, px - 0.5);
+    el.setAttribute("data-kid-bar-title-fit", "");
+    el.style.setProperty("--kid-bar-title-fit", `${px}px`);
+    if (kidBarTitleLines(el) <= 1) break;
+  }
+  return px;
+}
+/** How many lines the bar title's text takes (its text boxes' distinct tops). */
+function kidBarTitleLines(el: HTMLElement): number {
+  const range = el.ownerDocument.createRange();
+  range.selectNodeContents(el);
+  return new Set(Array.from(range.getClientRects()).filter((r) => r.width > 1).map((r) => Math.round(r.top))).size;
+}
+
 /** B-GAME-07c: Sneak & Freeze's bar title on one line (step-down token, capped by the viewport). */
 const SNEAK_BAR_TITLE: React.CSSProperties = { fontSize: "min(var(--kid-t-say), 4.6vw)", WebkitLineClamp: 1, whiteSpace: "nowrap" };
 /** B-GAME-06b: in Sneak & Freeze (fullBleed) the bar is TRANSPARENT over the
@@ -467,6 +501,28 @@ export default function KidModeOverlay() {
   // B-GAME-07b (ruling G7): the flagged proof game fills the content area —
   // no padding, no scroll; its scene is the screen under the one top bar.
   const sneakOpen = (view === "arcade" || view === "studio-game") && arcadeWorldId === SNEAK_FREEZE_WORLD.worldId && sneakFreezeFlagOn();
+  // W11: the bar title fits one line on a phone (fitKidBarTitle): again on a new name, a new bar
+  // (the sun, My creations), a turn or resize of the screen, and once the fonts have loaded.
+  const barTitleRef = useRef<HTMLSpanElement | null>(null);
+  const barHasSun = timeLeftNow !== null;
+  useLayoutEffect(() => {
+    const el = barTitleRef.current;
+    if (!el || typeof window === "undefined") return;
+    let live = true, frame = 0;
+    const fit = () => { if (live && barTitleRef.current) fitKidBarTitle(barTitleRef.current); };
+    // A turn or resize fits again on the next frame, once the new layout has settled.
+    const later = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit); };
+    fit();
+    window.addEventListener("resize", later);
+    const bar = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(later);
+    // The bar (a button comes or goes) and the title itself (the overlay bar's pill restyles it).
+    bar?.observe(el.parentElement ?? el);
+    bar?.observe(el);
+    // A face that loads later (Heebo's 800 for a Hebrew name) changes the name's width.
+    void document.fonts?.ready.then(fit);
+    document.fonts?.addEventListener?.("loadingdone", later);
+    return () => { live = false; cancelAnimationFrame(frame); window.removeEventListener("resize", later); bar?.disconnect(); document.fonts?.removeEventListener?.("loadingdone", later); };
+  }, [barTitle, view, uiLang, barHasSun]);
   // The bar's Back pill names the place Back goes to on both homes (the visible text is that
   // place's own name, the accessible name "Back to <place>"). The finish card's origin words stay
   // a 3.0 feature (the 2.0 finish card is unchanged).
@@ -627,6 +683,7 @@ export default function KidModeOverlay() {
                 <span className={studio3On && (sneakOpen || barOverlay) ? undefined : "hidden sm:inline"} data-kid-back-label="">{backName}</span>
               </button>
               <span
+                ref={barTitleRef}
                 data-kid-bar-title=""
                 style={{
                   // B-KID-133 (D-03): toy voice (Nunito / Heebo 800 — 900 is not loaded).

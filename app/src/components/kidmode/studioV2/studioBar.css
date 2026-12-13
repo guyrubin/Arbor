@@ -50,3 +50,7 @@
 .arbor-play>.studio-v2-bar>button:not([data-kid-back]){min-block-size:48px!important}
 .arbor-play>.studio-v2-bar>button[data-kid-back]{min-inline-size:max(48px,var(--kid-touch,44px))!important;min-block-size:max(48px,var(--kid-touch,44px))!important}
 .arbor-play>.studio-v2-bar>button[data-kid-bar-creations]{min-inline-size:48px!important}
+/* W11: a place's long name keeps ONE line on a phone held upright: KidModeOverlay fitKidBarTitle
+   steps its type down only as far as needed (never under 14 px) and sets --kid-bar-title-fit; this
+   query alone reads it, so tablets and desktop are unchanged. */
+@media(max-width:440px){.arbor-play>.studio-v2-bar>[data-kid-bar-title][data-kid-bar-title-fit]{font-size:var(--kid-bar-title-fit)!important}}

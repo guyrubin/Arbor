@@ -202,6 +202,26 @@ export function studio3TabletVars(room: Studio3RoomId, key: string, place: { x: 
   return { "--s3-tx": `${p.x}%`, "--s3-ty": `${p.y}%`, "--s3-th": `${p.h}%`, ...(p.w === undefined ? {} : { "--s3-tw": `${p.w}%` }) };
 }
 
+/** W11 (13 Dec 2026, tablets): W8 stood the Toybox shelf toys at 8 % of the plate on a tablet,
+ *  about half their own height, to keep them clear of the kid bar. They now take back as much of
+ *  their own height (STUDIO3_ROOMS: jack 16 %, crank 15 %, lantern 13 %) as fits between the bar
+ *  and the shelf: their foot stays on the shelf and their top no higher than
+ *  STUDIO3_TABLET_BAR_CLEAR px below the plate's top (the bar is 78.4 px). That is 106-140 px on a
+ *  tablet held upright (pre-W8 size where the room has it), 63-73 px on its side (the shelf is
+ *  143-153 px down there); never under W8's 8 % at the four tablet boxes. Only studio3.css's
+ *  tablet query reads it (with the W8 place, so x and y are the tablet ones); phones and
+ *  desktop never do. Each listed key also has a STUDIO3_TABLET_PLACES entry (its W8 floor). */
+export const STUDIO3_TABLET_BAR_CLEAR = 80;
+export const STUDIO3_TABLET_SHELF: Readonly<Partial<Record<Studio3RoomId, readonly string[]>>> = {
+  toybox: ["jack", "crank", "lantern"],
+};
+/** The CSS custom property that carries a shelf toy's tablet height (--s3-tsh), or nothing. */
+export function studio3TabletShelfVars(room: Studio3RoomId, key: string, place: { y: number; h: number }): Record<string, string> | undefined {
+  if (!STUDIO3_TABLET_SHELF[room]?.includes(key)) return undefined;
+  const p = { ...place, ...STUDIO3_TABLET_PLACES[room]?.[key] };
+  return { "--s3-tsh": `min(${place.h}%, calc(${p.y}% - ${STUDIO3_TABLET_BAR_CLEAR}px))` };
+}
+
 /** W9 (11 Dec 2026, phones): on a phone the kid bar (a transparent strip of 76-78 px over the top
  *  of the room) covers the top of a shorter picture: the Toybox shelf toys, the chimes, the dome
  *  and the Festival flag sat under it, and the spots' 56 px floors made neighbours overlap. On a

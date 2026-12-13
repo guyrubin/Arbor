@@ -33,6 +33,10 @@
  *      plus: the scroll arrows never sit over a spot, its pin, the crew, a mission door or the
  *      guide's button (start, quarters and end of the pan), and a chosen spot's Play pill follows
  *      a turn of the phone (upright → on its side → upright): below the bar, on screen, off its spot.
+ *   K. W11 rooms: on the tablet cells the Toybox shelf toys stand on the shelf as tall as fits
+ *      below the kid bar (up to their own height; never under W8's 8 %); on the phone cells every
+ *      room's, the garage's and My creations' name takes one line (14 px or more) at every phone
+ *      box, the bar keeps its height and its 48 px buttons.
  *
  * Cells: the smallest phone box (DEVICE_VIEWPORTS `se`, read only) and ONE tablet box
  * (768 x 1024, defined here, not in the shared release config), EN and HE, reduced motion
@@ -55,7 +59,7 @@ import { DEVICE_VIEWPORTS } from './capture/release-config.mjs';
 const output = path.resolve(process.env.KIDS_WAVE_GUARD_EVIDENCE_DIR || 'output/kids-wave-guard');
 await mkdir(output, { recursive: true });
 const checkArg = process.argv.indexOf('--check');
-const CHECKS = new Set(checkArg > 0 ? process.argv[checkArg + 1].split(',') : ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I']);
+const CHECKS = new Set(checkArg > 0 ? process.argv[checkArg + 1].split(',') : ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'K']);
 const cellArg = process.argv.indexOf('--cell');
 
 /** The smallest phone box of record (read from the shared config, never changed here) and one
@@ -753,6 +757,88 @@ async function checkPhoneFit(cell, record) {
   await cell.shot('kid-bar-creations');
 }
 
+// ── K. Toybox shelf toys on tablets and the kid bar's place name on phones (W11 rooms) ──
+/** Tablet cells: in the Toybox at each of the four tablet boxes the shelf toys (jack, crank and
+ *  the lantern's door when it is up) stand on the shelf (foot at 18.6 % of the plate) as tall as
+ *  fits below the kid bar, up to their own height (16 %, 15 %, 13 %): never under W8's 8 %, at
+ *  least 1.3x it on a tablet held upright, clear of the bar and 48 px. Phone cells (EN and HE):
+ *  in every room, Chaos Garage and My creations, at each phone box of record (the se cell is
+ *  resized), the place's name takes ONE line at 14 px or more, the bar keeps its height,
+ *  every bar button stays 48 x 48 on the screen and nothing in the bar overflows. */
+async function checkShelfAndBarTitle(cell, record) {
+  const { page, press } = cell;
+  const FOOT = 18.6, CLEAR = 80, OWN = { jack: 16, crank: 15, lantern: 13 };
+  if (cell.viewport.id.startsWith('tablet')) {
+    record.shelf = {};
+    await cell.go();
+    await press('[data-studio3-portal="toybox"]');
+    await page.locator('[data-studio3-room="toybox"]').waitFor();
+    for (const [w, h] of TABLET_BOXES) {
+      await page.setViewportSize({ width: w, height: h });
+      await settle(page); await settle(page);
+      const where = `${cell.tag} toybox shelf at ${w}x${h}`;
+      const m = await page.evaluate(KID_BAR => {
+        const plate = document.querySelector('.s3-room__plate').getBoundingClientRect();
+        const bar = document.querySelector(KID_BAR).getBoundingClientRect();
+        const box = el => { if (!el) return null; const r = el.getBoundingClientRect(); return { top: r.top - plate.top, bottom: r.bottom - plate.top, w: r.width, h: r.height }; };
+        return { plateH: plate.height, barBottom: bar.bottom - plate.top, jack: box(document.querySelector('[data-studio3-spot="jack"]')), crank: box(document.querySelector('[data-studio3-spot="crank"]')), lantern: box(document.querySelector('[data-lantern-entry]')) };
+      }, KID_BAR);
+      assert.ok(m.jack && m.crank, `${where}: the jack and the crank are on the shelf`);
+      for (const key of ['jack', 'crank', 'lantern']) {
+        const t = m[key];
+        if (!t) continue;
+        const foot = (FOOT / 100) * m.plateH, fit = Math.min((OWN[key] / 100) * m.plateH, foot - CLEAR), w8 = 0.08 * m.plateH;
+        record.shelf[`${key} ${w}x${h}`] = Math.round(t.h);
+        assert.ok(Math.abs(t.bottom - foot) <= 1.5, `${where}: "${key}" stands on the shelf (foot ${t.bottom.toFixed(1)}, shelf ${foot.toFixed(1)})`);
+        assert.ok(Math.abs(t.h - fit) <= 1.5, `${where}: "${key}" is as tall as fits below the bar (${t.h.toFixed(1)}, fit ${fit.toFixed(1)})`);
+        assert.ok(t.h >= w8 - 0.5, `${where}: "${key}" is no smaller than W8's 8 % (${t.h.toFixed(1)} < ${w8.toFixed(1)})`);
+        if (h > w) assert.ok(t.h >= 1.3 * w8, `${where}: "${key}" has its size back on an upright tablet (${t.h.toFixed(1)} < 1.3 x ${w8.toFixed(1)})`);
+        assert.ok(t.top >= m.barBottom - 1, `${where}: "${key}" is clear of the kid bar (top ${t.top.toFixed(1)} < ${m.barBottom.toFixed(1)})`);
+        assert.ok(t.w >= MIN_TARGET - 0.5 && t.h >= MIN_TARGET - 0.5, `${where}: "${key}" is at least ${MIN_TARGET} px (${t.w.toFixed(1)} x ${t.h.toFixed(1)})`);
+      }
+    }
+    await cell.shot('tablet-toybox-shelf');
+    return;
+  }
+  record.title = {};
+  const places = [...ROOMS.map(room => [room, async () => { await press(`[data-studio3-portal="${room}"]`); await page.locator(`[data-studio3-room="${room}"]`).waitFor(); }]),
+    ['chaos-garage', async () => { await press('[data-studio3-all][aria-controls="s3-all-games"]'); await press('#s3-all-games [data-studio3-sheet-tile="chaos-garage"]'); }],
+    ['my-creations', async () => { await press('[data-studio3-portal="toybox"]'); await page.locator(`${KID_BAR} [data-kid-bar-creations]`).waitFor(); await press(`${KID_BAR} [data-kid-bar-creations]`); await page.locator(`${KID_BAR} [data-kid-bar-creations]`).waitFor({ state: 'detached' }); }]];
+  for (const [place, open] of places) {
+    await page.setViewportSize({ width: cell.viewport.w, height: cell.viewport.h });
+    await cell.go();
+    await open();
+    await page.locator(`${KID_BAR} [data-kid-bar-title]`).waitFor();
+    for (const [w, h] of PHONE_BOXES) {
+      await page.setViewportSize({ width: w, height: h });
+      await settle(page); await settle(page);
+      const where = `${cell.tag} ${place} at ${w}x${h}`;
+      const m = await page.evaluate(KID_BAR => {
+        const bar = document.querySelector(KID_BAR), title = bar.querySelector('[data-kid-bar-title]');
+        const range = document.createRange(); range.selectNodeContents(title);
+        const lines = new Set([...range.getClientRects()].filter(r => r.width > 1).map(r => Math.round(r.top))).size;
+        const buttons = [...bar.querySelectorAll('button')].filter(el => el.getClientRects().length).map(el => { const r = el.getBoundingClientRect(); return { name: el.getAttribute('aria-label') || Object.keys(el.dataset).join(' '), w: r.width, h: r.height, inside: r.left >= -0.5 && r.right <= innerWidth + 0.5 }; });
+        return { text: title.textContent, lines, size: parseFloat(getComputedStyle(title).fontSize), cut: title.scrollWidth > title.clientWidth + 1, barH: bar.getBoundingClientRect().height, overflow: bar.scrollWidth > bar.clientWidth + 1, buttons };
+      }, KID_BAR);
+      record.title[`${place} ${w}x${h}`] = `${m.size}px ${m.lines}`;
+      assert.equal(m.lines, 1, `${where}: the place's name "${m.text}" takes one line (${m.lines} at ${m.size}px)`);
+      assert.ok(!m.cut, `${where}: the place's name "${m.text}" is not cut`);
+      assert.ok(m.size >= 14, `${where}: the place's name is at least 14 px (${m.size})`);
+      // The bar's height of record: 76 px upright, 78.4 px on its side (its safe-area padding).
+      const barOfRecord = w > h ? 78.4 : 76;
+      assert.ok(Math.abs(m.barH - barOfRecord) <= 1, `${where}: the kid bar keeps its height (${m.barH.toFixed(1)}, of record ${barOfRecord})`);
+      assert.ok(!m.overflow, `${where}: nothing in the kid bar overflows`);
+      for (const b of m.buttons) assert.ok(b.w >= MIN_TARGET - 0.5 && b.h >= MIN_TARGET - 0.5 && b.inside, `${where}: kid bar "${b.name}" is 48 x 48 on the screen (${b.w.toFixed(1)} x ${b.h.toFixed(1)})`);
+    }
+  }
+  await page.setViewportSize({ width: cell.viewport.w, height: cell.viewport.h });
+  await cell.go();
+  await press('[data-studio3-portal="toybox"]');
+  await page.locator('[data-studio3-room="toybox"]').waitFor();
+  await settle(page);
+  await cell.shot('kid-bar-toybox-title');
+}
+
 // ── Run ─────────────────────────────────────────────────────────────────────────────────
 const CHECK_RUNS = [
   ['A', 'Sound room targets', checkSound, () => true],
@@ -767,6 +853,8 @@ const CHECK_RUNS = [
   ['H', 'Room spots on phones', checkPhoneRooms, viewport => viewport.id.startsWith('se-')],
   // W9: the smallest phone, EN and HE.
   ['I', 'Hero Band and the kid bar fit the phone', checkPhoneFit, viewport => viewport.id.startsWith('se-')],
+  // W11 rooms: the shelf on the tablet cells, the bar's place name on the phone cells (EN and HE).
+  ['K', 'Toybox shelf on tablets, place names on one line on phones', checkShelfAndBarTitle, () => true],
 ];
 const browser = await chromium.launch();
 const results = [];
