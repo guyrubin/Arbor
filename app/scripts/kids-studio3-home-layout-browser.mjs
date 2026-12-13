@@ -38,7 +38,7 @@ const MADE = { id: 'textile', ownerId: 'synthetic-owner', childId: 'synthetic-ch
 const QUEST = ['spot:left', 'pillows:pillow', 'lights:lamp', 'pause:quiet'].map((s) => { const [step, choice] = s.split(':'); return { id: `calm-corner-v1:${step}`, questId: 'calm-corner-v1', step, choice }; });
 const modules = {
   AuthContext: `export const useAuth=()=>({user:{uid:'synthetic-owner'}});`,
-  ArborContext: `export const useArbor=()=>({childProfile:{id:'synthetic-child',name:'Synthetic',gender:'boy',age:5,languages:['English']}});`,
+  ArborContext: `export const useArbor=()=>({childProfile:{id:'synthetic-child',name:'Synthetic',gender:'boy',age:window.fixture.age ?? 5,languages:['English']}});`,
   LanguageContext: `import {translate} from './src/lib/i18n';export const useLanguage=()=>({uiLang:window.fixture.lang,aiLang:window.fixture.lang,t:(k,v)=>translate(window.fixture.lang,k,v)});`,
   useChildCollection: `const QUEST=${JSON.stringify(QUEST)};const MADE=${JSON.stringify(MADE)};export const useChildCollection=(child,name)=>{const f=window.fixture;const plan=name==='books';const made=name==='studioCreations';
     return{items:plan?(f.plan?[window.planRow]:[]):name==='studioQuestProgress'?QUEST.slice(0,f.quest):made&&f.creation?[MADE]:[],loaded:plan?f.planLoaded:made?f.madeLoaded!==false:f.questLoaded,confirmed:true,error:false,remote:true,isCurrent:()=>true,upsert:async()=>{}};};`,
@@ -68,6 +68,8 @@ const PLAN = { id: 'plan-poo-sit.synthetic', bookId: 'plan-poo-sit.synthetic', k
 // state: [name, fixture patch, action]
 const ROOM_ORDER = ['toybox', 'story', 'sound', 'trail', 'cozy'];
 const STATES = [
+  ['five-rooms', { age: 7, plan: false, quest: 0, hero: true, hour: 10 }],
+  ['five-rooms-make', { age: 7, plan: false, quest: 0, hero: true, hour: 10, make: true }, 'sheet'],
   ['quest-new', { plan: false, quest: 0, hero: true, hour: 10 }],
   ['quest-loading', { plan: false, quest: 0, questLoaded: false, hero: true, hour: 10 }],
   ['quest-two', { plan: false, quest: 2, hero: true, hour: 10 }],
@@ -124,14 +126,18 @@ try {
       if (JSON.stringify(before) !== JSON.stringify(after)) failures.push(`${cell}: the home moved when the plan arrived ${JSON.stringify({ before, after })}`);
       if (action === 'hop') await page.locator('.s3-home__hero').click();
       if (action === 'sprout') await page.locator('.s3-home__hero').click();
-      if (action === 'sheet') await page.locator('[aria-controls="s3-all-games"]').click();
+      if (action === 'sheet') {
+        const id = patch.make ? 's3-make' : 's3-all-games';
+        await page.locator(`[aria-controls="${id}"]`).click();
+        await page.locator(`#${id} .s3-sheet__close:focus`).waitFor();
+      }
       const m = await page.evaluate((action) => {
         const r = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') return null; return { x: b.x, y: b.y, width: b.width, height: b.height }; };
         // The stage layout: each place is one card. Cards scroll inside the main row on a short phone,
         // so a card is measured as the part of it the main row shows.
         const main = document.querySelector('.s3-home__main').getBoundingClientRect();
         const clip = (b) => { if (!b) return null; const x = Math.max(b.x, main.left), y = Math.max(b.y, main.top), X = Math.min(b.x + b.width, main.right), Y = Math.min(b.y + b.height, main.bottom); return X > x && Y > y ? { x, y, width: X - x, height: Y - y } : null; };
-        const portals = [...document.querySelectorAll('[data-studio3-portal], [data-studio3-all]')].map((p) => ({ id: p.dataset.studio3Portal ?? 'all-games', card: clip(r(p)), text: r(p.querySelector('.s3-place__text')), full: r(p) }));
+        const portals = [...document.querySelectorAll('[data-studio3-portal]')].map((p) => ({ id: p.dataset.studio3Portal, card: clip(r(p)), text: r(p.querySelector('.s3-place__text')), full: r(p) }));
         const bubble = r(document.querySelector('.s3-home__bubble'));
         const rail = r(document.querySelector('.s3-rail'));
         const text = [...document.querySelectorAll('.s3-rail button, .s3-rail__text > *')].map((el) => ({ cls: el.className, lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight || '20')), nowrap: getComputedStyle(el).whiteSpace }));
@@ -161,7 +167,7 @@ try {
           // second pill (--alt), not a dark primary.
           primaries: [...document.querySelectorAll('.studio-v2__action-button:not(.studio-v2__action-button--alt)')].filter((el) => { const b = el.getBoundingClientRect(), cs = getComputedStyle(el); return b.width > 0 && b.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; }).length,
           // KS3-I A1: the sheet's hero sprites (none: the sheet is pictures of activities).
-          sheetHeroes: document.querySelectorAll('#s3-all-games img[data-hero-pose], #s3-all-games [data-hero-stub], #s3-all-games .studio-play-hero').length,
+          sheetHeroes: document.querySelectorAll('.s3-sheet img[data-hero-pose], .s3-sheet [data-hero-stub], .s3-sheet .studio-play-hero').length,
           takeMe: r(document.querySelector('[data-studio3-take-me]')),
           questSpill: (() => { const b = document.querySelector('.s3-rail__quest'), rail = document.querySelector('.s3-rail'); if (!b || !rail) return false; const x = b.getBoundingClientRect(), y = rail.getBoundingClientRect(); return x.bottom > y.bottom + 1 || x.top < y.top - 1 || [...b.querySelectorAll('strong, small')].some((t) => t.getBoundingClientRect().bottom > y.bottom + 1); })(),
           // A tap on Sprout's middle reaches Sprout, not the sign standing at its pot.
@@ -170,9 +176,9 @@ try {
           // The bubble (the guide's line and Take me) stays inside the screen and inside the stage's row.
           guideOverflow: (() => { const g = document.querySelector('.s3-home__bubble'); if (!g || getComputedStyle(g).visibility === 'hidden') return action !== 'sheet'; const a = g.getBoundingClientRect(); return a.left < -1 || a.right > innerWidth + 1 || a.top < main.top - 1; })(),
           dockButtons: [...document.querySelectorAll('.s3-dock button')].map((el) => { const b = el.getBoundingClientRect(); const label = el.querySelector('span') ?? el; return { name: el.textContent.trim(), w: b.width, h: b.height, clipped: label.scrollWidth > label.clientWidth + 1 || el.scrollWidth > el.clientWidth + 1, wraps: (() => { const range = document.createRange(); range.selectNodeContents(label); return new Set([...range.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top))).size > 1; })(), aria: el.getAttribute('aria-label') }; }),
-          doors: document.querySelectorAll('#s3-all-games [data-studio3-world]').length,
-          rooms: [...document.querySelectorAll('#s3-all-games [data-studio3-sheet-room]')].map((el) => el.dataset.studio3SheetRoom),
-          tiles: [...document.querySelectorAll('#s3-all-games [data-studio3-sheet-tile]')].map((el) => { const b = el.getBoundingClientRect(); return { id: el.dataset.studio3SheetTile, title: el.querySelector('.s3-tile__title')?.textContent.trim(), w: b.width, h: b.height, x: b.x, right: b.right }; }),
+          doors: document.querySelectorAll('.s3-sheet [data-studio3-world]').length,
+          rooms: [...document.querySelectorAll('.s3-sheet [data-studio3-sheet-room]')].map((el) => el.dataset.studio3SheetRoom),
+          tiles: [...document.querySelectorAll('.s3-sheet [data-studio3-sheet-tile]')].map((el) => { const b = el.getBoundingClientRect(); return { id: el.dataset.studio3SheetTile, title: el.querySelector('.s3-tile__title')?.textContent.trim(), w: b.width, h: b.height, x: b.x, right: b.right }; }),
           labelsThroughSheet: (() => { const sheet = document.querySelector('.s3-sheet'); if (!sheet) return []; const sb = sheet.getBoundingClientRect(); return [...document.querySelectorAll('.s3-place__text')].filter((l) => { const b = l.getBoundingClientRect(); const x = b.x + b.width / 2, y = b.y + b.height / 2; if (x < sb.left || x > sb.right || y < sb.top || y > sb.bottom) return false; const hit = document.elementFromPoint(x, y); return !!hit && !sheet.contains(hit); }).map((l) => l.textContent); })(),
         };
       }, action ?? null);
@@ -186,8 +192,9 @@ try {
         for (const s of m.says) if (overlap(box, s)) fail(`${p.id} card meets the guide's bubble`);
         if (overlap(box, m.heroBox, 2)) fail(`${p.id} card meets the hero`);
         if (p.full && (p.full.x < 0 || p.full.x + p.full.width > w + 1)) fail(`${p.id} card leaves the screen`);
-        // Every card is reachable: on the first screen, or below it in the main row's own scroll.
-        if (!p.full || p.full.width < 120 || p.full.height < 96) fail(`${p.id} card is too small (${p.full && Math.round(p.full.width)}x${p.full && Math.round(p.full.height)})`);
+        // Three columns on phones, every door fully exposed on first paint.
+        if (!p.card || !p.full || p.card.height < p.full.height - 1 || p.card.width < p.full.width - 1) fail(`${p.id} is not fully visible`);
+        if (!p.full || p.full.width < Math.min(120, (w - 48) / 3) || p.full.height < 96) fail(`${p.id} card is too small (${p.full && Math.round(p.full.width)}x${p.full && Math.round(p.full.height)})`);
       }
       // The first screen shows at least one whole row of places: a child sees where to go.
       if (action !== 'sheet' && !m.portals.some((p) => p.card && p.full && p.card.height >= p.full.height - 1)) fail('no whole place card on the first screen');
@@ -220,7 +227,7 @@ try {
       if (wantTake && !m.takeMe) fail(`no "Take me" with Sprout's ${m.hintKey} hint beside Continue`);
       if (!wantTake && m.takeMe) fail(`"Take me" repeats Let's play (hint ${m.hintKey})`);
       if (m.takeMe && (m.takeMe.width < 44 || m.takeMe.height < 44)) fail(`"Take me" is ${Math.round(m.takeMe.width)}x${Math.round(m.takeMe.height)}`);
-      if (m.primaries !== 1) fail(`${m.primaries} visible dark primaries (want exactly one, Let's play)`);
+      if (m.primaries !== (action === 'sheet' ? 0 : 1)) fail(`${m.primaries} visible dark primaries`);
       if (m.questSpill) fail("the today card's words spill out of the rail");
       if (!m.heroTap) fail("Sprout's line swallows a tap meant for the hero");
       if (m.clipped.length) fail(`text is cut off: ${m.clipped.join(' | ')}`);
@@ -229,6 +236,8 @@ try {
       if (!patch.hero && m.mascots !== 1) fail(`${m.mascots} Sprouts with no hero (want the stage's one)`);
       if (m.sheetHeroes) fail(`All games repeats the hero ${m.sheetHeroes} times`);
       if (action !== 'sheet' && m.guideOverflow) fail("Sprout's line or Take me spills out of the greeting card");
+      if (m.portals.length !== (patch.age === 7 ? 5 : 3)) fail(`wrong room count: ${m.portals.length}`);
+      if (m.dockButtons.length !== 4) fail(`wrong dock count: ${m.dockButtons.length}`);
       for (const b of m.dockButtons) {
         if (!b.name) fail(`a dock button has no visible word (${b.aria})`);
         if (b.w < 44 || b.h < 44) fail(`dock "${b.name}" is ${Math.round(b.w)}x${Math.round(b.h)}`);
@@ -245,6 +254,11 @@ try {
         if (m.labelsThroughSheet.length) fail(`portal labels show through the sheet: ${m.labelsThroughSheet.join(', ')}`);
       }
       if (screenshots) await page.screenshot({ path: path.join(output, `${cell}.png`) });
+      if (action === 'sheet') {
+        if (patch.make && (!m.tiles.some(t => t.id === 'stitch-garden') || m.tiles.some(t => ['memory', 'puzzle', 'pattern', 'sneak'].includes(t.id)))) fail('Make includes an unexpected game or misses Stitch Garden');
+        await page.keyboard.press('Escape');
+        await page.locator(`[aria-controls="${patch.make ? 's3-make' : 's3-all-games'}"]:focus`).waitFor();
+      }
       cells++;
     }
     if (errors.length) failures.push(`${lang}-${w}x${h}: page errors ${errors.join(' | ')}`);

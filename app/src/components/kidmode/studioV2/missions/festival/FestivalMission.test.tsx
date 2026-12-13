@@ -37,6 +37,7 @@ vi.mock("../../../../../lib/voice", () => ({ stopVoice: vi.fn(), isActive: () =>
 
 import FestivalMission from "./FestivalMission";
 import FestivalStage from "./FestivalStage";
+import { FestivalBookChoices, FestivalBookHoop } from "./FestivalBookHoop";
 import { FESTIVAL_READY_BANNER, clearFestivalMaking, festivalWasMaking, markFestivalMaking } from "./festivalRules";
 import { festivalCopy } from "./festivalCopy";
 
@@ -44,10 +45,11 @@ type Node = ReactElement<Record<string, unknown> & { children?: unknown }>;
 function nodes(node: unknown): Node[] { if (Array.isArray(node)) return node.flatMap(nodes); if (!isValidElement(node)) return []; return [node as Node, ...nodes((node as Node).props.children)]; }
 const textile = { kind: "textile", cloth: "sage", motifs: [{ flower: "daisy", cell: 0, thread: 1 }, { flower: "poppy", cell: 7, thread: 0 }] };
 const confirmedCloth = { id: "textile", ownerId: "owner", childId: "kid", creation: textile };
-let closed = 0, makes = 0;
+let closed = 0, makes = 0, makerOpen = true;
+let bookMotif: "flowers" | "rings" | "both" | undefined;
 function draw(): Node[] {
   h.cursor = 0; h.effects = [];
-  const tree = nodes(FestivalMission({ onClose: () => { closed += 1; }, onMake: () => { makes += 1; } }));
+  const tree = nodes(FestivalMission({ bookMotif, makerOpen, onClose: () => { closed += 1; }, onMake: () => { makes += 1; } }));
   h.effects.splice(0).forEach((fn) => fn());
   return tree;
 }
@@ -57,7 +59,7 @@ const stageOf = (tree: Node[]) => tree[0].props["data-festival"];
 const lineOf = (tree: Node[]) => tree.find((n) => n.props["data-festival-line"] !== undefined)?.props.children;
 const stageArt = (tree: Node[]) => tree.find((n) => n.type === FestivalStage);
 
-beforeEach(() => { h.slots = []; h.lang = "en"; h.items = []; h.childId = "kid"; h.say.mockClear(); closed = 0; makes = 0; clearFestivalMaking(); });
+beforeEach(() => { makerOpen = true; bookMotif = undefined; h.slots = []; h.lang = "en"; h.items = []; h.childId = "kid"; h.say.mockClear(); closed = 0; makes = 0; clearFestivalMaking(); });
 
 describe("The Valley Festival", () => {
   it("no confirmed cloth: offers ready-made, make and not now; never 'use my cloth'", () => {
@@ -184,3 +186,45 @@ describe("wave 5: Escape inside real Kid Mode", () => {
   });
 });
 
+
+describe("The book banner", () => {
+  it("Story only keeps the book banner and existing cloth without inviting the child to a closed maker", () => {
+    makerOpen = false;
+    bookMotif = "flowers";
+    h.items = [confirmedCloth];
+    let t = draw();
+    expect(lineOf(t)).toBe(festivalCopy("en").invite.choose);
+    expect(go(t, "make")).toBeUndefined();
+    t = tap(t, "preview");
+    expect(go(t, "make")).toBeUndefined();
+    t = tap(tap(tap(t, "default"), "stage"), "finish");
+    expect(go(t, "make")).toBeUndefined();
+    expect(go(t, "leave")).toBeTruthy();
+    expect(makes).toBe(0);
+  });
+  it("starts with the book design and carries an edit into the show and replay without claiming a save", () => {
+    bookMotif = "rings";
+    let t = draw();
+    expect(go(t, "preview")).toBeUndefined();
+    t = tap(t, "default");
+    expect(t.find((n) => n.type === FestivalBookHoop)?.props.motif).toBe("rings");
+    const choose = t.find((n) => n.type === FestivalBookChoices)!.props.choose as (next: "both") => void;
+    choose("both");
+    t = tap(draw(), "stage");
+    expect(stageArt(t)?.props).toMatchObject({ bookMotif: "both", banner: { source: "ready" } });
+    t = tap(tap(t, "finish"), "stage");
+    expect(stageArt(t)?.props.bookMotif).toBe("both");
+    expect(h.items).toEqual([]);
+  });
+  it("never covers a confirmed textile with the book design", () => {
+    const html = renderToStaticMarkup(<FestivalStage banner={{ source: "own", cloth: textile as never }} bookMotif="rings" lang="en" label="Cloth" />);
+    expect(html).toContain('data-festival-banner="own"');
+    expect(html).not.toContain("data-festival-motif=");
+  });
+  it("rings use the actual ring picture, including on the Hebrew stage", () => {
+    const html = renderToStaticMarkup(<FestivalStage banner={{ source: "ready", cloth: FESTIVAL_READY_BANNER }} bookMotif="rings" lang="he" label="עיגולים" />);
+    expect(html).toContain('data-festival-motif="rings"');
+    expect(html).toContain("rover-rug.webp");
+    expect(html).not.toContain("rover-bloom");
+  });
+});

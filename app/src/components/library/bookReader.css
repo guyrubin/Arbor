@@ -105,6 +105,10 @@
    transition `all`, so the reader's fit pass measured the previous state's padding and footer and
    gave the picture away on a page that fit — the picture moved when the last flower was sewn on. */
 .arbor-play .bk-reader :is(.bk-art, .bk-plate, .bk-text, .bk-words, .bk-hint, .bk-choices, .bk-nav) { transition-property: none; }
+/* Wave 11: and the words themselves — the paragraphs inherit the type size the fit pass sets; under
+   reduced motion they transitioned from the previous repair state's size, so the pass measured the
+   old (smaller) words, saw no overflow, and the new words ran past their page on a landscape tablet. */
+.arbor-play .bk-reader :is(.bk-words, .bk-cover-words, .bk-hint) * { transition-property: none; }
 /* Wave 7 (upright tablet): the stacked page is a framed book page — the picture and the paper sheet
    sit inside the stage's margins with rounded corners, not flush to the screen's edges. */
 .arbor-play .bk-reader[data-tablet] .bk-art { border-radius: 20px; box-shadow: var(--studio-lift); }

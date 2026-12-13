@@ -1,0 +1,63 @@
+/* The room and its props share one 3:2 viewport. Only the picture is LTR. */
+[data-studio-quest] .studio-keepsakes__scene { min-block-size: 0; background: var(--studio-pearl); }
+[data-studio-quest] .studio-keepsakes__heading {
+  position: static;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: clamp(14px, 2.5vw, 22px);
+}
+[data-studio-quest] .studio-keepsakes__heading h1 { font-size: clamp(23px, 3vw, 34px); }
+[data-studio-quest] .studio-quest__picture {
+  --studio-spot: 50%;
+  position: relative;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  background: var(--studio-mist);
+}
+[data-studio-quest] [data-spot=left] { --studio-spot: 24%; }
+[data-studio-quest] [data-spot=right] { --studio-spot: 76%; }
+[data-studio-quest] .studio-quest__room {
+  position: absolute;
+  inset: 0;
+  transform-origin: var(--studio-spot) 97%;
+}
+[data-studio-quest] [data-close-up=true] .studio-quest__room { transform: scale(1.7); }
+[data-studio-quest] [data-light=lamp] .studio-keepsakes__environment { filter: brightness(.65) saturate(.85); }
+[data-studio-quest] [data-pause=quiet] .studio-keepsakes__environment { opacity: .83; }
+[data-studio-quest] .studio-quest__lamp,
+[data-studio-quest] .studio-quest__soft {
+  position: absolute;
+  inset-block-end: 2%;
+  inset-inline-start: var(--studio-spot);
+  transform: translateX(-50%);
+  inline-size: 28%;
+  block-size: auto;
+  filter: drop-shadow(0 4px 4px var(--studio-shade));
+}
+[data-studio-quest] [data-soft=blanket] { inline-size: 36%; }
+[data-studio-quest] .studio-quest__lamp {
+  inset-block-end: 13%;
+  inset-inline-start: calc(var(--studio-spot) - 13%);
+  inline-size: 18%;
+}
+[data-studio-quest] [data-spot=left] .studio-quest__lamp {
+  inset-inline-start: calc(var(--studio-spot) + 13%);
+  transform: translateX(-50%) scaleX(-1);
+}
+[data-studio-quest] [data-result=true] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+[data-studio-quest] [data-result=true] li { font-size: 15px; gap: 8px; line-height: 1.25; }
+[data-studio-quest] [data-result=true] li > span { inline-size: 34px; block-size: 34px; }
+[data-studio-quest] [data-studio-quest-again] { min-block-size: var(--kid-touch, 48px); flex: 1 1 120px; }
+[data-studio-quest] [data-studio-quest-home] { flex: 1 1 100px; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-studio-quest] .studio-quest__room { transition: transform .32s var(--studio-ease-soft); }
+}
+@media (max-width: 700px) {
+  [data-studio-quest] .studio-keepsakes__layout { gap: 14px; }
+  [data-studio-quest] .studio-keepsakes__panel { padding: 14px; }
+  [data-studio-quest] [data-result=true] { margin-block-end: 14px; }
+}
+@media (max-width: 360px) {
+  [data-studio-quest] [data-result=true] li { font-size: 14px; }
+}

@@ -1,18 +1,21 @@
-import { useEffect, useReducer, useRef } from "react";
+import { useEffect, useId, useReducer, useRef } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, Drama, Hand, Sailboat, Undo2, Clapperboard } from "lucide-react";
 import { useArbor } from "../../../../context/ArborContext";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { knownAgeMonthsOf } from "../../../../lib/age/forChild";
-import { STUDIO3_STAGE, studio3Host } from "../../../../lib/studio3Art";
-import { kidSfx } from "../../audio/kidAudio";
+import { STUDIO3_CAST, STUDIO3_STAGE, studio3Host } from "../../../../lib/studio3Art";
+import { createKidSoundBank, type KidSoundBank } from "../../audio/kidSoundBank";
+import { STUDIO3_SFX_BASE, type Studio3Sfx } from "./studio3Sfx";
 import { kidMusicPlay, kidMusicStop } from "../../audio/kidMusic";
 import { useGameVoice } from "../../game/useGameVoice";
 import { onGamePiecePointerDown } from "../../game/gamePiece";
 import { studioActivityFits, type StudioActivityId } from "../studioCatalog";
 import {
-  STAGE_MOMENT_CELL, STAGE_PROP_CELL, STAGE_SPOTS, STAGE_START, canUndo, isKitProp, stageSpotOrder, isOnStage, readStageDraft, settledStage, stageHasProps, stageLines, stagePhase, stageReduce,
-  stageTray, storyStageCopy, writeStageDraft, type StageAction, type StagePieceId, type StageState,
+  STAGE_RIDERS, STAGE_PROP_CELL, stageBeats, STAGE_SPOTS, STAGE_START, canUndo, isKitProp, stageSpotOrder, isOnStage, readStageDraft, settledStage, stageHasProps, stageLines, stagePhase, stageReduce,
+  stageTray, storyStageCopy, writeStageDraft, type StageAction, type StagePieceId, type StageRider, type StageState,
 } from "./storyStageModel";
+import { Boat } from "../games/makers/paperBoat/PaperBoatArt";
+import { backToLabel } from "./studio3Origin";
 import { STUDIO3_ROOMS } from "./studio3Rooms";
 import "../studioBase.css";
 import "./studio3.css";
@@ -27,19 +30,32 @@ export const STORY_STAGE_BOAT: StudioActivityId = "paper-boat";
 const theatre = STUDIO3_ROOMS.story.find((s) => s.target.kind === "storyStage")?.target;
 export const STORY_STAGE_WATCH: StudioActivityId | null = theatre?.kind === "storyStage" ? theatre.watch : null;
 
-/** One prop, cut from the shipped story-props-v2 sheet (a book moment's piece: from the shipped
- *  canal-pieces-v2 sheet, the same 3 x 2 grid). No new art. */
-export function StageProp({ prop }: { prop: StagePieceId }) {
-  const [x, y] = isKitProp(prop) ? STAGE_PROP_CELL[prop] : STAGE_MOMENT_CELL[prop];
-  return <span className="s3-stage__prop" aria-hidden="true" data-stage-prop={prop}
-    style={{ backgroundImage: `url(${isKitProp(prop) ? STUDIO3_STAGE.props : STUDIO3_STAGE.moments})`, backgroundPosition: `${x}% ${y}%` }} />;
+/** Render the same folded-paper artwork as the book cover and maker tile.
+ * The tray and the stage each need their own SVG gradient IDs. */
+function FoldedBoat({ rider }: { rider?: StageRider | null }) {
+  const uid = useId();
+  return <span className="s3-stage__prop s3-stage__paper" aria-hidden="true" data-stage-prop="boat">
+    {rider && <img className="s3-stage__rider" data-stage-aboard={rider} src={STUDIO3_CAST[rider].src360} alt="" draggable={false} />}
+    <Boat uid={`stage-${uid}`} />
+  </span>;
 }
 
-interface Show { state: StageState; cue: number; shows: number }
-function showReduce(s: Show, a: StageAction): Show {
+export function StageProp({ prop, rider }: { prop: StagePieceId; rider?: StageRider | null }) {
+  if (!isKitProp(prop)) return <FoldedBoat rider={rider} />;
+  const [x, y] = STAGE_PROP_CELL[prop];
+  return <span className="s3-stage__prop" aria-hidden="true" data-stage-prop={prop}
+    style={{ backgroundImage: `url(${STUDIO3_STAGE.props})`, backgroundPosition: `${x}% ${y}%` }} />;
+}
+
+interface Show { state: StageState; cue: number; shows: number; beat: number }
+function showReduce(s: Show, a: StageAction | { type: "next"; lang: "en" | "he" }): Show {
+  if (a.type === "next") {
+    if (!s.state.acting || s.beat + 1 >= stageBeats(s.state, a.lang).length) return s;
+    return { ...s, beat: s.beat + 1, cue: s.cue + 1 };
+  }
   const state = stageReduce(s.state, a);
   if (state === s.state) return s;
-  return { state, cue: s.cue + 1, shows: a.type === "act" ? s.shows + 1 : s.shows };
+  return { state, cue: s.cue + 1, shows: a.type === "act" ? s.shows + 1 : s.shows, beat: 0 };
 }
 
 export interface StoryStageProps {
@@ -78,15 +94,20 @@ export default function StoryStage({ onActivity, onBooks, fromBooks = false, onB
   const months = knownAgeMonthsOf(childProfile);
   // KS3-I A10: the same under-five cut the kid bar uses (KidModeOverlay) for the 72 px targets.
   const young = months !== null && months < 60;
-  const [{ state, cue, shows }, dispatch] = useReducer(showReduce, null, (): Show => {
+  const [{ state, cue, shows, beat }, dispatch] = useReducer(showReduce, null, (): Show => {
     const start = initial ?? readStageDraft(childProfile.id) ?? STAGE_START;
-    return { state: start, cue: 0, shows: start.acting ? 1 : 0 };
+    return { state: start, cue: 0, beat: 0, shows: start.acting ? 1 : 0 };
   });
   // The stage the child leaves (for a puppet, a story or the books) is the stage they come back to.
   useEffect(() => { writeStageDraft(childProfile.id, settledStage(state)); }, [childProfile.id, state]);
   const phase = stagePhase(state);
-  const lines = stageLines(state, lang, onBook ? bookTitle : null);
-  const { speaking } = useGameVoice({ childId: childProfile.id, lang, text: lines, cueKey: `stage:${cue}` });
+  // Each turn waits for the child's next tap. The curtain is visible, and the same
+  // short opening cue leads the first spoken line. No speech timer drives the captions.
+  const beats = state.acting ? stageBeats(state, lang) : [];
+  const active = beats[beat];
+  const next = beat + 1 < beats.length;
+  const line = active?.text ?? stageLines(state, lang, onBook ? bookTitle : null)[0];
+  const { speaking } = useGameVoice({ childId: childProfile.id, lang, text: active && beat === 0 ? [copy.say.curtain, line] : line, cueKey: `stage:${cue}` });
   const puppet = studioActivityFits(STORY_STAGE_PUPPET, childProfile, lang);
   // "Make a boat" while the Paper Boat's moment is on this stage (KS-09: Book → Play → Make a boat).
   const boat = state.moment === "boat" && studioActivityFits(STORY_STAGE_BOAT, childProfile, lang);
@@ -95,16 +116,24 @@ export default function StoryStage({ onActivity, onBooks, fromBooks = false, onB
   const book = onBook ?? null;
   const books = !book && fromBooks && onBooks ? onBooks : null;
   const backPill = book || books ? null : back ?? null;
+  const backLabel = backPill?.label === backToLabel(copy.title, lang) ? copy.toRoom : backPill?.label;
   const watch = STORY_STAGE_WATCH && studioActivityFits(STORY_STAGE_WATCH, childProfile, lang) ? STORY_STAGE_WATCH : null;
   useEffect(() => {
     kidMusicPlay("story");
     return () => kidMusicStop();
   }, []);
-  const lastShows = useRef(shows);
+  // One material sound for each committed action, never on a cancelled pointer.
+  const bank = useRef<KidSoundBank | null>(null);
   useEffect(() => {
-    if (shows > lastShows.current) kidSfx("finish", 0.6);
-    lastShows.current = shows;
-  }, [shows]);
+    const b = createKidSoundBank({ base: STUDIO3_SFX_BASE, lang, foley: ["curtain", "splash", "page-1", "wood-1"] });
+    bank.current = b;
+    void b.load();
+    return () => { b.dispose(); bank.current = null; };
+  }, [lang, childProfile.id]);
+  function playSound(id: Studio3Sfx) {
+    bank.current?.unlock();
+    bank.current?.play(id, { gain: id === "splash" || id === "curtain" ? 0.6 : 0.85 });
+  }
 
   return <section className="studio-v2 s3-stage" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-stage={phase} data-young={young} onPointerDownCapture={onGamePiecePointerDown}>
     <div className="s3-stage__view">
@@ -114,50 +143,72 @@ export default function StoryStage({ onActivity, onBooks, fromBooks = false, onB
       <div className="s3-stage__plate" dir="ltr">
         <img src={STUDIO3_STAGE.plate.src800} srcSet={`${STUDIO3_STAGE.plate.src800} 800w, ${STUDIO3_STAGE.plate.srcLarge} ${STUDIO3_STAGE.plate.largeWidth}w`} sizes="(max-width: 640px) 240vw, 110vw" alt="" draggable={false} decoding="async" fetchPriority="high" />
         <div className="s3-stage__map">
+          {isOnStage(state, "boat") && <span className="s3-stage__water" aria-hidden="true" />}
           {/* Spots in the child's reading order (HE: right to left) so focus and a screen reader
               cross the stage the way the show narrates it; each keeps its painted place. */}
           {stageSpotOrder(lang).map((i) => {
             const spot = STAGE_SPOTS[i];
             const prop = state.placed[i];
             const name = copy.spotNames[spot.key];
+            const propLabel = prop === "boat" && state.rider ? `${copy.propNames.boat}, ${copy.riders[state.rider]}` : prop && copy.propNames[prop];
             return <button key={spot.key} type="button" className="s3-stage__spot" data-stage-spot={spot.key} data-filled={!!prop} data-ready={!!state.picked}
-              aria-label={prop ? copy.spotWith(name, copy.propNames[prop]) : name} onClick={() => dispatch({ type: "place", spot: i })}
+              data-spotlight={active && prop === active.prop ? "" : undefined}
+              aria-label={propLabel ? copy.spotWith(name, propLabel) : name} data-kid-material-sound="" onClick={() => {
+                if (state.picked) playSound(state.picked === "boat" ? "splash" : "wood-1");
+                dispatch({ type: "place", spot: i });
+              }}
               style={{ left: `${spot.x}%`, top: `${spot.y}%` }}>
               <span className="s3-stage__ring" aria-hidden="true" />
-              {prop && <span className="s3-stage__actor" key={`${prop}:${shows}`} data-acting={state.acting}><StageProp prop={prop} /></span>}
+              {prop && <span className="s3-stage__actor" key={`${prop}:${shows}:${active?.prop === prop ? beat : "rest"}`} data-acting={active?.prop === prop}><StageProp prop={prop} rider={state.rider} /></span>}
             </button>;
           })}
           {state.acting && <span className="s3-stage__curtain" key={`curtain:${shows}`} aria-hidden="true" data-stage-curtain=""><i data-side="left" /><i data-side="right" /><b /></span>}
         </div>
       </div>
-      {/* KS-05 joins: read or watch → the stage → back to the book. Frosted pills on the picture's foot. */}
-      {(watch || book || books || backPill) && <div className="s3-stage__more">
-        {watch && <button type="button" className="s3-stage__pill" data-stage-watch="" onClick={() => onActivity(watch)}><Clapperboard size={18} aria-hidden="true" />{copy.watch}</button>}
-        {book && <button type="button" className="s3-stage__pill" data-stage-book="" onClick={book}><BookOpen size={18} aria-hidden="true" />{copy.book}</button>}
-        {books && <button type="button" className="s3-stage__pill" data-stage-books="" onClick={books}><BookOpen size={18} aria-hidden="true" />{copy.books}</button>}
-        {backPill && <button type="button" className="s3-stage__pill" data-stage-back="" onClick={backPill.onBack}>{lang === "he" ? <ArrowRight size={18} aria-hidden="true" /> : <ArrowLeft size={18} aria-hidden="true" />}{backPill.label}</button>}
-      </div>}
     </div>
     <div className="s3-tray s3-stage__tray">
       <div className="s3-stage__guide">
         <span className="s3-stage__host" data-speaking={speaking} data-studio3-host={host.crew}><img src={state.acting ? host.cheer : host.src480} alt="" draggable={false} decoding="async" /></span>
-        <p className="s3-say" aria-live="polite" key={cue} data-stage-say="">{lines.join(" ")}</p>
+        <p className="s3-say" aria-live="polite" aria-atomic="true" data-stage-say="">{line}</p>
       </div>
+      {isOnStage(state, "boat") && <div className="s3-stage__passengers" role="group" aria-label={copy.who}>
+        <span>{copy.who}</span>
+        {STAGE_RIDERS.map((id) => <button key={id} type="button" className="s3-part" data-stage-rider={id}
+          aria-label={copy.riders[id]} aria-pressed={state.rider === id} data-kid-material-sound="" onClick={() => {
+            playSound("splash");
+            dispatch({ type: "ride", rider: id });
+          }}>
+          <img src={STUDIO3_CAST[id].src360} alt="" draggable={false} />
+        </button>)}
+      </div>}
       <div className="s3-tray__row s3-stage__props" role="group" aria-label={copy.tray}>
         <span className="s3-tray__cap">{copy.tray}</span>
         {stageTray(state).map((p) => {
           const out = isOnStage(state, p);
           return <button key={p} type="button" className="s3-part" data-stage-tray={p} data-out={out || undefined} aria-pressed={state.picked === p}
             aria-hidden={out || undefined} tabIndex={out ? -1 : undefined} aria-label={copy.propNames[p]} onClick={() => dispatch({ type: "pick", prop: p })}>
-            <StageProp prop={p} />
+            <StageProp prop={p} rider={state.rider} />
           </button>;
         })}
       </div>
       <div className="s3-tray__go s3-stage__go">
         <button type="button" className="s3-tray__undo" data-stage-undo="" disabled={!canUndo(state)} onClick={() => dispatch({ type: "undo" })}><Undo2 size={20} aria-hidden="true" />{copy.undo}</button>
-        <button type="button" className="studio-v2__action-button" data-stage-act="" disabled={!stageHasProps(state)} onClick={() => dispatch({ type: "act" })}><Drama size={20} aria-hidden="true" />{copy.act}</button>
-        {puppet && <button type="button" className="s3-tray__undo" data-stage-puppet="" onClick={() => onActivity(STORY_STAGE_PUPPET)}><Hand size={20} aria-hidden="true" />{copy.puppet}</button>}
-        {boat && <button type="button" className="s3-tray__undo" data-stage-boat="" onClick={() => onActivity(STORY_STAGE_BOAT)}><Sailboat size={20} aria-hidden="true" />{copy.makeBoat}</button>}
+        <button type="button" className="studio-v2__action-button" data-stage-act="" data-stage-next={next ? "" : undefined} disabled={!stageHasProps(state)}
+          data-kid-material-sound="" onClick={() => {
+            playSound(next ? "page-1" : "curtain");
+            dispatch(next ? { type: "next", lang } : { type: "act" });
+          }}>
+          {next ? <>{copy.next}<ArrowRight size={20} aria-hidden="true" /></> : <><Drama size={20} aria-hidden="true" />{state.acting ? copy.replay : copy.act}</>}
+        </button>
+      </div>
+      {/* A single secondary row below the tools keeps all three painted marks clear. */}
+      <div className="s3-stage__more">
+        {watch && <button type="button" data-stage-watch="" onClick={() => onActivity(watch)}><Clapperboard size={19} aria-hidden="true" />{copy.watch}</button>}
+        {puppet && <button type="button" data-stage-puppet="" onClick={() => onActivity(STORY_STAGE_PUPPET)}><Hand size={19} aria-hidden="true" />{copy.puppet}</button>}
+        {boat && <button type="button" data-stage-boat="" onClick={() => onActivity(STORY_STAGE_BOAT)}><Sailboat size={19} aria-hidden="true" />{copy.makeBoat}</button>}
+        {book && <button type="button" data-stage-book="" onClick={book}><BookOpen size={19} aria-hidden="true" />{copy.book}</button>}
+        {books && <button type="button" data-stage-books="" onClick={books}><BookOpen size={19} aria-hidden="true" />{copy.books}</button>}
+        {backPill && <button type="button" data-stage-back="" aria-label={backPill.label} onClick={backPill.onBack}>{lang === "he" ? <ArrowRight size={19} aria-hidden="true" /> : <ArrowLeft size={19} aria-hidden="true" />}{backLabel}</button>}
       </div>
     </div>
   </section>;

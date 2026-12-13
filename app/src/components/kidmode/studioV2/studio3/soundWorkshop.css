@@ -24,6 +24,12 @@
    soundWorkshopTargets.test.ts reads these rules. */
 .s3-beat__pad{block-size:48px;min-inline-size:48px;padding:0;border:0;border-radius:11px;background:var(--studio-mist);cursor:pointer;transition:background-color .16s ease,transform .16s var(--studio-ease-spring)}
 .s3-beat__pad[data-on]{background:var(--studio-teal)}
+/* A pluck, a ring and a solid drum head. The symbols remain legible with sound off. */
+.s3-beat__pad{position:relative}
+.s3-beat__pad[data-on]::before{content:"";position:absolute;inset:0;margin:auto;inline-size:14px;block-size:14px;background:var(--studio-surface);border-radius:50%;pointer-events:none}
+.s3-beat__row[data-beat-row="star"] .s3-beat__pad[data-on]::before{border-radius:3px;transform:rotate(45deg)}
+.s3-beat__row[data-beat-row="chimes"] .s3-beat__pad[data-on]::before{background:none;box-shadow:inset 0 0 0 3px var(--studio-surface)}
+.s3-beat__row[data-beat-row="drum"] .s3-beat__pad[data-on]::before{border-radius:4px;inline-size:17px;block-size:12px}
 /* The playhead the child can see: a ring round the step that is playing (the board's). */
 .s3-beat__pad[data-col]{outline:3px solid var(--studio-graphite);outline-offset:1px}
 .s3-beat__pad[data-on][data-col]{transform:scale(1.12)}
@@ -76,18 +82,29 @@
    grid so the room keeps its picture. */
 @media (max-width:479.98px){
   .s3-beat{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:8px;row-gap:4px;padding:6px 8px max(8px,env(safe-area-inset-bottom))}
-  .s3-beat__grid{grid-column:1;grid-row:1/span 2;gap:4px}
+  /* Stack two bars of four steps. Each bar shares one vertical playhead across three instruments.
+     Preserve the DOM grouping and the row's accessible name for keyboard and assistive use. */
+  .s3-beat__grid{display:grid;grid-column:1;grid-row:1/span 2;grid-template-columns:28px repeat(4,minmax(48px,1fr));grid-template-rows:repeat(3,48px) 8px repeat(3,48px);gap:0}
+  .s3-beat__row{display:contents}
+  .s3-beat__row[data-beat-row="star"]{--first:1;--second:5;--instrument-x:0%}
+  .s3-beat__row[data-beat-row="chimes"]{--first:2;--second:6;--instrument-x:50%}
+  .s3-beat__row[data-beat-row="drum"]{--first:3;--second:7;--instrument-x:100%}
+  .s3-beat__row>.s3-beat__inst,.s3-beat__row::after{grid-column:1;align-self:center;justify-self:center;inline-size:28px;block-size:30px}
+  .s3-beat__row>.s3-beat__inst{grid-row:var(--first)}
+  .s3-beat__row::after{content:"";grid-row:var(--second);background:url('/visuals/studio-v2/adventures/orbit-instruments-v2.webp') var(--instrument-x) 0%/300% 200% no-repeat;pointer-events:none}
+  .s3-beat__row>.s3-beat__pad{grid-row:var(--first)}
+  .s3-beat__row>.s3-beat__pad:nth-of-type(n+5){grid-row:var(--second)}
+  .s3-beat__pad[data-on][data-col]{transform:none}
+  .s3-beat__grid::after{content:"";grid-row:4;grid-column:1/-1;align-self:center;block-size:2px;background:var(--studio-mist)}
   /* Sound off: the chip stands under the controls, so the tray keeps its height (and the room its
      picture: on a short phone the chimes stay clear of the kid bar). */
   .s3-beat__chip{grid-column:2;grid-row:2;align-self:start;justify-content:center;inline-size:104px;min-block-size:0;padding:2px 6px;border-radius:12px;font-size:11px;line-height:1.15;text-align:center}
   /* The pads touch edge to edge, so the grid stays short enough to leave the room its picture: each
      is a whole 48 px hit area, its tile drawn 2 px inside it (a 4 px gutter that is still a tap
      on that pad, never on its neighbour). The playhead ring sits on the tile. */
-  .s3-beat__row{grid-template-columns:28px repeat(4,minmax(48px,1fr));grid-template-rows:48px 48px;gap:0}
   .s3-beat__pad{border:2px solid transparent;background-clip:padding-box}
   .s3-beat__pad[data-col]{outline-offset:-2px}
   .s3-beat__pad:focus-visible{outline-offset:-2px}
-  .s3-beat__row>.s3-beat__inst{grid-column:1;grid-row:1/span 2;inline-size:28px;block-size:30px}
   .s3-beat__go{grid-column:2;grid-row:1;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:4px;margin:0;inline-size:104px}
   .s3-beat__go .studio-v2__action-button,.s3-beat__go>button{min-inline-size:0;block-size:48px;padding-block:0;padding-inline:8px}
   .s3-beat__tempo{flex-direction:column;gap:0;padding:0}

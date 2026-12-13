@@ -10,7 +10,8 @@
  * FIREWALL: counts only. No result, score, band, trend or verdict colour. Mounted by
  * KidModeProvider only while Kid Mode is CLOSED.
  */
-import { useState } from "react";
+import { FamilyIdeaReturn } from "./FamilyIdeaViews";
+import { useEffect, useState } from "react";
 import { useArbor } from "../../context/ArborContext";
 import { useAuth } from "../../context/AuthContext";
 import { useLanguage } from "../../context/LanguageContext";
@@ -51,6 +52,7 @@ export function KidsStudioHandBackView({ card, lang, status, onKeep, onShare, on
         </div>
       )}
       {card.ledgerLine && <p className="ks-handback__line" dir="auto">{card.ledgerLine}</p>}
+      {card.familyIdea && <FamilyIdeaReturn idea={card.familyIdea} lang={lang} />}
       <div className="ks-handback__actions">
         <button type="button" className="ks-handback__btn is-pri" data-ks-handback-keep="" disabled={status === "keeping" || status === "kept"} onClick={onKeep}>{status === "kept" ? copy.kept : copy.keep}</button>
         <button type="button" className="ks-handback__btn is-sec" data-ks-handback-share="" onClick={onShare}>{copy.share}</button>
@@ -73,7 +75,14 @@ export default function KidsStudioHandBackCard() {
   const liveScope = firebaseEnabled
     ? (loading || !user ? null : JSON.stringify([user.uid, childProfile.id]))
     : JSON.stringify(["local-sandbox", childProfile.id]);
-  if (!card || !studioHandBackMatchesScope(card, liveScope) || card.childId !== childProfile.id) return null;
+  const current = studioHandBackMatchesScope(card, liveScope) && card?.childId === childProfile.id;
+  useEffect(() => {
+    if (card && !current) {
+      setStatus("idle");
+      dismissKidsStudioHandBack();
+    }
+  }, [card, current]);
+  if (!card || !current) return null;
   const lang = uiLang === "he" ? "he" : "en";
   const copy = kidSessionCopy(lang).handBack;
   const name = card.name || (lang === "he" ? "הילד" : "Your child");

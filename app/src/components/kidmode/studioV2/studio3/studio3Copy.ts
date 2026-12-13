@@ -21,6 +21,10 @@ export interface Studio3Copy {
   mapTitle: string;
   /** The plan rail's short book button (its full name, "Open my book", is the button's accessible name). */
   planBook: string;
+  planInvite: string;
+  makeTitle: string;
+  roomTune: string;
+  unavailable: string;
   playThis: (title: string) => string;
   /** Stream G (BP H6): the home's one "today" card when it holds a confirmed creation. No "saved"
    *  word: the card appears only after the creation was read back. */
@@ -76,6 +80,10 @@ const EN: Studio3Copy = {
   whereTo: "Where shall we go?",
   mapTitle: "Where to?",
   planBook: "My book",
+  planInvite: "Want to read our plan?",
+  makeTitle: "Make",
+  roomTune: "Play the room tune",
+  unavailable: "Unavailable now",
   playThis: (title) => `Play ${title}`,
   today: {
     continueTitle: "Continue my creation", continueGo: "Continue",
@@ -96,7 +104,7 @@ const EN: Studio3Copy = {
   spotNames: { ball: "Ball", "pad-amber": "Amber pad", "pad-blue": "Blue pad", "pad-violet": "Violet pad", xylophone: "Xylophone", flapbook: "Flappy book", rockboat: "Rocking boat", feltCrown: "Crown", drumtoy: "Little drum", chimes: "Chimes", maracas: "Maracas", butterfly: "Butterfly", sailboat: "Sailboat", magnifier: "Magnifying glass", cloud: "Cloud", horse: "Rocking horse", teacup: "Teacup",
     window: "Window", throw: "Stitched blanket", shelf: "Shelf", calm: "Teal cushion", "cushion-amber": "Orange cushion", "cushion-blue": "Blue cushion", bottles: "Little bottles", glassShelf: "Glass shelf" },
   toySays: {
-    ball: "Boing! Again?", "pad-amber": "Boom! A low note.", "pad-blue": "Bam! A middle note.", "pad-violet": "Bing! A high note.",
+    ball: "Boing! Again?", "pad-amber": "Plink! The star harp.", "pad-blue": "Boom! The drum.", "pad-violet": "Ting! The chimes.",
     xylophone: "Ding! Tap again and it climbs.", drumtoy: "Rat-a-tat!", chimes: "Ting-a-ling!", maracas: "Shake, shake, shake!",
     flapbook: "Flap, flap! What’s inside?", rockboat: "The boat rocks to and fro.", feltCrown: "A crown for the show!",
     butterfly: "Flutter, flutter!", sailboat: "Wind in the sail!", magnifier: "Look closer… a clue?",
@@ -112,9 +120,10 @@ const EN: Studio3Copy = {
   },
   spotLines: {
     ball: ["Boing! Again?", "Bounce, bounce!", "Where will it roll?"],
-    "pad-amber": ["Bong! A low note.", "Bong! Deep and warm."],
-    "pad-blue": ["Ding! A middle note.", "Ding! Now the violet one?"],
-    "pad-violet": ["Ting! A high note.", "Ting! Try all three in a row."],
+    "pad-amber": ["Plink! The star harp.", "One little string!"],
+    "pad-blue": ["Boom! The drum.", "Boom! Now the violet one?"],
+    "pad-violet": ["Ting! The chimes.", "Ting! Try all three in a row."],
+    bridge: ["Tiptoe over the bridge. Now freeze!", "Soft paws… stop!"],
     flapbook: ["Flap, flap! The book wants to fly.", "Shh. It’s reading to itself."],
     rockboat: ["Rock-a-bye, little boat.", "Whoosh! A wave!"],
     feltCrown: ["A crown! Who wears it today?", "Spin, crown, spin!"],
@@ -183,6 +192,10 @@ const HE: Studio3Copy = {
   whereTo: "לאן נלך?",
   mapTitle: "לאן הולכים?",
   planBook: "הספר שלי",
+  planInvite: "רוצה לקרוא את התוכנית שלנו?",
+  makeTitle: "יצירה",
+  roomTune: "לנגן את מנגינת החדר",
+  unavailable: "לא זמין כרגע",
   playThis: (title) => `לשחק ב${title}`,
   today: {
     continueTitle: "ממשיכים ביצירה שלי", continueGo: "ממשיכים",
@@ -203,7 +216,7 @@ const HE: Studio3Copy = {
   spotNames: { ball: "כדור", "pad-amber": "כרית כתומה", "pad-blue": "כרית כחולה", "pad-violet": "כרית סגולה", xylophone: "קסילופון", flapbook: "ספר מתנפנף", rockboat: "סירה מתנדנדת", feltCrown: "כתר", drumtoy: "תוף קטן", chimes: "פעמונים", maracas: "מרקות", butterfly: "פרפר", sailboat: "סירת מפרש", magnifier: "זכוכית מגדלת", cloud: "ענן", horse: "סוס נדנדה", teacup: "ספל תה",
     window: "חלון", throw: "שמיכה רקומה", shelf: "מדף", calm: "כרית טורקיז", "cushion-amber": "כרית כתומה", "cushion-blue": "כרית כחולה", bottles: "בקבוקונים", glassShelf: "מדף זכוכית" },
   toySays: {
-    ball: "בוינג! עוד פעם?", "pad-amber": "בום! צליל נמוך.", "pad-blue": "בם! צליל באמצע.", "pad-violet": "בים! צליל גבוה.",
+    ball: "בוינג! עוד פעם?", "pad-amber": "פלינק! נבל הכוכב.", "pad-blue": "בום! התוף.", "pad-violet": "טינג! הפעמונים.",
     xylophone: "דינג! עוד הקשה, והצליל עולה.", drumtoy: "טרם-טם-טם!", chimes: "טין-טין-טין!", maracas: "מנערים, מנערים!",
     flapbook: "פלאפ, פלאפ! מה יש בפנים?", rockboat: "הסירה מתנדנדת הלוך ושוב.", feltCrown: "כתר בשביל ההצגה!",
     butterfly: "הפרפר עף!", sailboat: "רוח במפרש!", magnifier: "מסתכלים מקרוב… רמז?",
@@ -219,9 +232,10 @@ const HE: Studio3Copy = {
   },
   spotLines: {
     ball: ["בוינג! עוד פעם?", "קופץ, קופץ!", "לאן הוא יתגלגל?"],
-    "pad-amber": ["בונג! צליל נמוך.", "בונג! עמוק וחם."],
-    "pad-blue": ["דינג! צליל באמצע.", "דינג! ועכשיו הסגולה?"],
-    "pad-violet": ["טינג! צליל גבוה.", "טינג! מנסים את שלושתן ברצף."],
+    "pad-amber": ["פלינק! נבל הכוכב.", "מיתר קטן אחד!"],
+    "pad-blue": ["בום! התוף.", "בום! ועכשיו הסגולה?"],
+    "pad-violet": ["טינג! הפעמונים.", "טינג! מנסים את שלושתן ברצף."],
+    bridge: ["חוצים את הגשר על קצות האצבעות וקופאים במקום!", "צועדים בשקט… ועוצרים!"],
     flapbook: ["רפרוף, רפרוף! הספר רוצה לעוף.", "ששש. הוא קורא לעצמו."],
     rockboat: ["נדנדה, נדנדה, סירה קטנה.", "הופה! גל!"],
     feltCrown: ["כתר! למי הכתר היום?", "מסתובב, מסתובב!"],

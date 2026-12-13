@@ -41,7 +41,7 @@ import type { BookLabel } from "../../lib/library/types";
  *  of "Play this moment" (The Festival of Many Flowers → the Valley Festival). The reader never
  *  shows it at bedtime (the goodnight ending only closes); the caller passes it only where the
  *  mission is open to this child. */
-export default function KidBookReaderView({ bookId, onClose, together = false, onPlayMoment, mission }: { bookId: string; onClose: () => void; together?: boolean; onPlayMoment?: (title: BookLabel) => void; mission?: { label: string; onGo: () => void } }) {
+export default function KidBookReaderView({ bookId, onClose, together = false, onPlayMoment, mission }: { bookId: string; onClose: () => void; together?: boolean; onPlayMoment?: (title: BookLabel) => void; mission?: { label: string; onGo: (choiceId: string | null) => void } }) {
   const { childProfile } = useArbor();
   const { uiLang, aiLang } = useLanguage();
   const { user, firebaseEnabled } = useAuth();
@@ -56,7 +56,7 @@ export default function KidBookReaderView({ bookId, onClose, together = false, o
   return <OwnedBookReader key={JSON.stringify([owner, childProfile.id, bookId, edition])} entry={entry} edition={edition} owner={owner} lang={lang} onClose={onClose} together={together} onPlayMoment={onPlayMoment} mission={mission} />;
 }
 
-function OwnedBookReader({ entry, edition, owner, lang, onClose: close, together, onPlayMoment, mission }: { entry: LibraryBookEntry; edition: string; owner: string; lang: "en" | "he"; onClose: () => void; together: boolean; onPlayMoment?: (title: BookLabel) => void; mission?: { label: string; onGo: () => void } }) {
+function OwnedBookReader({ entry, edition, owner, lang, onClose: close, together, onPlayMoment, mission }: { entry: LibraryBookEntry; edition: string; owner: string; lang: "en" | "he"; onClose: () => void; together: boolean; onPlayMoment?: (title: BookLabel) => void; mission?: { label: string; onGo: (choiceId: string | null) => void } }) {
   const { childProfile } = useArbor();
   // One close per opening: Escape is heard here (Kid Mode's capture lock) and, where no lock
   // stops it, by the reader's own key handler too.

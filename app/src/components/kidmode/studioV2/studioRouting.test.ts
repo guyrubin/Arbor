@@ -65,7 +65,7 @@ describe("KS3-I A8/A3/A9: one kid router", () => {
     const overlay = readFileSync(path.join(__dirname, "..", "KidModeOverlay.tsx"), "utf8");
     expect(overlay).toContain("initialSheetOpen={arcadeWorldId === ALL_GAMES_SHEET}");
     // one Back router on both homes (2.0: rooms off, so a game goes back to its world, then home)
-    expect(overlay).toContain("const backOrigin = studio3BackOrigin(view, arcadeWorldId, origin, { rooms: studio3On });");
+    expect(overlay).toContain("const backOrigin = studio3BackOrigin(view, arcadeWorldId, origin, { rooms: studio3On, child: childProfile });");
     expect(overlay).not.toMatch(/studio3On \|\| isStudioView\(view\) \? studioBack/);
   });
 });

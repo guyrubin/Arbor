@@ -1,0 +1,73 @@
+/* My books only. Both cover makers keep their 3:4 art window. Stretch
+   the paper to each row's tallest title instead of clipping the text. */
+.arbor-play [data-kid-library-grid] > li {
+  display: flex;
+  min-inline-size: 0;
+}
+.arbor-play [data-kid-library-grid] > li > button {
+  min-inline-size: 0;
+  box-shadow: var(--k-d1) !important;
+  transition: transform var(--k-tap) var(--studio-ease-soft), box-shadow var(--k-tap) var(--studio-ease-soft);
+}
+.arbor-play [data-kid-library-grid] .kid-book-cover__object {
+  flex: none;
+}
+.arbor-play [data-kid-library-grid] > li > button > span:last-child {
+  /* Unclamp the two shared components' inline caption styles here only. */
+  display: block !important;
+  overflow: visible !important;
+  margin-block: auto;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.arbor-play [data-kid-library-grid] [data-kid-library-book] [data-kid-book-title-plate] {
+  /* The loading plate shares the visible caption of its book. */
+  display: none;
+}
+
+/* A cloth binding distinguishes the illustrated library editions without
+   adding a second label. The spine follows the reading direction. */
+.arbor-play [data-kid-library-grid] [data-kid-library-book] .kid-book-cover__object::after {
+  inline-size: 8px;
+  background: linear-gradient(to bottom,
+    var(--studio-teal-ink) 8%, var(--studio-teal-soft) 8% 9%,
+    var(--studio-teal-ink) 9% 91%, var(--studio-teal-soft) 91% 92%,
+    var(--studio-teal-ink) 92%);
+  border-inline-end: 1px solid var(--studio-line);
+}
+/* Physical centering matters here. An inline-start offset plus a physical
+   negative translation shifts the figure out of its scene in Hebrew. */
+.arbor-play [data-kid-library-grid] .kid-book-cover__figure {
+  inset-inline: auto;
+  left: 50%;
+}
+.arbor-play [data-kid-library-grid] > li > button:focus-visible {
+  outline: 3px solid var(--studio-teal-ink);
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .arbor-play [data-kid-library-grid] > li > button:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--k-d2) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arbor-play [data-kid-library-grid] > li > button.play-pressable {
+    transition: none;
+    transform: none;
+  }
+}
+@media (forced-colors: active) {
+  .arbor-play [data-kid-library-grid] > li > button {
+    border: 2px solid ButtonText !important;
+  }
+  .arbor-play [data-kid-library-grid] > li > button:focus-visible {
+    outline-color: Highlight;
+  }
+}
+@media (max-width: 319px) {
+  .arbor-play [data-kid-library-grid] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

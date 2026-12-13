@@ -149,6 +149,8 @@ export interface PageOverlay {
   /** Shown only while a repair item is (not) done: the worn helmet hides when
    *  the helmet is tapped; the helmet on the heap appears. */
   showWhen?: { item: string; done: boolean };
+  /** On a rejoined page, render this illustration only for the committed branch. */
+  forChoices?: readonly string[];
 }
 
 /** A patch of the plate redrawn OVER the hero (p8: the water surface over the

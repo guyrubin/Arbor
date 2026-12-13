@@ -146,7 +146,7 @@ describe("Fable render: the bar names the world reached from the home tile", () 
     expect(overlay).toMatch(/<span className=\{[^}]*"hidden sm:inline"\} data-kid-back-label="">\{backName\}<\/span>/);
     const backName = overlay.slice(overlay.indexOf("const backName ="), overlay.indexOf("const backAria ="));
     expect(backName).toContain("originName(backOrigin, kidLang)");
-    expect(overlay).toContain("const backOrigin = studio3BackOrigin(view, arcadeWorldId, origin, { rooms: studio3On });");
+    expect(overlay).toContain("const backOrigin = studio3BackOrigin(view, arcadeWorldId, origin, { rooms: studio3On, child: childProfile });");
     expect(overlay).toContain("onClick={studioBack}");
   });
 });

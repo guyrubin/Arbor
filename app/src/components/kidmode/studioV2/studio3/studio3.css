@@ -516,6 +516,9 @@
 @media (min-width:700px) and (max-width:1199.98px) and (min-height:700px){
   .s3-room__plate [data-s3-tablet]{left:var(--s3-tx)!important;top:var(--s3-ty)!important;height:var(--s3-th)!important}
   .s3-room__plate [data-s3-tablet][data-zone]{width:var(--s3-tw)!important}
+  /* W11: the Toybox shelf toys stand as tall as fits between the bar and the shelf (studio3Rooms
+     STUDIO3_TABLET_SHELF, --s3-tsh), not W8's 8 %. */
+  .s3-room__plate [data-s3-tablet][data-s3-tablet-shelf]{height:var(--s3-tsh)!important}
 }
 /* W9 (phones): an object with a phone place (studio3Rooms STUDIO3_PHONE_PLACES, carried as --s3-p*
    upright and --s3-l* on its side) takes it here, so no spot sits under the kid bar and no two hit
@@ -538,5 +541,17 @@
      through the bar) and its hit area is the 56 px below the bar, over the roof's top. */
   .s3-room__plate .fest-flag{top:calc(24.5% + 28px)!important;height:56px!important;inline-size:48px;aspect-ratio:auto;padding-block-end:28px}
   .s3-room__plate .fest-flag img{position:absolute;inset-block-end:28px;inset-inline-start:50%;translate:-50% 0;inline-size:auto;block-size:14cqh}
+  .s3-room .s3-room__plate :is(.fest-flag,.bp-door,.s3-cozy__lamp){min-inline-size:48px;min-block-size:48px}
+}
+/* W11 desk (desktop and laptop screens, 1200 px wide and up): an object with a desktop place
+   (studio3Rooms STUDIO3_DESKTOP_PLACES, carried as --s3-d*) takes it here, so no spot sits under the
+   kid bar and no two hit areas overlap; phones and tablets never match this query. The query is
+   STUDIO3_DESKTOP_MEDIA (studio3Rooms.ts); keep the two the same. */
+@media (min-width:1200px){
+  .s3-room__plate [data-s3-desktop]{left:var(--s3-dx)!important;top:var(--s3-dy)!important;height:var(--s3-dh)!important;padding-block-end:var(--s3-dd)!important}
+  .s3-room__plate [data-s3-desktop][data-zone]{width:var(--s3-dw)!important}
+  /* The Festival flag stands on the theatre's roof, no higher than the bar's foot (as on phones);
+     the lamp and the Bottle Post's bottle are full targets. */
+  .s3-room__plate .fest-flag{height:min(14%, calc(24.5% - 82px))!important}
   .s3-room .s3-room__plate :is(.fest-flag,.bp-door,.s3-cozy__lamp){min-inline-size:48px;min-block-size:48px}
 }

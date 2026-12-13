@@ -33,7 +33,8 @@ import { canonicalBookHandback } from "../../../../../lib/programs/canonicalBook
 import type { ReadMode } from "../../../../../lib/library/readMode";
 import type { BookLang, BookReaderChild } from "../../../../../lib/library/types";
 import { STUDIO3_ROOM_ORDER } from "../../studio3/studio3Rooms";
-import { VALLEY_BOOK_MISSION, valleyBookCopy, valleyBookHandoff } from "./valleyBook";
+import { clearValleyLaunch, festivalBookLaunchFor, launchValleyMission, VALLEY_LAUNCH_MS } from "../discover/valleyMissions";
+import { launchValleyBookMission, VALLEY_BOOK_MISSION, valleyBookCopy, valleyBookHandoff } from "./valleyBook";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.resolve(here, "..", "..", "..", "..", "..", "..", "public");
@@ -181,5 +182,42 @@ describe("the ending's one optional hand-off: the Valley Festival", () => {
     expect(night).toContain("data-book-end-close");
     // the closing frame thanks the guest, by name, in the book's words
     expect(night).toContain("Dana");
+  });
+});
+
+describe("Book choice to Festival stage", () => {
+  it.each([
+    ["a", "flowers", ["bloom-start", "bloom-end", "bloom-middle"]],
+    ["b", "rings", ["ring-middle"]],
+    ["c", "both", ["bloom-start", "bloom-end", "ring-middle"]],
+  ] as const)("rejoins with %s and hands over only its design", (choiceId, motif, expected) => {
+    for (const lang of ["en", "he"] as const) {
+      const out = renderToStaticMarkup(
+        <BookReader book={book} lang={lang} child={{ id: "synthetic", name: "Dana", gender: "girl" }} onClose={() => {}} dev={false}
+          narration="off" initialState={{ at: "p6", choiceId, selected: null, repaired: [], dir: 1 }} initialBox={{ width: 375, height: 812 }} initialRevealed />
+      );
+      const shown = [...out.matchAll(/data-book-overlay="((?:bloom|ring)-[^"]+)"/g)].map((m) => m[1]);
+      expect(shown).toEqual(expected);
+      expect(out).not.toContain('data-hidden=""');
+    }
+    const open = vi.fn();
+    launchValleyBookMission("valley-festival", "synthetic", open, choiceId);
+    expect(open).toHaveBeenCalledWith("story");
+    expect(festivalBookLaunchFor("synthetic")).toEqual({ childId: "synthetic", motif });
+    expect(festivalBookLaunchFor("other")).toBeNull();
+    expect(festivalBookLaunchFor("synthetic", Date.now() + VALLEY_LAUNCH_MS + 1)).toBeNull();
+    clearValleyLaunch();
+    expect(festivalBookLaunchFor("synthetic")).toBeNull();
+  });
+  it("does not revive a motif on an ordinary launch, a different mission or an unrecognized branch", () => {
+    const open = vi.fn();
+    launchValleyBookMission("valley-festival", "a", open, "b");
+    launchValleyMission("valley-festival", "a", open);
+    expect(festivalBookLaunchFor("a")).toBeNull();
+    launchValleyBookMission("valley-festival", "a", open, "unknown");
+    expect(festivalBookLaunchFor("a")).toBeNull();
+    launchValleyBookMission("lantern-run", "a", open, "b");
+    expect(open).toHaveBeenCalledTimes(3);
+    clearValleyLaunch();
   });
 });

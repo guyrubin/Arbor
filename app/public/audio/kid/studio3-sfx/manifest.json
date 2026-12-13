@@ -13,6 +13,27 @@
   "pillow": 927,
   "ratchet": 1424,
   "splash": 1498,
-  "tumble": 1400
+  "tumble": 1400,
+  "bell-d5": 520,
+  "drum-1": 250,
+  "drum-2": 250,
+  "drum-3": 250,
+  "glass-a4-1": 520,
+  "glass-a4-2": 520,
+  "glass-a4-3": 520,
+  "harp-e5-1": 480,
+  "harp-e5-2": 480,
+  "harp-e5-3": 480,
+  "marimba-c5": 480,
+  "marimba-g4": 480,
+  "page-1": 440,
+  "page-2": 440,
+  "page-3": 440,
+  "pillow-1": 360,
+  "pillow-2": 360,
+  "pillow-3": 360,
+  "wood-1": 160,
+  "wood-2": 160,
+  "wood-3": 160
  }
 }

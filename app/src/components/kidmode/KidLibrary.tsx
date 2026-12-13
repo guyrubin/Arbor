@@ -12,7 +12,7 @@
  * - KS3-I C8: a book without its own cover is a title card; neighbouring
  *   title cards stand on different Studio plates (kidBookPlates, for the
  *   grid's measured column count: 2 at phone width, 3+ from sm up), and the
- *   title is shown once per tile (on the card, not again under it).
+ *   title is shown once per tile, in the same position below each picture.
  * - A child with nothing to read gets an honest line with the hero, never a
  *   grid of content written for someone else.
  * - Zero model calls: covers are static art or token title cards.
@@ -32,9 +32,19 @@ import { heroSheetOwnerKey, subscribeHeroSheetOwner } from "../../lib/heroSheetS
 import { scopedKidLibraryKey } from "./kidLibraryScope";
 import type { KidBook } from "./kidBooks";
 import { useHeroSheetState } from "./hero/useHeroSheet";
-import { resolvePose } from "./hero/heroSheet";
+import { resolvePose, type HeroPoseId } from "./hero/heroSheet";
 import type { LibraryBookEntry } from "../../lib/bookAssets";
 import { StockBookTile } from "./studioV2/missions/book/StockBookTile";
+import "./kidLibrary.css";
+
+// Keep the cover recognisable before a child can read its title. Use only
+// poses on the same approved sheet, with resolvePose's existing idle fallback.
+const COVER_POSE: Partial<Record<string, HeroPoseId>> = {
+  "david-and-goliath": "dash",
+  "noahs-ark": "cheer",
+  "jonah-and-the-great-fish": "tiptoe",
+  "jacob-wrestling-the-angel": "freeze-a",
+};
 
 export interface KidLibraryProps {
   books: readonly KidBook[];
@@ -90,7 +100,7 @@ function ScopedKidLibrary({ books, theme, lang, childProfile, loadingId, onOpen,
   // 5 Dec: the child's OWN full figure stands in each story's scene: only a sheet drawn for this
   // child (or their chosen stock hero), never the proof sheet or a placeholder (B-BOOK-31).
   const own = useHeroSheetState(childProfile);
-  const figure = own.ready && (own.from === "child" || own.from === "device" || own.from === "stock") ? resolvePose(own.sheet, "idle")?.sprite.url ?? null : null;
+  const sheet = own.ready && (own.from === "child" || own.from === "device" || own.from === "stock") ? own.sheet : null;
   // The tile before and the tile above are a title card's neighbours; "above" is `columns` back,
   // measured from the laid-out grid (2 at phone width, 3+ in the sm+ auto-fit grid).
   const [grid, setGrid] = useState<HTMLUListElement | null>(null);
@@ -109,6 +119,7 @@ function ScopedKidLibrary({ books, theme, lang, childProfile, loadingId, onOpen,
             <li key={b.story.id} style={{ opacity: loadingId && loadingId !== b.story.id ? 0.6 : 1 }}>
               <KidBookCover
                 layout="grid"
+                shelfCaption
                 eager={i < KID_BOOK_EAGER_COUNT}
                 storyId={b.story.id}
                 title={kidIsolate(lang === "he" ? b.story.titleHe : b.story.title)}
@@ -118,7 +129,7 @@ function ScopedKidLibrary({ books, theme, lang, childProfile, loadingId, onOpen,
                 readLabel={kidsStoriesText("kidBooks.readMark", lang)}
                 onOpen={() => { if (!loadingId) onOpen(b.story); }}
                 hero={ownHero}
-                figure={figure}
+                figure={resolvePose(sheet, COVER_POSE[b.story.id] ?? "idle")?.sprite.url ?? null}
                 plate={plates[i]}
               />
             </li>

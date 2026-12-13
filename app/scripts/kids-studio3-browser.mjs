@@ -1,13 +1,13 @@
 /** Kids Studio 3.0 browser check: the default-on kid home (valley, five rooms, Chaos Garage)
  * driven through the REAL Kid Mode overlay (KidModeOverlay) on the synthetic preview adapters
- * (`dist-studio-preview`, `?studio3Overlay`). It covers parts 1-7 of the KS3 plan, Stream B:
+ * (`dist-studio-preview`, `?studio3Overlay`). It covers:
  *
- *   1. Valley: five portals open their rooms; the dock's Play, Make, Read, My creations and
- *      All games land on the right views.
+ *   1. Valley: five portals open their rooms. Play, Make, My books, Mine and All games
+ *      reach their destinations. Back restores the sheet an activity was opened from.
  *   2. Rooms: every object is hit-testable (not occluded); the first tap reacts and offers
  *      "Play"; the second opens the activity; Back returns to the same room. The Story room's
  *      theatre opens Story Stage (KIDS-07): pick, place, act it out, Make a puppet (the props on
- *      Clay Theatre's set, Back to the stage as left), Watch a story, undo, Back to the room. All 20 menu
+ *      Clay Theatre's set, Back to the stage as left), Watch a story, undo, Back to the room. All 21 menu
  *      activities are reached. Age-gated activities are absent at 38 months, present at 74.
  *   3. Chaos Garage: build, Undo, test drive, result, Try again keeps parts, back to the
  *      Toybox; the 5-tap ball secret; the plate's objects react in place and the bench drawer's
@@ -64,6 +64,12 @@
  *      the room. A2-12: the bottles drawn on the Cozy table are a toy: named, not covered at their
  *      centre, a line of their own on each tap, and no Play (they open no maker).
  *
+ *  21. Short games open from All games for children aged five and up.
+ *  22. A Cozy-only session restores Home from a stale Garage link and offers only its own makers.
+ *  23. The older child's three arcade games start, pause and return to All games.
+ *  24. Sneak & Freeze appears in the Toybox at 60 months and moves to Mystery Trail at 72.
+ *      The age cutoff and device opt-out apply to both the room and All games.
+ *
  * Objects are targeted by their data attributes (spot key, activity id from the overlay's
  * `data-kid-view`), never by coordinates, so re-measured rooms keep passing.
  * Synthetic child, no API or external request, no microphone, sound muted.
@@ -86,7 +92,7 @@ import { GAMES as MAKER_GAMES, pauseMakerClock, play as playMaker } from './kids
 const output = path.resolve(process.env.KIDS_STUDIO3_EVIDENCE_DIR || 'output/kids-studio3');
 await mkdir(output, { recursive: true });
 const partArg = process.argv.indexOf('--part');
-const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23]);
+const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]);
 /** KS3-H-1: the 390 x 844 phone the Play-line wrap was measured on, beside the release cells.
  *  Only parts that name these ids run on them. */
 const EXTRA_VIEWPORTS = [{ id: 'mobile390-en', w: 390, h: 844, lang: 'en' }, { id: 'mobile390-he', w: 390, h: 844, lang: 'he' },
@@ -106,8 +112,11 @@ const ROOMS = ['toybox', 'story', 'sound', 'trail', 'cozy'];
  *  Sound and Trail are hidden, not locked (kidSession.ts YOUNG_ROOMS). */
 const roomsFor = months => (months < 72 ? ['toybox', 'story', 'cozy'] : ROOMS);
 /** The activities that live only in Sound and Trail (studio3Rooms.ts): not on a 3–5's valley. */
-const OLDER_ROOM_ACTIVITIES = ['rhythm-garden', 'sound-explorer', 'memory', 'puzzle', 'pattern', 'river-rescue', 'sneak', 'fox-trail', 'ice-age-friend'];
-const offeredFor = months => MENU_ACTIVITIES.filter(id => (months >= 48 || !GATED_AT_38_MONTHS.includes(id)) && (months >= 72 || !OLDER_ROOM_ACTIVITIES.includes(id)));
+const OLDER_ROOM_ACTIVITIES = ['rhythm-garden', 'sound-explorer', 'memory', 'puzzle', 'pattern', 'river-rescue', 'fox-trail', 'ice-age-friend'];
+const offeredFor = months => MENU_ACTIVITIES.filter(id =>
+  (months >= 48 || !GATED_AT_38_MONTHS.includes(id)) &&
+  (months >= 60 || id !== 'sneak') &&
+  (months >= 72 || !OLDER_ROOM_ACTIVITIES.includes(id)));
 /** Activities a 38-month-old is not offered (catalogue age bands start at 48m). */
 const GATED_AT_38_MONTHS = ['pattern'];
 /** The default games and the object that opens each one on the 3.0 path. */
@@ -195,6 +204,13 @@ async function openCell(browser, viewport, { months = 74, motion = 'reduce', pla
     // The synthetic plan sheet's pictures (plan cells only; see PLAN_SHEET_DOC).
     if (plan && url.origin === base && /^\/api\/plans\/plates\/plan-poo-sit\/[A-Za-z0-9-]+$/.test(url.pathname)) return route.fulfill({ status: 200, contentType: 'image/png', body: ONE_PIXEL_PNG });
     if (plan && url.origin === base && /^\/api\/children\/[^/]+\/book-assets\/plan-poses\/file$/.test(url.pathname) && url.searchParams.get('path')?.startsWith(`hero-sheets/${SYNTHETIC_SHEET}/`)) return route.fulfill({ status: 200, contentType: 'image/png', body: ONE_PIXEL_PNG });
+    // The local review profile has no legacy narration manifest. Match the optional asset
+    // endpoint's missing-file contract exactly. Leave every other API request blocked.
+    if (route.request().method() === 'GET' && url.origin === base &&
+        url.pathname === '/api/children/studio-v2-synthetic-review/book-assets/david-and-goliath/file' &&
+        url.searchParams.get('path') === 'manifest.json' && url.searchParams.get('optional') === '1') {
+      return route.fulfill({ status: 204, headers: { 'cache-control': 'private, no-store' } });
+    }
     if (url.origin === base && !url.pathname.startsWith('/api/')) return route.continue();
     problems.push(`unexpected request ${url.href}`);
     return route.abort();
@@ -279,10 +295,10 @@ async function portal(cell, room) {
   await waitView(cell.page, `studio-room:${room}`, `portal ${room}`);
 }
 async function barBack(cell) { await cell.press(cell.page.locator(BAR_BACK)); }
-// All games is the first picture card among the places.
+// One Games button in the dock opens the room index.
 const ALL_GAMES = '[data-studio3-all][aria-controls="s3-all-games"]';
 /** KS3-I A1/A5: Chaos Garage opens from the All games sheet's garage tile (under the Toybox), as the
- *  Toybox's own garage spot and (KS-Studio, 4 Dec) the dock's Let's make also do. */
+ *  Toybox's own garage spot and the Make sheet also do. */
 async function openGarageFromSheet(cell) {
   await cell.press(cell.page.locator(ALL_GAMES));
   await cell.press(cell.page.locator('#s3-all-games [data-studio3-sheet-tile="chaos-garage"]'));
@@ -298,9 +314,11 @@ async function openWorldRestored(cell, worldId) {
 }
 /** The All games sheet's tiles, in order, and its room sections. */
 async function sheetIndex(page) {
+  await page.locator('#s3-all-games').waitFor();
   const tiles = await page.locator('#s3-all-games [data-studio3-sheet-tile]').evaluateAll(els => els.map(el => el.dataset.studio3SheetTile));
   const rooms = await page.locator('#s3-all-games [data-studio3-sheet-room]').evaluateAll(els => els.map(el => el.dataset.studio3SheetRoom));
-  return { tiles, rooms };
+  const featured = await page.locator('#s3-all-games [data-horizon-game]').evaluateAll(els => els.map(el => el.dataset.horizonGame));
+  return { tiles, rooms, featured };
 }
 
 /** Bring a spot to the middle of the room's sideways scroller, then hit-test five points. */
@@ -356,7 +374,7 @@ async function part1Valley(cell, record) {
   await atValley(page);
   await waitView(page, 'home', 'Kids Studio 3.0 is the default home');
   await noOverflow(page, 'valley');
-  await minTarget(page.locator('[data-studio3-portal], [data-studio3-all], .s3-dock button'), 'valley');
+  await minTarget(page.locator('[data-studio3-portal], [data-studio3-play], .s3-dock button'), 'valley');
   assert.deepEqual(await page.locator('[data-studio3-portal]').evaluateAll(els => els.map(el => el.dataset.studio3Portal)), ROOMS, 'The valley shows the five places');
   await shot(cell, 'valley');
   for (const room of ROOMS) {
@@ -364,17 +382,52 @@ async function part1Valley(cell, record) {
     await barBack(cell);
     await atValley(page);
   }
-  const dock = [
-    ['play', '[data-studio3-play]', 'studio-room:toybox'],
-    // KS-Studio (4 Dec): Let's make, the white second pill, opens Chaos Garage while the Toybox is open.
+  const actions = [
+    ['play', '.s3-home__main [data-studio3-play]', 'studio-room:toybox'],
     ['make', '.s3-dock [data-studio3-make]', 'studio-garage'],
     ['read', '.s3-dock [data-studio3-read]', 'journeys'],
     ['mine', '.s3-dock [data-studio-open-collection]', 'studio-collection'],
   ];
-  for (const [name, selector, expected] of dock) {
+  for (const [name, selector, expected] of actions) {
     await cell.press(page.locator(selector));
-    await waitView(page, expected, `dock ${name}`);
+    if (name === 'make') {
+      const make = page.locator('#s3-make');
+      await make.waitFor();
+      await minTarget(make.locator('button'), 'Make sheet');
+      await noOverflow(page, 'Make sheet');
+      assert.equal(await make.locator('[data-studio3-sheet-tile="stitch-garden"]').count(), 1, 'Make includes Stitch Garden');
+      assert.equal(await make.locator('[data-studio3-sheet-tile="memory"], [data-valley-game]').count(), 0, 'Make excludes regular and short games');
+      // The first browser paint can still be the lazy artwork fallback. Prove
+      // that the real covers arrive, then capture the finished sheet.
+      await page.waitForFunction(() => {
+        const covers = [...document.querySelectorAll('#s3-make [data-maker-cover]')];
+        return covers.length > 0 && covers.every(el => el.childElementCount > 0);
+      }, undefined, { timeout: 15_000 });
+      await shot(cell, 'make-sheet');
+      await cell.press(make.locator('[data-studio3-sheet-tile="chaos-garage"]'));
+    }
+    await waitView(page, expected, `home ${name}`);
+    if (name === 'read') {
+      const library = page.locator('[data-kid-library-grid]');
+      await library.waitFor();
+      await library.locator('button').first().waitFor();
+      await library.evaluate(el => Promise.all([...el.querySelectorAll('img')].filter(img =>
+        img.getBoundingClientRect().top < innerHeight).map(img => img.decode())));
+    }
+    if (name === 'mine') {
+      const roomForLabel = await page.locator('.studio-v2-bar [data-kid-exit-caption]').evaluate(el =>
+        el.closest('header').getBoundingClientRect().bottom - el.getBoundingClientRect().bottom);
+      assert.ok(roomForLabel >= -0.5, 'My creations must leave the exit instruction above the artwork');
+    }
     await shot(cell, `dock-${name}`);
+    if (name === 'make') {
+      await barBack(cell);
+      await page.locator('#s3-make').waitFor();
+      assert.equal(await page.locator('#s3-all-games').count(), 0, 'Back from the Make sheet returns to Make');
+      await cell.press(page.locator('#s3-make .s3-sheet__close'));
+      await atValley(page);
+      continue;
+    }
     for (let i = 0; i < 3 && !(await page.locator('[data-studio3-home]').count()); i++) await barBack(cell);
     await atValley(page);
   }
@@ -383,6 +436,7 @@ async function part1Valley(cell, record) {
   await cell.press(page.locator(ALL_GAMES));
   const sheet = await sheetIndex(page);
   assert.deepEqual(sheet.rooms, ROOMS.filter(room => sheet.rooms.includes(room)), 'All games lists the rooms in the valley\'s order');
+  assert.deepEqual(sheet.featured, ['skyshift', 'flip-fever', 'echo-heist']);
   const offered = offeredFor(cell.months);
   assert.deepEqual([...sheet.tiles].sort(), [...offered, 'chaos-garage'].sort(), 'All games = the menu + Chaos Garage');
   assert.equal(await page.locator('#s3-all-games [data-studio3-world]').count(), 0, 'All games shows no world doors');
@@ -398,7 +452,7 @@ async function part1Valley(cell, record) {
   await page.locator('#s3-all-games').waitFor({ timeout: 5_000 }).catch(() => assert.fail('Back from an All games tile reopens the sheet'));
   await cell.press(page.locator('#s3-all-games .s3-sheet__close'));
   assert.equal(await page.locator('#s3-all-games').count(), 0, 'The sheet closes');
-  record.part1 = { portals: ROOMS.length, dock: dock.map(([name]) => name).concat('all-games'), sheet };
+  record.part1 = { portals: ROOMS.length, actions: actions.map(([name]) => name).concat('all-games'), sheet };
 }
 
 /** KS-06 Sound Workshop (A2-09): the room is the instrument. The 3 × 8 grid toggles (aria-pressed),
@@ -409,6 +463,21 @@ async function soundWorkshopBeat(cell) {
   const { page } = cell;
   const pads = page.locator('[data-beat-pad]');
   assert.equal(await pads.count(), 24, 'Sound Workshop: a 3 × 8 beat grid');
+  // Narrow phones show two stacked bars of four. The playhead must stay in the same column
+  // across instruments, and each drum closes its own bar before the next harp starts.
+  if (cell.viewport.w < 480) {
+    const cells = await pads.evaluateAll(bs => bs.map(b => {
+      const r = b.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height };
+    }));
+    assert.ok(cells.every(r => r.w >= 48 && r.h >= 48), 'At least 48 px per pad');
+    for (let i = 0; i < 8; i++) {
+      assert.equal(cells[i].x, cells[8+i].x);
+      assert.equal(cells[i].x, cells[16+i].x);
+      assert.ok(cells[i].y < cells[8+i].y && cells[8+i].y < cells[16+i].y);
+    }
+    assert.ok(cells[16].y < cells[4].y, 'Second half follows the first three instruments');
+  }
   const pad = page.locator('[data-beat-pad="star:1"]');
   assert.equal(await pad.getAttribute('aria-pressed'), 'false', 'Sound Workshop: star harp step 2 starts off');
   await cell.press(pad);
@@ -420,6 +489,8 @@ async function soundWorkshopBeat(cell) {
   assert.equal(await page.locator('[data-beat-tempo]').count(), tempo ? 1 : 0, `Sound Workshop: the speed control is for ages 5–8 only (${cell.months} months)`);
   assert.equal(await page.locator('.s3-beat').getByText(/keep/i).count(), 0, 'Sound Workshop: no Keep my beat without a saved kind for it');
   await minTarget(page.locator('[data-beat-play], [data-beat-remix], [data-beat-speed]'), 'Sound Workshop controls');
+  // Freeze wall time before the first hit. Only runFor should advance this assertion's clock.
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 2500));
   const play = page.locator('[data-beat-play]');
   await cell.press(play);
   assert.equal(await play.getAttribute('aria-pressed'), 'true', 'Sound Workshop: Play starts the beat');
@@ -438,6 +509,7 @@ async function soundWorkshopBeat(cell) {
   await cell.press(play);
   assert.equal(await page.locator('[data-beat-pad][data-col]').count(), 0, 'Sound Workshop: Stop hides the playhead');
   assert.equal(await page.locator('[data-beat-dance]').count(), 0, 'Sound Workshop: the visitor rests when the beat stops');
+  await page.clock.resume();
   await noOverflow(page, 'Sound Workshop beat');
 }
 
@@ -633,7 +705,14 @@ async function part2Rooms(cell, record) {
             assert.equal(await page.locator(`[data-stage-spot] [data-stage-prop="${scene}"]`).count(), 1, `Back from Story Theater: the scene stands on the stage as its prop (${scene})`);
             assert.equal(await page.locator('[data-stage-spot] [data-stage-prop="basket"]').count(), 1, 'Back from Story Theater: the child\'s own prop is still on the stage');
             await cell.press(page.locator('[data-stage-act]'));
-            assert.match(((await page.locator('[data-stage-say]').textContent()) ?? ''), he ? /נבט/ : /Sprout/, 'Act it out! plays the Story Theater scene in the theatre\'s words');
+            const lines = [await page.locator('[data-stage-say]').textContent()];
+            const nextLine = page.locator('[data-stage-next]');
+            while (lines.length < 6 && await nextLine.count()) {
+              await cell.press(nextLine);
+              lines.push(await page.locator('[data-stage-say]').textContent());
+            }
+            assert.equal(await nextLine.count(), 0, 'Story Stage reaches the end of a scene');
+            assert.match(lines.join(' '), he ? /נבט/ : /Sprout/, 'Act it out! plays the Story Theater scene in the theatre\'s words');
             await shot(cell, 'story-stage-scene');
           }
           watched = true;
@@ -800,6 +879,8 @@ async function part16SoundWorkshopMotion(cell, record) {
   assert.equal(await pad.getAttribute('aria-pressed'), 'false', 'Sound Workshop: chimes step 2 starts off');
   await cell.press(pad);
   assert.equal(await pad.getAttribute('aria-pressed'), 'true', 'Sound Workshop: a tap turns the chimes on at step 2');
+  // Freeze wall time before the first hit. Only runFor should advance this assertion's clock.
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 2500));
   const play = page.locator('[data-beat-play]');
   await cell.press(play);
   assert.equal(await play.getAttribute('aria-pressed'), 'true', 'Sound Workshop: Play starts the beat');
@@ -910,12 +991,12 @@ const PLAN_BOOK_TITLE = { en: 'The toilet champion', he: 'הבטן שלי לומ
 const bookOnStage = he => (he ? `הסיפור "${PLAN_BOOK_TITLE.he}" עולה על הבמה! בוחרים חפצים, ואז מציגים.` : `The story “${PLAN_BOOK_TITLE.en}” comes onto the stage! Pick props, then act it out.`);
 const BOAT_ON_STAGE = { en: 'The paper boat sails onto the stage! Add props, then act it out.', he: 'סירת הנייר מפליגה אל הבמה! מוסיפים חפצים, ואז מציגים.' };
 const stageSay = async page => ((await page.locator('[data-stage-say]').textContent()) ?? '').trim();
-/** The synthetic plan book, from the valley's plan rail, read to its END. */
+/** The synthetic plan book, from the valley's plan invitation, read to its END. */
 async function openPlanBookToEnd(cell) {
   const { page } = cell;
   const rail = page.locator('[data-studio3-home] [data-kid-plan-rail]');
   await rail.waitFor({ timeout: 10_000 });
-  await cell.press(rail.locator('[data-kid-plan-open]'));
+  await cell.press(page.locator('[data-studio3-home] [data-kid-plan-open]'));
   const book = page.locator('[data-kid-library-book="plan-poo-sit.synthetic"]');
   await book.waitFor({ timeout: 10_000 });
   await readToEnd(cell);
@@ -1400,7 +1481,7 @@ async function part7Plan(cell, record) {
   await rail.waitFor({ timeout: 10_000 }).catch(() => assert.fail('The 3.0 home shows the plan rail for a child with an active plan ([data-kid-plan-rail])'));
   const box = await rail.boundingBox();
   assert.ok(box && box.y + box.height <= cell.viewport.h, 'The plan card is on the first screen');
-  assert.ok((await rail.innerText()).trim(), 'The plan card names the plan');
+  assert.ok((await rail.innerText()).trim(), 'The plan card has a visible label');
   const tried = rail.locator('[data-kid-plan-tried]');
   await tried.waitFor();
   await page.waitForFunction(() => !document.querySelector('[data-kid-plan-tried]')?.disabled);
@@ -1413,8 +1494,9 @@ async function part7Plan(cell, record) {
   await noOverflow(page, 'valley with plan card');
   await shot(cell, 'plan-rail');
   // PLAN A: the plan book opens in KidBookReaderView in one tap (not the Hero Stories fallback).
-  const open = rail.locator('[data-kid-plan-open]');
-  assert.equal(await open.count(), 1, 'The plan rail carries its book button');
+  const open = page.locator('[data-studio3-home] [data-kid-plan-open]');
+  assert.equal(await open.count(), 1, 'Home offers a single plan book button');
+  assert.equal(await open.getAttribute('data-studio3-play'), 'plan', 'The guide opens the plan directly');
   await minTarget(open, 'plan book button');
   await cell.press(open);
   await page.locator('[data-kid-library-book]').waitFor({ timeout: 10_000 })
@@ -1547,14 +1629,15 @@ async function part9HomeFinish(cell, record) {
   assert.deepEqual(bleed, { x: 0, w: viewport.w }, 'The valley is full bleed');
   // Every dock button carries its word, not an icon alone.
   const dock = await page.locator('.s3-dock button').evaluateAll(els => els.map(el => el.innerText.trim()));
-  // KS3-I A5 + KS-Studio (4 Dec): Let's play (the one dark primary), Let's make (white), Read,
-  // My creations. 5 Dec: All games moved out of the dock to the last place card.
   assert.equal(dock.length, 4, 'The dock has four buttons');
-  assert.equal(await page.locator('.s3-dock [aria-controls="s3-all-games"]').count(), 0, 'All games is a place card, not a dock button');
-  assert.equal(await page.locator(ALL_GAMES).count(), 1, 'One All games card');
-  assert.equal(await page.locator('.s3-dock .studio-v2__action-button:not(.studio-v2__action-button--alt)').count(), 1, 'One dark primary in the dock');
-  assert.equal(await page.locator('.s3-dock [data-studio3-play]').getAttribute('data-studio3-play'), 'continue', "Let's play continues the creation");
-  for (const word of dock) assert.ok(word.length > 0, `Every dock button shows a word (${JSON.stringify(dock)})`);
+  assert.equal(await page.locator(`.s3-dock ${ALL_GAMES}`).count(), 1, 'Games opens the room index from the dock');
+  assert.equal(await page.locator(ALL_GAMES).count(), 1, 'One All games entry');
+  assert.equal(await page.locator('.s3-dock [data-studio3-make][aria-controls="s3-make"]').count(), 1, 'Make opens its own sheet');
+  assert.equal(await page.locator('.s3-dock [data-studio3-play]').count(), 0, 'The dock does not repeat Play');
+  assert.equal(await page.locator('[data-studio3-home] .studio-v2__action-button:not(.studio-v2__action-button--alt)').count(), 1, 'One dark primary on Home');
+  assert.equal(await page.locator('[data-studio3-home] .studio-v2__action-button[data-studio3-play]').getAttribute('data-studio3-play'), 'continue', "Let's play continues the creation");
+  const labels = viewport.lang === 'he' ? ['משחקים', 'ליצור', 'הספרים שלי', 'שלי'] : ['Games', 'Make', 'My books', 'Mine'];
+  assert.deepEqual(dock.map(word => word.replace(/\s+/g, ' ')), labels, 'Each dock button shows its own label');
   await minTarget(page.locator('.s3-dock button'), 'labelled dock');
   // The today card holds the confirmed creation (no plan here) and opens its maker.
   const card = page.locator('[data-studio3-continue="textile"]');
@@ -1620,7 +1703,7 @@ async function part9HomeFinish(cell, record) {
   assert.ok(play && play.y >= 0 && play.y + play.height <= viewport.h + 1 && play.x >= 0 && play.x + play.width <= viewport.w + 1, `The Play button stays on the screen (${JSON.stringify(play)})`);
   await shot(cell, 'room-play-line');
   await noOverflow(page, 'room with the Play line');
-  record.part8 = { dock, tiles: doors, bleed: bleed.w };
+  record.part9 = { dock, tiles: doors, bleed: bleed.w };
 }
 
 /** Part 10 (KS3-H-1): every activity spot's Play button holds its description on one line and
@@ -1879,6 +1962,46 @@ async function part13ClayPremiere(cell, record) {
   record.part13 = { w: viewport.w, ...measured };
 }
 
+/** Parents can open just one room. Even a stale view and an empty collection must
+ * respect it. Exercise the real overlay against the synthetic session adapter. */
+async function part22RoomChoice(cell, record) {
+  const { page } = cell;
+  await page.addInitScript(() => {
+    localStorage.setItem('arbor.kidmode.session', JSON.stringify({
+      childId: 'studio-v2-synthetic-review', minutes: 15, rooms: ['cozy'], handover: false,
+      startedAt: Date.now(), elapsedMs: 0, runningSince: Date.now(), places: [],
+    }));
+    localStorage.setItem('arbor.kidmode.active', JSON.stringify({ open: true, view: 'studio-garage' }));
+  });
+  await cell.go();
+  await atValley(page);
+  assert.deepEqual(await page.locator('[data-studio3-portal]').evaluateAll(els => els.map(el => el.dataset.studio3Portal)), ['cozy']);
+  assert.equal(await page.locator('[data-studio3-garage]').count(), 0, 'A stale Garage view is dropped');
+  assert.equal(await page.locator('[data-studio3-read]').count(), 1);
+  await cell.press(page.locator(ALL_GAMES));
+  const games = await sheetIndex(page);
+  assert.deepEqual(games.featured, [], 'New games respect a Cozy-only session');
+  assert.deepEqual(games.rooms, ['cozy'], 'All games honours the selected room');
+  assert.ok(!games.tiles.includes('sneak') && !games.tiles.includes('chaos-garage'), 'No out-of-room activities');
+  await cell.press(page.locator('#s3-all-games .s3-sheet__close'));
+  await cell.press(page.locator('.s3-dock [data-studio3-make]'));
+  const make = page.locator('#s3-make');
+  await make.waitFor();
+  assert.equal(await make.locator('[data-studio3-sheet-tile="stitch-garden"]').count(), 1, 'Cozy makers remain available');
+  assert.equal(await make.locator('[data-studio3-sheet-tile="chaos-garage"]').count(), 0, 'Make respects the Toybox restriction');
+  await shot(cell, 'cozy-only-make');
+  await cell.press(make.locator('.s3-sheet__close'));
+  await cell.press(page.locator('.s3-dock [data-studio-open-collection]'));
+  await waitView(page, 'studio-collection', 'My creations in Cozy only');
+  const first = page.locator('[data-studio-keepsakes-make]');
+  await first.waitFor();
+  assert.equal(await first.getAttribute('data-studio-keepsakes-make'), 'stitch-garden');
+  await cell.press(first);
+  await waitView(page, 'studio-game:stitch-garden', 'First keepsake in Cozy only');
+  assert.equal(await page.locator('[data-studio3-garage]').count(), 0);
+  record.part22 = { rooms: ['cozy'], restored: 'home', firstMaker: 'stitch-garden' };
+}
+
 /** A2-11 (Guy, 7 Dec 2026; KS-08 "makers open from objects"): the room's own objects are the
  *  makers' doors. Names, first lines and the maker each opens are written out here (not read from
  *  the source), so a renamed object or a door opening the wrong maker fails. */
@@ -2002,7 +2125,9 @@ async function horizonRound(cell, record) {
   const { page, press, viewport, months } = cell;
   const pace = months < 72 ? 'gentle' : months < 108 ? 'classic' : 'expert';
   await cell.go();
-  assert.ok(await page.locator('.s3-place').first().evaluate(button => button.hasAttribute('data-studio3-all')));
+  await atValley(page);
+  assert.equal(await page.locator(ALL_GAMES).count(), 1, 'One persistent Games control');
+  assert.ok(await page.locator('.s3-dock button').first().evaluate(button => button.hasAttribute('data-studio3-all')), 'Games leads the dock');
   await press(page.locator(ALL_GAMES));
   const games = ['skyshift', 'flip-fever', 'echo-heist'];
   const shelf = page.locator('#s3-all-games [data-horizon-game]');
@@ -2029,6 +2154,55 @@ async function horizonRound(cell, record) {
     await page.locator('#s3-all-games').waitFor();
   }
   record.games = games;
+}
+
+// A five-year-old can play Sneak before the Trail unlocks. Both doors follow the same rules.
+async function part24Sneak(cell, record, disabled = false) {
+  const { page, press, months } = cell;
+  const room = disabled || months < 60 ? null : months < 72 ? 'toybox' : 'trail';
+  if (disabled) await page.addInitScript(() => localStorage.setItem('arbor.flags.sneakFreeze', '0'));
+  await cell.go();
+  await atValley(page);
+  assert.deepEqual(await page.locator('[data-studio3-portal]').evaluateAll(els => els.map(el => el.dataset.studio3Portal)), roomsFor(months));
+  await press(page.locator(ALL_GAMES));
+  const sheet = await sheetIndex(page);
+  assert.deepEqual(sheet.featured, ['skyshift', 'flip-fever', 'echo-heist']);
+  const expected = offeredFor(months).filter(id => !disabled || id !== 'sneak');
+  assert.deepEqual([...sheet.tiles].sort(), [...expected, 'chaos-garage'].sort(), 'The game index follows the age and device settings');
+  const activity = page.locator('[data-studio-game="sneak"][data-studio-phase]');
+  if (room) {
+    const tile = page.locator(`#s3-all-games [data-studio3-sheet-room="${room}"] [data-studio3-sheet-tile="sneak"]`);
+    await press(tile);
+    await waitView(page, 'studio-game:sneak', 'All games → Sneak');
+    await activity.waitFor();
+    await expectBackTo(cell, 'allGames', 'Sneak from All games');
+    await barBack(cell);
+    await page.locator('#s3-all-games').waitFor();
+  }
+  await press(page.locator('#s3-all-games .s3-sheet__close'));
+  await portal(cell, 'toybox');
+  assert.equal(await page.locator('[data-studio3-spot="tiptoe"]').count(), room === 'toybox' ? 1 : 0, 'Toybox offers Sneak only at 60–71 months with the game enabled');
+  record.part24 = { months, disabled, room };
+  if (!room) return;
+  if (room === 'trail') {
+    await barBack(cell);
+    await atValley(page);
+    await portal(cell, 'trail');
+  }
+  const key = room === 'toybox' ? 'tiptoe' : 'bridge';
+  const hit = await hitTest(page, key);
+  assert.ok(hit.centre && hit.hits >= 3, `${room}/${key} is reachable (${hit.hits}/5 hits, ${hit.blockers.join(', ')})`);
+  await press(page.locator(`[data-studio3-spot="${key}"]`));
+  const play = page.locator(`[data-studio3-open="${key}"]`);
+  await play.waitFor();
+  await minTarget(play, `${room}/${key} Play`);
+  await shot(cell, `sneak-${months}m-${room}`);
+  await press(play);
+  await waitView(page, 'studio-game:sneak', `${room} → Sneak`);
+  await activity.waitFor();
+  await expectBackTo(cell, room, 'Sneak from a room');
+  await barBack(cell);
+  await atRoom(page, room);
 }
 
 // ── Matrix ──────────────────────────────────────────────────────────────────────────────
@@ -2068,6 +2242,13 @@ const runs = [
   [17, 'book-stage-boat', part17BookStageBoat, { plan: true }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [18, 'missing-sign', part18MissingSign, {}, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [19, 'sound-workshop-landscape', part19SoundWorkshopLandscape, {}, ['landscape-en', 'landscape-he']],
+  [22, 'selected-rooms', part22RoomChoice, {}, ['mobile-en', 'mobile-he']],
+  [22, 'selected-rooms-60m', part22RoomChoice, { months: 60 }, ['desktop-en']],
+  [24, 'sneak-59m', part24Sneak, { months: 59 }, ['mobile-en']],
+  [24, 'sneak-60m', part24Sneak, { months: 60 }, ['mobile-en', 'mobile-he']],
+  [24, 'sneak-71m', part24Sneak, { months: 71 }, ['desktop-en', 'desktop-he']],
+  [24, 'sneak-72m', part24Sneak, { months: 72 }, ['mobile-he']],
+  [24, 'sneak-off', (cell, record) => part24Sneak(cell, record, true), { months: 60 }, ['mobile-he']],
   [20, 'maker-doors', part20MakerDoors, {}, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [13, 'clay-premiere', part13ClayPremiere, { realHero: true }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he', 'mobile390-en', 'mobile390-he']],
 ];
