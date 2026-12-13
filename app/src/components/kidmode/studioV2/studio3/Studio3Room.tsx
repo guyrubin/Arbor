@@ -13,7 +13,7 @@ import { roomAllowsActivity } from "./studioAccess";
 import { playRoomCue } from "../../audio/roomCue";
 import { kidMusicPlay, kidMusicStop } from "../../audio/kidMusic";
 import { createKidSoundBank, type KidSoundBank } from "../../audio/kidSoundBank";
-import { STUDIO3_SFX_BASE, studio3RoomSfx, studio3SpotSfx, studio3SpotSound } from "./studio3Sfx";
+import { ROOM_CUE_PART, STUDIO3_SFX_BASE, studio3RoomSfx, studio3SpotSfx, studio3SpotSound } from "./studio3Sfx";
 import { sneakFreezeFlagOn } from "../../kidWorlds";
 import { studioCopy } from "../studioCopy";
 import { studioActivity, type StudioActivityId } from "../studioCatalog";
@@ -333,7 +333,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     return () => { b.dispose(); if (bank.current === b) bank.current = null; };
   }, [lang, room]);
   useEffect(() => {
-    if (mission || missionUp || beat.playing) bank.current?.stopNotes?.("room");
+    if (mission || missionUp || beat.playing) bank.current?.stopNotes?.(ROOM_CUE_PART);
   }, [mission, missionUp, beat.playing]);
   // B-KID-180: each room plays its own loop (the toybox shares the garage's workshop track).
   // The Lantern Run's racer has its own sound: the room's loop rests until the child is back.
@@ -373,7 +373,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     taps.current[s.key] = tap + 1;
     const sound = studio3SpotSound(room, s.key, tap);
     setSaid((n) => n + 1);
-    bank.current?.stopNotes?.("room");
+    bank.current?.stopNotes?.(ROOM_CUE_PART);
     bank.current?.unlock();
     setHint(null);
     setInstrumentQuiet(beatRoom && s.target.kind === "toy");

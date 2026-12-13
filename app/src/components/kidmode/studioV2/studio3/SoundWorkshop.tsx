@@ -3,7 +3,7 @@ import { Play, Shuffle, Square } from "lucide-react";
 import { useKidReadAloudMuted } from "../../audio/kidAudio";
 import { runBeatClock } from "../../audio/beatClock";
 import type { KidSoundBank } from "../../audio/kidSoundBank";
-import { studio3BeatSound } from "./studio3Sfx";
+import { ROOM_CUE_PART, studio3BeatSound } from "./studio3Sfx";
 import {
   BEAT_ROWS, BEAT_START, BEAT_STEPS, BEAT_STEP_MS, BEAT_STOPPED, BEAT_TEMPOS, beatHits, beatStepMs, remixBeat, soundWorkshopCopy, toggleBeat,
   type BeatGrid, type BeatRow, type BeatTempo,
@@ -81,7 +81,7 @@ export default function SoundWorkshop({ lang, childId, tempoOffered, bank, spotH
 
   const toggle = (row: BeatRow, r: number, s: number) => {
     if (!playing && !grid[r][s]) {
-      bank.current?.stopNotes?.("room");
+      bank.current?.stopNotes?.(ROOM_CUE_PART);
       bank.current?.unlock();
       hit(row);
     }

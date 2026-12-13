@@ -81,6 +81,7 @@ export const GARAGE_SFX: readonly Studio3Sfx[] = [...new Set<Studio3Sfx>(["ratch
 /** Optional musical signatures from the listening study. Seconds from a
  *  single Web Audio start time, sound, relative gain. Never play on entry. */
 type CueNote = readonly [at: number, id: Studio3Sfx, gain: number];
+export const ROOM_CUE_PART = "room-cue";
 export const ROOM_CUES: Readonly<Record<Studio3RoomId, readonly CueNote[]>> = {
   toybox: [[0, "wood-1", .85], [.144, "wood-2", .74], [.32, "wood-3", .9], [.48, "marimba-g4", .7], [.64, "marimba-c5", .7]],
   story: [[0, "page-1", .72], [.155, "marimba-g4", .74], [.42, "marimba-c5", .72], [.725, "harp-e5-1", .69]],

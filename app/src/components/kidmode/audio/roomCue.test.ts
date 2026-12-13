@@ -22,7 +22,7 @@ describe("optional room invitations", () => {
       b.play.mockClear();
       playRoomCue(room, b as unknown as KidSoundBank);
       expect(b.play.mock.calls).toEqual(ROOM_CUES[room].map(([at, id, gain]) =>
-        [id, { at: 3 + at, gain, pitched: true, part: "room" }]));
+        [id, { at: 3 + at, gain, pitched: true, part: "room-cue" }]));
     }
     vi.advanceTimersByTime(1600);
     expect(voice.listener).toBeNull();
@@ -38,6 +38,6 @@ describe("optional room invitations", () => {
     expect(b.play).toHaveBeenCalled();
     b.stopNotes.mockClear();
     voice.listener?.({ speaking: true });
-    expect(b.stopNotes).toHaveBeenCalledWith("room");
+    expect(b.stopNotes).toHaveBeenCalledWith("room-cue");
   });
 });
