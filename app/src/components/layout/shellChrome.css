@@ -71,7 +71,7 @@
 .shell-band-pills .pill:not(.on):hover { background: var(--arbor-paper-deep); box-shadow: none; }
 .shell-scope-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-block-end: 6px; }
 /* NOW-10: the day and time is the DS .eyebrow (index.css): 12/700 tracked capitals, muted. */
-.shell-scope-line .ds-shellrow-when { white-space: nowrap; }
+.shell-scope-line .ds-shellrow-when { white-space: nowrap; display: inline-flex; align-items: center; min-height: 44px; }
 
 /* ── SHELL-09 · the Arbor line set in the chrome (components/ui/PlaceIcon) ── */
 .rail-place .place-icon, .phone-tab .place-icon { color: currentColor; }
