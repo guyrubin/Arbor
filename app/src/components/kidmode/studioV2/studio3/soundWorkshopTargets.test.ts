@@ -94,16 +94,18 @@ describe("Sound room tap targets (wave 6 gap 5)", () => {
     }
   });
 
-  it("under 480 px each tune runs on two lines of four 48 px pads, edge to edge, beside the controls", () => {
+  it("under 480 px two bars of four 48 px columns align the three instruments beside the controls", () => {
     expect(COMPACT_MEDIA).not.toBe("");
     const beat = at(all, ".s3-beat", COMPACT_MEDIA);
-    const row = at(all, ".s3-beat__row", COMPACT_MEDIA);
+    const row = at(all, ".s3-beat__grid", COMPACT_MEDIA);
     const go = at(all, ".s3-beat__go", COMPACT_MEDIA);
     const pad = at(all, ".s3-beat__pad", COMPACT_MEDIA);
     expect(row["grid-template-columns"]).toMatch(/^[\d.]+px repeat\(4,minmax\(48px,1fr\)\)$/);
-    expect(row["grid-template-rows"]).toBe("48px 48px");
+    expect(row["grid-template-rows"]).toBe("repeat(3,48px) 8px repeat(3,48px)");
     expect(row.gap).toBe("0");
-    expect(at(all, ".s3-beat__row>.s3-beat__inst", COMPACT_MEDIA)["grid-row"]).toBe("1/span 2");
+    expect(at(all, ".s3-beat__row>.s3-beat__inst", COMPACT_MEDIA)["grid-row"]).toBe("var(--first)");
+    expect(at(all, ".s3-beat__row::after", COMPACT_MEDIA)["grid-row"]).toBe("var(--second)");
+    expect(at(all, ".s3-beat__row>.s3-beat__pad:nth-of-type(n+5)", COMPACT_MEDIA)["grid-row"]).toBe("var(--second)");
     // Edge to edge is no overlap: each pad is exactly its own 48 px cell, its tile drawn inside
     // (a transparent border, the background clipped to the padding box).
     expect(pad.border).toBe("2px solid transparent");

@@ -9,7 +9,7 @@ export interface FestivalCopy {
   entry: string;
   entryWaiting: string;
   close: string;
-  invite: { withCloth: string; noCloth: string; waiting: string };
+  invite: { withCloth: string; noCloth: string; waiting: string; choose: string; offer: string };
   make: string;
   preview: string;
   ready: string;
@@ -26,6 +26,8 @@ const COPY: Record<Lang, FestivalCopy> = {
     entryWaiting: "The Valley Festival: a cloth can hang on the stage",
     close: "Close the festival",
     invite: {
+      choose: "Which banner shall we hang?",
+      offer: "Shall we hang Aya’s banner?",
       withCloth: "The stage needs a decoration. Use your cloth, choose a ready-made banner, or make a new one.",
       noCloth: "The stage needs a decoration. Choose a ready-made banner, or make a cloth.",
       waiting: "When your cloth is kept, it can hang here too.",
@@ -44,6 +46,8 @@ const COPY: Record<Lang, FestivalCopy> = {
     entryWaiting: "חגיגת העמק: אפשר לתלות בד על הבמה",
     close: "לסגור את החגיגה",
     invite: {
+      choose: "איזה קישוט נתלה?",
+      offer: "נתלה את הקישוט של איה?",
       withCloth: "הבמה צריכה קישוט. אפשר לתלות את הבד שלנו, לבחור קישוט מוכן או להכין בד חדש.",
       noCloth: "הבמה צריכה קישוט. אפשר לבחור קישוט מוכן או להכין בד.",
       waiting: "כשהבד יישמר, אפשר יהיה לתלות גם אותו כאן.",

@@ -1,3 +1,5 @@
+import type { FestivalMotif } from "../../../../../lib/library/books/festivalOfManyFlowers";
+import { FestivalBookChoices, FestivalBookHoop, bookMotifName } from "./FestivalBookHoop";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Flag, Flower, Play, RotateCcw, Sparkle, X } from "lucide-react";
 import { useArbor } from "../../../../../context/ArborContext";
@@ -14,6 +16,10 @@ import { useMissionEscape } from "../useStepFocus";
 import "./festival.css";
 
 export interface FestivalMissionProps {
+  /** Optional, one-session design from the end of the Festival book. */
+  bookMotif?: FestivalMotif;
+  /** The session must include Cozy to offer the separate Stitch Garden maker. */
+  makerOpen?: boolean;
   /** Leave: back to the Story room, nothing lost, nothing marked. */
   onClose: () => void;
   /** Make: open the existing Stitch Garden maker (the room's own activity route). */
@@ -26,7 +32,7 @@ export interface FestivalMissionProps {
  *  finish, with a close button on every stage. The child's cloth is offered only once the existing
  *  confirmed creation read returns it (owner + child scope, acknowledged): until then, and for a
  *  pending or failed save, the ready-made banner is the offer and nothing says "kept". */
-export default function FestivalMission({ onClose, onMake, next }: FestivalMissionProps) {
+export default function FestivalMission({ onClose, onMake, next, bookMotif, makerOpen = true }: FestivalMissionProps) {
   const { childProfile } = useArbor();
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -36,6 +42,9 @@ export default function FestivalMission({ onClose, onMake, next }: FestivalMissi
   const [stage, setStage] = useState<FestivalStageId>("invite");
   const [banner, setBanner] = useState<FestivalBanner | null>(null);
   const [take, setTake] = useState(0);
+  const [previewMotif, setPreviewMotif] = useState(bookMotif);
+  const design = bookMotif && previewMotif;
+  const readyLabel = design ? bookMotifName(design, lang) : copy.banner.ready;
   // Improve (festivalImprove.ts): where the banner hangs, and the change just made (its line).
   const owns = festivalOwnCloths(made.items);
   const [spot, setSpot] = useState<FestivalSpot>("curtain");
@@ -50,7 +59,7 @@ export default function FestivalMission({ onClose, onMake, next }: FestivalMissi
     if (banner?.source === "own" && !own) { setBanner(null); setStage("invite"); }
   }, [banner?.source, own]);
   const go = (to: FestivalStageId) => {
-    if (!festivalCanGo(stage, to)) return;
+    if (!festivalCanGo(stage, to) || (to === "make" && !makerOpen)) return;
     setChange(null);
     if (to === "leave") { onClose(); return; }
     if (to === "make") { markFestivalMaking(childProfile.id); onMake(); return; }
@@ -61,7 +70,9 @@ export default function FestivalMission({ onClose, onMake, next }: FestivalMissi
     setStage(to);
   };
   const waiting = !own && festivalWasMaking(childProfile.id);
-  const line = stage === "invite" ? (own ? copy.invite.withCloth : waiting ? `${copy.invite.noCloth} ${copy.invite.waiting}` : copy.invite.noCloth)
+  const invitation = !makerOpen ? (own ? copy.invite.choose : copy.invite.offer)
+    : own ? copy.invite.withCloth : waiting ? `${copy.invite.noCloth} ${copy.invite.waiting}` : copy.invite.noCloth;
+  const line = stage === "invite" ? invitation
     : stage === "preview" ? copy.preview
     : stage === "default" ? copy.ready
     : stage === "stage" && change ? festivalChangeLine(lang, change)
@@ -76,7 +87,7 @@ export default function FestivalMission({ onClose, onMake, next }: FestivalMissi
   useMissionEscape(rootRef, onClose);
   const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) onClose(); };
 
-  const baseLabel = !banner || stage === "invite" ? copy.banner.plain : banner.source === "own" ? copy.banner.own : copy.banner.ready;
+  const baseLabel = !banner || stage === "invite" ? copy.banner.plain : banner.source === "own" ? copy.banner.own : readyLabel;
   const stageLabel = banner && stage !== "invite" && spot !== "curtain" ? `${baseLabel}, ${festivalImproveCopy(lang).spot[spot].where}` : baseLabel;
   /** Change one thing from the finish, then watch the show again with it (finish → stage). */
   const improve = (next: FestivalChange) => {
@@ -93,35 +104,36 @@ export default function FestivalMission({ onClose, onMake, next }: FestivalMissi
     </div>
     <div className="fest__body">
       {showsStage
-        ? <FestivalStage banner={stage === "invite" ? null : banner} lang={lang} label={stageLabel} show={stage === "stage"} take={take} spot={spot} />
-        : banner && <div className="fest__cloth" role="img" aria-label={banner.source === "own" ? copy.banner.own : copy.banner.ready} data-festival-preview={banner.source}>
-          <TextileScene cloth={banner.cloth.cloth} motifs={banner.cloth.motifs.map((motif) => ({ motif }))} view="keptHoop" held={2} lang={lang} />
+        ? <FestivalStage bookMotif={design} banner={stage === "invite" ? null : banner} lang={lang} label={stageLabel} show={stage === "stage"} take={take} spot={spot} />
+        : banner && <div className="fest__cloth" role="img" aria-label={banner.source === "own" ? copy.banner.own : readyLabel} data-festival-preview={banner.source}>
+          {design && banner.source === "ready" ? <FestivalBookHoop motif={design} /> : <TextileScene cloth={banner.cloth.cloth} motifs={banner.cloth.motifs.map((motif) => ({ motif }))} view="keptHoop" held={2} lang={lang} />}
         </div>}
       <p className="fest__say" aria-live="polite" key={`${stage}:${take}`} data-festival-line="">{line}</p>
       <div className="fest__choices">
         {stage === "invite" && <>
           {own && <button type="button" className="fest__go fest__go--main" data-festival-go="preview" onClick={() => go("preview")}><Flag size={20} aria-hidden="true" />{copy.buttons.useMine}</button>}
-          <button type="button" className={`fest__go${own ? "" : " fest__go--main"}`} data-festival-go="default" onClick={() => go("default")}><Sparkle size={20} aria-hidden="true" />{copy.buttons.ready}</button>
-          <button type="button" className="fest__go" data-festival-go="make" onClick={() => go("make")}><Flower size={20} aria-hidden="true" />{own ? copy.buttons.makeNew : copy.buttons.make}</button>
+          <button type="button" className={`fest__go${own ? "" : " fest__go--main"}`} data-festival-go="default" onClick={() => go("default")}>{design ? <FestivalBookHoop motif={design} /> : <Sparkle size={20} aria-hidden="true" />}{design ? readyLabel : copy.buttons.ready}</button>
+          {makerOpen && <button type="button" className="fest__go" data-festival-go="make" onClick={() => go("make")}><Flower size={20} aria-hidden="true" />{own ? copy.buttons.makeNew : copy.buttons.make}</button>}
           <button type="button" className="fest__go fest__go--quiet" data-festival-go="leave" onClick={() => go("leave")}>{copy.buttons.notNow}</button>
         </>}
         {stage === "preview" && <>
           <button type="button" className="fest__go fest__go--main" data-festival-go="stage" onClick={() => go("stage")}><Flag size={20} aria-hidden="true" />{copy.buttons.hang}</button>
-          <button type="button" className="fest__go" data-festival-go="default" onClick={() => go("default")}><Sparkle size={20} aria-hidden="true" />{copy.buttons.ready}</button>
-          <button type="button" className="fest__go" data-festival-go="make" onClick={() => go("make")}><Flower size={20} aria-hidden="true" />{copy.buttons.makeNew}</button>
+          <button type="button" className="fest__go" data-festival-go="default" onClick={() => go("default")}>{design ? <FestivalBookHoop motif={design} /> : <Sparkle size={20} aria-hidden="true" />}{design ? readyLabel : copy.buttons.ready}</button>
+          {makerOpen && <button type="button" className="fest__go" data-festival-go="make" onClick={() => go("make")}><Flower size={20} aria-hidden="true" />{copy.buttons.makeNew}</button>}
         </>}
         {stage === "default" && <>
+          {design && <FestivalBookChoices motif={design} lang={lang} choose={setPreviewMotif} />}
           <button type="button" className="fest__go fest__go--main" data-festival-go="stage" onClick={() => go("stage")}><Flag size={20} aria-hidden="true" />{copy.buttons.hang}</button>
           <button type="button" className="fest__go fest__go--quiet" data-festival-go="leave" onClick={() => go("leave")}>{copy.buttons.notNow}</button>
         </>}
         {stage === "stage" && <button type="button" className="fest__go fest__go--main" data-festival-go="finish" onClick={() => go("finish")}><Play size={20} aria-hidden="true" />{copy.buttons.next}</button>}
         {stage === "finish" && <>
           <button type="button" className="fest__go" data-festival-go="stage" onClick={() => go("stage")}><RotateCcw size={20} aria-hidden="true" />{copy.buttons.replay}</button>
-          <button type="button" className="fest__go" data-festival-go="make" onClick={() => go("make")}><Flower size={20} aria-hidden="true" />{own ? copy.buttons.makeNew : copy.buttons.make}</button>
+          {makerOpen && <button type="button" className="fest__go" data-festival-go="make" onClick={() => go("make")}><Flower size={20} aria-hidden="true" />{own ? copy.buttons.makeNew : copy.buttons.make}</button>}
           <button type="button" className="fest__go fest__go--main" data-festival-go="leave" onClick={() => go("leave")}>{copy.buttons.leave}</button>
         </>}
       </div>
-      {stage === "finish" && <FestivalImproveChoices lang={lang} profile={festivalImproveProfile(childProfile)} spot={spot} banner={banner} own={owns} onChoose={improve} />}
+      {stage === "finish" && <FestivalImproveChoices bookMotif={design} lang={lang} profile={festivalImproveProfile(childProfile)} spot={spot} banner={banner} own={owns} onChoose={improve} />}
       {stage === "finish" && next}
     </div>
   </section>;

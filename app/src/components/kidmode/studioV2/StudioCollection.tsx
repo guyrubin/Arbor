@@ -18,11 +18,11 @@ import { StudioCreationTiles } from './StudioCreationResult';
 import { useStudioCreations } from './studioCreations';
 import { kidSessionCopy } from '../kidSessionCopy';
 
-/** Live §4: a new child's collection is a designed first page (three pictured steps and one way
- *  on), never a near-empty card. Shown only once both the keepsake ledger and the creations have
- *  loaded empty. Pictures, not digits, mark the steps. KS3-I A6: its button promises only what it
- *  does: on 3.0 it opens Chaos Garage ("Let's make something"), on 2.0 it goes home ("Go to my sky"). */
-function KeepsakesFirst({ childId, lang, onHome, onMake }: { childId: string; lang: "en" | "he"; onHome: () => void; onMake?: () => void }) {
+import type { Studio3RoomId } from "../../../lib/studio3Art";
+import { roomAllowsActivity } from "./studio3/studioAccess";
+
+/** The first keepsake should lead to something this child can actually keep. */
+function KeepsakesFirst({ childId, lang, start, label, action }: { childId: string; lang: "en" | "he"; start: () => void; label: string; action: string }) {
   const creations = useStudioCreations(childId);
   if (!creations.loaded || creations.items.length) return null;
   const copy = studioCollectionText[lang];
@@ -30,7 +30,7 @@ function KeepsakesFirst({ childId, lang, onHome, onMake }: { childId: string; la
   return <div className="studio-keepsakes__panel studio-keepsakes__first" data-studio-keepsakes-first="">
     <h2>{copy.firstTitle}</h2>
     <ol className="studio-keepsakes__steps">{copy.firstSteps.map((step, i) => { const Icon = icons[i]; return <li key={step}><span aria-hidden="true"><Icon size={20} /></span>{step}</li>; })}</ol>
-    <button type="button" className="studio-v2__glass-button studio-keepsakes__make" onClick={onMake ?? onHome} data-studio-keepsakes-make={onMake ? "chaos-garage" : "home"}>{onMake ? copy.firstMake : copy.firstHome}</button>
+    <button type="button" className="studio-v2__glass-button studio-keepsakes__make" onClick={() => { if (creations.isCurrent()) start(); }} data-studio-keepsakes-make={action}>{label}</button>
   </div>;
 }
 
@@ -40,8 +40,8 @@ export interface StudioCollectionProps {
   onOpenBook: (bookId: string) => void;
   onHome: () => void;
   onQuest?: () => void;
-  /** 3.0 only: the empty page's button opens Chaos Garage. Without it (2.0) the button goes home. */
-  onMake?: () => void;
+  rooms?: readonly Studio3RoomId[];
+  onBooks?: () => void;
 }
 
 /** My creations (KS3-I A6, KS-09): the bar names the page (one name, studioCopy.collection), so the
@@ -49,7 +49,7 @@ export interface StudioCollectionProps {
  *  (the child's creations, each with its save state, reopening in its maker) and "I found" (the
  *  souvenirs; a book keepsake is its cover and opens its book). Each shelf sits on its own panel
  *  with its own empty line; a child with neither sees only the designed first page. */
-export function StudioCollection({ onActivity, onOpenBook, onQuest, onHome, onMake }: StudioCollectionProps) {
+export function StudioCollection({ onActivity, onOpenBook, onQuest, onHome, rooms, onBooks }: StudioCollectionProps) {
   const { childProfile } = useArbor(); const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
   const ledger = useKidSouvenirs(childProfile.id); const copy = studioCollectionText[lang];
@@ -57,6 +57,9 @@ export function StudioCollection({ onActivity, onOpenBook, onQuest, onHome, onMa
   const items = souvenirStrip(ledger.items);
   const creations = useStudioCreations(childProfile.id);
   const shelves = kidSessionCopy(lang).shelves;
+  const canPlay = (id: StudioActivityId) => (!rooms || roomAllowsActivity(id, rooms))
+    && studioActivityFits(id, childProfile, lang, undefined, { sneakEnabled: sneakFreezeFlagOn() });
+  const firstMaker = rooms && (["stitch-garden", "bottle-lab", "calm-builder", "rhythm-garden"] as const).find(canPlay);
   const allEmpty = ledger.loaded && !items.length && creations.loaded && !creations.items.length;
   return <section className="studio-v2 studio-keepsakes studio-keepsakes--collection" data-studio-collection="" dir={lang === "he" ? "rtl" : "ltr"} onPointerDownCapture={onKidPiecePointerDown}>
     <StudioSky />
@@ -72,7 +75,7 @@ export function StudioCollection({ onActivity, onOpenBook, onQuest, onHome, onMa
         in its maker, with its save state); "I found" holds the souvenirs earned in games. */}
     <section className="studio-keepsakes__shelf" data-studio-shelf="made" aria-labelledby="studio-shelf-made">
       <h2 id="studio-shelf-made">{shelves.made}</h2>
-      {creations.loaded && !creations.items.length ? <p className="studio-keepsakes__shelf-empty">{shelves.madeEmpty}</p> : <ul className="studio-keepsakes__collection"><StudioCreationTiles childId={childProfile.id} onActivity={onActivity} /></ul>}
+      {creations.loaded && !creations.items.length ? <p className="studio-keepsakes__shelf-empty">{shelves.madeEmpty}</p> : <ul className="studio-keepsakes__collection"><StudioCreationTiles childId={childProfile.id} onActivity={onActivity} canPlay={canPlay} /></ul>}
     </section>
     <section className="studio-keepsakes__shelf" data-studio-shelf="found" aria-labelledby="studio-shelf-found">
       <h2 id="studio-shelf-found">{shelves.found}</h2>
@@ -80,7 +83,7 @@ export function StudioCollection({ onActivity, onOpenBook, onQuest, onHome, onMa
       {items.map(item => {
         const isQuest = item.kind === "world" && item.refId === QUEST_SOUVENIR_REF;
         const activity = item.kind === "world" ? studioActivityFromLegacy(item.refId) : undefined;
-        const available = isQuest ? !!onQuest : item.kind === "book" || !!activity && studioActivityFits(activity.id, childProfile, lang, undefined, { sneakEnabled: sneakFreezeFlagOn() });
+        const available = isQuest ? !!onQuest : item.kind === "book" || !!activity && canPlay(activity.id);
         const title = isQuest ? studioQuestText[lang].title : item.kind === "book" ? copy.book : activity ? names.activities[activity.id].title : copy.unknown;
         const content = <><KidSouvenirSticker kind={item.kind} refId={item.refId} /><span>{title}</span></>;
         const open = () => { if (!ledger.isCurrent()) return; if (isQuest) onQuest?.(); else if (item.kind === "book") onOpenBook(item.refId); else if (activity) onActivity(activity.id); };
@@ -89,7 +92,10 @@ export function StudioCollection({ onActivity, onOpenBook, onQuest, onHome, onMa
     </ul>}
     </section>
     </>}
-    {allEmpty && <KeepsakesFirst childId={childProfile.id} lang={lang} onHome={onHome} onMake={onMake} />}
+    {allEmpty && <KeepsakesFirst childId={childProfile.id} lang={lang}
+      action={firstMaker ?? (onBooks ? "books" : "home")}
+      label={firstMaker ? names.activities[firstMaker].title : onBooks ? (lang === "he" ? "הספרים שלי" : "My books") : copy.firstHome}
+      start={firstMaker ? () => onActivity(firstMaker) : onBooks ?? onHome} />}
   </section>;
 }
 export default StudioCollection;

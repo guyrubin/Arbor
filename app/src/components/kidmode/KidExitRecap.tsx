@@ -43,12 +43,13 @@ import { useLanguage } from "../../context/LanguageContext";
 import { usePracticeData } from "../../practice/usePracticeData";
 import { withChildSignals } from "../../lib/i18nElevation/childsignals";
 import { countsSince, kidActivityLedgers, kidExitRecapWithBook, makeKidExitRecapScopeGuard, type KidActivityLedgers } from "../../lib/kidExitRecap";
-import { offerSneakHandBack, reachedTheCatToday } from "./games/sneakFreeze/handBack";
+import { dismissSneakHandBack, offerSneakHandBack, reachedTheCatToday } from "./games/sneakFreeze/handBack";
 import { BOOK_READS, lastReadSince, type BookRead } from "../../lib/bookReads";
 import { bookAskAfter } from "../../lib/bookAskAfter";
 import { isKidModeActive } from "../../lib/kidModeGate";
-import { endKidSession, type KidSessionSummary } from "./kidSession";
-import { handBackWorthShowing, madeSince, offerKidsStudioHandBack } from "./kidsStudioHandBack";
+import { takeFamilyIdea, type FamilyIdeaId } from "./studioFamilyIdea";
+import { currentKidSession, endKidSession, type KidSessionSummary } from "./kidSession";
+import { dismissKidsStudioHandBack, handBackWorthShowing, madeSince, offerKidsStudioHandBack } from "./kidsStudioHandBack";
 import { useStudioCreations, useStudioCreationsSaveState } from "./studioV2/studioCreations";
 
 export default function KidExitRecap() {
@@ -59,6 +60,12 @@ export default function KidExitRecap() {
   const scope = firebaseEnabled && loading ? null : JSON.stringify([firebaseEnabled ? user?.uid ?? "signed-out" : "local-sandbox", childProfile.id]);
   const recapScopeRef = useRef(makeKidExitRecapScopeGuard(scope));
   recapScopeRef.current.observe(scope);
+  const scopeRef = useRef(scope);
+  scopeRef.current = scope;
+  const familyIdeaRef = useRef<FamilyIdeaId | undefined>(undefined);
+  // A new sitting retires both kinds of previous parent recap, including
+  // when this visit ends with a different card or no card at all.
+  useEffect(() => { dismissKidsStudioHandBack(); dismissSneakHandBack(); }, []);
   const { toast } = useToast();
   const { t, uiLang } = useLanguage();
   const practice = usePracticeData(childProfile.id);
@@ -112,7 +119,7 @@ export default function KidExitRecap() {
     // an earlier sitting today must not displace this visit's recap.
     const reached = reachedTheCatToday(practice.events?.items ?? [], new Date(), openedAtRef.current);
     if (reached > 0) {
-      offerSneakHandBack({ scope: scope ?? "", sessionStartMs: openedAtRef.current, childId: childProfile.id, name: (childProfile.name || "").split(" ")[0], gender: childProfile.gender, reached, keepLine: line || null });
+      offerSneakHandBack({ scope: scope ?? "", sessionStartMs: openedAtRef.current, childId: childProfile.id, name: (childProfile.name || "").split(" ")[0], gender: childProfile.gender, reached, keepLine: line || null, familyIdea: familyIdeaRef.current });
       return;
     }
     // KS-09 KS-11: the hand-back CARD — minutes, places and made-and-kept, one preview, Keep /
@@ -120,7 +127,7 @@ export default function KidExitRecap() {
     const sitting = sittingRef.current;
     const made = savedRef.current === "saved" && creationsBaselineRef.current ? madeSince(creationsBaselineRef.current, creationsRef.current) : [];
     if (sitting && sitting.childId === childProfile.id && handBackWorthShowing({ timed: sitting.timed, places: sitting.places, made: made.length, ledgerLine: line })) {
-      offerKidsStudioHandBack({ scope: scope ?? "", childId: childProfile.id, name: firstName, gender: childProfile.gender, minutes: sitting.minutes, places: sitting.places, made: made.length, creation: made[0] ?? null, ledgerLine: line || null });
+      offerKidsStudioHandBack({ scope: scope ?? "", childId: childProfile.id, name: firstName, gender: childProfile.gender, minutes: sitting.minutes, places: sitting.places, made: made.length, creation: made[0] ?? null, ledgerLine: line || null, familyIdea: familyIdeaRef.current });
       return;
     }
     // A failed Keep re-offers the line as an error toast that says it was not
@@ -144,7 +151,11 @@ export default function KidExitRecap() {
   // is not the end of play), whatever is offered: its minutes and places are read back once. This
   // cleanup is declared first, so it runs before the recap speaks.
   const sittingRef = useRef<KidSessionSummary | null>(null);
-  useEffect(() => () => { if (!isKidModeActive()) sittingRef.current = endKidSession(); }, []);
+  useEffect(() => () => {
+    if (isKidModeActive()) return;
+    familyIdeaRef.current = takeFamilyIdea(currentKidSession()?.rooms, scopeRef.current);
+    sittingRef.current = endKidSession();
+  }, []);
   useEffect(() => () => speakRef.current(), []);
 
   return null;

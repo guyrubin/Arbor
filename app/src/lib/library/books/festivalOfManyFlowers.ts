@@ -38,6 +38,17 @@ import type { Book, BookLine, Page, PageOverlay } from "../types";
 export const FESTIVAL_BOOK_ID = "festival-of-many-flowers";
 const BOOK_ID = FESTIVAL_BOOK_ID;
 
+/** Only the book’s three picture designs may travel into the show. */
+export function festivalMotifFor(choiceId: string | null) {
+  switch (choiceId) {
+    case "a": return "flowers" as const;
+    case "b": return "rings" as const;
+    case "c": return "both" as const;
+    default: return undefined;
+  }
+}
+export type FestivalMotif = NonNullable<ReturnType<typeof festivalMotifFor>>;
+
 /** Same words for both Hebrew forms: the child is never gendered. */
 const line = (en: string, he: string): BookLine => ({ en, he: { m: he, f: he } });
 
@@ -201,6 +212,13 @@ const p5: Page = {
 };
 
 // ── 6 the show ──────────────────────────────────────────────────────────────
+// Keep the full decoration inside the narrow page crop and above the footer.
+const decorations = [
+  lay("bloom-start", BLOOM, 0.39, 0.79, 0.105, { forChoices: ["a", "c"] }),
+  lay("bloom-end", BLOOM, 0.61, 0.79, 0.105, { forChoices: ["a", "c"] }),
+  lay("bloom-middle", BLOOM, 0.50, 0.79, 0.125, { forChoices: ["a"] }),
+  lay("ring-middle", RINGS, 0.50, 0.79, 0.146, { forChoices: ["b", "c"] }),
+];
 const p6: Page = {
   id: "p6",
   plateId: "PLstage",
@@ -214,12 +232,11 @@ const p6: Page = {
     stand("aya", AYA, 0.33, 0.67, 0.3),
     stand("gobgob", GOBGOB, 0.5, 0.67, 0.3),
     stand("bebe", BEBE, 0.67, 0.68, 0.36),
-    stand("bloom-start", BLOOM, 0.29, 0.83, 0.08, { shadow: 0 }),
-    stand("bloom-end", BLOOM, 0.71, 0.83, 0.08, { shadow: 0 }),
+    ...decorations,
   ],
-  // The reveal: the felt flowers appear at the stage's edge after the show starts (silent timing;
+  // The reveal: the selected decorations appear at the stage's edge after the show starts (silent timing;
   // no narration file exists, so the cue is the silent one).
-  artStates: [{ id: "flowers", overlays: ["bloom-start", "bloom-end"], cue: { afterMs: 1400 }, silentAfterMs: 1400 }],
+  artStates: [{ id: "flowers", overlays: decorations.map((o) => o.id), cue: { afterMs: 1400 }, silentAfterMs: 1400 }],
 };
 
 // ── 7 the ending (a true END) ───────────────────────────────────────────────

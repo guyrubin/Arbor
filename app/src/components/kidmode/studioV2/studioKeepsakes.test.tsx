@@ -47,20 +47,25 @@ describe("Sky collection shell", () => {
     expect(card).toBeDefined(); card.props.onClick();
     expect(onOpenBook).toHaveBeenCalledWith("lib-synthetic-1"); expect(onActivity).not.toHaveBeenCalled();
   });
-  it("KS3-I A6: the empty page's button opens Chaos Garage on 3.0 and goes home on 2.0, and says so", () => {
+  it("opens a saveable maker in an allowed room, otherwise the independent bookshelf", () => {
     h.items = [];
-    const garage = render({ onMake: () => {} });
-    expect(garage).toContain('data-studio-keepsakes-make="chaos-garage"');
-    expect(garage).toContain("Let’s make something");
-    const home = render();
-    expect(home).toContain('data-studio-keepsakes-make="home"');
-    expect(home).toContain("Go to my sky");
-    expect(home).not.toContain("Let’s make something");
+    const first = (rooms: React.ComponentProps<typeof StudioCollection>["rooms"]) => render({ rooms, onBooks: vi.fn() });
+    expect(first(["cozy"])).toContain('data-studio-keepsakes-make="stitch-garden"');
+    expect(first(["toybox"])).toContain('data-studio-keepsakes-make="bottle-lab"');
+    expect(first(["story"])).toContain('data-studio-keepsakes-make="books"');
+    expect(first(["trail"])).not.toContain("chaos-garage");
+    expect(render()).toContain('data-studio-keepsakes-make="home"');
+  });
+  it("keeps a souvenir visible without a shortcut into a closed room", () => {
+    h.items = [{ id: "world:puzzle", kind: "world", refId: "puzzle", earnedAt: "2026-10-13T09:00:00Z" }];
+    expect(render({ rooms: ["cozy"] })).toContain('data-earned="puzzle"');
+    expect(render({ rooms: ["cozy"] })).not.toContain('data-studio-keepsake="world"');
+    expect(render({ rooms: ["trail"] })).toContain('data-studio-keepsake="world"');
   });
   it("does not invent silhouettes or owned rows for an empty collection", () => { h.items = []; expect(render()).not.toContain("data-earned"); });
   it("KS-09: an empty collection shows ONE empty state (the first page), not a lede and two empty shelves", () => {
     h.items = [];
-    const html = render({ onMake: () => {} });
+    const html = render({ rooms: ["cozy"] });
     expect(html).toContain("data-studio-keepsakes-first");
     expect(html).not.toContain("studio-keepsakes__lede");
     expect(html).not.toContain("data-studio-shelf");

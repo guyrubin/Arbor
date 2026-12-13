@@ -1,0 +1,42 @@
+/* One anchored shortcut while the picture index is out of view. Leave the sun and exit
+   controls untouched and allow a long greeting to yield space to the two actions. */
+.s3-home .s3-home__header{min-block-size:var(--kid-touch);gap:8px}
+.s3-home .s3-home__hello{min-inline-size:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s3-home .s3-home__index{
+  display:inline-flex;flex:none;align-items:center;justify-content:center;gap:6px;min-block-size:var(--kid-touch);
+  padding:0 14px;border:0;border-radius:var(--k-r-pill);color:var(--studio-teal-ink);background:var(--studio-surface);
+  font-weight:800;font-size:15px;line-height:1.15;box-shadow:var(--k-d2)
+}
+.s3-home .s3-home__index:active{box-shadow:var(--k-d1)}
+.s3-home .s3-home__bubble{box-shadow:var(--k-d2);text-wrap:balance}
+.s3-home .s3-place{box-shadow:var(--k-d2)}
+.s3-home .s3-place[data-suggested]{box-shadow:0 0 0 3px var(--studio-teal-ink),var(--k-d3)}
+.s3-home .s3-place__cue{
+  position:absolute;display:grid;place-items:center;inset-inline-end:14px;inset-block-start:14px;
+  inline-size:36px;block-size:36px;color:var(--studio-teal-ink);background:var(--studio-surface);
+  border-radius:50%;box-shadow:var(--k-d2)
+}
+.s3-home .s3-dock__go button{gap:7px;white-space:nowrap}
+.s3-home .s3-dock__go button>svg{flex:none}
+.s3-home .s3-rail__quest[data-fresh] .s3-rail__go{box-shadow:none;background:none;color:var(--studio-teal-ink)}
+.s3-home[dir=rtl] .s3-rail__go svg{transform:scaleX(-1)}
+.s3-home .s3-sheet__head{
+  position:sticky;inset-block-start:-14px;z-index:1;background:var(--studio-pearl);
+  padding-block:6px;border-block-end:1px solid var(--studio-line)
+}
+@media (max-width:640px) {
+  .s3-home .s3-home__index{font-size:14px;padding-inline:10px}
+  .s3-home .s3-place__more{display:none}
+  .s3-home .s3-place__cue{inset-inline-end:10px;inset-block-start:10px;inline-size:31px;block-size:31px}
+  .s3-home .s3-sheet__head{inset-block-start:-12px}
+  .s3-home .s3-dock__go .studio-v2__action-button{padding-inline:7px}
+}
+@media (max-width:359px), (orientation:landscape) and (max-height:520px) {
+  .s3-home .s3-dock__go button>svg,.s3-home .s3-home__index>svg{display:none}
+  .s3-home .s3-dock__go .studio-v2__action-button{padding-inline:4px;font-size:14px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .s3-home .s3-place__cue{animation:s3-hop .55s var(--studio-ease-spring)}
+  .s3-home .s3-place__art>img{transition:transform .28s var(--studio-ease-soft)}
+  .s3-home .s3-place:is(:focus-visible,:active) .s3-place__art>img{transform:scale(1.05)}
+}

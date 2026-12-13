@@ -1,0 +1,85 @@
+/* Each pin is an embossed picture of its destination. Only the object the
+   speaker just named moves, never five pulsing controls at once. Keeps the
+   existing 36px pin boxes, plate positions and larger touch areas. */
+.s3-room .s3-spot .s3-pin[data-door-mark]{
+  color:var(--studio-teal-ink);background:var(--studio-surface);
+  border:1px solid var(--studio-line);animation:none;
+  box-shadow:inset 0 -3px 0 var(--studio-mist),0 2px 0 var(--studio-shade),0 5px 9px var(--studio-shade)
+}
+.s3-room .s3-spot[data-clue] .s3-pin[data-door-mark]{
+  color:var(--studio-done-ink);background:var(--studio-done);
+  box-shadow:0 0 0 3px var(--studio-surface),0 7px 12px var(--studio-shade)
+}
+/* A short, stitched outline also works on toys, with sound and motion off. */
+.s3-room .s3-spot[data-clue]::after{
+  content:"";position:absolute;inset:1px;border-radius:inherit;pointer-events:none;
+  border:3px dashed var(--studio-teal-ink);box-shadow:0 0 0 2px var(--studio-surface),inset 0 0 0 2px var(--studio-surface)
+}
+.s3-room .s3-host button{position:relative}
+.s3-room .s3-host button::before{
+  content:"";position:absolute;inset-inline:6%;inset-block-end:0;block-size:9%;pointer-events:none;
+  border-radius:50%;background:radial-gradient(ellipse,var(--studio-shade),transparent 72%)
+}
+.s3-room[data-guiding] .s3-say{box-shadow:inset 0 -3px 0 var(--studio-teal-soft),0 5px 15px var(--studio-shade)}
+.s3-room .s3-spot:focus-visible{outline:3px solid var(--studio-teal-ink);outline-offset:3px}
+
+/* Stamp the same instrument used on the matching card onto the pad. The stamp
+   stays inside the existing toy and never competes for focus or catches a tap. */
+.s3-room .s3-pad-mark{
+  pointer-events:none;position:absolute;inset:0;display:grid;place-items:center
+}
+.s3-room .s3-pad-mark .s3-beat__inst{
+  inline-size:clamp(28px,6cqh,42px);aspect-ratio:1;
+  filter:drop-shadow(0 2px 1px var(--studio-shade))
+}
+/* Track marks belong to the bridge zone only when Sneak is actually offered.
+   LTR within the picture even in Hebrew, like the objects themselves. */
+.s3-room .s3-spot .s3-paw-path{
+  position:absolute;inset-inline:60% 3%;inset-block-start:18%;block-size:49%;
+  display:flex;align-items:center;justify-content:space-between;pointer-events:none;animation:none;
+  color:var(--studio-teal-ink);filter:drop-shadow(0 1px 1px var(--studio-surface))
+}
+.s3-room .s3-paw-path svg{fill:var(--studio-surface);rotate:-63deg}
+.s3-room .s3-paw-path svg:first-child{align-self:flex-end}
+.s3-room .s3-paw-path svg:last-child{align-self:flex-start}
+
+/* Scene responses follow the existing reactions and leave hit geometry alone.
+   The curtain gets footlights, the canal ripples and the cloth takes a seam. */
+.s3-room .s3-spot[data-studio3-spot=stage]:is([data-clue],[aria-expanded=true])::before{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:radial-gradient(ellipse at 30% 102%,color-mix(in srgb,var(--studio-surface) 52%,transparent),transparent 52%),
+             radial-gradient(ellipse at 70% 102%,color-mix(in srgb,var(--studio-surface) 52%,transparent),transparent 52%)
+}
+.s3-room .s3-spot:is([data-studio3-spot=boat],[data-studio3-spot=canal],[data-studio3-spot=drum])[data-react]::before{
+  content:"";position:absolute;inset:28% 11%;border-radius:50%;pointer-events:none;
+  border:3px solid var(--studio-surface);box-shadow:0 0 0 1px var(--studio-shade),inset 0 0 0 1px var(--studio-shade)
+}
+.s3-room .s3-spot:is([data-studio3-spot=throw],[data-studio3-spot=calm])[aria-expanded=true]::before{
+  content:"";position:absolute;inset:7px;pointer-events:none;border:2px dashed var(--studio-surface);border-radius:18px
+}
+.s3-room .s3-spot[data-studio3-spot=glassShelf][data-react] .s3-glass>img{
+  filter:drop-shadow(0 2px 3px var(--studio-shade)) saturate(1.3)
+}
+.s3-room .s3-spot[data-studio3-spot=glassShelf][data-react] .s3-glass>img:first-child{translate:-60% 0}
+.s3-room .s3-spot[data-studio3-spot=glassShelf][data-react] .s3-glass>img:last-child{translate:-40% 0}
+
+/* Mission objects keep the stamped art visible, even with no sound. */
+.s3-room :is([data-lantern-entry],[data-band-entry],[data-festival-flag],[data-bottle-post-door],[data-mystery-entry]):focus-visible{
+  outline:3px solid var(--studio-teal-ink);outline-offset:4px
+}
+.s3-room :is([data-lantern-entry],[data-band-entry],[data-festival-flag],[data-bottle-post-door],[data-mystery-entry]):active{
+  filter:brightness(.93)
+}
+@media (prefers-reduced-motion:no-preference){
+  .s3-room .s3-spot[data-clue] .s3-pin{animation:s3-clue-lift .55s var(--studio-ease-soft) 2}
+  .s3-room .s3-paw-path svg{animation:s3-step-in .42s var(--studio-ease-soft) backwards}
+  .s3-room .s3-paw-path svg:nth-child(2){animation-delay:.21s}
+  .s3-room .s3-paw-path svg:first-child{animation-delay:.42s}
+  .s3-room .s3-spot:is([data-studio3-spot=boat],[data-studio3-spot=canal],[data-studio3-spot=drum])[data-react]::before{
+    animation:s3-contact-ring .53s ease-out 2 both
+  }
+  .s3-room .s3-glass>img{transition:translate .24s var(--studio-ease-soft)}
+}
+@keyframes s3-clue-lift{50%{transform:translateY(-5px)}}
+@keyframes s3-step-in{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
+@keyframes s3-contact-ring{from{opacity:1;scale:.35}to{opacity:0;scale:1.15}}

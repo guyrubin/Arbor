@@ -20,7 +20,7 @@
  *   - VOICE NEVER OVERLAPS: a "cut" line (a count word) stops the current
  *     voice clip and drops anything queued; any other line queues behind
  *     the current one (at most ONE queued — a newer line replaces it);
- *   - kidHush (mute, navigation, hidden tab, exit) stops the voice.
+ *   - kidHush (mute, navigation, hidden tab, exit) stops narration and all current or scheduled effects.
  * unlock(): call from the first pointerdown — resumes the context inside the
  *   gesture (autoplay policy; iOS also wants a buffer started in the gesture).
  *
@@ -48,6 +48,10 @@ export interface PlayOptions {
   pitched?: boolean;
   /** Linear gain (default 1). */
   gain?: number;
+  /** A note on the performance clock. Times are in AudioContext seconds.
+   *  Separating the parts allows a chord even when two parts share a sample. */
+  part?: string;
+  at?: number;
   /** Voice only: "cut" stops the current line (count words); default "queue". */
   mode?: "cut" | "queue";
 }
@@ -66,6 +70,10 @@ export interface KidSoundBank {
   durationMs(id: string, kind?: SoundKind): number;
   /** Resume the shared context inside a user gesture. */
   unlock(): void;
+  /** Web Audio clock when the output is running. Muted sessions need no context. */
+  audioTime?(): number | null;
+  /** Stop this bank's sequenced parts while leaving spontaneous room taps alone. */
+  stopNotes?(): void;
   /** Stop the voice clip and drop the queue. */
   stopVoice(): void;
   /** Stop and release listeners (unmount). */
@@ -144,13 +152,26 @@ export function createKidSoundBank(o: SoundBankOptions): KidSoundBank {
 
   const key = (kind: SoundKind, id: string) => `${kind}:${id}`;
 
-  const stopVoice = () => {
+  const effects = new Map<AudioBufferSourceNode, string | undefined>();
+  const stopEffects = (notesOnly: boolean) => {
+    for (const [source, part] of effects) {
+      if (notesOnly && !part) continue;
+      source.onended = null;
+      try { source.stop(); } catch { /* already stopped */ }
+      try { source.disconnect(); } catch { /* already detached */ }
+      effects.delete(source);
+    }
+    for (const k of lastAt.keys()) if (!notesOnly || k.startsWith("note:")) lastAt.delete(k);
+  };
+
+  const stopVoice = (immediate = false) => {
     queued = null;
     const v = voice;
     voice = null;
     if (v) {
       try { v.src.onended = null; } catch { /* ignore */ }
       try {
+        if (immediate) { v.src.stop(); return; }
         const t = v.src.context.currentTime;
         v.gain.gain.setTargetAtTime(0, t, CUT_FADE_S / 3);
         v.src.stop(t + CUT_FADE_S);
@@ -159,7 +180,8 @@ export function createKidSoundBank(o: SoundBankOptions): KidSoundBank {
       }
     }
   };
-  const unhush = onKidHush(stopVoice);
+  const hush = () => { stopVoice(true); stopEffects(false); };
+  const unhush = onKidHush(hush);
 
   const voiceBusy = (ac: AudioContext): boolean => !!voice && ac.currentTime < voice.endsAt;
 
@@ -175,8 +197,13 @@ export function createKidSoundBank(o: SoundBankOptions): KidSoundBank {
       src.connect(g);
       g.connect(ac.destination);
       if (ac.state === "suspended") void ac.resume?.();
-      src.start();
-      return { src, gain: g, endsAt: ac.currentTime + buffer.duration / rate };
+      const at = kind === "foley" && opts.at !== undefined ? Math.max(ac.currentTime, opts.at) : ac.currentTime;
+      src.start(at);
+      if (kind === "foley") {
+        effects.set(src, opts.part);
+        src.onended = () => { effects.delete(src); };
+      }
+      return { src, gain: g, endsAt: at + buffer.duration / rate };
     } catch {
       return null;
     }
@@ -205,13 +232,14 @@ export function createKidSoundBank(o: SoundBankOptions): KidSoundBank {
       const kind: SoundKind = opts.kind ?? "foley";
       const buffer = buffers.get(key(kind, id));
       if (!buffer) return false;
-      const t = now();
-      const k = key(kind, id);
+      const ac = kidAudioContext();
+      if (!ac) return false;
+      const note = kind === "foley" && opts.part;
+      const t = note ? (opts.at ?? ac.currentTime) * 1000 : now();
+      const k = note ? `note:${note}:${id}` : key(kind, id);
       const last = lastAt.get(k);
       if (last !== undefined && t - last < DEDUPE_MS) return false;
       lastAt.set(k, t);
-      const ac = kidAudioContext();
-      if (!ac) return false;
       if (kind === "foley") return !!start(ac, buffer, "foley", opts);
       if (voiceBusy(ac)) {
         if (opts.mode === "cut") {
@@ -280,7 +308,14 @@ export function createKidSoundBank(o: SoundBankOptions): KidSoundBank {
       if (!buffers.has(key(kind, id))) return 0;
       return declared.get(key(kind, id)) ?? Math.round((buffers.get(key(kind, id))?.duration ?? 0) * 1000);
     },
+    audioTime: () => {
+      if (disposed || !kidAudioAllowed()) return null;
+      const ac = kidAudioContext();
+      return ac?.state === "running" ? ac.currentTime : null;
+    },
+    stopNotes: () => stopEffects(true),
     unlock: () => {
+      if (disposed || !kidAudioAllowed()) return;
       try {
         const ac = kidAudioContext();
         if (!ac) return;
@@ -297,8 +332,9 @@ export function createKidSoundBank(o: SoundBankOptions): KidSoundBank {
     },
     stopVoice,
     dispose: () => {
-      stopVoice();
+      hush();
       disposed = true;
+      buffers.clear();
       unhush();
     },
   };

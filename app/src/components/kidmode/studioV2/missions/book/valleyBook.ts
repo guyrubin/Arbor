@@ -10,9 +10,9 @@
  *  goodnight ending only closes) and Close is always beside it. Pure: no React, no storage. */
 import type { AgedChild } from "../../../../../lib/age/forChild";
 import type { Studio3RoomId } from "../../../../../lib/studio3Art";
-import { FESTIVAL_BOOK_ID } from "../../../../../lib/library/books/festivalOfManyFlowers";
+import { FESTIVAL_BOOK_ID, festivalMotifFor } from "../../../../../lib/library/books/festivalOfManyFlowers";
 import type { StudioLanguage } from "../../studioCatalog";
-import { valleyMissionsFor, type ValleyMissionId } from "../discover/valleyMissions";
+import { launchValleyMission, valleyMissionsFor, type ValleyMissionId } from "../discover/valleyMissions";
 
 /** Which mission a book's ending may hand off to (allow-listed ids only). */
 export const VALLEY_BOOK_MISSION: Readonly<Record<string, ValleyMissionId>> = { [FESTIVAL_BOOK_ID]: "valley-festival" };
@@ -22,6 +22,12 @@ export function valleyBookHandoff(bookId: string | null | undefined, child: Aged
   if (!bookId || !Object.prototype.hasOwnProperty.call(VALLEY_BOOK_MISSION, bookId)) return null;
   const mission = VALLEY_BOOK_MISSION[bookId];
   return valleyMissionsFor(child, lang, rooms, now).includes(mission) ? mission : null;
+}
+
+/** Called only by the optional END button. No saved cloth, tracking or new record. */
+export function launchValleyBookMission(id: ValleyMissionId, childId: string, openRoom: (room: Studio3RoomId) => void, choiceId: string | null): void {
+  if (id !== "valley-festival") return;
+  launchValleyMission(id, childId, openRoom, undefined, Date.now(), festivalMotifFor(choiceId));
 }
 
 export interface ValleyBookCopy {

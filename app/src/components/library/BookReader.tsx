@@ -94,7 +94,7 @@ export interface BookReaderProps {
   /** Optional private-save retry, fitted between the existing close/sound toys. */
   progressNotice?: ReactNode;
   /** KS-05 joins (A2-09): the END screen's "Play this moment" (kid mode, Story room open). */
-  playMoment?: { label: string; onPlay: () => void };
+  playMoment?: { label: string; onPlay: (choiceId: string | null) => void };
   /** Test seam: the stage size before it is measured. */
   initialBox?: Box;
   /** The child's hero sheet with its manifest read (loadHeroSheet); default =
@@ -544,6 +544,7 @@ export function BookReader({
   // On a print only the staged overlays draw (the rest are baked in).
   const stagedIds = stagedOverlayIds(artStates);
   const overlays: BookPageOverlay[] = (story ? page.overlays ?? [] : [])
+    .filter((o) => !o.forChoices || (state.choiceId !== null && o.forChoices.includes(state.choiceId)))
     .filter((o) => !print || stagedIds.has(o.id))
     .map((o) => ({
       ...o,
@@ -734,7 +735,7 @@ export function BookReader({
                     setHoldUntil(0);
                     prompted.current = null;
                     dispatch({ type: "toCover" });
-                  }} onClose={onClose} goodnight={readMode === "bedtime"} playMoment={playMoment} />
+                  }} onClose={onClose} goodnight={readMode === "bedtime"} playMoment={playMoment && { label: playMoment.label, onPlay: () => playMoment.onPlay(state.choiceId) }} />
                 ) : onCover ? (
                   <div className="bk-cover-words" ref={wordsRef}>
                     <h1 className="bk-title" style={{ fontSize: px(layout.titlePx) }}>

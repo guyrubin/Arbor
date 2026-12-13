@@ -195,6 +195,13 @@ async function openCell(browser, viewport, { months = 74, motion = 'reduce', pla
     // The synthetic plan sheet's pictures (plan cells only; see PLAN_SHEET_DOC).
     if (plan && url.origin === base && /^\/api\/plans\/plates\/plan-poo-sit\/[A-Za-z0-9-]+$/.test(url.pathname)) return route.fulfill({ status: 200, contentType: 'image/png', body: ONE_PIXEL_PNG });
     if (plan && url.origin === base && /^\/api\/children\/[^/]+\/book-assets\/plan-poses\/file$/.test(url.pathname) && url.searchParams.get('path')?.startsWith(`hero-sheets/${SYNTHETIC_SHEET}/`)) return route.fulfill({ status: 200, contentType: 'image/png', body: ONE_PIXEL_PNG });
+    // The local review profile has no legacy narration manifest. Match the optional asset
+    // endpoint's missing-file contract exactly. Leave every other API request blocked.
+    if (route.request().method() === 'GET' && url.origin === base &&
+        url.pathname === '/api/children/studio-v2-synthetic-review/book-assets/david-and-goliath/file' &&
+        url.searchParams.get('path') === 'manifest.json' && url.searchParams.get('optional') === '1') {
+      return route.fulfill({ status: 204, headers: { 'cache-control': 'private, no-store' } });
+    }
     if (url.origin === base && !url.pathname.startsWith('/api/')) return route.continue();
     problems.push(`unexpected request ${url.href}`);
     return route.abort();
@@ -409,6 +416,21 @@ async function soundWorkshopBeat(cell) {
   const { page } = cell;
   const pads = page.locator('[data-beat-pad]');
   assert.equal(await pads.count(), 24, 'Sound Workshop: a 3 × 8 beat grid');
+  // Narrow phones show two stacked bars of four. The playhead must stay in the same column
+  // across instruments, and each drum closes its own bar before the next harp starts.
+  if (cell.viewport.w < 480) {
+    const cells = await pads.evaluateAll(bs => bs.map(b => {
+      const r = b.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height };
+    }));
+    assert.ok(cells.every(r => r.w >= 48 && r.h >= 48), 'At least 48 px per pad');
+    for (let i = 0; i < 8; i++) {
+      assert.equal(cells[i].x, cells[8+i].x);
+      assert.equal(cells[i].x, cells[16+i].x);
+      assert.ok(cells[i].y < cells[8+i].y && cells[8+i].y < cells[16+i].y);
+    }
+    assert.ok(cells[16].y < cells[4].y, 'Second half follows the first three instruments');
+  }
   const pad = page.locator('[data-beat-pad="star:1"]');
   assert.equal(await pad.getAttribute('aria-pressed'), 'false', 'Sound Workshop: star harp step 2 starts off');
   await cell.press(pad);
@@ -420,6 +442,8 @@ async function soundWorkshopBeat(cell) {
   assert.equal(await page.locator('[data-beat-tempo]').count(), tempo ? 1 : 0, `Sound Workshop: the speed control is for ages 5–8 only (${cell.months} months)`);
   assert.equal(await page.locator('.s3-beat').getByText(/keep/i).count(), 0, 'Sound Workshop: no Keep my beat without a saved kind for it');
   await minTarget(page.locator('[data-beat-play], [data-beat-remix], [data-beat-speed]'), 'Sound Workshop controls');
+  // Freeze wall time before the first hit. Only runFor should advance this assertion's clock.
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 2500));
   const play = page.locator('[data-beat-play]');
   await cell.press(play);
   assert.equal(await play.getAttribute('aria-pressed'), 'true', 'Sound Workshop: Play starts the beat');
@@ -438,6 +462,7 @@ async function soundWorkshopBeat(cell) {
   await cell.press(play);
   assert.equal(await page.locator('[data-beat-pad][data-col]').count(), 0, 'Sound Workshop: Stop hides the playhead');
   assert.equal(await page.locator('[data-beat-dance]').count(), 0, 'Sound Workshop: the visitor rests when the beat stops');
+  await page.clock.resume();
   await noOverflow(page, 'Sound Workshop beat');
 }
 
@@ -633,7 +658,14 @@ async function part2Rooms(cell, record) {
             assert.equal(await page.locator(`[data-stage-spot] [data-stage-prop="${scene}"]`).count(), 1, `Back from Story Theater: the scene stands on the stage as its prop (${scene})`);
             assert.equal(await page.locator('[data-stage-spot] [data-stage-prop="basket"]').count(), 1, 'Back from Story Theater: the child\'s own prop is still on the stage');
             await cell.press(page.locator('[data-stage-act]'));
-            assert.match(((await page.locator('[data-stage-say]').textContent()) ?? ''), he ? /נבט/ : /Sprout/, 'Act it out! plays the Story Theater scene in the theatre\'s words');
+            const lines = [await page.locator('[data-stage-say]').textContent()];
+            const nextLine = page.locator('[data-stage-next]');
+            while (lines.length < 6 && await nextLine.count()) {
+              await cell.press(nextLine);
+              lines.push(await page.locator('[data-stage-say]').textContent());
+            }
+            assert.equal(await nextLine.count(), 0, 'Story Stage reaches the end of a scene');
+            assert.match(lines.join(' '), he ? /נבט/ : /Sprout/, 'Act it out! plays the Story Theater scene in the theatre\'s words');
             await shot(cell, 'story-stage-scene');
           }
           watched = true;
@@ -800,6 +832,8 @@ async function part16SoundWorkshopMotion(cell, record) {
   assert.equal(await pad.getAttribute('aria-pressed'), 'false', 'Sound Workshop: chimes step 2 starts off');
   await cell.press(pad);
   assert.equal(await pad.getAttribute('aria-pressed'), 'true', 'Sound Workshop: a tap turns the chimes on at step 2');
+  // Freeze wall time before the first hit. Only runFor should advance this assertion's clock.
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 2500));
   const play = page.locator('[data-beat-play]');
   await cell.press(play);
   assert.equal(await play.getAttribute('aria-pressed'), 'true', 'Sound Workshop: Play starts the beat');

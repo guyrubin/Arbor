@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Ban, Clock, ShieldCheck } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { kidModeOpenFor } from "../../lib/age/playGate";
@@ -7,7 +8,10 @@ import { formatChildAge } from "../../lib/age/format";
 import { useProfileOptional } from "../../context/ProfileContext";
 import { STUDIO3_PORTALS, type Studio3RoomId } from "../../lib/studio3Art";
 import { studio3Copy } from "./studioV2/studio3/studio3Copy";
-import { KID_SESSION_DEFAULT_MINUTES, KID_SESSION_MINUTES, openRooms, planKidSession, roomsForChild, type KidSessionMinutes } from "./kidSession";
+import { KID_SESSION_DEFAULT_MINUTES, KID_SESSION_MINUTES, isYoungBand, openRooms, planKidSession, plannedKidSession, roomsForChild, type KidSessionMinutes } from "./kidSession";
+import { studio3FlagOn } from "./studioV2/studio3/studio3Flag";
+import { chooseFamilyIdea, familyIdeaForRooms, type FamilyIdeaId } from "./studioFamilyIdea";
+import { FamilyIdeaPicker } from "./FamilyIdeaViews";
 import { kidSessionCopy } from "./kidSessionCopy";
 import { genderedKey } from "../../lib/today/fromRecord";
 import { KIDS_STUDIO_OPEN_EVENT, type KidsStudioRequest } from "../../lib/kidsStudioBus";
@@ -55,6 +59,8 @@ export function KidsStudioSheetBody({
   onMinutes,
   rooms,
   onRooms,
+  idea = null,
+  onIdea,
 }: {
   child: ChildProfile;
   t: T;
@@ -71,6 +77,8 @@ export function KidsStudioSheetBody({
   /** The places switched on; null/undefined = every place the age opens. */
   rooms?: readonly Studio3RoomId[] | null;
   onRooms?: (rooms: Studio3RoomId[]) => void;
+  idea?: FamilyIdeaId | null;
+  onIdea?: (choice: FamilyIdeaId | null) => void;
 }) {
   const copy = kidSessionCopy(lang);
   const kidRooms = studio3Copy(lang).rooms;
@@ -81,7 +89,9 @@ export function KidsStudioSheetBody({
   const on = rooms ? ageRooms.filter((r) => rooms.includes(r)) : ageRooms;
   const toggle = (room: Studio3RoomId) => {
     const next = on.includes(room) ? on.filter((r) => r !== room) : ageRooms.filter((r) => r === room || on.includes(r));
-    if (next.length) onRooms?.(next); // at least one place stays open
+    if (!next.length) return; // at least one place stays open
+    if (idea && !familyIdeaForRooms(idea, next, lang)) onIdea?.(null);
+    onRooms?.(next);
   };
   return (
     <div className="ks-sheet" data-testid="kids-studio-sheet" dir={lang === "he" ? "rtl" : "ltr"}>
@@ -135,12 +145,18 @@ export function KidsStudioSheetBody({
               );
             })}
           </ul>
+          {isYoungBand(child) && <p className="ks-age-note" data-ks-age-note="">
+            {lang === "he"
+              ? `${kidRooms.sound.title} ו${kidRooms.trail.title} יכולים להופיע מגיל 6, כשיש בהם פעילויות מתאימות.`
+              : `${kidRooms.sound.title} and ${kidRooms.trail.title} can appear from age 6 when activities fit.`}
+          </p>}
           <div className="ks-time" role="radiogroup" aria-label={copy.sheet.forLabel} data-testid="kids-studio-minutes">
             <span className="ks-time-label">{copy.sheet.forLabel}</span>
             {KID_SESSION_MINUTES.map((m) => (
               <button key={m} type="button" role="radio" aria-checked={m === minutes} className="ks-chip" data-kids-studio-minutes={m} onClick={() => onMinutes?.(m)}>{copy.sheet.minutes(m)}</button>
             ))}
           </div>
+          {onIdea && <FamilyIdeaPicker rooms={on} lang={lang} choice={idea} onChange={onIdea} />}
           <div className="ks-gate" data-testid="kids-studio-gate">
             <span className="ks-eyebrow">{copy.sheet.whatHappens}</span>
             <ul className="ks-happens">
@@ -173,13 +189,27 @@ export function KidsStudioSheet({ open, onClose, source, onPickChild }: { open: 
   const { childProfile } = useArbor();
   const profile = useProfileOptional();
   const { t, uiLang } = useLanguage();
+  const { user, firebaseEnabled, loading } = useAuth();
+  const scope = firebaseEnabled
+    ? loading || !user ? null : JSON.stringify([user.uid, childProfile.id])
+    : JSON.stringify(["local-sandbox", childProfile.id]);
   const lang = uiLang === "he" ? "he" : "en";
   // The sheet opens on the length the parent chose last time (15 until they choose).
   const [minutes, setMinutes] = useState<KidSessionMinutes>(() => lastKidsStudioMinutes());
   const [rooms, setRooms] = useState<Studio3RoomId[] | null>(null);
+  const [picked, setPicked] = useState<{ scope: string; id: FamilyIdeaId } | null>(null);
+  const idea = picked && picked.scope === scope && studio3FlagOn() ? picked.id : null;
+  useEffect(() => { if (picked && picked.scope !== scope) setPicked(null); }, [scope, picked]);
   // The hand-over closes the sheet just before Kid Mode opens (never before the
   // hero-first step, which renders inside it: useKidModeEntry's contract).
-  const { request, step } = useKidModeEntry(onClose);
+  const { request, step } = useKidModeEntry(() => {
+    // Commit at the final handover only. Cancelling the hero step must not
+    // prime a different door with this sitting's room choices or family cue.
+    planKidSession({ childId: childProfile.id, minutes, rooms: openRooms(childProfile, rooms, lang) });
+    const plan = plannedKidSession();
+    if (plan) chooseFamilyIdea(plan.rooms, scope, idea);
+    onClose();
+  });
   const Surface = useCompactSurface() ? Sheet : Modal;
   return (
     <Surface open={open} onClose={onClose} title={t("kidsStudio.sheet.title")}>
@@ -194,10 +224,10 @@ export function KidsStudioSheet({ open, onClose, source, onPickChild }: { open: 
         onMinutes={setMinutes}
         rooms={rooms}
         onRooms={setRooms}
+        idea={idea}
+        onIdea={scope && studio3FlagOn() ? (id) => setPicked(id ? { scope, id } : null) : undefined}
         onStart={() => {
           trackPracticeStudioOpen("kidmode", source === "together" ? "hero" : "kids-studio");
-          // The sitting the parent chose; the next real open for this child consumes it.
-          planKidSession({ childId: childProfile.id, minutes, rooms: openRooms(childProfile, rooms, lang) });
           request();
         }}
         onSetPin={() => { onClose(); requestOpenSettings({ focus: "pin" }); }}

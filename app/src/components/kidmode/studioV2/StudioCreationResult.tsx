@@ -103,7 +103,7 @@ export function StudioCreationResult({ creation, childId }: { creation: StudioCr
 }
 /** KS3-I A6: the child's creations as tiles of the My creations picture grid (one grid with the
  *  souvenirs): each is its own picture, with its remix button. */
-export function StudioCreationTiles({ childId, onActivity }: { childId: string; onActivity: (id: StudioActivityId) => void }) {
+export function StudioCreationTiles({ childId, onActivity, canPlay }: { childId: string; canPlay?: (id: StudioActivityId) => boolean; onActivity: (id: StudioActivityId) => void }) {
   const { uiLang } = useLanguage(); const lang = uiLang === 'he' ? 'he' : 'en'; const w = COPY[lang];
   const store = useStudioCreations(childId);
   // KS-09 "I made": each card says whether IT is kept — Saved only once the store reads it back,
@@ -114,6 +114,6 @@ export function StudioCreationTiles({ childId, onActivity }: { childId: string; 
   return <>{store.items.map(item => <li key={item.id} className="studio-keepsakes__creation" data-studio-creation={item.creation.kind}>
     {(() => { const save = saveOf(item.creation.kind); return <span className="studio-keepsakes__chip" data-studio-save={save}>{save === 'saved' && <Check size={14} aria-hidden="true" />}{save === 'saved' ? chips.saved : save === 'saving' ? chips.saving : chips.notSaved}</span>; })()}
     <CreationPreview childId={childId} creation={item.creation} />
-    <button type="button" className="studio-v2__glass-button" onClick={() => { if (store.isCurrent()) onActivity(CREATION_ACTIVITY[item.creation.kind]); }}>{w.remix}</button>
+    {(!canPlay || canPlay(CREATION_ACTIVITY[item.creation.kind])) && <button type="button" className="studio-v2__glass-button" onClick={() => { if (store.isCurrent()) onActivity(CREATION_ACTIVITY[item.creation.kind]); }}>{w.remix}</button>}
   </li>)}</>;
 }

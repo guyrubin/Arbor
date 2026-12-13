@@ -1,7 +1,7 @@
 /** KS-05 Story Stage (KIDS-07): the authored scene states, their copy in both languages, and the
  *  kid-register guards (no pressure mechanic, no score word, no microphone). */
 import { describe, expect, it, vi } from "vitest";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { findBannedKidCopy } from "../../../../lib/comicCopyFirewall";
@@ -13,11 +13,10 @@ import { backToLabel, decodeOrigin, encodeOrigin, studio3BackOrigin, originFrom,
 import { STUDIO3_ROOMS, studio3RoomForActivity } from "./studio3Rooms";
 import { studio3Copy } from "./studio3Copy";
 import {
-  STAGE_MOMENT_CELL, STAGE_SCENE_PROP, isKitProp, isStageScene, sceneLines, settledStage, stageKitProps, stageTray, stageWithBook, stageWithMoment, stageWithScene,
+  STAGE_RIDERS, stageBeats, STAGE_SCENE_PROP, isKitProp, isStageScene, sceneLines, settledStage, stageKitProps, stageTray, stageWithBook, stageWithMoment, stageWithScene,
 } from "./storyStageModel";
 import { FOREST_STORIES } from "../games/adventures/forestStories";
 import { STORY_PROP_CELL } from "../games/adventures/StoryProp";
-import { STUDIO3_STAGE } from "../../../../lib/studio3Art";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HEBREW = /[֐-׿]/;
@@ -118,14 +117,14 @@ describe("Story Stage: Undo is a step back, never praised", () => {
 describe("Story Stage copy: English and Hebrew, kid register", () => {
   const all = (lang: "en" | "he") => {
     const c = storyStageCopy(lang);
-    return [c.title, c.invite, c.door, c.tray, c.undo, c.act, c.puppet, c.watch, c.books, c.book, c.playMoment, c.makeBoat, c.onSet, ...Object.values(c.say), ...Object.values(c.propNames), ...Object.values(c.propActs), ...Object.values(c.spotNames)];
+    return [c.title, c.invite, c.door, c.tray, c.undo, c.act, c.next, c.replay, c.toRoom, c.who, ...Object.values(c.riders), ...Object.values(c.aboard), c.puppet, c.watch, c.books, c.book, c.playMoment, c.makeBoat, c.onSet, ...Object.values(c.say), ...Object.values(c.propNames), ...Object.values(c.propActs), ...Object.values(c.spotNames)];
   };
   it("every string exists in both languages, Hebrew in Hebrew, with the same keys", () => {
     const en = storyStageCopy("en"), he = storyStageCopy("he");
     expect(all("en").length).toBe(all("he").length);
     for (const line of all("en")) expect(line).toBeTruthy();
     for (const line of all("he")) expect(line).toMatch(HEBREW);
-    for (const k of ["say", "propNames", "propActs", "spotNames"] as const) expect(Object.keys(he[k]).sort()).toEqual(Object.keys(en[k]).sort());
+    for (const k of ["say", "propNames", "propActs", "spotNames", "riders", "aboard"] as const) expect(Object.keys(he[k]).sort()).toEqual(Object.keys(en[k]).sort());
   });
   it("one place, one name: the stage is Story Stage (the Story room's own name); the room's pill is an action", () => {
     for (const lang of ["en", "he"] as const) {
@@ -268,10 +267,34 @@ describe("A2-09 joins: the Paper Boat's moment on the stage", () => {
     expect(stageKitProps(s)).toEqual(["basket"]);
     expect(isKitProp("boat")).toBe(false);
   });
-  it("the boat is the first cell of the shipped canal-pieces-v2 sheet (no new art)", () => {
-    expect(STAGE_MOMENT_CELL.boat).toEqual([0, 0]);
-    expect(STUDIO3_STAGE.moments).toBe("/visuals/studio-v2/adventures/canal-pieces-v2.webp");
-    expect(existsSync(path.join(HERE, "..", "..", "..", "..", "..", "public", STUDIO3_STAGE.moments))).toBe(true);
+  it("only the boat carries a rider, survives a return and lets the child change or remove the rider", () => {
+    const boat = stageWithMoment(STAGE_START, "boat");
+    for (const rider of STAGE_RIDERS) {
+      expect(stageReduce(STAGE_START, { type: "ride", rider })).toBe(STAGE_START);
+      const aboard = stageReduce(boat, { type: "ride", rider });
+      expect(aboard.rider).toBe(rider);
+      const draft = decodeStageDraft(encodeStageDraft(aboard))!;
+      expect(draft.rider).toBe(rider);
+      expect(stageReduce(draft, { type: "ride", rider }).rider).toBeNull();
+      const undone = stageReduce(draft, { type: "undo" });
+      expect(stageReduce(undone, { type: "ride", rider })).toBe(undone);
+      for (const lang of ["en", "he"] as const) {
+        const c = storyStageCopy(lang);
+        expect(stageLines(aboard, lang)).toEqual([c.aboard[rider]]);
+        expect(stageBeats(draft, lang)).toEqual([{ prop: "boat", text: c.propActs.boat }, { prop: "boat", text: c.aboard[rider] }]);
+      }
+    }
+    const rider = stageReduce(boat, { type: "ride", rider: "bebe" });
+    expect(stageReduce(rider, { type: "ride", rider: "gobgob" }).rider).toBe("gobgob");
+    expect(decodeStageDraft(JSON.stringify({ ...boat, rider: "other" }))?.rider).toBeUndefined();
+    expect(decodeStageDraft(JSON.stringify({ ...STAGE_START, rider: "bebe" }))?.rider).toBeUndefined();
+  });
+  it("the spotlight follows each spoken line in reading order, including both parts of a scene", () => {
+    const s = stageWithScene(run({ type: "pick", prop: "plant" }, { type: "place", spot: 0 }), { story: "picnic", action: "help" });
+    const on = stageReduce(s, { type: "act" });
+    expect(stageBeats(on, "en").map((b) => b.prop)).toEqual(["plant", "basket", "basket"]);
+    expect(stageBeats(on, "he").map((b) => b.prop)).toEqual(["basket", "basket", "plant"]);
+    for (const lang of ["en", "he"] as const) expect(stageBeats(on, lang).map((b) => b.text)).toEqual(stageLines(on, lang).slice(1));
   });
 });
 

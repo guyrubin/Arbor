@@ -3,7 +3,7 @@
  *  new game except Chaos Garage. Coordinates are percentages of the room plate
  *  (lib/studio3Art STUDIO3_ROOM_PLATES): x is the object's centre, y its foot line. */
 import type { AgedChild } from "../../../../lib/age/forChild";
-import type { Studio3RoomId, Studio3SpriteId, Studio3ToyId } from "../../../../lib/studio3Art";
+import type { Studio3CastId, Studio3RoomId, Studio3SpriteId, Studio3ToyId } from "../../../../lib/studio3Art";
 import { studioActivityFits, type StudioActivityId, type StudioLanguage } from "../studioCatalog";
 
 export type Studio3Target =
@@ -112,6 +112,26 @@ export const STUDIO3_ROOMS: Record<Studio3RoomId, readonly Studio3Spot[]> = {
     { key: "teacup", toy: "teacup", x: 42.7, y: 71, h: 8, reaction: "wobble", target: { kind: "toy" } },
   ],
 };
+
+/** Match a friend’s spoken lines (studio3CastCopy, in order) to the objects they
+ *  describe. Only doors actually in this sitting can be pointed out. An unlinked
+ *  line is just a chat. No suggestion ever counts as a first tap. */
+export const STUDIO3_CAST_CLUES: Record<Studio3RoomId, Partial<Record<Studio3CastId, readonly (string | null)[]>>> = {
+  toybox: { gobgob: ["blocks", "mouse", "chaosGarage"], pep: ["ball", null] },
+  story: { aya: ["stage", "books"], bebe: ["books", "boat"] },
+  sound: { gobgob: ["drum", "pad-blue"], aya: ["chimes", null] },
+  trail: { chock: ["bridge", "bush"], pep: ["bridge", "path"], bebe: ["crate", "magnifier"] },
+  cozy: { gobgob: ["cushion-blue", "calm"], aya: ["calm", "throw"] },
+};
+
+export function studio3CastClue(room: Studio3RoomId, who: Studio3CastId, spots: readonly Studio3Spot[], turn: number) {
+  const hints = STUDIO3_CAST_CLUES[room][who] ?? [];
+  const eligible = hints.flatMap((key, index) => {
+    const spot = spots.find((s) => s.key === key);
+    return key === null || spot ? [{ index, spot }] : [];
+  });
+  return eligible.length ? eligible[turn % eligible.length] : null;
+}
 
 /** The Studio activities an object leads to: its own game, or the stage's Watch a story door. */
 export function studio3SpotActivities(s: Studio3Spot): StudioActivityId[] {
