@@ -1,0 +1,80 @@
+import { useState, type ReactNode } from "react";
+import { ArrowRight, Lightbulb, RotateCcw, Undo2, Check, Volume2 } from "lucide-react";
+import { studioMakerArt } from "../../../../../lib/kidThemeManifest";
+import { kidSfx } from "../../../audio/kidAudio";
+import { useGameVoice } from "../../../game/useGameVoice";
+import { gameWords } from "./gameCopy";
+import type { GameLanguage, ValleyGame } from "./valleyGames";
+import "../../studioBase.css";
+import "../makers/makerPalette.css";
+import "./valleyPlay.css";
+
+export interface ValleyProps {
+  game: ValleyGame;
+  lang: GameLanguage;
+  childId: string;
+  onBack: () => void;
+}
+export interface RoundProps extends ValleyProps {
+  level: number;
+  replay: number;
+  advance: () => void;
+}
+
+export function Rounds({ board: Board, ...props }: ValleyProps & { board: React.ComponentType<RoundProps> }) {
+  const [index, setIndex] = useState(0);
+  return <Board {...props} key={index} level={index % 4} replay={Math.floor(index / 4)} advance={() => setIndex(n => n + 1)} />;
+}
+
+const hosts = { pep: "kit-pep-playful", aya: "kit-aya-inquisitive", chock: "kit-chock-attentive" };
+const skies = { pep: "paper-boat-s3-sky", aya: "tiny-builders-valley", chock: "fox-trail-sky-night" };
+
+interface StageProps extends RoundProps {
+  children: ReactNode;
+  line: string;
+  complete: boolean;
+  onHint: () => void;
+  onReset: () => void;
+  onUndo?: () => void;
+  main?: ReactNode;
+  busy?: boolean;
+}
+
+export function Stage({ game, lang, childId, level, advance, children, line, complete, onHint, onReset, onUndo, main, onBack, busy }: StageProps) {
+  const words = gameWords[lang];
+  const voice = useGameVoice({ childId, lang, text: line, cueKey: game.id + level + line, enabled: !busy });
+  const last = level === 3;
+  const rtl = lang === "he";
+  return <section className="studio-v2 vg" data-valley-play={game.id} data-complete={complete}
+    dir={rtl ? "rtl" : "ltr"} aria-label={game.title[lang]}>
+    <img className="vg-sky" src={studioMakerArt(skies[game.host])} alt="" draggable={false} />
+    {game.host === "chock" && <img className="vg-hills" src={studioMakerArt("fox-trail-terrace-night")} alt="" draggable={false} />}
+    {game.host === "pep" && <img className="vg-hills" src={studioMakerArt("paper-boat-s1-hills")} alt="" draggable={false} />}
+    <div className="vg-guide">
+      <img src={studioMakerArt(hosts[game.host] + "-480")} alt="" draggable={false} />
+      <div>
+        <div className="vg-steps" aria-hidden="true">
+          {[0,1,2,3].map(step => <i key={step} data-lit={step < level || (step === level && complete)} data-current={step === level} />)}
+        </div>
+        <p aria-live="polite">{line}</p>
+      </div>
+      {!voice.muted && <button type="button" className="vg-read" disabled={busy} onClick={voice.replay}
+        aria-label={rtl ? REPEAT.he : REPEAT.en}><Volume2 size={21} aria-hidden="true" /></button>}
+    </div>
+    <div className="vg-field" dir="ltr">{children}</div>
+    <div className="vg-tools">
+      {complete ? <>
+        <button type="button" className="vg-tool" onClick={onBack}><Check aria-hidden="true" />{words.back}</button>
+        <button type="button" className="studio-v2__action-button" data-vg-next="" onClick={() => { kidSfx("tap"); advance(); }}>
+          {last ? words.again : words.next}{last ? <RotateCcw aria-hidden="true" /> : <ArrowRight aria-hidden="true" />}
+        </button>
+      </> : <>
+        <button type="button" className="vg-tool" aria-label={words.reset} disabled={busy} onClick={onReset}><RotateCcw aria-hidden="true" /></button>
+        {onUndo && <button type="button" className="vg-tool" aria-label={words.undo} onClick={onUndo}><Undo2 aria-hidden="true" /></button>}
+        <button type="button" className="vg-tool" data-vg-hint="" disabled={busy} onClick={onHint}><Lightbulb size={21} aria-hidden="true" />{words.hint}</button>
+        {main}
+      </>}
+    </div>
+  </section>;
+}
+const REPEAT = { en: "Hear it again", he: "לשמוע שוב" };
