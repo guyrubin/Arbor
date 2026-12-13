@@ -31,7 +31,7 @@
 .ds .wk14-range { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--card) 85%, transparent); box-shadow: var(--shadow-tile); margin-inline-start: auto; }
 .ds .wk14-range button { min-block-size: 44px; padding-inline: 14px; border: 0; border-radius: 999px; background: transparent; color: var(--wk14-soft); font: 600 var(--fs-sm, 13px)/1 var(--font-sans) !important; cursor: pointer; white-space: nowrap; }
 .ds .wk14-range button.on { background: var(--arbor-subtab-active, var(--ink)); color: var(--arbor-subtab-on-ink, #fff); }
-.ds .wk14-range button:focus-visible, .ds .wk14-act:focus-visible, .ds .wk14-line-open:focus-visible, .ds .wk14-tile:focus-visible, .ds .wk14-link:focus-visible { outline: 3px solid var(--focus, #2b7fff); outline-offset: 2px; }
+.ds .wk14-range button:focus-visible, .ds .wk14-act:focus-visible, .ds .wk14-line-open:focus-visible, .ds .wk14-tile:focus-visible, .ds .wk14-link:focus-visible { outline: 3px solid var(--focus, var(--sapphire)); outline-offset: 2px; }
 
 /* Arbor's summary: the dark band. */
 .ds .wk14-brief { display: flex; align-items: center; gap: 14px; margin: 0; padding: 14px 20px; border-radius: 20px; background: var(--ink); color: var(--arbor-subtab-on-ink, #fff); }
@@ -127,7 +127,7 @@
 /* NOW-06: the week ends at the place cards; the child's full report hangs off My child. */
 .ds .wk14-report-row { display: flex; margin: 0; }
 .ds .wk14-report { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; min-block-size: 44px; padding: 0 6px; border: 0; background: none; color: var(--sapphire-deep); font: 600 var(--fs-sm, 13px)/1.2 var(--font-sans) !important; cursor: pointer; }
-.ds .wk14-report:focus-visible { outline: 3px solid var(--focus, #2b7fff); outline-offset: 2px; }
+.ds .wk14-report:focus-visible { outline: 3px solid var(--focus, var(--sapphire)); outline-offset: 2px; }
 .ds .wk14-back { margin: 0 0 4px; } .ds .wk14-back .ds-link { display: inline-flex; align-items: center; gap: 6px; min-block-size: 44px; }
 
 /* DS gaps (13 Dec, AB-Week-D): the week spans the shell's full content width, level with the
