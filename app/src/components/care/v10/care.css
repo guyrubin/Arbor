@@ -329,7 +329,7 @@
 .ds.care-v10 .ds-link:hover { color: var(--sapphire-deep); }
 .ds.care-v10 .care-who [role="radiogroup"] button[aria-checked="false"]:hover,
 .ds.care-v10 .care-packet-sections .grp:not(.on):hover { background: var(--tint-2) !important; }
-.ds.care-v10 :is(button, a, input, textarea, summary, [tabindex="0"]):focus-visible { outline: 2px solid var(--sapphire); outline-offset: 2px; }
+.ds.care-v10 :is(button, a, input, textarea, summary, [tabindex="0"]):focus-visible { outline: 3px solid var(--focus, #2b7fff); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, #2b7fff47); }
 .ds.care-v10 button:disabled { opacity: .55; cursor: not-allowed; }
 /* V77: no warm-paper tints — the parent's own words sit on the sapphire wash
    with an ink rule (the moment kind), in Visits and in Records */

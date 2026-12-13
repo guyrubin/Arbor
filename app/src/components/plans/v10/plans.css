@@ -363,7 +363,7 @@
 .ds-plans .ds-plans-linkrow small { display: block; font-size: var(--fs-cap); color: var(--ink-soft); line-height: 1.3; }
 .ds-plans .ds-plans-linkrow > svg, .ds-plans .ds-plans-linkrow > :last-child { color: var(--sapphire-deep); }
 /* V77 states: focus is a 2 px sapphire ring at a 2 px offset. */
-.ds-plans button:focus-visible, .ds-plans a:focus-visible, .ds-plans select:focus-visible, .ds-plans textarea:focus-visible { outline: 2px solid var(--sapphire); outline-offset: 2px; }
+.ds-plans button:focus-visible, .ds-plans a:focus-visible, .ds-plans select:focus-visible, .ds-plans textarea:focus-visible { outline: 3px solid var(--focus, #2b7fff); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, #2b7fff47); }
 .ds-plans button:disabled { opacity: .55; cursor: default; }
 
 /* Fidelity audit (N-Plans/N-Challenge): tile names and script moments are sans (the boards' span.h3),

@@ -35,7 +35,7 @@ const en = {
   },
   worried: {
     title: (name: string) => `Worried about how ${isolate(name)} is growing?`,
-    body: "Talk to the paediatrician or the Tipat Halav nurse. Arbor gathers what you noticed, with dates and your words, to bring along. It never assesses.",
+    body: "Talk to the pediatrician or the Tipat Halav nurse. Arbor gathers what you noticed, with dates and your words, to bring along. It never assesses.",
     cta: "Gather what I noticed",
   },
   safety: {

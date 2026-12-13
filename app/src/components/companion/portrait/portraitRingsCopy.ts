@@ -209,7 +209,7 @@ const EN: PortraitRingsCopy = {
   askAbout: "Ask about {area}",
   openMoments: "Moments in {area}",
   worriedTitle: "Worried, or {name} stopped doing something they used to do?",
-  worriedBody: "Talk to your paediatrician. Care helps you bring what you noticed, with dates.",
+  worriedBody: "Talk to your pediatrician. Care helps you bring what you noticed, with dates.",
   openCare: "Open Care ›",
   hardMoment: "A hard moment",
   leafCrumb: "{name} › {area} › one thing",

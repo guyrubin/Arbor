@@ -56,7 +56,7 @@
 .ds .mcs-item { display: flex; min-width: 0; }
 .ds .mcs { flex: 1; display: flex; flex-direction: column; gap: 6px; min-height: 124px; padding: 10px 10px 9px; border: 0; border-radius: 14px; background: #ffffffdb; box-shadow: inset 0 0 0 1px var(--rule-strong); color: var(--ink); text-align: start; min-width: 0; font: inherit; cursor: pointer; }
 .ds .mcs.on { background: #fff; box-shadow: 0 0 0 2.5px var(--sapphire-deep), 0 10px 18px -14px #14225a80; }
-.ds .mcs:focus-visible { outline: 2px solid var(--sapphire); outline-offset: 2px; }
+.ds .mcs:focus-visible { outline: 3px solid var(--focus, #2b7fff); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, #2b7fff47); }
 .ds .mcs .mct { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 30px; }
 .ds .mcs .tg { width: 32px; height: 32px; flex: none; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--well); color: var(--sapphire-deep); }
 .ds .mcs.on .tg { background: var(--sapphire-deep); color: #fff; }
@@ -149,7 +149,7 @@
 .ds .mcrow-btn { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 10px 0; border: 0; background: none; color: var(--ink); text-align: start; font: inherit; }
 .ds .mcrow-btn + .mcrow-btn { border-top: 1px solid var(--rule); }
 .ds button.mcrow-btn { cursor: pointer; }
-.ds button.mcrow-btn:focus-visible { outline: 2px solid var(--sapphire); outline-offset: 2px; border-radius: 10px; }
+.ds button.mcrow-btn:focus-visible { outline: 3px solid var(--focus, #2b7fff); outline-offset: 2px; border-radius: 10px; box-shadow: 0 0 0 6px var(--focus-halo, #2b7fff47); }
 .ds .mcrow-btn .tg { width: 32px; height: 32px; flex: none; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--well); color: var(--sapphire-deep); }
 .ds .mcrow-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ds .mcrow-text .ok { margin: 0; font: 700 var(--fs-cap)/1.2 var(--font-sans) !important; letter-spacing: 0; color: var(--ink-soft); }
@@ -230,7 +230,7 @@
 .ds .mcs:hover:not(.on) { background: var(--tint-2); }
 .ds button.mcrow-btn:hover { background: var(--tint-2); }
 .ds .vseg a:hover:not(.on) { background: var(--tint-2); }
-.ds.ms-v10 [data-testid="segmented-answers"] button:focus-visible { outline: 2px solid var(--sapphire); outline-offset: 2px; }
+.ds.ms-v10 [data-testid="segmented-answers"] button:focus-visible { outline: 3px solid var(--focus, #2b7fff); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, #2b7fff47); }
 
 /* V77 boards: Start here is the sentence-case pill (not the kicker's caps); on a phone it sits at the row's end */
 .ds .mch .mcl .kicker .next1 { text-transform: none; letter-spacing: 0; }
@@ -334,4 +334,4 @@
 .ds .msl-icon { display: inline-flex; align-items: center; justify-content: center; width: 52px; min-height: 44px; flex: 1; border: 0; border-radius: 14px; background: #ffffffdb; box-shadow: inset 0 0 0 1px var(--rule-strong); color: var(--ink-soft); }
 .ds .msl-lead-tools .msl-all { min-height: 44px; padding: 0 10px; flex-direction: column; gap: 0; font-size: var(--fs-cap); }
 .ds .msl-icon:hover { background: var(--well); }
-.ds .msl-icon:focus-visible { outline: 2px solid var(--sapphire); outline-offset: 2px; }
+.ds .msl-icon:focus-visible { outline: 3px solid var(--focus, #2b7fff); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, #2b7fff47); }
