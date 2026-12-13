@@ -108,11 +108,11 @@ export default function CoParentFamilyPlan({ grantId, lang, initial = null }: { 
         {forYou.map((d) => (
           <article key={d.id} className="scene plan" style={{ padding: 16, gap: 12 }} aria-labelledby={`cp-${d.id}`}>
             <span className="kicker"><bdi>{c.coAsksYou(who)}</bdi></span>
-            <h3 className="title" style={{ fontSize: 26, lineHeight: 1.15 }}>{c.coCanYou}</h3>
+            <h3 className="title" style={{ fontSize: "var(--fs-h3)", lineHeight: 1.15 }}>{c.coCanYou}</h3>
             <div className="line" style={{ gap: 14, alignItems: "center" }}>
               <div className="fp-big" aria-hidden="true"><small>{weekdayShort(d.date, lang)}</small><b>{dayNum(d.date)}</b>{d.time && <span>{d.time}</span>}</div>
               <div className="fp-col" style={{ gap: 4, minWidth: 0 }}>
-                <b id={`cp-${d.id}`} dir="auto" style={{ fontFamily: "var(--font-display)", fontWeight: 500, fontSize: 19, lineHeight: 1.2 }}>{d.title}</b>
+                <b id={`cp-${d.id}`} dir="auto" style={{ fontFamily: "var(--font-display)", fontWeight: 500, fontSize: "var(--fs-lede)", lineHeight: 1.2 }}>{d.title}</b>
                 <span className="small">{c.kinds[d.kind]} · {whenLabel(d, lang)}</span>
                 {d.previous.length > 0 && <span className="small">{c.wasTime(whenLabel(d.previous[d.previous.length - 1], lang))}</span>}
               </div>
@@ -151,14 +151,14 @@ export default function CoParentFamilyPlan({ grantId, lang, initial = null }: { 
             <div className="line" style={{ gap: 14, alignItems: "center" }}>
               <div className="fp-big has" aria-hidden="true"><small>{weekdayShort(d.date, lang)}</small><b>{dayNum(d.date)}</b>{d.time && <span>{d.time}</span>}</div>
               <div className="fp-col" style={{ gap: 4, minWidth: 0 }}>
-                <b id={`cp-t-${d.id}`} dir="auto" style={{ fontFamily: "var(--font-display)", fontWeight: 500, fontSize: 19, lineHeight: 1.2 }}>{d.title}</b>
+                <b id={`cp-t-${d.id}`} dir="auto" style={{ fontFamily: "var(--font-display)", fontWeight: 500, fontSize: "var(--fs-lede)", lineHeight: 1.2 }}>{d.title}</b>
                 <span className="small">{c.kinds[d.kind]} · {whenLabel(d, lang)}</span>
               </div>
             </div>
             <OnlyWhatYouNeed d={d} c={c} />
             <button type="button" className="btn primary block" style={{ minHeight: 52 }} disabled={busy === d.id} onClick={() => void done(d)}><Icon name="check" size={18} />{c.coMarkDone}</button>
             <section className="fp-col" style={{ gap: 6 }} aria-labelledby={`cp-chg-${d.id}`}>
-              <h4 className="h3" id={`cp-chg-${d.id}`} style={{ fontSize: 15 }}>{c.coIfChanges}</h4>
+              <h4 className="h3" id={`cp-chg-${d.id}`} style={{ fontSize: "var(--fs-body)" }}>{c.coIfChanges}</h4>
               <button type="button" className="btn ghost block" style={{ minHeight: 48, background: "var(--card)" }} disabled={busy === d.id} onClick={() => void handBack(d)} data-testid="coparent-handback">{c.coHandBack}</button>
               <p className="small"><bdi>{c.coHandBackNote(who)}</bdi></p>
             </section>

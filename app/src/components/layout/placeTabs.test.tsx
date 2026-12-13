@@ -100,9 +100,11 @@ describe("SHELL-06 · the phone header eyebrow: PLACE › VIEW", () => {
   it("Family names its view from the page's ?view=", () => {
     expect(placeEyebrowParts("family-plan", q("view=inbox"), tFor("en"), "en", "Dylan").view).toBe("Inbox");
     expect(placeEyebrowParts("family-plan", q("view=weeks"), tFor("he"), "he", "Dylan").view).toBe("השבועיים הקרובים");
-    // No ?view= opens the overview, and the eyebrow says so.
-    expect(placeEyebrowParts("family-plan", q(), tFor("en"), "en", "Dylan").view).toBe("This week");
-    expect(placeEyebrowParts("family-plan", q(), tFor("he"), "he", "Dylan").view).toBe("השבוע");
+    // No ?view= (or an unknown one) opens the Inbox, and the eyebrow names it with the page's own word.
+    expect(placeEyebrowParts("family-plan", q(), tFor("en"), "en", "Dylan").view).toBe("Inbox");
+    expect(placeEyebrowParts("family-plan", q(), tFor("he"), "he", "Dylan").view).toBe("תיבת ההודעות");
+    expect(placeEyebrowParts("family-plan", q("view=overview"), tFor("en"), "en", "Dylan").view).toBe("Inbox");
+    expect(placeEyebrowParts("family-plan", q("view=board"), tFor("he"), "he", "Dylan").view).toBe("לוח");
   });
   it("For you is בשבילך in Hebrew (SHELL-12 / HEBREW-05)", () => {
     expect(placeEyebrowParts("masterclasses", q(), tFor("he"), "he", "Dylan").place).toBe("בשבילך");
