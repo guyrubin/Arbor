@@ -244,7 +244,7 @@ export function FamilyWeek({ plan, lang, c, kids, onOpen, onAsk, onAddMessage, i
         </div>
         <div className="fw-panel fw-evening" data-testid="family-week-evening">
           <span className="fw-hd">{c.eveningCard(hh(REMINDER_HOUR))}</span>
-          <p className="small" style={{ color: "var(--ink)", fontSize: 14 }}>{c.eveningCardBody}</p>
+          <p className="small" style={{ color: "var(--ink)", fontSize: "var(--fs-sm)" }}>{c.eveningCardBody}</p>
         </div>
       </aside>
     </div>

@@ -73,7 +73,7 @@ export function NextTwoWeeksList({ plan, lang, c, childName, childId, kids, onOp
   const empty = all.length === 0 && visits.length === 0;
   const cover = fortnightCover(plan);
 
-  const dateCell = (date: string) => <span className="d">{weekdayShort(date, lang)}<br /><b style={{ fontSize: 15, color: "var(--ink)" }}>{dayNum(date)}</b></span>;
+  const dateCell = (date: string) => <span className="d">{weekdayShort(date, lang)}<br /><b style={{ fontSize: "var(--fs-body)", color: "var(--ink)" }}>{dayNum(date)}</b></span>;
   const row = (r: FortnightRow) => {
     const sub = r.state === "covered" || r.state === "done" ? coveredLine(r.item, plan, c) : reasonLine(r, plan, c);
     const bring = r.item.prep?.find((p) => !p.done)?.text;
@@ -99,7 +99,7 @@ export function NextTwoWeeksList({ plan, lang, c, childName, childId, kids, onOp
         <span className="kicker">{c.famCrumb(c.views.weeks)}</span>
         {/* FAMILY-08 (AB-FamilyWeek-Phone 1 and 3): the title is the fortnight's coverage, "6 of 9 covered";
             with one adult chosen it is "Only Yoav's". Each row below carries its own state. */}
-        <h1 className="hero" id="nw-title" style={{ fontSize: 26, lineHeight: 1.1 }}>{who ? (who === plan.me.uid ? c.onlyYours : c.onlyWhose(whoName)) : cover.total > 0 ? c.coverOf(cover.covered, cover.total) : c.phoneWeekTitle}</h1>
+        <h1 className="hero" id="nw-title" style={{ fontSize: "var(--fs-h2)", lineHeight: 1.1 }}>{who ? (who === plan.me.uid ? c.onlyYours : c.onlyWhose(whoName)) : cover.total > 0 ? c.coverOf(cover.covered, cover.total) : c.phoneWeekTitle}</h1>
         {plan.roster.adults.length > 1 && (
           <div className="fw-chips" role="group" aria-label={c.everyone}>
             <button type="button" aria-pressed={!who} onClick={() => setWho(null)}>{c.everyone}</button>
@@ -116,7 +116,7 @@ export function NextTwoWeeksList({ plan, lang, c, childName, childId, kids, onOp
         {empty ? <p className="small">{c.fortnightEmpty}</p> : who && needs.length + coming.length === 0 ? <p className="small">{c.filterEmpty}</p> : null}
         {needs.length > 0 && (
           <>
-            <h2 className="h3" id="nw-needs" style={{ fontSize: 17 }}>{who ? c.adultHas(whoName, needs.length + coming.length) : c.needsYou(needs.length)}</h2>
+            <h2 className="kicker fw-sec" id="nw-needs" data-tone={who ? undefined : "needs"}>{who ? c.adultHas(whoName, needs.length + coming.length) : c.needsYou(needs.length)}</h2>
             <ol className="fw-list">{needs.map(row)}</ol>
           </>
         )}
@@ -128,7 +128,7 @@ export function NextTwoWeeksList({ plan, lang, c, childName, childId, kids, onOp
         )}
         {(coming.length > 0 || (showVisits && visits.length > 0)) && (
           <>
-            <h2 className="h3" style={{ fontSize: 17 }}>{c.comingUp}</h2>
+            <h2 className="kicker fw-sec">{c.comingUp}</h2>
             <ol className="fw-list">
               {[
                 ...coming.map((r) => ({ key: r.item.id, sort: `${r.item.date} ${r.item.time ?? ""}`, node: row(r) })),

@@ -52,7 +52,7 @@ export function FirstArrival({ plan, lang, c, childName, kids, onOpen, onAsk, on
   const row = (r: FortnightRow) => (
     <li key={r.item.id}>
       <button type="button" className="fw-row" onClick={() => onOpen(r.item.id)} data-state={r.state} data-testid="family-week-row">
-        <span className="d">{weekdayShort(r.item.date, lang)}<br /><b style={{ fontSize: 15, color: "var(--ink)" }}>{dayNum(r.item.date)}</b></span>
+        <span className="d">{weekdayShort(r.item.date, lang)}<br /><b style={{ fontSize: "var(--fs-body)", color: "var(--ink)" }}>{dayNum(r.item.date)}</b></span>
         <span className="t">
           <b dir="auto">{r.item.time ? `${r.item.title}, ${r.item.time}` : r.item.title}</b>
           <bdi>{forWho(r)}{r.state === "covered" || r.state === "done" ? coveredLine(r.item, plan, c) : reasonLine(r, plan, c)}</bdi>
@@ -66,7 +66,7 @@ export function FirstArrival({ plan, lang, c, childName, kids, onOpen, onAsk, on
     <div className="fp-col fa-first" style={{ gap: 14 }} data-testid="family-first-arrival">
       <section className="fp-col" style={{ gap: 10 }} {...stamp.module("family-week-list-head")} aria-labelledby="fa-title">
         <span className="kicker">{c.famCrumb(c.views.weeks)}</span>
-        <h1 className="hero" id="fa-title" style={{ fontSize: 28, lineHeight: 1.1 }}>{c.openNextTwoWeeks}</h1>
+        <h1 className="hero" id="fa-title" style={{ fontSize: "var(--fs-h2)", lineHeight: 1.1 }}>{c.openNextTwoWeeks}</h1>
       </section>
       <section className="fp-col" style={{ gap: 10 }} {...stamp.module("family-week-list")} aria-labelledby={need ? "fa-needs" : undefined}>
         {need ? (
