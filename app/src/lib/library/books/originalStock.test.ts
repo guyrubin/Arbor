@@ -65,7 +65,7 @@ for (const { book, plates } of stock) describe(book.id, () => {
       states.forEach((state, index) => {
         if (!state.waitForTap) return;
         expect(timerDelay(states, index, true)).toBeNull();
-        expect(audioStage(states, index, { positionMs: 2000, durationMs: 2000, ended: true })).toBe(index);
+        expect(audioStage(states, index, { positionMs: 2000, durationMs: 2000, ended: true }, {})).toBe(index);
       });
       for (const item of page.repair?.items ?? []) {
         expect(bookFlowReducer(book, flow, { type: "next" })).toEqual(flow);
