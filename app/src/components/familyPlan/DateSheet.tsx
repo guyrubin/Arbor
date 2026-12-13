@@ -154,6 +154,9 @@ export function DateSheet({ item, onClose, plan, lang, c, onAsk, onCalendar, onB
       {editing ? (
         <div className="fp-col" style={{ gap: 10 }}>
           <DateFields row={draft} c={c} onChange={(p) => setDraft((d) => ({ ...d, ...p }))} />
+          {((item.holder && item.holder.uid !== plan.me.uid) || item.request?.status === "asked") &&
+            (draft.title.trim() !== item.title || draft.kind !== item.kind || draft.date !== item.date || draft.time !== (item.time ?? "")) &&
+            <p className="small" role="status">{c.reviewAskAgain}</p>}
           <div className="fp-actions">
             <button type="button" className="btn primary sm" disabled={plan.busy} onClick={async () => {
               const ok = await plan.edit(item.id, { title: draft.title, kind: draft.kind as FamilyPlanDate["kind"], date: draft.date, time: draft.time }, c.notePrefill(draft.title, whenLabel({ date: draft.date, time: draft.time || undefined }, lang)));

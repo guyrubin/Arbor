@@ -57,7 +57,8 @@ vi.mock("../../hooks/useFamilyPlan", () => ({
 
 import FamilyPlanView from "./FamilyPlanView";
 import { familyPlanCopy } from "./familyPlanCopy";
-import { ReviewSheet } from "./ReviewSheet";
+import { DateComparison, ReviewSheet } from "./ReviewSheet";
+import { HeldChangeCard } from "./PlanChange";
 import { translate } from "../../lib/i18n";
 
 const seed = () => {
@@ -232,5 +233,38 @@ describe("FAMILY-04 · a read reviewed inline on desk", () => {
   it("a shared or spoken message gets no photo picker", () => {
     const html = renderToStaticMarkup(<ReviewSheet open inline onClose={() => {}} plan={plan} lang="en" c={familyPlanCopy.en} onSafety={() => {}} inbound={{ text: "Trip Friday", via: "share", at: 1 }} />);
     expect(html).not.toContain('data-testid="note-photo"');
+  });
+});
+
+describe.each([
+  { lang: "en", title: "Pickup", old: "Use gate A", incoming: "Use gate B", another: "Use gate C" },
+  { lang: "he", title: "איסוף", old: "כניסה משער א׳", incoming: "כניסה משער ב׳", another: "כניסה משער ג׳" },
+] as const)("H05 · $lang · changed instructions", ({ lang, title, old, incoming, another }) => {
+  const c = familyPlanCopy[lang];
+  const plan = { me, busy: false, error: false } as never;
+  const row = { title, date: day(2), time: "15:00", kind: "event" as const, sourceLine: incoming };
+  const existing = takeIt(createDate({ ...row, id: "one", origin: "message", sourceLine: old }, me.uid, ISO), co, ISO);
+  const props = { row, c, lang, plan, onApplied: () => {}, onKeepBoth: () => {}, onEdit: () => {} };
+
+  it("shows both sources with a correction, keep both and an explicit request to confirm again", () => {
+    const html = renderToStaticMarkup(<DateComparison {...props} match={{ kind: "change", existing }} />);
+    for (const token of [old, incoming, c.reviewEdit, c.reviewKeepBoth, c.reviewApplyAsk("Parent.two")]) expect(text(html)).toContain(token);
+    expect(html).not.toContain("<s>15:00</s>");
+  });
+
+  it("requires a target before applying a change with multiple candidates", () => {
+    const candidates = [existing, { ...existing, id: "two", sourceLine: another }];
+    const html = renderToStaticMarkup(<DateComparison {...props} match={{ kind: "change", existing, candidates }} />);
+    expect(count(html, 'type="radio"')).toBe(2);
+    expect(html).not.toContain('checked=""');
+    expect(html).toMatch(/data-testid="family-review-apply"[^>]*disabled/);
+    for (const token of [old, another, incoming, c.reviewChoose]) expect(text(html)).toContain(token);
+  });
+
+  it.each([false, true])("a held gate change still shows both lines after reload (desk %s)", (desk) => {
+    const item = JSON.parse(JSON.stringify(holdChange(existing, row, ISO)));
+    const html = renderToStaticMarkup(<HeldChangeCard item={item} plan={plan} lang={lang} c={c} desk={desk} onAsk={() => {}} />);
+    for (const token of [old, incoming, c.reviewKeepBoth, c.reviewApplyAskAgain]) expect(text(html)).toContain(token);
+    expect(html).not.toContain("<s>15:00</s>");
   });
 });

@@ -11,7 +11,7 @@ export const heldChangeOf = (plan: FamilyPlanApi): FamilyPlanDate | null =>
   plan.dates.find((d) => d.status === "open" && d.pendingChange) ?? null;
 
 /** Who a change asks again: the adult who has it, else the adult with an open request (never the reader). */
-function reaskedAdult(item: FamilyPlanDate, meUid: string) {
+export function reaskedAdult(item: FamilyPlanDate, meUid: string) {
   if (item.holder && item.holder.uid !== meUid) return item.holder;
   if (item.request?.status === "asked") return { uid: item.request.toUid, email: item.request.toEmail };
   return null;
@@ -25,21 +25,29 @@ function reaskedAdult(item: FamilyPlanDate, meUid: string) {
 export function HeldChangeCard({ item, plan, lang, c, onAsk, desk = false, nested = false }: { item: FamilyPlanDate; plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; onAsk: (id: string) => void; desk?: boolean; nested?: boolean }) {
   const p = item.pendingChange!;
   const sameDay = p.date === item.date;
+  const moved = !sameDay || (p.time ?? "") !== (item.time ?? "");
   const who = reaskedAdult(item, plan.me.uid);
   const whoName = who ? adultLabel(who, plan.me.uid, c) : "";
-  const reask = who ? c.notePrefill(item.title, whenLabel({ date: p.date, time: p.time }, lang)) : "";
+  const reask = who ? c.notePrefill(p.title ?? item.title, whenLabel({ date: p.date, time: p.time }, lang)) : "";
   return (
     <div className="draft" style={{ gap: 8, borderRadius: 18, padding: 16 }} data-testid="family-plan-held-change">
-      {/* N-Plan-D: short chip and the quoted line; N-Plan-M: the version and time in the chip, no quote. */}
       {/* Nested under the inbox's "Version N" card, the version is already named: the chip keeps only the time. */}
       <PencilChip>{desk ? c.changeDraftOne : nested ? c.changeDraftAt(clockLabel(p.receivedAt, lang)) : c.changeDraftFrom((item.version ?? 1) + 1, clockLabel(p.receivedAt, lang))}</PencilChip>
-      <span className="nx-chg" aria-label={`${whenLabel(item, lang)} → ${whenLabel({ date: p.date, time: p.time }, lang)}`}>
+      {moved && <span className="nx-chg" aria-label={`${whenLabel(item, lang)} → ${whenLabel({ date: p.date, time: p.time }, lang)}`}>
         <s>{sameDay && item.time ? item.time : whenLabel(item, lang)}</s>
         <Icon name="arrow_forward" size={22} className="rtl:-scale-x-100" />
         <b>{sameDay && p.time ? p.time : whenLabel({ date: p.date, time: p.time }, lang)}</b>
-      </span>
-      <b dir="auto" style={{ fontSize: "var(--fs-sm)", fontWeight: 600 }}>{item.title}, {whenLabel({ date: p.date }, lang)}</b>
-      {desk && p.sourceLine && <q dir="auto" className="ds-said" style={{ fontSize: "var(--fs-body)" }}>{p.sourceLine}</q>}
+      </span>}
+      <b dir="auto" style={{ fontSize: "var(--fs-sm)", fontWeight: 600 }}>{p.title ?? item.title}, {whenLabel({ date: p.date, time: moved ? undefined : p.time }, lang)}</b>
+      {(p.title || item.sourceLine) && <div className="fp-col">
+        <b className="small">{c.reviewSaved}</b>
+        {p.title && <span dir="auto">{item.title}</span>}
+        {item.sourceLine && <q dir="auto" className="ds-said">{item.sourceLine}</q>}
+      </div>}
+      {p.sourceLine && <div className="fp-col">
+        <b className="small">{c.reviewIncoming}</b>
+        <q dir="auto" className="ds-said">{p.sourceLine}</q>
+      </div>}
       <span className="small" style={{ color: "var(--ink-soft)" }}>{c.changeStill(whenLabel(item, lang))} {who ? c.reviewIfApply(whoName) : c.reviewIfApplyNobody}</span>
       {plan.error && <p role="alert" className="fp-err">{c.saveError}</p>}
       <div className="fp-actions">
