@@ -13,9 +13,9 @@ export default function VisitPlanSource({ title }: { title: string }) {
   const c = careR2Copy(uiLang).plan;
   return (
     <div data-testid="fp-visit-source" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 10px", padding: "10px 12px", borderRadius: 14, background: "var(--arbor-paper-deep)" }}>
-      <span dir="auto" style={{ flex: "1 1 200px", fontSize: 12.5, lineHeight: 1.4, color: "var(--arbor-ink-soft)" }}>{c.from(title)}</span>
+      <span dir="auto" style={{ flex: "1 1 200px", fontSize: "var(--fs-sm, 13px)", lineHeight: 1.4, color: "var(--arbor-ink-soft)" }}>{c.from(title)}</span>
       <button type="button" onClick={() => arbor?.setActiveTab("consult")} data-testid="fp-visit-open-care"
-        style={{ minHeight: 44, padding: "0 4px", border: 0, background: "none", font: "inherit", fontSize: 13, fontWeight: 700, color: "var(--arbor-sky-ink)", cursor: "pointer" }}>{c.open} ›</button>
+        style={{ minHeight: 44, padding: "0 4px", border: 0, background: "none", font: "inherit", fontSize: "var(--fs-sm, 13px)", fontWeight: 600, color: "var(--arbor-sky-ink)", cursor: "pointer" }}>{c.open} ›</button>
     </div>
   );
 }
