@@ -1,0 +1,101 @@
+/* Play fills the space under the Studio's own 76px bar. The scenery stays in picture
+   coordinates in both languages. Only the guide, controls and navigation change direction. */
+.studio-v2.vg {
+  max-inline-size:none;min-block-size:0;block-size:calc(100svh - 76px);border-radius:0;
+  display:grid;grid-template:"guide" auto "field" minmax(0,1fr) "tools" auto / minmax(0,1fr);
+  justify-items:center;gap:8px;padding:clamp(12px,2.4vh,24px) 10px max(16px,env(safe-area-inset-bottom));
+  background:var(--mk-sky-pale);font-size:clamp(16px,2.2vmin,22px);line-height:1.2;
+}
+.vg[data-valley-play=star-stitch]{background:var(--mk-night)}
+.vg img,.vg svg{display:block;user-select:none;pointer-events:none}
+.vg-sky,.vg-hills{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-3}
+.vg-hills{inset:auto 0 0;height:35%;object-position:center bottom;z-index:-1}
+.vg[data-valley-play=hoop-hop] .vg-hills{height:25%}
+.vg[data-valley-play=bloom-brook] .vg-sky{filter:blur(3px);scale:1.03}
+.vg[data-valley-play=bloom-brook]::before,.vg[data-valley-play=hoop-hop]::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,var(--studio-shade),transparent 40%,var(--studio-shade));z-index:-2}
+.vg button{border:0;font:inherit;font-weight:800;touch-action:manipulation;min-width:44px;min-height:44px;padding:0}
+.vg button:disabled{opacity:1}
+.vg button:focus-visible{outline:3px solid var(--studio-graphite);outline-offset:3px;box-shadow:0 0 0 7px var(--studio-surface);z-index:5}
+.vg-guide{grid-area:guide;align-self:start;display:flex;align-items:center;gap:12px;width:min(100%,560px);min-height:80px;padding:8px 12px;border-radius:var(--k-r-lg);background:var(--studio-frost);box-shadow:var(--k-d2);backdrop-filter:blur(14px);font-weight:800}
+.vg-guide>div{flex:1}
+.vg-guide img{width:clamp(54px,8vmin,84px);height:auto;aspect-ratio:1;object-fit:contain;object-position:bottom;border-radius:50%;background:var(--studio-teal-soft)}
+.vg-steps{display:flex;gap:5px;margin-bottom:6px}
+.vg-steps i{width:14px;height:7px;border-radius:12px;background:var(--studio-line)}
+.vg-steps i[data-current=true]{width:26px;background:var(--studio-signal)}
+.vg-steps i[data-lit=true]{background:var(--studio-done)}
+.vg-read,.vg-tool{background:var(--studio-surface);border-radius:var(--k-r-pill);box-shadow:var(--k-d1);display:flex;align-items:center;justify-content:center;gap:6px}
+.vg-tools{grid-area:tools;display:flex;gap:10px;justify-content:center;align-items:center}
+.vg-tools button{min-width:52px;min-height:52px;padding:0 16px}
+.vg-tool{box-shadow:0 4px var(--k-lip-alt),var(--k-d2)}
+.vg-tools .studio-v2__action-button{padding:0 24px}
+.vg-field{grid-area:field;width:100%;height:100%;container-type:size;display:grid;place-items:center}
+.vg-field [data-cue=true]{outline:4px solid var(--studio-surface);outline-offset:3px;box-shadow:0 0 0 11px var(--studio-teal-ink);z-index:3;animation:vg-nudge 1s ease-in-out infinite alternate}
+.vg[data-complete=true] .vg-guide img{animation:vg-pop .42s var(--studio-ease-spring)}
+@keyframes vg-pop{from{transform:scale(.72) rotate(-8deg)}to{transform:none}}
+@keyframes vg-nudge{to{outline-offset:6px}}
+/* Pep's bounce course */
+.vg-jump{position:relative;width:min(100cqw,172cqh,1050px);height:min(98cqh,108cqw,640px)}
+.vg-jump>svg,.vg-chart>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.vg-track,.vg-flight{fill:none;stroke:var(--mk-teal-deep);stroke-linecap:round;stroke-width:2.1;stroke-dasharray:.1 4;opacity:.65}
+.vg-flight{stroke:var(--mk-white);stroke-width:1.35;opacity:1}
+.vg-cloud{position:absolute;width:37%;left:-9%;top:3%;opacity:.8}
+.vg-hoop,.vg-ball,.vg-pad{position:absolute;translate:-50% -50%}
+.vg-hoop{width:clamp(36px,12%,106px);aspect-ratio:.86;border-radius:50%;border:clamp(6px,1.8cqw,13px) solid var(--mk-orange);
+  box-shadow:inset 0 3px 1px var(--mk-rust),0 4px var(--mk-rust),0 7px 8px var(--studio-shade);outline:2px solid var(--mk-cream)}
+.vg-hoop[data-aligned=true]{border-color:var(--mk-celadon);box-shadow:inset 0 3px 1px var(--mk-teal-deep),0 4px var(--mk-teal-deep),0 6px 9px var(--studio-shade)}
+.vg-ball{width:clamp(24px,8%,74px);filter:drop-shadow(0 6px 4px var(--studio-shade))}
+.vg-dog{position:absolute;bottom:9%;right:0;width:20%;height:38%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 6px 6px var(--studio-shade))}
+.vg-pad{background:transparent;top:88%;width:22%;height:17%;border-radius:50%;display:grid;place-items:center}
+.vg-pad img{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 6px 4px var(--studio-shade))}
+.vg-pad svg{position:relative;stroke-width:3px;background:var(--studio-frost);border-radius:50%;width:clamp(26px,5.5cqw,42px);height:auto;padding:3px}
+/* A wooden tray with felt banks and inset, continuous water channels */
+.vg-garden{display:grid;place-items:center;position:relative;width:min(90cqw,65cqh,500px);aspect-ratio:1}
+.vg-bed{position:relative;width:100%;height:100%;display:grid;grid-auto-rows:1fr;background:var(--mk-wood);
+  border-radius:6%;box-shadow:0 0 0 6px var(--mk-wood-light),0 5px 0 8px var(--mk-wood-dark),0 18px 22px var(--studio-shade)}
+.vg-tile,.vg-grass{position:relative;border-radius:17%;background:linear-gradient(145deg,var(--mk-spring),var(--mk-sage));box-shadow:inset 0 3px var(--mk-cream),inset 0 -4px var(--mk-moss)}
+.vg-grass{display:flex;align-items:center;justify-content:center;background:linear-gradient(35deg,var(--mk-leaf),var(--mk-spring))}
+.vg-grass i{width:16%;height:32%;border-radius:100% 0;background:var(--mk-leaf-deep);rotate:10deg;box-shadow:inset 2px 0 var(--mk-celadon)}
+.vg-grass i:first-child{rotate:-60deg;translate:0 22%}
+.vg-grass i:last-child{rotate:50deg;translate:0 26%}
+.vg-tile svg{width:100%;height:100%;position:absolute;inset:0;fill:none;stroke-linecap:round;overflow:hidden}
+.vg-bank{stroke-width:39;stroke:var(--mk-wood-dark)}
+.vg-water{stroke-width:30;stroke:var(--mk-sand)}
+.vg-ripples{stroke-width:5;stroke-dasharray:3 18;stroke:var(--mk-cream)}
+.vg-tile[data-wet=true] .vg-water{stroke:var(--mk-water)}
+.vg-tile[data-wet=true] .vg-ripples{stroke:var(--mk-sky-pale);animation:vg-run 1.4s linear infinite}
+@keyframes vg-run{to{stroke-dashoffset:-42}}
+.vg-source{position:absolute;top:-25%;height:25%;aspect-ratio:1;translate:-50% 0;z-index:1;pointer-events:none}
+.vg-source img{width:100%;height:100%;object-fit:contain;transform:translate(-42%,-14%) rotate(28deg);filter:drop-shadow(0 4px 4px var(--studio-shade))}
+.vg-source::before{content:"";position:absolute;bottom:0;left:40%;width:20%;height:40%;background:linear-gradient(90deg,var(--mk-water),var(--mk-sky),var(--mk-water));border-radius:50% 50% 0 0}
+.vg-bloom{position:absolute;top:102%;height:24%;translate:-50% 0;filter:drop-shadow(0 4px 6px var(--studio-shade))}
+.vg-bloom[data-bloom=true]{animation:vg-pop .55s var(--studio-ease-spring)}
+/* Constellation threads */
+.vg-chart{position:relative;width:min(94cqw,96cqh,640px);aspect-ratio:1}
+.vg-thread,.vg-lit{stroke:var(--mk-snow-shade);stroke-dasharray:1.25 2.3;stroke-linecap:round;stroke-width:.7}
+.vg-lit{stroke:var(--mk-butter);stroke-width:1.3;stroke-dasharray:none;filter:drop-shadow(0 0 3px var(--mk-amber))}
+.vg-star{position:absolute;width:14%;aspect-ratio:1;translate:-50% -50%;background:transparent;border-radius:50%;display:grid;place-items:center}
+.vg-star span{width:55%;height:55%;background:var(--mk-snow-shade);clip-path:polygon(50% 0,64% 33%,100% 38%,72% 62%,80% 100%,50% 80%,20% 100%,28% 62%,0 38%,36% 33%)}
+.vg-star[data-visited=true] span{background:var(--mk-sun)}
+.vg-star:not(:disabled),.vg-star[data-current=true]{background:radial-gradient(var(--mk-bluebell),transparent 70%)}
+.vg-star:not(:disabled) span{background:var(--mk-white);width:74%;height:74%;animation:vg-shine 1.2s ease-in-out infinite alternate}
+.vg-star[data-current=true] span{width:94%;height:94%}
+.vg-star[data-current=true]::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--mk-butter)}
+.vg[data-complete=true] .vg-star span{animation:vg-pop .6s var(--studio-ease-spring)}
+@keyframes vg-shine{to{transform:scale(1.13) rotate(9deg)}}
+@media(max-width:480px){
+  .vg-guide{gap:7px;padding:8px;border-radius:var(--k-r)}
+  .vg-tools{gap:7px}.vg-tools button,.vg-tools .studio-v2__action-button{padding:0 12px;gap:4px}
+}
+@media(max-height:540px) and (orientation:landscape){
+  .studio-v2.vg{grid-template:"guide field" minmax(0,1fr) "tools field" auto / minmax(164px,31%) minmax(0,1fr);padding:8px 12px 12px}
+  .vg-guide{align-self:center;gap:5px;border-radius:var(--k-r);flex-wrap:wrap;justify-content:center;font-size:15px}
+  .vg-guide img{width:42px}
+  .vg-guide>div{flex-basis:100%;order:1;text-align:center}.vg-steps{display:none}
+  .vg-tools{gap:6px;flex-wrap:wrap}
+  .vg-tools button,.vg-tools .studio-v2__action-button{font-size:14px;padding:0 9px;min-width:44px;min-height:44px;gap:4px}
+  .vg-tools button svg{width:18px}
+  .vg-garden{width:min(86cqw,68cqh);min-width:176px}
+}
+@media(prefers-reduced-motion:reduce){
+  .vg *, .vg *::before{animation:none!important;transition:none!important}
+}
