@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { prepareDates, reviewed, reviewMessage, toKeep, type ReviewChoice, type ReviewKeep } from "./draft";
-import { answerRequest, applyChange, askAdult, childrenNamedIn, createDate, editDate, holdChange, isCovered, type FamilyPlanAdult, type FamilyPlanDate } from "./model";
+import { answerRequest, applyChange, askAdult, childrenNamedIn, createDate, editDate, holdChange, isCovered, mergeDateWrites, type FamilyPlanAdult, type FamilyPlanDate } from "./model";
 
 const now = "2026-12-14T08:00:00Z";
 const day = { date: "2026-12-15", time: "15:00", kind: "event" as const };
@@ -108,4 +108,37 @@ it("uses the same child scope when reviewing a title and saving it", () => {
   const [row] = reviewMessage([{ ...day, id: "new", title, keep: true, sourceLine: "", quote: "", line: 1 }], [old], scope);
   expect(row.match.kind).toBe("new");
   expect(prepareDates([toKeep(row)], [old], scope).inputs[0].childIds).toEqual(["one"]);
+});
+
+describe("simultaneous pickup edits", () => {
+  const original = build({ ...day, title: "Pickup", sourceLine: "Pickup at gate A" }, "shared");
+  const pending = askAdult(original, "owner", adult, "", now);
+  const moved = applyChange(pending, { ...day, time: "16:00" }, "owner", "2026-12-14T09:00:00Z", "At 16:00");
+  const renamed = editDate(pending, { title: "Class B pickup" }, "owner", "2026-12-14T10:00:00Z", "At 15:00");
+
+  it("preserves the move, the matching ask and the new title in either order", () => {
+    for (const merged of [mergeDateWrites(moved, renamed), mergeDateWrites(renamed, moved)]) {
+      expect(merged).toMatchObject({ title: renamed.title, time: moved.time, request: moved.request, version: 2 });
+      expect(mergeDateWrites(merged, renamed)).toEqual(merged);
+      expect(answerRequest(merged, adult, "yes", 1, now).ok).toBe(false);
+    }
+  });
+
+  it("keeps a location-only source correction when another device renames the pickup", () => {
+    const gate = applyChange(pending, { ...day, sourceLine: "Pickup at gate B" }, "owner", "2026-12-14T09:00:00Z", "");
+    for (const merged of [mergeDateWrites(gate, renamed), mergeDateWrites(renamed, gate)]) {
+      expect(merged).toMatchObject({ sourceLine: gate.sourceLine, title: renamed.title, request: gate.request });
+    }
+  });
+
+  it("rejects a reply for one copy after combining different pickup details", () => {
+    for (const [one, other] of [[moved, renamed], [renamed, moved]]) {
+      const answer = answerRequest(one, adult, "yes", one.version, "2026-12-14T11:00:00Z");
+      if (!answer.ok) throw new Error("fixture");
+      const merged = mergeDateWrites(answer.item, other);
+      expect(merged).toMatchObject({ time: moved.time, title: renamed.title, version: 3, holder: null, request: { status: "asked", forVersion: 3 } });
+      expect(answerRequest(merged, adult, "yes", 2, now).ok).toBe(false);
+      expect(answerRequest(merged, adult, "yes", 3, now).ok).toBe(true);
+    }
+  });
 });

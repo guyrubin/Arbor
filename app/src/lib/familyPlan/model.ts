@@ -581,12 +581,27 @@ const lastLineAt = (item: FamilyPlanDate, kinds: readonly FamilyPlanHistoryKind[
 
 const lineKey = (l: FamilyPlanHistory) => `${l.at}|${l.kind}|${l.by ?? ""}|${l.version ?? ""}|${l.who ?? ""}`;
 
+// A title correction can now reissue an ask. It is not a change of time.
+// Two devices can independently create version N+1 from the same N. Preserve
+// the actual move or revised source alongside the other device's edit.
+function parallelRename(edit: FamilyPlanDate, move: FamilyPlanDate): boolean {
+  const prior = edit.previous?.at(-1);
+  const other = move.previous?.at(-1);
+  if (!prior || !other || edit.version !== move.version || prior.version !== other.version) return false;
+  const same = (v: FamilyPlanVersion | FamilyPlanDate) =>
+    v.date === prior.date && v.time === prior.time && v.sourceLine === prior.sourceLine;
+  return same(other) && same(edit) && !same(move) && lastLineAt(edit, ["edited"]) === prior.replacedAt;
+}
+
 export function mergeDateWrites(a: FamilyPlanDate, b: FamilyPlanDate): FamilyPlanDate {
   const [older, newer] = (a.updatedAt ?? "") > (b.updatedAt ?? "") ? [b, a] : [a, b];
   const out: FamilyPlanDate = { ...newer };
   const patch = out as unknown as Record<string, unknown>;
+  const move = parallelRename(newer, older) ? older : parallelRename(older, newer) ? newer : null;
   for (const g of FIELD_GROUPS) {
-    if (lastLineAt(older, g.kinds) <= lastLineAt(newer, g.kinds)) continue;
+    if (move && g.kinds.includes("changed")) {
+      if (move === newer) continue;
+    } else if (lastLineAt(older, g.kinds) <= lastLineAt(newer, g.kinds)) continue;
     for (const f of g.fields) {
       if (Object.prototype.hasOwnProperty.call(older, f)) patch[f] = (older as unknown as Record<string, unknown>)[f];
       else delete patch[f];
@@ -597,6 +612,19 @@ export function mergeDateWrites(a: FamilyPlanDate, b: FamilyPlanDate): FamilyPla
   out.history = [...lines.values()].sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : 0)).slice(-HISTORY_MAX);
   const ids = [...(Array.isArray(older.childIds) ? older.childIds : []), ...(Array.isArray(newer.childIds) ? newer.childIds : [])].filter((c): c is string => typeof c === "string" && !!c);
   if (Array.isArray(older.childIds) || Array.isArray(newer.childIds)) out.childIds = [...new Set(ids)];
+  if (move && out.status === "open") {
+    const edit = move === older ? newer : older;
+    // Keep the ask about the correct time, without overriding an explicit
+    // withdrawal, reassignment, or a later handoff.
+    if (edit.request?.status === "asked" && edit.request.askedAt === edit.previous?.at(-1)?.replacedAt &&
+        move.request?.status === "asked" && move.request.toUid === edit.request.toUid && out.request === edit.request) {
+      out.request = move.request;
+    }
+    // A yes for only one of the conflicting copies cannot cover the combined pickup.
+    if (out.holder && out.request?.status === "accepted" && out.holder.uid === out.request.toUid) {
+      return applyChange(out, { date: out.date, time: out.time }, out.request.fromUid, out.updatedAt, "");
+    }
+  }
   return out;
 }
 
