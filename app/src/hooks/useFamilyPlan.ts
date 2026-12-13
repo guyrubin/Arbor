@@ -283,8 +283,10 @@ export function useFamilyPlan(childId: string) {
     const now = new Date().toISOString();
     const p = item.pendingChange;
     const input = { kind: p.kind ?? item.kind, title: p.title ?? item.title, date: p.date, time: p.time, sourceLine: p.sourceLine };
-    const { needsReview } = prepareDates([input], allRef.current.filter((d) => d.id !== id), () => item.childIds ?? []);
-    if (needsReview) { setError(true); return false; }
+    // The parent already chose to keep the held proposal. Guard against another copy
+    // arriving in the meantime, without blocking a third distinct occurrence.
+    const { duplicates } = prepareDates([input], allRef.current.filter((d) => d.id !== id), () => item.childIds ?? []);
+    if (duplicates) { setError(true); return false; }
     const twin = createDate({ ...input, id: newId("fp"), messageId: item.messageId, origin: item.origin, childIds: item.childIds }, me.uid, now);
     track("family_plan_dates_added", { count: 1, duplicates_skipped: 0, source: "kept_both" });
     return commit("added", [dropPendingChange(item, now), twin], 1);

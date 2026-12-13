@@ -12,6 +12,7 @@ const fixture = `
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { ReviewSheet, AddDateSheet } from "./src/components/familyPlan/ReviewSheet";
+import { HeldChangeCard } from "./src/components/familyPlan/PlanChange";
 import { familyPlanCopy } from "./src/components/familyPlan/familyPlanCopy";
 import { useFamilyPlan } from "./src/hooks/useFamilyPlan";
 import { createDate, askAdult, answerRequest } from "./src/lib/familyPlan/model";
@@ -39,6 +40,11 @@ function App() {
   window.plan = plan.all;
   const props = {plan,open,lang,c,onClose:()=>setOpen(false)};
   if (!open || mode === "inspect") return <output data-testid="saved">{plan.all.length}</output>;
+  if (mode === "held") {
+    const item = plan.all.find(d=>d.pendingChange);
+    return item ? <HeldChangeCard item={item} plan={plan} lang={lang} c={c} onAsk={()=>{}}/>
+      : <output data-testid="saved">{plan.all.length}</output>;
+  }
   if (mode === "manual") return <AddDateSheet {...props} />;
   return <ReviewSheet {...props} inline inbound={{text:items.map(x=>x.sourceLine).join("\\n"),at:1,via:"share"}} onSafety={()=>{}}/>;
 }
@@ -69,7 +75,7 @@ const mocks = {
 };
 const bundle = await build({
   stdin: {contents:fixture, resolveDir:process.cwd(),loader:"tsx"},
-  outfile:"fixture.js", bundle:true, write:false, platform:"browser", format:"iife",
+  outfile:"fixture.js", minify:true, bundle:true, write:false, platform:"browser", format:"iife",
   define: {"process.env.NODE_ENV":'"production"', "import.meta.env":"{}"},
   plugins:[{name:"offline",setup(b){
     b.onResolve({filter:/^\./}, a=>{
@@ -90,6 +96,9 @@ try {
     await page.route("**/*",route=>route.request().isNavigationRequest()
       ? route.fulfill({contentType:"text/html",body:'<html lang="'+lang+'" dir="'+(he?"rtl":"ltr")+'"><main id="root"></main></html>'})
       : route.abort());
+    await page.route("https://arbor.test/fixture.js",route=>route.fulfill({
+      contentType:"application/javascript",body:Buffer.from(bundle.outputFiles[0].contents),
+    }));
     const date="2030-05-06", time="15:00";
     const title=he?"איסוף כיתה ב׳":"Class B pickup";
     const north=he?"שער צפון":"North gate", south=he?"שער דרום":"South gate";
@@ -101,7 +110,7 @@ try {
       const items=rows.map(({prep,...r},i)=>({...r,id:"draft"+i,quote:r.title,line:i+1}));
       await page.goto("https://arbor.test/");
       await page.evaluate(t=>{window.test=t;},{lang,mode,seed,items});
-      await page.addScriptTag({content:bundle.outputFiles[0].text});
+      await page.addScriptTag({url:"https://arbor.test/fixture.js"});
       await page.waitForFunction(()=>!!window.plan);
     };
     const byId = code=>page.getByTestId("family-review-"+code);
@@ -147,6 +156,18 @@ try {
     assert.equal(await page.evaluate(v=>window.reply(v-1).error,revised.version),"date_changed");
     assert.equal(await page.evaluate(v=>window.reply(v).item.holder.uid,revised.version),"second");
 
+    // A held change can be kept alongside a third, genuinely separate occurrence.
+    await open("import",[initial,task,{...initial,time:"14:00"}]);
+    await byId("change").getByRole("button",{name:he?"לבדוק אחר כך":"Review it later"}).click();
+    await done.click();
+    rows = await reload(3);
+    assert.equal(rows.find(d=>d.id==="row-0").pendingChange.sourceLine,incoming.sourceLine);
+    await open("held");
+    await page.getByRole("button",{name:he?"לשמור את שני התאריכים":"Keep both dates"}).click();
+    rows = await reload(4);
+    assert.equal(rows.filter(d=>d.sourceLine===incoming.sourceLine).length,1);
+    assert.ok(!rows.some(d=>d.pendingChange));
+
     const original={date,time,kind:"event",title:title+" "+north};
     for (const both of [true,false]) {
       await open("manual",[original,task]);
@@ -168,7 +189,7 @@ try {
       assert.match(message,mode==="ended"?/trial has ended|תקופת הניסיון הסתיימה/:/try again later|נסו שוב מאוחר יותר/);
     }
     assert.deepEqual(errors,[]);
-    console.log("PASS",id,"review, keep both, correction, reload, duplicate, fresh acceptance, trial vs quota");
+    console.log("PASS",id,"review, keep both immediately and after holding, correction, reload, duplicate, fresh acceptance, trial vs quota");
     await page.close();
   }
 } finally { await browser.close(); }
