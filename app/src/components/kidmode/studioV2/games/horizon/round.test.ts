@@ -10,7 +10,7 @@ const tick = (g: { tick(): void }, count: number) => {
 
 describe("Horizon catalogue", () => {
   const now = new Date("2026-12-13T14:00:00Z");
-  const child = (ageMonths: number) => ({ id: "synthetic", ageMonths, ageMonthsAsOf: "2026-12-13" });
+  const child = (ageMonths: number) => ({ id: "synthetic", age: Math.floor(ageMonths / 12), ageMonths, ageMonthsAsOf: "2026-12-13" });
   for (const lang of ["en", "he"] as const)
     for (const game of HORIZON) {
       it(game.id + " in " + lang + " has one shelf tile and a reachable room", () => {

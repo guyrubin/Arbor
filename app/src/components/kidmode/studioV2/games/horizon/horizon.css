@@ -222,3 +222,108 @@
     padding: 7px 9px;
   }
 }
+
+/* The game surface owns the space below the Studio bar. Reuse the same
+   scenery as the playfield, with the artwork's outer bands shaded. */
+.studio-game-view--play:has(.hzn) {
+  position: relative;
+  isolation: isolate;
+  min-block-size: calc(100dvh - 76px);
+  background: #10193a;
+  --zone: 0.6%;
+  --beam: #7dffed;
+  --rim: #168aaf;
+}
+.studio-game-view--play:has([data-horizon="flip-fever"]) {
+  --zone: 50%;
+  --beam: #ffe96b;
+  --rim: #e8872d;
+}
+.studio-game-view--play:has([data-horizon="echo-heist"]) {
+  --zone: 99.4%;
+  --beam: #efb6ff;
+  --rim: #ab63dd;
+}
+.studio-game-view--play:has(.hzn)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    linear-gradient(175deg, #1218368f, #091736bb 52%, #071029f2),
+    url("./valley.webp") 50% var(--zone) / max(100%, 179dvh) auto no-repeat;
+}
+.hzn__panel {
+  background: #091535f5;
+  border: 1px solid #ffffff36;
+  box-shadow: 0 12px 30px #03092166;
+}
+.hzn__panel p,
+.hzn__panel strong {
+  color: #f3fbff;
+}
+.hzn .hzn__panel .hzn__primary {
+  background: var(--beam);
+  color: #101832;
+  font-weight: 900;
+  border-color: #ffffff78;
+  box-shadow:
+    inset 0 -4px 0 var(--rim),
+    0 3px 8px #0003;
+}
+.hzn__score {
+  display: none;
+}
+.hzn__stars {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: center;
+  color: #ffe86c;
+}
+.hzn__stars svg {
+  width: 20px;
+  height: 20px;
+}
+@media (orientation: portrait) and (min-height: 660px) {
+  .hzn {
+    gap: clamp(12px, 2.4dvh, 26px);
+  }
+  .hzn__score {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    color: #fff;
+    font: 800 14px/1.26 var(--studio-font);
+    text-shadow: 0 2px 6px #030825;
+    background: #0a183ccf;
+    border-radius: 28px;
+    border: 1px solid #ffffff47;
+    padding: 10px 24px;
+  }
+  .hzn__score b {
+    font-size: clamp(42px, 8dvw, 66px);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--beam);
+  }
+  .hzn__score .hzn__stars {
+    margin-bottom: 5px;
+  }
+  .hzn__score .hzn__stars svg {
+    width: 24px;
+    height: 24px;
+  }
+  .hzn__hud [data-horizon-points] {
+    display: none;
+  }
+  .hzn .hzn__panel .hzn__primary {
+    min-width: min(42vw, 205px);
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .studio-game-view--play:has(.hzn) {
+    min-block-size: calc(100dvh - 76px);
+  }
+}

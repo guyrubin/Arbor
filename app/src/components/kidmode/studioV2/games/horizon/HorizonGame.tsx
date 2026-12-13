@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Pause, Play, RotateCcw, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, Pause, Play, RotateCcw, Users, Star } from "lucide-react";
 import { useLanguage } from "../../../../../context/LanguageContext";
 import { STUDIO3_CAST } from "../../../../../lib/studio3Art";
 import { HeroAvatar } from "../../../../ui/HeroAvatar";
@@ -112,6 +112,9 @@ function HorizonGame({ id, onBack }: Props & { id: HorizonId }) {
   } | null>(null);
   const [width, setWidth] = useState(72);
   const phase = ui.phase;
+  const targets =
+    id === "skyshift" ? [400, 1400, 2700] : id === "flip-fever" ? [300, 750, 1300] : [500, 1800, 3600];
+  const next = targets.find((goal) => ui.points < goal);
   const delta = ui.points - (session.mark ?? 0);
   useLayoutEffect(() => {
     const el = canvas.current!,
@@ -196,6 +199,7 @@ function HorizonGame({ id, onBack }: Props & { id: HorizonId }) {
     controls.current = { pause, resume, act, release, direction };
     const frame = (now: number) => {
       if (disposed) return;
+      if (active === "play" && el.closest("[inert]")) pause();
       const dt = last ? Math.min(0.075, Math.max(0, (now - last) / 1000)) : 0;
       last = now;
       if (active === "play") {
@@ -253,9 +257,17 @@ function HorizonGame({ id, onBack }: Props & { id: HorizonId }) {
         game.target = point(e);
     }
     function key(e: KeyboardEvent) {
-      if (game.done || e.metaKey || e.ctrlKey || e.altKey || e.target instanceof HTMLButtonElement) return;
+      if (
+        game.done ||
+        el.closest("[inert]") ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.target instanceof HTMLButtonElement
+      )
+        return;
       if (e.code === "KeyP") {
-        if (!e.repeat) active === "paused" ? resume() : pause();
+        if (e.type === "keydown" && !e.repeat) active === "paused" ? resume() : pause();
         return;
       }
       if (active === "paused") return;
@@ -304,6 +316,17 @@ function HorizonGame({ id, onBack }: Props & { id: HorizonId }) {
   const release = () => controls.current?.release();
   return (
     <section className="hzn" data-horizon={id} data-phase={phase} dir={he ? "rtl" : "ltr"}>
+      <div className="hzn__score" aria-hidden="true">
+        <b>{ui.points}</b>
+        <div>
+          <div className="hzn__stars">
+            {targets.map((goal) => (
+              <Star key={goal} fill={ui.points >= goal ? "currentColor" : "none"} />
+            ))}
+          </div>
+          <span>{next ? l("Next star at ", "הכוכב הבא ב־") + next : l("All stars!", "כל הכוכבים!")}</span>
+        </div>
+      </div>
       <div className="hzn__arena">
         <div ref={stage} className="hzn__stage" dir="ltr">
           <canvas
@@ -374,6 +397,8 @@ function HorizonGame({ id, onBack }: Props & { id: HorizonId }) {
                 className="hzn__primary"
                 onPointerDown={(e) => {
                   if (e.button !== 0 || !e.isPrimary) return;
+                  e.preventDefault();
+                  canvas.current?.focus({ preventScroll: true });
                   e.currentTarget.setPointerCapture(e.pointerId);
                   action();
                 }}
@@ -401,6 +426,14 @@ function HorizonGame({ id, onBack }: Props & { id: HorizonId }) {
             <>
               <strong>
                 {ui.points} {l("points", "נקודות")}
+                <span
+                  className="hzn__stars"
+                  aria-label={targets.filter((goal) => ui.points >= goal).length + "/3"}
+                >
+                  {targets.map((goal) => (
+                    <Star key={goal} fill={ui.points >= goal ? "currentColor" : "none"} />
+                  ))}
+                </span>
               </strong>
               <p>{ui.result}</p>
               {session.mark !== null && (
