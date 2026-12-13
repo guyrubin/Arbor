@@ -1386,7 +1386,7 @@ html[lang="he"] .arbor-play,
 @media (max-height: 520px) {
   .arbor-play [data-kid-decision] { grid-template-columns: minmax(0, 1fr) !important; max-inline-size: 760px; margin-inline: auto; }
   .arbor-play [data-kid-decision] [data-kid-book-art] { display: none; }
-  .arbor-play [data-kid-decision] [data-kid-book-text] { font-size: var(--fs-h3) !important; padding-block-start: 8px !important; min-block-size: 0 !important; }
+  .arbor-play [data-kid-decision] [data-kid-book-text] { font-size: var(--kid-t-say) !important; padding-block-start: 8px !important; min-block-size: 0 !important; }
   .arbor-play [data-kid-decision] [data-kid-question] { max-inline-size: none; }
   .arbor-play [data-kid-decision] [data-kid-question] > p { display: none; }
   .arbor-play [data-kid-decision] [data-kid-book-nav] { padding-block: 6px 8px; }
