@@ -11,7 +11,7 @@ import { formatChildAge } from "../../../lib/age/format";
 import { comparisonAgeMonths, milestoneText } from "../../../lib/milestoneData";
 import { nextNoticeIds } from "../../../lib/milestones/selectByShelf";
 import { isolate } from "../../../lib/bidi";
-import { fmtDay } from "../../../lib/formatDate";
+import { fmtDayV10 } from "../../../lib/formatDate";
 import { todayActionId, type ActionLoopEntry } from "../../../actionLoop/model";
 import { readSkippedCarryOvers, selectCarryOverAction } from "../../overview/carryOverAction";
 import { reasonForThisOpen } from "../../../lib/tomorrowReason";
@@ -118,7 +118,8 @@ function ChildLine({ profile, active, now, onOpen }: { profile: ChildProfile; ac
   const pic = childPicture(profile);
   const pronoun = profile.gender === "boy" ? "his" : profile.gender === "girl" ? "her" : null;
   const shelf = newest?.shelf ? shelfLabel(newest.shelf, t) : null;
-  const day = newest?.timestamp ? fmtDay(newest.timestamp, lang) : null;
+  // DS-Words "Dates": short day, day, short month; the year only when it differs ("Sat 12 Dec").
+  const day = newest?.timestamp ? fmtDayV10(newest.timestamp, lang, now) : null;
   // NOW-08 (AB-Now-D rail): avatar, name over age, the portrait door; the newest words in the
   // display face, then its area · day tag; then what to notice next on a tinted panel with the leaf.
   return <li className="nh-child" data-testid="now-child-line" data-child-id={profile.id} data-active={active ? "true" : undefined}>
