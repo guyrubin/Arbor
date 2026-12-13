@@ -341,7 +341,7 @@ describe("FEAT-07 · the age window and the stylesheet", () => {
     for (const selector of [".ds .dm-c", ".ds .dm-pm .dm-c"]) expect(floor(selector), selector).toBeGreaterThanOrEqual(44);
     expect(css).toMatch(/\.ds button\.dm-c, \.ds button\.dm-door[^{]*\{[^}]*text-align: start;/);
     // v16 focus ring (13 Dec, app-wide default): 3 px --focus at a 2 px gap with the halo.
-    expect(css).toMatch(/\.ds button\.dm-c:focus-visible[^{]*\{ outline: 3px solid var\(--focus\); outline-offset: 2px; box-shadow: 0 0 0 6px var\(--focus-halo\); \}/);
+    expect(css).toMatch(/\.ds button\.dm-c:focus-visible[^{]*\{ outline: 3px solid var\(--focus, #2b7fff\); outline-offset: 2px; box-shadow: 0 0 0 6px var\(--focus-halo, #2b7fff47\); \}/);
     // NEGATIVE CONTROL: the v10.1 map classes are gone from the stylesheet and the source.
     expect(css).not.toMatch(/\.dm-g\b|\.ds \.dm\{/);
     expect(readFileSync(new URL("./TogetherRoutines.tsx", import.meta.url), "utf8")).not.toMatch(/"dm-g"|className="dm"|"dm dm-pm"/);

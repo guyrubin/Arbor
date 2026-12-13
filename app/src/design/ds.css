@@ -895,7 +895,7 @@
 .ds { font-size: var(--fs-body); line-height: 1.45; color: var(--ink); }
 .ds .ds-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-block: -8px; padding: 0; border: 0; background: none; font-weight: 600 !important; font-size: var(--fs-sm); line-height: 1.2; color: var(--sapphire-deep); white-space: nowrap; cursor: pointer; text-decoration: none; }
 .ds .ds-link:hover { text-decoration: underline; text-underline-offset: 3px; }
-.ds .ds-link:focus-visible, .ds .gstop:focus-visible, .ds .pill:focus-visible, .ds .btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo); }
+.ds .ds-link:focus-visible, .ds .gstop:focus-visible, .ds .pill:focus-visible, .ds .btn:focus-visible { outline: 3px solid var(--focus, #2b7fff); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, #2b7fff47); }
 .ds .ds-guide-scroll { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
 .ds .ds-guide-scroll::-webkit-scrollbar { display: none; }
 .ds .ds-guide-scroll .gstop { flex: none; scroll-snap-align: start; }
@@ -953,9 +953,9 @@ html[lang="he"] .ds .ds-said, html[lang="he"] .ds .knot q, html[lang="he"] .ds .
    cells inline, so its hover and press rules use !important. Nothing moves. ── */
 /* v16 focus ring on every parent surface (Guy, 13 Dec: default shipped app-wide) — 3 px --focus, a 2 px gap,
    a 6 px halo. Kid surfaces (.arbor-play) and component rings (e.g. the dark Together hero) keep their own. */
-.ds :is(a[href], button, [role="switch"], [role="tab"], summary):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo); }
+.ds :is(a[href], button, [role="switch"], [role="tab"], summary):focus-visible { outline: 3px solid var(--focus, #2b7fff); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, #2b7fff47); }
 /* My child also rings its fields and focusable regions. */
-.ds:is(.pr-page, .ds-about, .ds-mychild, .ar) :is(a[href], button, select, input, textarea, summary, [role="switch"], [role="tab"], [tabindex]):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo); }
+.ds:is(.pr-page, .ds-about, .ds-mychild, .ar) :is(a[href], button, select, input, textarea, summary, [role="switch"], [role="tab"], [tabindex]):focus-visible { outline: 3px solid var(--focus, #2b7fff); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, #2b7fff47); }
 /* A selected index segment already wears a 2.5 px outline: the ring sits outside it. */
 .ds .mci :is(a, button).mcs.on:focus-visible { outline-offset: 4.5px; }
 /* A focused cell of an answer track draws its ring over its neighbours. */
