@@ -156,11 +156,11 @@ export const ROUTINES: Routine[] = [
     title: { en: "Screen wind-down", he: "סיום מסכים" },
     time: { en: "5 min", he: "5 דק׳" },
     why: {
-      en: "A heads-up plus a timer that plays the villain: a transition without a fight.",
-      he: "אזהרה מראש + טיימר שהוא ״הרע״ — מעבר בלי ריב.",
+      en: "Say there are five minutes left and set a timer. When it rings, turn off the screen and choose what to do next together.",
+      he: "אומרים שנשארו עוד חמש דקות ומפעילים טיימר. כשהוא מצלצל, מכבים את המסך ובוחרים יחד מה לעשות עכשיו.",
     },
     steps: [
-      { key: "s1", ms: "campaign", label: { en: "5-minute warning", he: "אזהרת 5 דקות" } },
+      { key: "s1", ms: "campaign", label: { en: "Five minutes left, start the timer", he: "נשארו חמש דקות, מפעילים טיימר" } },
       { key: "s2", ms: "timer", label: { en: "Timer rings, screen off", he: "הטיימר מצלצל — מכבים" } },
       { key: "s3", ms: "checklist", label: { en: "Choose what's next", he: "בוחרים מה עושים עכשיו" } },
     ],

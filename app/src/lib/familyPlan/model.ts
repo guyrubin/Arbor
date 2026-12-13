@@ -59,11 +59,16 @@ export interface FamilyPlanPrep {
 }
 
 /** A change read from a newer version of the message, waiting for the parent. */
-export interface FamilyPlanPendingChange {
+export interface DateChange {
+  title?: string;
+  kind?: FamilyPlanKind;
   date: string;
   time?: string;
   /** The new version's line, the parent's own source text. */
   sourceLine?: string;
+}
+
+export interface FamilyPlanPendingChange extends DateChange {
   receivedAt: string;
 }
 
@@ -436,7 +441,7 @@ export function answerRequest(
  */
 export function applyChange(
   item: FamilyPlanDate,
-  change: { date: string; time?: string; sourceLine?: string },
+  change: DateChange,
   byUid: string,
   nowIso: string,
   reaskNote: string,
@@ -478,17 +483,30 @@ export function applyChange(
     history: [...item.history, ...lines].slice(-HISTORY_MAX),
     updatedAt: nowIso,
   };
+  // A corrected name may contain the new pickup location. Keep the date's original child scope.
+  const title = clean(change.title, TITLE_MAX) || item.title;
+  const kind = isKind(change.kind) ? change.kind : item.kind;
+  if (title !== item.title || kind !== item.kind) {
+    next = withHistory(next, { at: nowIso, kind: "edited", by: byUid, version }, { title, kind });
+  }
   if (next.time === undefined) delete next.time;
   if (reaskTo) next = askAdult(next, byUid, reaskTo, reaskNote, nowIso);
   return next;
 }
 
 /** Hold a change read from a newer message until the parent decides (nothing else moves). */
-export function holdChange(item: FamilyPlanDate, change: { date: string; time?: string; sourceLine?: string }, nowIso: string): FamilyPlanDate {
+export function holdChange(item: FamilyPlanDate, change: DateChange, nowIso: string): FamilyPlanDate {
   if (!isDay(change.date)) throw new Error("invalid_date");
   if (change.time && !isTime(change.time)) throw new Error("invalid_time");
   const sourceLine = clean(change.sourceLine, SOURCE_LINE_MAX);
-  return { ...item, pendingChange: { date: change.date, ...(change.time ? { time: change.time } : {}), ...(sourceLine ? { sourceLine } : {}), receivedAt: nowIso }, updatedAt: nowIso };
+  const title = clean(change.title, TITLE_MAX);
+  const pendingChange = {
+    date: change.date, ...(change.time ? { time: change.time } : {}),
+    ...(title && title !== item.title ? { title } : {}),
+    ...(isKind(change.kind) && change.kind !== item.kind ? { kind: change.kind } : {}),
+    ...(sourceLine ? { sourceLine } : {}), receivedAt: nowIso,
+  };
+  return { ...item, pendingChange, updatedAt: nowIso };
 }
 
 /** The parent keeps the date as it is: the held change is let go. */
@@ -530,8 +548,11 @@ export function editDate(
   if (!title) throw new Error("invalid_title");
   const kind = patch.kind && isKind(patch.kind) ? patch.kind : item.kind;
   const moved = (patch.date !== undefined && patch.date !== item.date) || (patch.time !== undefined && (patch.time || undefined) !== item.time);
+  // Another adult's yes (or unanswered request) only covers the details they saw.
+  const revised = (title !== item.title || kind !== item.kind) &&
+    ((item.holder && item.holder.uid !== byUid) || item.request?.status === "asked");
   let next = item;
-  if (moved) next = applyChange(item, { date: patch.date ?? item.date, time: patch.time !== undefined ? patch.time : item.time }, byUid, nowIso, reaskNote);
+  if (moved || revised) next = applyChange(item, { date: patch.date ?? item.date, time: patch.time !== undefined ? patch.time : item.time }, byUid, nowIso, reaskNote);
   if (title !== item.title || kind !== item.kind) {
     next = withHistory(next, { at: nowIso, kind: "edited", by: byUid, version: next.version }, { title, kind });
   }
