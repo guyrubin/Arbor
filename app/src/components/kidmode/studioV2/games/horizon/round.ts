@@ -1,4 +1,4 @@
-import type { HorizonId } from "./catalogue";
+import type { HorizonId, Pace } from "./catalogue";
 
 /** Simulation coordinates are 960 × 540 regardless of device pixel density.
  * The only clock is foreground play. Inputs, traces and points live for one mount. */
@@ -29,7 +29,7 @@ class Base {
   done = false;
   target: Point | null = null;
   held = false;
-  constructor(readonly emit: Emit = silent) {}
+  constructor(readonly emit: Emit = silent, readonly pace: Pace = "expert") {}
   award(cue: Cue, x: number, y: number, points = 0, pitch = 0) {
     this.points += points;
     this.emit({ cue, x, y, points, pitch });
@@ -54,18 +54,24 @@ export const gates = altitudes.map((y, i) => ({
   fork: [3, 7, 11, 14, 17].includes(i),
   drift: [5, 9, 10, 12, 15, 16].includes(i),
 }));
-export function doors(a: (typeof gates)[number], time: number) {
+// Render and hit-test the same openings. A gold route always stays inside the playfield.
+export function doors(a: (typeof gates)[number], time: number, pace: Pace = "expert") {
+  const extra = pace === "gentle" ? 33 : pace === "classic" ? 16 : 0;
   const y = a.y + (a.drift ? Math.sin(2.35 * time + a.i) * 45 : 0);
-  if (!a.fork) return [[y, 109 - a.i * 2.35, 0]];
+  if (!a.fork) return [[y, 109 - a.i * 2.35 + extra, 0]];
   const sign = a.i === 14 ? -1 : 1;
   return [
-    [259 + sign * 104, 86, 0],
-    [259 - sign * 104, 52, 1],
+    [259 + sign * 104, 86 + extra * 0.4, 0],
+    [259 - sign * 104, 52 + extra * 0.4, 1],
   ];
 }
 export class SkyshiftRound extends Base {
   readonly id = "skyshift";
-  readonly gates = gates;
+  readonly gates = this.pace === "gentle"
+    ? gates.slice(0, 9).map(gate => ({ ...gate, drift: false, y: 270 + (gate.y - 270) * 0.62 }))
+    : this.pace === "classic" ? gates.slice(0, 14) : gates;
+  readonly shields = this.pace === "gentle" ? null : this.pace === "classic" ? 5 : 3;
+  readonly speed = this.pace === "gentle" ? 0.68 : this.pace === "classic" ? 0.85 : 1;
   y = 283;
   vy = 0;
   run = 0;
@@ -86,8 +92,13 @@ export class SkyshiftRound extends Base {
   tick() {
     if (this.done) return;
     this.time += step;
-    this.run += step * (226 + 4.4 * this.passed);
-    this.vy = clamp(this.vy + step * (this.held ? -810 : 700), -324, 399);
+    this.run += step * this.speed * (226 + 4.4 * this.passed);
+    if (this.pace === "gentle") {
+      // Soft glide between presses. Holding still climbs, tapping gives a short bounce.
+      this.vy = clamp(this.vy + step * (this.held ? -430 : 260), -158, 118);
+    } else {
+      this.vy = clamp(this.vy + step * this.speed * (this.held ? -810 : 700), -324 * this.speed, 399 * this.speed);
+    }
     this.y += step * this.vy;
     if (this.y < 79 || this.y > 489) {
       this.y = clamp(this.y, 79, 489);
@@ -98,15 +109,15 @@ export class SkyshiftRound extends Base {
       this.tail.unshift({ x: this.run, y: this.y });
       if (this.tail.length > 32) this.tail.pop();
     }
-    const a = gates[this.passed];
+    const a = this.gates[this.passed];
     if (a.x - this.run > 210) return;
-    const opening = doors(a, this.time).find(([y, r]) => Math.abs(y - this.y) <= r);
+    const opening = doors(a, this.time, this.pace).find(([y, r]) => Math.abs(y - this.y) <= r);
     // A rush consumes exactly three crossings, including a miss. It cannot compound itself.
     const powered = this.rush > 0;
     if (powered) this.rush--;
     if (opening) {
       const [y, , gold] = opening,
-        star = Math.abs(y - this.y) <= 27;
+        star = Math.abs(y - this.y) <= (this.pace === "gentle" ? 52 : this.pace === "classic" ? 36 : 27);
       this.gold += gold;
       this.stars += Number(star);
       this.streak = star && !powered ? this.streak + 1 : 0;
@@ -128,7 +139,7 @@ export class SkyshiftRound extends Base {
       this.hurt = 0.48;
       this.award("miss", 265, this.y);
     }
-    if (++this.passed === gates.length || this.hits === 3) this.end();
+    if (++this.passed === this.gates.length || this.hits === this.shields) this.end();
   }
 }
 export const orders = [0, 1, 1, 0, 1, 0, 0, 1];
@@ -143,6 +154,7 @@ export function landing(b: Toss) {
 }
 export class FlipRound extends Base {
   readonly id = "flip-fever";
+  readonly tosses = this.pace === "gentle" ? 5 : orders.length;
   cakes = [0, 0];
   shot = 0;
   combo = 0;
@@ -164,12 +176,19 @@ export class FlipRound extends Base {
   }
   blue = this.berries();
   plateX() {
+    if (this.pace === "gentle") return 518;
+    if (this.pace === "classic") return this.shot < 4 ? 518 : 518 + 32 * Math.sin(this.time * 1.15);
     return (
       518 +
       (this.shot < 2 ? 0 : (this.shot < 5 ? 53 : 84) * Math.sin(this.time * (this.shot < 5 ? 1.67 : 2.08)))
     );
   }
   aimX() {
+    if (this.pace === "gentle") {
+      const centre = orders[this.shot] ? 794 : 518;
+      return centre + 90 * Math.sin(this.elapsed * 1.32);
+    }
+    if (this.pace === "classic") return 619 + 203 * Math.sin(this.elapsed * 1.32 - 0.52);
     return 619 + 216 * Math.sin(this.elapsed * (1.85 + this.shot * 0.16) - 0.485);
   }
   targetY(i: number) {
@@ -182,8 +201,14 @@ export class FlipRound extends Base {
       if (b.puff || b.y > panY) return;
       b.puff = true;
       b.puffAt = b.age;
-      b.vx += 114;
-      b.vy -= 58;
+      if (this.pace === "gentle") {
+        // A second tap rescues a short or long toss without overshooting the highlighted ring.
+        const goal = orders[this.shot] ? 794 : 518;
+        b.vx = (goal - b.x) / Math.max(T - b.age, 0.05);
+      } else {
+        b.vx += this.pace === "classic" ? 88 : 114;
+        b.vy -= 58;
+      }
       this.award("puff", b.x, b.y);
     } else {
       this.ball = {
@@ -207,7 +232,7 @@ export class FlipRound extends Base {
       if (this.wait <= 0) {
         this.shot++;
         this.elapsed = 0;
-        if (this.shot === orders.length) this.end();
+        if (this.shot === this.tosses) this.end();
         else this.blue = this.berries();
       }
       return;
@@ -227,7 +252,8 @@ export class FlipRound extends Base {
     if (b.vy <= 0) return;
     const dx = Math.abs(b.x - this.plateX()),
       dh = Math.abs(b.x - 794);
-    const on = dx <= 64 ? 0 : dh <= 53 ? 1 : -1;
+    const tolerance = this.pace === "gentle" ? 16 : this.pace === "classic" ? 8 : 0;
+    const on = dx <= 64 + tolerance ? 0 : dh <= 53 + tolerance ? 1 : -1;
     if (b.y < (on >= 0 ? this.targetY(on) - 2 : panY + 103)) return;
     const ok = on === orders[this.shot],
       exact = ok && Math.min(dx, dh) <= 18;
@@ -292,6 +318,9 @@ export const value = (n: number) => n * (n + 1) * 50;
 type Skate = Point & { f: number };
 export class EchoRound extends Base {
   readonly id = "echo-heist";
+  readonly seconds = this.pace === "gentle" ? 60 : this.pace === "classic" ? 52 : 45;
+  readonly echoDelay = this.pace === "expert" ? 240 : 360;
+  readonly pickup = this.pace === "gentle" ? 60 : this.pace === "classic" ? 48 : 40;
   x = 480;
   y = 277;
   face = 1;
@@ -309,7 +338,7 @@ export class EchoRound extends Base {
       x,
       y,
       off: false,
-      blocked: Math.hypot(this.x - x, this.y - y) < 40,
+      blocked: Math.hypot(this.x - x, this.y - y) < this.pickup,
     }));
   }
   diamonds = this.gems();
@@ -340,14 +369,15 @@ export class EchoRound extends Base {
     }
     this.safe -= step;
     this.pop -= step;
-    // Bounded foreground history. Every echo reuses actual positions at 2, 4 and 6 s.
+    // Bounded foreground history. One friendly echo, up to two slower echoes or three fast ones.
     this.history.push({ x: this.x, y: this.y, f: this.face });
     if (this.history.length > 737) this.history.shift();
-    this.copies = [240, 480, 720]
-      .slice(0, Math.min(3, this.banks + 1))
-      .map((n) => this.history[this.history.length - 1 - n])
+    const limit = this.pace === "gentle" ? 1 : this.pace === "classic" ? 2 : 3;
+    this.copies = [1, 2, 3]
+      .slice(0, Math.min(limit, this.banks + 1))
+      .map((n) => this.history[this.history.length - 1 - n * this.echoDelay])
       .filter(Boolean);
-    if (this.safe <= 0 && this.copies.some((h) => Math.hypot(h.x - this.x, h.y - this.y) < 36)) {
+    if (this.pace !== "gentle" && this.safe <= 0 && this.copies.some((h) => Math.hypot(h.x - this.x, h.y - this.y) < 36)) {
       this.hits++;
       this.safe = 1.5;
       this.award("drop", this.x, this.y);
@@ -356,13 +386,13 @@ export class EchoRound extends Base {
     }
     for (const d of this.diamonds) {
       const distance = Math.hypot(this.x - d.x, this.y - d.y);
-      if (distance > 46) d.blocked = false;
-      if (d.off || d.blocked || distance >= 40) continue;
+      if (distance > this.pickup + 6) d.blocked = false;
+      if (d.off || d.blocked || distance >= this.pickup) continue;
       this.carried++;
       d.off = true;
       this.award("gem", d.x, d.y, 0, this.carried);
     }
-    if (this.carried && Math.hypot(this.x - 480, this.y - 277) <= 58) {
+    if (this.carried && Math.hypot(this.x - 480, this.y - 277) <= (this.pace === "gentle" ? 80 : 58)) {
       this.award("bank", 480, 245, value(this.carried));
       this.banks++;
       this.total += this.carried;
@@ -371,14 +401,14 @@ export class EchoRound extends Base {
       this.pop = 0.55;
       this.diamonds = this.gems();
     }
-    if (this.time >= 45 - 1e-8) this.end();
+    if (this.time >= this.seconds - 1e-8) this.end();
   }
 }
-export function newRound(id: HorizonId, emit?: Emit) {
+export function newRound(id: HorizonId, emit?: Emit, pace: Pace = "expert") {
   return id === "skyshift"
-    ? new SkyshiftRound(emit)
+    ? new SkyshiftRound(emit, pace)
     : id === "flip-fever"
-      ? new FlipRound(emit)
-      : new EchoRound(emit);
+      ? new FlipRound(emit, pace)
+      : new EchoRound(emit, pace);
 }
 export type Round = ReturnType<typeof newRound>;

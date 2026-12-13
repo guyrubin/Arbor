@@ -1,0 +1,59 @@
+.ks-preview, .ks-preview__guide {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--arbor-ink);
+}
+.ks-preview__tabs, .ks-preview__paces {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.ks-preview__tabs button, .ks-preview__paces button, .ks-preview__guide select {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-block-size: 44px;
+  padding: 6px;
+  background: var(--arbor-paper-deep);
+  color: var(--arbor-ink);
+  border-radius: 14px;
+  font-size: clamp(13px, 2vw, 16px);
+  font-weight: 700;
+  gap: 6px;
+}
+.ks-preview__tabs img { inline-size: 48px; }
+.ks-preview button[aria-pressed=true] {
+  background: var(--arbor-ink);
+  color: var(--arbor-on-accent);
+}
+.ks-preview__play {
+  position: relative;
+  isolation: isolate;
+  border-radius: 20px;
+  overflow: hidden;
+  padding: 10px;
+  background: var(--mk-night);
+  --zone: 0.6%;
+  --beam: var(--mk-sun);
+  --rim: var(--mk-orange);
+}
+.ks-preview__play:has([data-horizon="flip-fever"]) { --zone: 50%; }
+.ks-preview__play:has([data-horizon="echo-heist"]) { --zone: 99.4%; }
+.ks-preview__play .hzn__score { display: none; }
+.ks-preview__play .hzn__hud [data-horizon-points] { display: block; }
+.ks-preview__play .hzn__panel { padding: 10px 6px; }
+.ks-preview__art {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--studio-pearl);
+  block-size: clamp(110px, 26vh, 240px);
+}
+.ks-preview__art > img { inline-size: 100%; block-size: 100%; object-fit: contain; }
+.ks-preview__art .studio-activity-picture__symbol { display: none; }
+@media (max-width: 600px) {
+  .ks-preview__tabs button { flex-direction: column; gap: 2px; }
+  .ks-preview__tabs img { inline-size: 38px; }
+  .ks-preview__play { padding: 5px; }
+}

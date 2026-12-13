@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { SkyshiftRound, EchoRound, FlipRound, gates, orders, doors, step, value } from "./round";
 import { studio3RoomForActivity, studio3SheetSections, studio3Spots } from "../../studio3/studio3Rooms";
 import { studioActivityFits, studioMenuActivities, STUDIO_V2_WORLDS } from "../../studioCatalog";
-import { HORIZON, horizonCopy } from "./catalogue";
+import { HORIZON, horizonCopy, horizonFor, horizonPace, horizonRoom } from "./catalogue";
 
 const tick = (g: { tick(): void }, count: number) => {
   for (let i = 0; i < count; i++) g.tick();
@@ -11,18 +11,28 @@ const tick = (g: { tick(): void }, count: number) => {
 describe("Horizon catalogue", () => {
   const now = new Date("2026-12-13T14:00:00Z");
   const child = (ageMonths: number) => ({ id: "synthetic", age: Math.floor(ageMonths / 12), ageMonths, ageMonthsAsOf: "2026-12-13" });
+  it("uses the chosen rooms, never treating a closed Trail as a preschool exception", () => {
+    expect(horizonFor(child(60), ["toybox"], now).map(g => g.id)).toEqual(["skyshift", "flip-fever"]);
+    expect(horizonFor(child(72), ["toybox"], now).map(g => g.id)).toEqual(["flip-fever"]);
+    expect(horizonFor(child(120), ["story"], now).map(g => g.id)).toEqual(["echo-heist"]);
+    expect(horizonFor(child(60), ["cozy"], now)).toEqual([]);
+    expect(horizonFor(null, ["toybox", "story", "trail"], now)).toEqual([]);
+    expect([36, 71, 72, 107, 108, 144].map(m => horizonPace(child(m), now))).toEqual(
+      ["gentle", "gentle", "classic", "classic", "expert", "expert"]);
+  });
   for (const lang of ["en", "he"] as const)
     for (const game of HORIZON) {
       it(game.id + " in " + lang + " has one shelf tile and a reachable room", () => {
-        for (const profile of [null, child(60), child(107)])
+        for (const profile of [null, child(35)])
           expect(studioActivityFits(game.id, profile, lang, now)).toBe(false);
-        for (const profile of [child(108), child(120), child(144)]) {
+        for (const profile of [child(36), child(48), child(60), child(71), child(72), child(107), child(108), child(120), child(144)]) {
           expect(studioActivityFits(game.id, profile, lang, now)).toBe(true);
-          expect(
+          if (horizonPace(profile, now) === "expert") expect(
             studio3Spots(game.room, profile, lang, {}, now).find((s) => s.key === game.anchor)?.target,
           ).toEqual({ kind: "activity", id: game.id });
           expect(
             studio3SheetSections(profile, lang, {}, now)
+              .filter(s => s.room === horizonRoom(game, profile, now))
               .flatMap((s) => s.tiles)
               .filter((t) => t.kind === "activity" && t.id === game.id),
           ).toHaveLength(1);
@@ -142,5 +152,72 @@ describe("Echo Heist", () => {
     expect(g.points).toBe(4500);
     expect(g.history.length).toBeLessThanOrEqual(737);
     expect(new EchoRound().history).toHaveLength(0);
+  });
+});
+
+describe("Age-adaptive rounds", () => {
+  it.each(["gentle", "classic"] as const)("makes a full flight possible with %s controls", pace => {
+    const g = new SkyshiftRound(undefined, pace);
+    while (!g.done && g.time < 45) {
+      const gate = g.gates[g.passed];
+      const y = doors(gate, g.time, pace)[0][0];
+      if (g.y + g.vy * 0.21 > y + 4) {
+        if (!g.held) g.action();
+      } else g.release();
+      tick(g, 9);
+    }
+    expect(g.done).toBe(true);
+    expect(g.passed).toBe(pace === "gentle" ? 9 : 14);
+    expect(g.hits).toBe(0);
+    expect(g.points).toBeGreaterThanOrEqual(900);
+  });
+  it("allows a complete first flight even when every gate is missed", () => {
+    const g = new SkyshiftRound(undefined, "gentle");
+    tick(g, 5400);
+    expect([g.done, g.passed, g.hits]).toEqual([true, 9, 9]);
+  });
+  it("helps a late preschool toss land on the requested target, including the hat", () => {
+    const g = new FlipRound(undefined, "gentle");
+    for (let i = 0; i < g.tosses; i++) {
+      tick(g, 133);
+      g.action();
+      tick(g, 65);
+      g.action();
+      tick(g, 230);
+    }
+    expect([g.done, g.served, g.bonus]).toEqual([true, 5, 5]);
+  });
+  it("keeps all classic orders reachable", () => {
+    const g = new FlipRound(undefined, "classic");
+    for (const order of orders) {
+      const target = order ? 794 : 518;
+      for (let j = 0; j < 800 && Math.abs(g.aimX() - target) > 5; j++) g.tick();
+      g.action();
+      tick(g, 297);
+    }
+    expect([g.done, g.served]).toEqual([true, 8]);
+  });
+  it("a preschool shadow can catch up but never takes gems, even after a pause", () => {
+    const g = new EchoRound(undefined, "gentle");
+    g.action({ x: 174, y: 160 });
+    tick(g, 600);
+    expect(g.copies).toHaveLength(1);
+    expect(g.carried).toBe(1);
+    g.clear();
+    g.action();
+    tick(g, 170);
+    expect([g.hits, g.banks, g.points]).toEqual([0, 1, 100]);
+    tick(g, 6500);
+    expect(g.done).toBe(true);
+    expect(g.time).toBeCloseTo(60);
+  });
+  it("a classic shadow arrives later, and a third shadow never appears", () => {
+    const g = new EchoRound(undefined, "classic");
+    g.banks = 3;
+    tick(g, 310);
+    expect(g.copies).toHaveLength(0);
+    tick(g, 520);
+    expect(g.copies).toHaveLength(2);
+    expect(g.hits).toBeGreaterThan(0);
   });
 });
