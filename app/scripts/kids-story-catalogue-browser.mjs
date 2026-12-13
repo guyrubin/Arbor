@@ -191,10 +191,22 @@ export async function verifyStoryCatalogue({ browser, base, output }) {
       if (scroll) scroll.scrollTop = previous;
       return { text: element.textContent, lines: lines.length, reachable };
     }), scrollSelector);
-    const controls = async selector => page.locator(selector).evaluateAll(elements => elements.map(element => {
-      const box = element.getBoundingClientRect(), clip = window.storyCatalogueClip(element);
-      return { text: element.textContent, aria: element.getAttribute('aria-label'), disabled: element.disabled, x: box.x, y: box.y, width: box.width, height: box.height, visible: box.left >= clip.x - 1 && box.right <= clip.x + clip.width + 1 && box.top >= clip.y - 1 && box.bottom <= clip.y + clip.height + 1 };
-    }));
+    // A timed illustration removes its tap target and briefly disables Next
+    // when it settles. A list of nth() locators can switch to a different
+    // control halfway through that beat. Inspect every original node in a
+    // single browser task, including its initial size and final clip bounds.
+    const controls = async (selector, reach = false) => page.locator(selector).evaluateAll((elements, testReach) => {
+      const measure = element => {
+        const box = element.getBoundingClientRect(), clip = window.storyCatalogueClip(element);
+        return { x: box.x, y: box.y, width: box.width, height: box.height, visible: box.left >= clip.x - 1 && box.right <= clip.x + clip.width + 1 && box.top >= clip.y - 1 && box.bottom <= clip.y + clip.height + 1 };
+      };
+      const initial = elements.map(element => ({ text: element.textContent, aria: element.getAttribute('aria-label'), disabled: element.disabled, ...measure(element) }));
+      if (testReach) elements.forEach((element, index) => {
+        if (!measure(element).visible) element.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' });
+        initial[index].reached = measure(element);
+      });
+      return initial;
+    }, reach);
     const inspect = async ({ name, expected, legacy = false, capture = true }) => {
       const scroll = legacy ? page.locator('[data-catalogue-scroll]') : null;
       if (scroll) await scroll.evaluate(element => { element.scrollTop = 0; });
@@ -209,7 +221,7 @@ export async function verifyStoryCatalogue({ browser, base, output }) {
       }
       const viewport = legacy ? await scroll.boundingBox() : { x: 0, y: 0, width: cell.w, height: cell.h };
       const selector = legacy ? '[data-kid-book-reader] button:visible:enabled' : '[data-book-reader] button:visible:enabled';
-      const toys = await controls(selector);
+      const toys = await controls(selector, true);
       check(toys.every(toy => toy.width >= 44 && toy.height >= 44), `${name}: every active control clears 44px`);
       const initiallyVisible = toys.every(toy => toy.visible && inside(toy, viewport));
       const lines = legacy ? [] : await reachableLines(paras, '[data-reading-scroll]');
@@ -221,13 +233,9 @@ export async function verifyStoryCatalogue({ browser, base, output }) {
       } else {
         check(lines.every(line => line.reachable), `${name}: every authored text line is reachable at readable size`);
       }
-      for (const button of await page.locator(selector).all()) {
-        await button.scrollIntoViewIfNeeded();
-        check(inside(await button.boundingBox(), viewport), `${name}: every action is fully reachable`);
-        check(await button.evaluate(element => {
-          const box = element.getBoundingClientRect(), clip = window.storyCatalogueClip(element);
-          return box.left >= clip.x - 1 && box.right <= clip.x + clip.width + 1 && box.top >= clip.y - 1 && box.bottom <= clip.y + clip.height + 1;
-        }), `${name}: action is not hidden behind a paper clipping edge`);
+      for (const toy of toys) {
+        check(inside(toy.reached, viewport), `${name}: every action is fully reachable`);
+        check(toy.reached.visible, `${name}: action is not hidden behind a paper clipping edge`);
       }
       const images = await page.locator(legacy ? '[data-kid-book-reader] img' : '[data-book-reader] img').evaluateAll(elements => elements.map(img => ({ src: img.currentSrc, loaded: img.complete && img.naturalWidth > 0, width: img.naturalWidth, height: img.naturalHeight, opacity: Number(getComputedStyle(img).opacity), transform: getComputedStyle(img).transform })));
       check(images.every(img => img.loaded), `${name}: visible identity/art image bytes decode`);
