@@ -52,6 +52,8 @@ try {
       await page.goto(base + "/?storyCatalogue=book&audio=stock&id=" + id + "&lang=" + lang + "&gender=girl");
       await page.locator("[data-book-open]").waitFor();
       await page.evaluate(() => document.fonts.ready);
+      if (fail) assert.equal(await page.locator("[data-book-overlay]").count(), 3);
+      await page.locator("[data-book-reader] img").evaluateAll(images => Promise.all(images.map(i => i.decode())));
       await page.screenshot({ path: out + "/" + id + "-" + lang + "-cover.png" });
       if (id === "best-thing-ever" || id === "a-tiny-seed") {
         await page.locator("[data-book-credits]").click();

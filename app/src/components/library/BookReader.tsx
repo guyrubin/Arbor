@@ -592,7 +592,7 @@ export function BookReader({
   // On a print only the staged overlays draw (the rest are baked in).
   const stagedIds = stagedOverlayIds(artStates);
   const overlays: BookPageOverlay[] = (page.overlays ?? [])
-    .filter((o) => story || (atEnd && o.forChoices))
+    .filter((o) => story || onCover || (atEnd && o.forChoices))
     .filter((o) => !o.forChoices || (artChoice !== null && o.forChoices.includes(artChoice)))
     .filter((o) => !print || stagedIds.has(o.id))
     .map((o) => ({

@@ -19,6 +19,9 @@ const render = (lang: BookLang, state: BookFlowState, bedtime = false, initialRe
 const shown = (html: string) => [...html.matchAll(/data-book-overlay="([^"]+)"(?! data-hidden)/g)].map((m) => m[1]);
 
 describe.each(["en", "he"] as const)("Festival design in %s", (lang) => {
+  it("brings the same cloth, petal and Pep from the shelf onto the opening stage", () => {
+    expect(shown(render(lang, initialBookFlow()))).toEqual(["cloth", "first-petal", "pep"]);
+  });
   it.each([
     ["a", ["flower-1-sewn", "flower-2-sewn", "flower-3-sewn"], ["bloom-start", "bloom-end", "bloom-middle"]],
     ["b", ["rings"], ["ring-middle"]],
