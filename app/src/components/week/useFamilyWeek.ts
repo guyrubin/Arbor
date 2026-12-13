@@ -28,13 +28,14 @@ import { useHouseholdPlan } from "../../hooks/useFamilyPlan";
 import { useScopedCollection } from "../../hooks/useScopedCollection";
 import { PARENT_LEARN_READS_COLLECTION, laterRead } from "../../lib/scopeMigration";
 import type { Appointment } from "../../lib/careTrack";
-import { familyWeek, type FamilyWeekModel, type WeekChildInput, type WeekLog, type WeekRange, type WeekRoutineRuns } from "../../lib/week/weekAtGlance";
+import { familyWeek, practiceTimes, type FamilyWeekModel, type WeekChildInput, type WeekLog, type WeekRange, type WeekRoutineRuns } from "../../lib/week/weekAtGlance";
 import { routineIdOfPlan, routineStepCount } from "../../lib/routineTemplates";
 import type { LearnRead } from "../../learn/learnReads";
 import { MAX_TRACKED_READS } from "../../learn/learnReadState";
 import { scrubMemoryProposals } from "../../server/parentWordsScrub";
 import type { ActionLoopEntry } from "../../actionLoop/model";
 import type { ActionPlan, BehaviorLog, ChildProfile } from "../../types";
+import { useNowClock } from "../companion/useNowClock";
 import { ownWords } from "../companion/hour/NowChildLines";
 
 /** At most this many children are read (six listeners each). */
@@ -48,6 +49,7 @@ interface Slot {
   appointments: Appointment[];
   logs: BehaviorLog[];
   loops: ActionLoopEntry[];
+  confirmed: boolean;
   plans: ActionPlan[];
 }
 
@@ -68,14 +70,12 @@ function useSlot(childId: string, active: boolean, lite: boolean): Slot {
   const sib = active || lite ? "" : childId;
   const appointments = useChildCollection<Appointment>(childId, "appointments");
   const logs = useChildCollection<BehaviorLog>(sib, "behaviorLogs", { orderByField: "timestamp", orderDir: "desc", max: WEEK_LOG_MAX });
-  const loops = useChildCollection<ActionLoopEntry>(sib, "actionLoops");
+  const loops = useChildCollection<ActionLoopEntry>(sib, "actionLoops", { trackConfirmation: true });
   const plans = useChildCollection<ActionPlan>(sib, "actionPlans");
-  return { appointments: appointments.items ?? [], logs: logs.items ?? [], loops: loops.items ?? [], plans: plans.items ?? [] };
+  return { confirmed: loops.confirmed, appointments: appointments.items ?? [], logs: logs.items ?? [], loops: loops.items ?? [], plans: plans.items ?? [] };
 }
 
 const toLogs = (logs: readonly BehaviorLog[]): WeekLog[] => logs.map((l) => ({ id: l.id, timestamp: l.timestamp, words: ownWords(l) }));
-const toPractice = (loops: readonly ActionLoopEntry[]): string[] =>
-  loops.filter((r) => r.source === "practice" && !!r.shelf && !!r.practiceId && r.outcome !== "not_today").map((r) => r.acceptedAt);
 const toRoutines = (plans: readonly ActionPlan[]): WeekRoutineRuns[] =>
   plans.filter((p) => routineIdOfPlan(p) !== null).map((p) => ({ runs: p.routineRuns ?? {}, steps: routineStepCount(p) }));
 
@@ -86,6 +86,10 @@ export interface FamilyWeek {
   planOf: (childId: string) => PlanCol | null;
   meUid: string;
   now: Date;
+  /** A cached or pending practice ledger cannot establish a count. */
+  practicesConfirmed?: boolean;
+  planLoaded?: boolean;
+  planError?: boolean;
 }
 
 export function useFamilyWeek(opts: { lite?: boolean; range?: WeekRange; now?: Date } = {}): FamilyWeek {
@@ -115,11 +119,15 @@ export function useFamilyWeek(opts: { lite?: boolean; range?: WeekRange; now?: D
   const activeLoops = arbor.actionLoop;
   const activePlans = arbor.actionPlans;
   const pending = arbor.pendingMemoryItems;
-  const now = opts.now ?? new Date();
+  const clock = useNowClock();
+  const now = opts.now ?? clock;
   const minute = Math.floor(now.getTime() / 60_000);
+  const practicesConfirmed = !lite && ordered.every((p, i) =>
+    p.id === childProfile.id ? !!arbor.actionLoopConfirmed : slots[i].confirmed);
 
   const model = useMemo(() => {
-    const at = new Date(minute * 60_000);
+    // Include an answer just confirmed within the current minute.
+    const at = now;
     const children: WeekChildInput[] = ordered.map((p, i) => {
       const s = slots[i];
       const active = p.id === childProfile.id;
@@ -130,16 +138,16 @@ export function useFamilyWeek(opts: { lite?: boolean; range?: WeekRange; now?: D
         plan: householdPlanFor(p.id, plan.items ?? [], ordered.map((o) => o.id)),
         appointments: s.appointments,
         logs: lite ? [] : toLogs(active ? activeLogs ?? [] : s.logs),
-        practiceAts: lite ? [] : toPractice(active ? activeLoops ?? [] : s.loops),
+        practiceAts: !practicesConfirmed ? [] : practiceTimes(active ? activeLoops ?? [] : s.loops),
         routines: lite ? [] : toRoutines(active ? activePlans ?? [] : s.plans),
         // The parent's reads are counted once, on the first line (they are the parent's, not a child's).
         readAts: i === 0 ? reads.map((r) => r.readAt).filter((r): r is string => typeof r === "string") : [],
-        notesToCheck: active ? scrubMemoryProposals(pending ?? []).length : 0,
+        notesToCheck: active ? scrubMemoryProposals((pending ?? []).filter(m => m.childId === p.id && m.status === "pending")).length : 0,
       };
     });
     return familyWeek({ children, now: at, weekStartMs: recapWeekStartMs(at), meUid, range: opts.range ?? "week" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [minute, meUid, opts.range, lite, childProfile.id, ordered.map((p) => `${p.id}:${p.name}`).join("|"),
+  }, [minute, practicesConfirmed, meUid, opts.range, lite, childProfile.id, ordered.map((p) => `${p.id}:${p.name}`).join("|"),
     plan.items, reads,
     s0.appointments, s1.appointments, s2.appointments, s3.appointments, s4.appointments, s5.appointments,
     s0.logs, s1.logs, s2.logs, s3.logs, s4.logs, s5.logs, s0.loops, s1.loops, s2.loops, s3.loops, s4.loops, s5.loops,
@@ -147,6 +155,6 @@ export function useFamilyWeek(opts: { lite?: boolean; range?: WeekRange; now?: D
     activeLogs, activeLoops, activePlans, pending]);
 
   // Every child's date is a row of the one household plan.
-  const planOf = (childId: string) => (ordered.some((p) => p.id === childId) && typeof plan.upsert === "function" ? plan : null);
-  return { model, children: ordered, planOf, meUid, now: new Date(minute * 60_000) };
+  const planOf = (childId: string) => (ordered.some((p) => p.id === childId) && typeof plan.replaceIfCurrent === "function" ? plan : null);
+  return { model, children: ordered, planOf, meUid, now, practicesConfirmed, planLoaded: plan.loaded, planError: plan.error };
 }

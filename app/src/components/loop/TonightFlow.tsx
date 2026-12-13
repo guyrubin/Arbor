@@ -23,7 +23,7 @@ export type TonightStep = 1 | 2 | 3 | 4 | "done";
 
 /** B-PROG-03: the active program's parent proxy, asked in step 1 after "Did it". */
 export type TonightParentProxy =
-  | { kind: "turns"; value: number | null; onCount: (count: number) => void }
+  | { kind: "turns"; value: number | null; onCount: (count: number) => void | Promise<void> }
   | { kind: "routine"; value: RoutineAnswer | null; onRoutine: (answer: RoutineAnswer) => void };
 
 export interface TonightFlowProps {
@@ -39,9 +39,9 @@ export interface TonightFlowProps {
    *  under the say reads "this morning" before noon, else "earlier today". */
   doseAt?: string | null;
   /** Step 1: "Did it" / "Not today" (writes the day's dose row). */
-  onPracticeAnswer: (answer: PracticeAnswer) => void;
+  onPracticeAnswer: (answer: PracticeAnswer) => void | Promise<boolean | void>;
   /** Step 1: how it went — the parent's choice, never inferred. */
-  onOutcome: (outcome: Exclude<ActionOutcome, "not_today">) => void;
+  onOutcome: (outcome: Exclude<ActionOutcome, "not_today">) => void | Promise<void>;
   /** B-PROG-03: on a program day (the practice came from the active program's
    *  week) step 1 asks the program's parent proxy after "Did it" — one tap,
    *  the parent's count of their OWN behaviour, never a score; absent otherwise. */
@@ -122,6 +122,24 @@ function TonightFlowBody(props: TonightFlowProps) {
   // B-PROG-07: on a program week's last day the family's goals are step 4.
   const next = (from: TonightStep) =>
     setStep(from === 1 ? 2 : from === 2 && props.notice ? 3 : (from === 2 || from === 3) && hasGoals ? 4 : "done");
+  // Share the write lock with the words form. A failed answer must not move
+  // Tonight on to the follow-up, or turn a retry into a second dose.
+  const savePractice = async (write: () => void | Promise<boolean | void>, apply: () => void) => {
+    if (writing.current) return;
+    writing.current = true;
+    setSaving(true);
+    setSaveError(false);
+    try {
+      const result = write();
+      if (result && await result === false) throw new Error("Unconfirmed practice");
+      if (mounted.current) apply();
+    } catch {
+      if (mounted.current) setSaveError(true);
+    } finally {
+      writing.current = false;
+      if (mounted.current) setSaving(false);
+    }
+  };
   const saveWords = async (kind: "moment" | "quote", text: string) => {
     if (writing.current) return;
     writing.current = true;
@@ -218,7 +236,8 @@ function TonightFlowBody(props: TonightFlowProps) {
             <button
               type="button"
               data-answer="did"
-              onClick={() => { setAnswer("did"); setAnsweredHere(true); props.onPracticeAnswer("did"); }}
+              disabled={saving}
+              onClick={() => void savePractice(() => props.onPracticeAnswer("did"), () => { setAnswer("did"); setAnsweredHere(true); })}
               className="inline-flex min-h-12 flex-[1.15] items-center justify-center gap-2 rounded-full px-5 t-base font-bold"
               style={{ background: "var(--arbor-clay)", color: "var(--arbor-on-accent)" }}
             >
@@ -228,7 +247,8 @@ function TonightFlowBody(props: TonightFlowProps) {
             <button
               type="button"
               data-answer="not_today"
-              onClick={() => { setAnswer("not_today"); setAnsweredHere(true); props.onPracticeAnswer("not_today"); }}
+              disabled={saving}
+              onClick={() => void savePractice(() => props.onPracticeAnswer("not_today"), () => { setAnswer("not_today"); setAnsweredHere(true); })}
               className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full px-5 t-base font-semibold"
               style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)" }}
             >
@@ -265,7 +285,8 @@ function TonightFlowBody(props: TonightFlowProps) {
                   type="button"
                   data-outcome={o}
                   aria-pressed={outcome === o}
-                  onClick={() => { setOutcome(o); props.onOutcome(o); }}
+                  disabled={saving}
+                  onClick={() => void savePractice(() => props.onOutcome(o), () => setOutcome(o))}
                   data-testid="tonight-outcome"
                   className="inline-flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-full px-5 t-base font-bold"
                   style={{
@@ -305,11 +326,10 @@ function TonightFlowBody(props: TonightFlowProps) {
                           data-value={String(c.value)}
                           aria-pressed={on}
                           disabled={saving}
-                          onClick={() => {
-                            setProxyValue(c.value);
-                            if (proxy.kind === "turns") proxy.onCount(c.value as number);
-                            else proxy.onRoutine(c.value as RoutineAnswer);
-                          }}
+                          onClick={() => void savePractice(
+                            () => proxy.kind === "turns" ? proxy.onCount(c.value as number) : proxy.onRoutine(c.value as RoutineAnswer),
+                            () => setProxyValue(c.value),
+                          )}
                           className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-full px-3 t-sm font-semibold${proxy.kind === "turns" ? " arbor-num" : ""}`}
                           style={{
                             color: on ? "var(--arbor-ink)" : "var(--arbor-ink-soft)",
@@ -359,7 +379,11 @@ function TonightFlowBody(props: TonightFlowProps) {
             {saveError && <p role="alert" className="t-sm" style={{ color: "var(--arbor-muted)" }}>{t("elev.waveR.keepsake.saveFailed")}</p>}
           </form>
         )}
-        {!answer && <div className="mt-2">{skipButton(1)}</div>}
+        {!answer && <div className="mt-2">
+          {saving && <p role="status" className="t-sm">{t("elev.describe.saving")}</p>}
+          {saveError && <p role="alert" className="t-sm">{t("elev.waveR.keepsake.saveFailed")}</p>}
+          {skipButton(1)}
+        </div>}
       </div>
     );
   } else if (step === 2) {

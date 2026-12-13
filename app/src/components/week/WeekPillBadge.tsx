@@ -1,6 +1,7 @@
 import React from "react";
 import { useLanguage } from "../../context/LanguageContext";
 import { useFamilyWeek } from "./useFamilyWeek";
+import { WEEK_COPY } from "./weekCopy";
 import "./weekBadge.css";
 
 /**
@@ -11,14 +12,14 @@ import "./weekBadge.css";
  * things waiting for a person, never anything about a child.
  */
 export default function WeekPillBadge() {
-  const { t } = useLanguage();
+  const { uiLang } = useLanguage();
   const { model } = useFamilyWeek({ lite: true });
   const n = model.needs.length;
   if (n === 0) return null;
   return (
     <span className="week-pill-badge" data-testid="week-pill-badge">
       <span aria-hidden="true">{n}</span>
-      <span className="sr-only">{t("nav.pill.weekly.badge", { n })}</span>
+      <span className="sr-only">{WEEK_COPY[uiLang === "he" ? "he" : "en"].badge(n)}</span>
     </span>
   );
 }

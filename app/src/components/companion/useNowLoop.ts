@@ -60,7 +60,7 @@ export function useNowLoop({ aiPracticeId, now, questionShelves }: {
 }) {
   const {
     milestones, behaviorLogs, childProfile, playLogs, actionLoop, activeTodayAction,
-    recordPracticeDose, removeTodayAction, addMoment,
+    recordPracticeDose, undoPracticeDose, actionLoopConfirmed, addMoment,
   } = useArbor();
   const { t, uiLang } = useLanguage();
   const lang: "en" | "he" = uiLang === "he" ? "he" : "en";
@@ -89,7 +89,19 @@ export function useNowLoop({ aiPracticeId, now, questionShelves }: {
   const observations = useObservations();
   const coverage = useMemo(() => shelfCoverage(observations, now), [observations, now]);
   const comparisonMonths = comparisonMonthsOf(childProfile, now);
-  const dose = useMemo(() => todayDose(actionLoop, childProfile.id, now), [actionLoop, childProfile.id, now]);
+  // A local Firestore echo is not a receipt. Keep the last confirmed row while
+  // a listener reconnects or Undo is still awaiting acknowledgement.
+  const day = dayKey(now);
+  const scope = `${notices.scopeKey}:${day}`;
+  const confirmed = actionLoopConfirmed !== false;
+  const lastDose = useRef<{ scope: string; row: ReturnType<typeof todayDose> } | null>(null);
+  const [pending, setPending] = useState<{ scope: string; answer: PracticeAnswer } | null>(null);
+  const savingAnswer = pending?.scope === scope ? pending.answer : null;
+  const [undoing, setUndoing] = useState<string | null>(null);
+  const loadedDose = todayDose(actionLoop, childProfile.id, now);
+  const dose = confirmed && !savingAnswer && undoing !== scope
+    ? loadedDose : lastDose.current?.scope === scope ? lastDose.current.row : null;
+  useEffect(() => { lastDose.current = { scope, row: dose }; }, [scope, dose]);
   const recentIds = useMemo(() => recentPracticeIds(actionLoop, childProfile.id, now), [actionLoop, childProfile.id, now]);
   const shelvesKey = (questionShelves ?? []).join("|");
   const questionFilter = useMemo<((p: { shelf: ShelfId }) => boolean) | undefined>(() => {
@@ -111,6 +123,14 @@ export function useNowLoop({ aiPracticeId, now, questionShelves }: {
       actionLoop,
     });
   }, [childProfile.id, milestones, comparisonMonths, coverage, now, recentIds, actionLoop, program, questionFilter]);
+  // Once a parent engages, a late AI response must not swap the words under
+  // their hands. Keep the same chooser input, still respecting an explicit
+  // pin, a changed question, updated eligibility or a confirmed daily dose.
+  const pin = readTodayPin(childProfile.id, now);
+  const choiceScope = JSON.stringify([scope, pin, shelvesKey]);
+  const [held, setHeld] = useState<{ scope: string; practice: string; ai?: string; guide: boolean } | null>(null);
+  const heldHere = held?.scope === choiceScope ? held : null;
+  const chosenAI = heldHere ? heldHere.ai : aiPracticeId;
   const basePick = useMemo(
     () => choosePractice({
       childId: childProfile.id,
@@ -122,15 +142,24 @@ export function useNowLoop({ aiPracticeId, now, questionShelves }: {
       recentPracticeIds: recentIds,
       // B-LOOP-11: "Try it today" on a journal shelf pins the practice for the
       // day (lib/practice/todayPin); a dose row always wins.
-      todayPracticeId: dose?.practiceId ?? readTodayPin(childProfile.id, now),
+      todayPracticeId: dose?.practiceId ?? pin,
       todayAdaptation: dose?.practiceAdaptation,
-      aiPracticeId,
+      aiPracticeId: chosenAI,
       candidateFilter: questionFilter,
       program,
     }),
-    [childProfile.id, milestones, comparisonMonths, coverage, now, recentIds, dose?.practiceId, dose?.practiceAdaptation, aiPracticeId, program, questionFilter],
+    [childProfile.id, milestones, comparisonMonths, coverage, now, recentIds, dose?.practiceId, dose?.practiceAdaptation, pin, chosenAI, program, questionFilter],
   );
   const adaptationKey = adaptationSessionKey(childProfile.id, basePick?.practice.id ?? "", dayKey(now));
+  const activeHeld = heldHere?.practice === basePick?.practice.id ? heldHere : null;
+  const guideOpen = !!activeHeld?.guide && !dose;
+  useEffect(() => {
+    if (held && !activeHeld) setHeld(null);
+    else if (dose && held?.guide) setHeld({ ...held, guide: false });
+  }, [held, activeHeld, dose]);
+  const holdPractice = (guide: boolean) => {
+    if (basePick && !dose) setHeld({ scope: choiceScope, practice: basePick.practice.id, ai: chosenAI, guide });
+  };
   const [adaptationPreview, setAdaptationPreview] = useState<{ session: string; key: PracticeAdaptationKey | null } | null>(null);
   useEffect(() => { setAdaptationPreview(null); }, [adaptationKey]);
   const selectedAdaptation = adaptationPreview?.session === adaptationKey ? adaptationPreview.key : null;
@@ -139,11 +168,47 @@ export function useNowLoop({ aiPracticeId, now, questionShelves }: {
     return { ...basePick, ...adaptPractice(basePick.practice, selectedAdaptation) };
   }, [basePick, dose, selectedAdaptation]);
   const doseAnswer: PracticeAnswer | null = dose ? (dose.outcome === "not_today" ? "not_today" : "did") : null;
-  const sayText = pick ? practiceText(pick.practice, "say", lang, childProfile.gender) : "";
-  const answerPractice = (answer: PracticeAnswer) => {
-    if (!pick) return;
-    recordPracticeDose(practiceDoseEntry(pick, answer, childProfile.id, sayText));
+  const sayText = pick ? practiceText(pick.practice, "say", lang, childProfile.gender).trim()
+    || practiceText(pick.practice, "do", lang, childProfile.gender) : "";
+  type Attempt = { key: string; answer: PracticeAnswer; entry: ReturnType<typeof practiceDoseEntry> };
+  const requestKey = JSON.stringify([choiceScope, adaptationKey, selectedAdaptation]);
+  const [failed, setFailed] = useState<Attempt | null>(null);
+  const retry = !dose && failed?.key === requestKey ? failed : null;
+  const inFlight = useRef<Attempt | null>(null);
+  const currentKey = useRef(requestKey);
+  currentKey.current = requestKey;
+  const current = () => notices.isCurrent() && currentKey.current === requestKey && dayKey(new Date()) === day;
+  const answerPractice = async (answer: PracticeAnswer): Promise<boolean> => {
+    if (!pick || dose || !confirmed || inFlight.current || !current()) return false;
+    const attempt = retry?.answer === answer ? retry : {
+      key: requestKey, answer, entry: practiceDoseEntry(pick, answer, childProfile.id, sayText),
+    };
+    inFlight.current = attempt;
+    holdPractice(guideOpen);
+    setPending({ scope, answer });
+    setFailed(null);
+    try {
+      await recordPracticeDose(attempt.entry);
+      return current();
+    } catch {
+      if (current()) setFailed(attempt);
+      return false;
+    } finally {
+      if (inFlight.current === attempt) {
+        inFlight.current = null;
+        if (notices.isCurrent()) setPending(null);
+      }
+    }
   };
+  const undoPractice = dose ? async () => {
+    if (!confirmed || !current()) throw new Error("Practice changed");
+    setUndoing(scope);
+    try {
+      await undoPracticeDose(dose);
+    } finally {
+      if (notices.isCurrent()) setUndoing(null);
+    }
+  } : undefined;
   const words = useMemo(
     () => (pick ? shelfWordsThenNow(observations, behaviorLogs, pick.shelf) : { then: null, now: null }),
     [pick, observations, behaviorLogs],
@@ -251,7 +316,7 @@ export function useNowLoop({ aiPracticeId, now, questionShelves }: {
       value: typeof dose?.selfCount === "number" ? dose.selfCount : null,
       onCount: (n: number) => {
         const row = tonightSelfCountEntry(dose ?? practiceDoseEntry(pick, "did", childProfile.id, sayText), n);
-        if (row) recordPracticeDose(row);
+        if (row) return recordPracticeDose(row);
       },
     }
     : proxyKind === "routine" ? {
@@ -272,7 +337,7 @@ export function useNowLoop({ aiPracticeId, now, questionShelves }: {
     practiceShown: pick ? practiceShown : true,
   });
   const tonight = {
-    scopeKey: notices.scopeKey,
+    scopeKey: scope,
     childName: (childProfile.name || "").split(" ")[0],
     gender: childProfile.gender,
     practice: pick,
@@ -282,7 +347,7 @@ export function useNowLoop({ aiPracticeId, now, questionShelves }: {
     onOutcome: (outcome: Parameters<typeof tonightOutcomeEntry>[1]) => {
       if (!pick) return;
       const row = dose ?? practiceDoseEntry(pick, "did", childProfile.id, sayText);
-      recordPracticeDose(tonightOutcomeEntry(row, outcome));
+      return recordPracticeDose(tonightOutcomeEntry(row, outcome));
     },
     parentProxy,
     onWhatHappened: async (text: string) => {
@@ -294,7 +359,7 @@ export function useNowLoop({ aiPracticeId, now, questionShelves }: {
       })) return false;
       // B-LOOP-13: the line also lands on the day's dose row (tomorrow's choice).
       const row = tonightLineEntry(dose ?? practiceDoseEntry(pick, "did", childProfile.id, sayText), text);
-      if (row) recordPracticeDose(row);
+      if (row) await recordPracticeDose(row);
       return true;
     },
     dayQuestion,
@@ -325,8 +390,14 @@ export function useNowLoop({ aiPracticeId, now, questionShelves }: {
 
   return {
     now, evening, rhythm, setTonightEarly, plan, journal, pick, dose, doseAnswer, adaptationKey,
-    setAdaptation: (key: PracticeAdaptationKey | null) => setAdaptationPreview({ session: adaptationKey, key }),
-    answerPractice, undoPractice: dose ? () => removeTodayAction(dose.id) : undefined,
+    setAdaptation: (key: PracticeAdaptationKey | null) => {
+      if (guideOpen || dose || inFlight.current) return;
+      holdPractice(false);
+      setFailed(null);
+      setAdaptationPreview({ session: adaptationKey, key });
+    },
+    guideOpen, setGuideOpen: holdPractice, practiceHeld: !!activeHeld,
+    answerPractice, undoPractice, savingAnswer, failedAnswer: retry?.answer, confirmed,
     quotes, whyReason, whyDate, slotNotice, blockNotices, noticeHandlers, tonight, tonightHasQuestions,
     // v4.1 Right now asks "Did you try it today?" only about a practice the parent SAW.
     practiceShown: !!pick && practiceShown,

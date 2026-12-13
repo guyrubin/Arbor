@@ -172,7 +172,7 @@ describe("B-STATUS-01 · the capture sheet answers back", () => {
     expect(rec).toContain('<PendingLine active={loading && !useAi && !preferLibrary} testId="now-recommendation-pending" className="now-inline-status">{copy.loading}</PendingLine>');
     expect(rec).not.toMatch(/\{loading && [^\n]*role="status"/);
     const blocks = read("../companion/NowLoopBlocks.tsx");
-    expect(blocks).toContain('<PendingLine active={choosing && !loop.doseAnswer} testId="now-practice-pending">{t("elev.loop.pending.practice")}</PendingLine>');
+    expect(blocks).toContain('<PendingLine active={choosing && !loop.doseAnswer && !loop.practiceHeld} testId="now-practice-pending">{t("elev.loop.pending.practice")}</PendingLine>');
     const now = read("../companion/NowView.tsx");
     expect(now).toContain("onPending={setFocusPending}");
     expect(now).toContain("choosing={focusPending}");

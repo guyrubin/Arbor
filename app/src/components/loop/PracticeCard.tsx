@@ -1,4 +1,4 @@
-import React, { useId, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "../ui/Icon";
 import { FreeText } from "../ui/FreeText";
 import { useLanguage } from "../../context/LanguageContext";
@@ -13,6 +13,8 @@ import { practiceTitle, titleIsWholeDo } from "../../lib/practice/practiceTitle"
 import { PRACTICE_ADAPTATIONS, PRACTICE_ADAPTATION_KEYS, type PracticeAdaptationKey } from "../../content/practiceAdaptations";
 import { Receipt, undoThen } from "../ui/Receipt";
 import { routeHash } from "../../lib/routes";
+import { NOW_COPY } from "../companion/nowViewCopy";
+import { isolate } from "../../lib/bidi";
 
 /** The page-language text of a practice field, Hebrew slash forms resolved
  *  from the child's gender (Law 8). */
@@ -93,8 +95,16 @@ export interface PracticeCardProps {
   onAdapt?: (key: PracticeAdaptationKey | null) => void;
   /** Now only: keep the action first; words, materials and history stay in a native disclosure. */
   actionFirstDetailsLabel?: string;
-  /** Now's evening pair. Absent → the shared "Did it" / "Not today" labels. */
-  answerLabels?: { did?: string; notToday?: string };
+  /** Only the Now surface holds a silent guide and a pending answer. */
+  guideOpen?: boolean;
+  onGuideChange?: (open: boolean) => void;
+  savingAnswer?: PracticeAnswer | null;
+  failedAnswer?: PracticeAnswer | null;
+  unconfirmed?: boolean;
+  /** A screen with no following Notice row keeps its move at the receipt. */
+  receiptMove?: boolean;
+  /** Now supplies the reason with its attribution and trust link. */
+  reason?: React.ReactNode;
   /** SHELL-04 (Now only): what else the card offers (Talk it through, Adapt it, Picked because), drawn inside the details. */
   detailsExtra?: React.ReactNode;
 }
@@ -133,15 +143,16 @@ export default function PracticeCard({
   adaptation,
   onAdapt,
   actionFirstDetailsLabel,
-  answerLabels,
+  guideOpen, onGuideChange, savingAnswer, failedAnswer, unconfirmed, receiptMove, reason,
   detailsExtra,
 }: PracticeCardProps) {
   const { t, uiLang } = useLanguage();
   const lang: "en" | "he" = uiLang === "he" ? "he" : "en";
+  const copy = NOW_COPY[lang];
   const shelfName = shelfLabel(shelf, t);
   // P2-N4: the headline and the do-line name the child ("Give Dylan …"), the
   // same substitution the Journal tile's "Try:" line uses.
-  const doText = practiceDoNamed(practice, lang, childName ?? "", gender);
+  const doText = practiceDoNamed(practice, lang, actionFirstDetailsLabel && childName && lang === "en" ? isolate(childName, lang) : childName ?? "", gender);
   const titleText = practiceTitle(doText, lang);
   const stamp = stampMove ? { "data-primary-move": stampMove } : {};
   const sayText = practiceText(practice, "say", lang, gender);
@@ -161,9 +172,28 @@ export default function PracticeCard({
     setAdaptOpen(false);
     adaptTrigger.current?.focus();
   };
-  const words = (
-    <div data-testid="practice-words" className="mt-2 arbor-accent-rule">
-        {hasQuotes && (
+  const [localGuide, setLocalGuide] = useState(false);
+  const showingGuide = actionFirst && !answered && (guideOpen ?? localGuide);
+  const guideId = useId();
+  const start = useRef<HTMLButtonElement>(null);
+  const guide = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLElement>(null);
+  const before = useRef({ showingGuide, answered });
+  useEffect(() => {
+    const previous = before.current;
+    before.current = { showingGuide, answered };
+    if (!actionFirst) return;
+    if (showingGuide && !previous.showingGuide) guide.current?.focus();
+    else if (!answered && (previous.showingGuide || previous.answered)) start.current?.focus();
+    else if (answered && !previous.answered && (document.activeElement === document.body || card.current?.contains(document.activeElement))) {
+      card.current?.querySelector<HTMLButtonElement>('[data-testid="practice-undo"]')?.focus({ preventScroll: true });
+    }
+  }, [showingGuide, answered, actionFirst]);
+  const toggleGuide = (open: boolean) => {
+    if (onGuideChange) onGuideChange(open);
+    else setLocalGuide(open);
+  };
+  const observations = hasQuotes && (
           <div data-testid="practice-quotes" className="space-y-1">
             {quotes!.map((q, i) => (
               <p key={i} data-testid="practice-quote" title={q.text} className={actionFirstDetailsLabel ? "leading-relaxed" : "truncate leading-snug"} style={{ color: "var(--arbor-ink)", fontFamily: actionFirstDetailsLabel ? "var(--font-sans)" : "var(--font-editorial)", fontSize: "var(--t-base)" }}>
@@ -181,15 +211,16 @@ export default function PracticeCard({
               </p>
             ))}
           </div>
-        )}
-        <blockquote data-testid="practice-say" className={`${hasQuotes ? "mt-3 " : ""}${actionFirstDetailsLabel ? "t-base leading-relaxed" : "arbor-type-say"}`} style={{ color: "var(--arbor-ink)", fontFamily: actionFirstDetailsLabel ? "var(--font-sans)" : undefined }}>
+        );
+  const example = sayText.trim() && (
+        <blockquote data-testid="practice-say" className={actionFirst ? "practice-example" : `${hasQuotes ? "mt-3 " : ""}arbor-type-say`} style={{ color: "var(--arbor-ink)" }}>
           <span data-testid="practice-say-label" className="t-sm font-semibold" style={{ color: "var(--arbor-muted)", fontFamily: "var(--font-sans)" }}>
-            {t(mode === "tonight" ? "elev.loop.practice.sayTonight" : "elev.loop.practice.say")}
+            {actionFirst ? copy.practiceSay : t(mode === "tonight" ? "elev.loop.practice.sayTonight" : "elev.loop.practice.say")}
           </span>{" "}
           <FreeText text={t("elev.loop.ms.quoted", { text: sayText })} />
         </blockquote>
-      </div>
   );
+  const words = <div data-testid="practice-words" className="mt-2 arbor-accent-rule">{observations}{example}</div>;
   const doLine = !titleIsWholeDo(titleText, doText) && (
         <p data-testid="practice-do" className={`mt-2 t-base ${actionFirstDetailsLabel ? "leading-relaxed" : "leading-snug"}`} style={{ color: "var(--arbor-ink-soft)" }}>
           {doText}
@@ -207,7 +238,7 @@ export default function PracticeCard({
         {whyText?.trim() || t(whyReason && (whyReason !== "since" || whyDate) ? WHY_KEY[whyReason] : "elev.loop.practice.whyShelf", { shelf: shelfName, name: childName || t("today.record.childFallback"), date: whyDate ?? "" })}
       </p>
   );
-  const adaptBlock = canAdapt && !answered && (
+  const adaptBlock = canAdapt && !answered && !savingAnswer && !showingGuide && (
         <div data-testid="practice-adapt" className="mt-2" dir={lang === "he" ? "rtl" : "ltr"}>
           <button
             type="button"
@@ -257,7 +288,15 @@ export default function PracticeCard({
   );
   return (
     <section
+      ref={card}
       data-testid="practice-card"
+      data-guiding={showingGuide || undefined}
+      onKeyDown={showingGuide ? event => {
+        if (event.key !== "Escape" || event.defaultPrevented) return;
+        event.preventDefault();
+        event.stopPropagation();
+        toggleGuide(false);
+      } : undefined}
       data-practice-id={practice.id}
       data-shelf={shelf}
       data-mode={mode}
@@ -290,12 +329,16 @@ export default function PracticeCard({
           <span className="arbor-num">{t("elev.loop.practice.minutes", { n: practice.minutes })}</span>
         </span>
       </header></>}
-      <h2 data-testid="practice-title" className={actionFirst ? "practice-title-one" : "mt-2.5 arbor-type-title"} style={{ color: "var(--arbor-ink)" }}>
-        {titleText}
-      </h2>
-      {/* The default keeps the family's words first. Now opts into an
-          action-first layout, with the exact same words in the disclosure. */}
-      {actionFirstDetailsLabel ? doLine : <>{words}{doLine}</>}
+      {/* The action is the heading on Today. A chopped headline above it would repeat
+          the first instruction. Parent observations stay in their own disclosure. */}
+      {actionFirst ? <div ref={guide} id={guideId} data-testid={showingGuide ? "practice-guide" : undefined}
+        role={showingGuide ? "group" : undefined} tabIndex={showingGuide ? -1 : undefined}
+        aria-label={showingGuide ? copy.practiceTry : undefined} className="practice-instruction">
+        <h2 data-testid="practice-title" className="practice-title-one"><span data-testid="practice-do">{doText}</span></h2>
+        {example}
+        {showingGuide && <p className="practice-guide-hint">{copy.practiceGuide}</p>}
+      </div> : <h2 data-testid="practice-title" className="mt-2.5 arbor-type-title" style={{ color: "var(--arbor-ink)" }}>{titleText}</h2>}
+      {!actionFirst && <>{words}{doLine}</>}
       {answered ? (
         /* B-STATUS-01: the ONE receipt line — what it says is unchanged; a
            "Did it" links to the shelf it was filed on. pass A1: "next to your
@@ -303,6 +346,7 @@ export default function PracticeCard({
            given before this card mounted (a reload) is drawn, not announced. */
         <Receipt
           testId="practice-receipt"
+          data={receiptMove && stampMove ? { "data-primary-move": stampMove } : undefined}
           className="mt-3.5"
           announce={answered !== answeredAtMount.current}
           link={answered === "did" ? { where: shelfName, href: `#${routeHash("journal", { shelf })}`, testId: "practice-receipt-open" } : null}
@@ -311,6 +355,30 @@ export default function PracticeCard({
         >
           {t(answered === "did" ? (besideWords ? "elev.loop.practice.didReceiptWords" : "elev.loop.practice.didReceipt") : "elev.loop.practice.notTodayReceipt", { name: childName || t("today.record.childFallback"), shelf: shelfName })}
         </Receipt>
+      ) : actionFirst ? (
+        <div className="practice-controls">
+          <button ref={start} type="button" className="companion-primary practice-start" {...stamp}
+            aria-expanded={showingGuide} aria-controls={guideId}
+            data-testid={showingGuide ? "practice-close" : "practice-try"}
+            onClick={() => toggleGuide(!showingGuide)}>
+            {showingGuide ? copy.practiceClose : copy.practiceTry}
+            <Icon name={showingGuide ? "close" : "arrow_forward"} size={18} className={showingGuide ? "" : "rtl:-scale-x-100"} />
+          </button>
+          <div className="practice-outcomes" data-testid="practice-answers" role="group" aria-label={caption} aria-busy={!!savingAnswer}>
+            {(["did", "not_today"] as const).map(answer => (
+              <button type="button" key={answer} data-answer={answer} className="practice-answer min-h-12"
+                disabled={!!savingAnswer || unconfirmed}
+                aria-pressed={failedAnswer === answer || savingAnswer === answer}
+                onClick={() => onAnswer(answer)}>
+                {answer === "did" ? copy.practiceDid : copy.practiceSkip}
+                {failedAnswer === answer && <span> · {copy.retry}</span>}
+              </button>
+            ))}
+          </div>
+          {savingAnswer ? <p role="status" data-testid="practice-saving">{copy.saving}</p>
+            : failedAnswer ? <p role="alert" data-testid="practice-save-error">{copy.saveError}</p>
+            : unconfirmed ? <p role="status">{copy.practiceCheck}</p> : null}
+        </div>
       ) : (
         <div
           role="group"
@@ -327,16 +395,16 @@ export default function PracticeCard({
             style={{ background: "var(--gradient-cta)", color: "var(--arbor-on-accent)", boxShadow: "var(--shadow-sm)" }}
           >
             <Icon name="check" size={20} />
-            {answerLabels?.did ?? t("elev.loop.practice.didIt")}
+            {t("elev.loop.practice.didIt")}
           </button>
           <button
             type="button"
             data-answer="not_today"
             onClick={() => onAnswer("not_today")}
             className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full px-5 t-md font-semibold transition active:scale-[0.98]"
-            style={actionFirst ? { background: "var(--arbor-paper-elevated)", boxShadow: "inset 0 0 0 1px var(--arbor-rule-strong, var(--arbor-rule))", color: "var(--arbor-ink)" } : { background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)" }}
+            style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)" }}
           >
-            {answerLabels?.notToday ?? t("elev.loop.practice.notToday")}
+            {t("elev.loop.practice.notToday")}
           </button>
         </div>
       )}
@@ -346,9 +414,9 @@ export default function PracticeCard({
           keeps all supporting words and history reachable in one disclosure. */}
       {actionFirstDetailsLabel ? <details className="practice-details" data-testid="practice-details">
         <summary>{actionFirstDetailsLabel}<Icon name="expand_more" size={20} /></summary>
-        {words}
+        {observations}
         {materialsLine}
-        {whyLine}
+        {reason ?? whyLine}
         {adaptBlock}
         {detailsExtra}
       </details> : <>{materialsLine}{whyLine}</>}

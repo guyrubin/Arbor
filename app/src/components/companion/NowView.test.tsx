@@ -116,21 +116,27 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe("Now leads with the milestone loop (parity 9 Oct)", () => {
-  it("a known-age child gets today's practice as the lead, with Did it as the one primary move", () => {
+  it("a known-age child gets a silent guide first; only an explicit answer saves the practice", () => {
     const html = renderToStaticMarkup(<NowView />);
     expect(html).toContain('data-module="today-practice"');
     expect(html).not.toContain('data-module="now-recommendation"');
     expect(html.match(/data-primary-move=/g)).toHaveLength(1);
-    const did = state.buttons.find((item) => item["data-answer"] === "did");
-    expect(did, "the practice's Done").toBeDefined();
-    expect(React.Children.toArray(did!.children)).toContain(NOW_COPY.en.done);
+    const start = button(NOW_COPY.en.practiceTry);
+    expect(start["data-primary-move"]).toBe("choose-next-step");
+    start.onClick?.();
+    expect(state.recordPracticeDose).not.toHaveBeenCalled();
+    expect(state.seedCoach).not.toHaveBeenCalled();
+    expect(state.focusCalls).toHaveBeenCalledTimes(1);
+    const did = button(NOW_COPY.en.practiceDid);
+    expect(did["data-answer"]).toBe("did");
+    expect(button(NOW_COPY.en.practiceSkip)["data-answer"]).toBe("not_today");
     did!.onClick?.();
     expect(state.recordPracticeDose).toHaveBeenCalledTimes(1);
     expect(state.recordPracticeDose.mock.calls[0][0]).toMatchObject({ source: "practice", status: "completed" });
   });
   it("the practice lead makes ONE journal-grounded focus request (B-LOOP-13)", () => {
     renderToStaticMarkup(<NowView />);
-    expect(state.focusCalls).toHaveBeenCalled();
+    expect(state.focusCalls).toHaveBeenCalledTimes(1);
     const [, , journal] = state.focusCalls.mock.calls[0] as [unknown, unknown, { dateKey?: string; candidatePracticeIds?: string[] } | undefined];
     expect(journal?.candidatePracticeIds?.length).toBeGreaterThan(0);
     expect(journal?.dateKey).toMatch(/^\d{4}-\d{2}-\d{2}$/);

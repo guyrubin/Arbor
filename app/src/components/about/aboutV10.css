@@ -253,3 +253,8 @@ html[lang="he"] .ds-about .a8-quote { font-style: normal; }
 .ds-about .mch:not(.m) .mcl { flex: 1 1 auto; }
 .ds-about .mch:not(.m) .mcr { flex: 0 1 auto; min-width: 0; }
 .ds-about .mch:not(.m) .mcf .fig > span { max-width: 210px; }
+
+/* Week links into the same About review queue. */
+.ds .about-week-notes { display: grid; gap: 16px; max-inline-size: 46rem; margin-inline: auto; overflow-wrap: anywhere; }
+.ds .about-week-notes > .ds-link { justify-self: start; min-block-size: 44px; display: inline-flex; align-items: center; gap: 6px; }
+.ds .about-week-notes :is(button:focus-visible, h1:focus) { outline: 3px solid var(--sapphire-deep); outline-offset: 3px; scroll-margin-block: calc(var(--sticky-offset, 72px) + 12px); }

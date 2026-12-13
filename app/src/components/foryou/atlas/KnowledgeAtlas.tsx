@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useArbor } from "../../../context/ArborContext";
-import { useHashQuery, goToRoute } from "../../../hooks/useHashQuery";
+import { useHashQuery } from "../../../hooks/useHashQuery";
 import { useObservations } from "../../../hooks/useObservations";
 import { useComposition } from "../../../design/useComposition";
 import { Icon } from "../../ui/Icon";
@@ -21,31 +21,16 @@ import { useAskAbout } from "../../coach/objects/askAbout";
 import { AtlasFigure } from "./AtlasFigure";
 import { atlasCopy, type AtlasCopy, type AtlasLens } from "./atlasCopy";
 import { ageSpan, buildAtlasIndex, connectionsFor, domainNeighbours, type AtlasConnection, type AtlasDomain, type AtlasFamily, type AtlasIndex } from "./atlasIndex";
-import { LENSES, atlasHref, atlasStateOf, childKeyAt, depthOf, upOf, type AtlasState, type AtlasTarget } from "./atlasRoute";
+import { LENSES, atlasHref, atlasStateOf, depthOf, type AtlasState, type AtlasTarget } from "./atlasRoute";
+import { useAtlasNavigation } from "./useAtlasNavigation";
 import { searchAtlas } from "./atlasSearch";
 import "./atlas.css";
+import { AtlasHandoff } from "./AtlasHandoff";
+import { AtlasNoteHint } from "./AtlasNote";
 
-/* ════════════════════════════════════════════════════════════════════════════
-   Arbor 3.0 V15 Lane A — For you › Knowledge map (KN-01/02/03/04/05, VS-01/02).
-
-   R1 the whole map (three layers) and, beneath it, the person · R2 a domain
-   workspace (landscape: concept families as regions, what it is / what is
-   known and not known / what connects / what you can do) · R3 a concept family
-   opened in place · R4 one read with its labelled editorial connections (map
-   and list) and a source & limits inspector · R5 the one thing to try, through
-   the read's existing owners (the Learn reader, Add to today, Ask Arbor).
-
-   Read-only browse. The only writes are the existing owner calls the Learn
-   reader makes (acceptTodayAction(tryToday, "tiny", "learn-read")); Ask Arbor
-   is the existing composer, prefilled and never sent. Every level is a real
-   link in the For you hash, so Back returns to the same level and selection.
-   ════════════════════════════════════════════════════════════════════════════ */
-
+/** V16 Atlas. The hash owns the five content levels. Search, focus and a
+ * single resumable read belong to the current child’s open Atlas. */
 type Lang = "en" | "he";
-
-/** The control to focus when the map mounts again after the parent left it
- *  (the Learn reader or Ask Arbor), so Back lands on the same control. */
-let returnFocusKey: string | null = null;
 
 const shortArea = (a: DomainId, lang: Lang) => (lang === "he" ? DOMAIN_HE : DOMAIN_EN)[`elev.domains.${a}.short`] ?? a;
 const fmtDate = (iso: string, lang: Lang) => {
@@ -62,163 +47,159 @@ interface Ctx {
   slash: (text: string) => string;
   desk: boolean;
   go: (t: AtlasTarget) => string;
+  remember: (key: string) => void;
 }
 
 export default function KnowledgeAtlas({ lang }: { lang: Lang }) {
-  const arbor = useArbor();
-  const { childProfile } = arbor;
+  const { childProfile } = useArbor();
   const query = useHashQuery();
-  const composition = useComposition();
-  const desk = composition === "desk";
-  // The live index: eligible reads only (withdrawn / expired pilot reads are already gone).
-  const index = useMemo(() => buildAtlasIndex(liveLearnCards()), []);
+  const desk = useComposition() === "desk";
+  // A tab can outlive a pilot window. Refresh at expiry, on return to the
+  // window and on every navigation. The catalogue itself stays read-only.
+  const [revision, refresh] = React.useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    const until = Date.parse(LEARN_PILOT.expiresAt) - Date.now();
+    const timer = until > 0 ? setTimeout(refresh, Math.min(until, 2_147_483_647)) : undefined;
+    window.addEventListener("focus", refresh);
+    return () => { clearTimeout(timer); window.removeEventListener("focus", refresh); };
+  }, [revision]);
+  const index = useMemo(() => buildAtlasIndex(liveLearnCards()), [revision, query.toString()]);
   const s = atlasStateOf(query, index);
   const depth = depthOf(s);
   const c = atlasCopy(lang);
-  const gender = childProfile.gender ?? null;
-  const slash = (text: string) => (lang === "he" ? resolveHebrewSlash(text, gender) : text);
+  const slash = (text: string) => (lang === "he" ? resolveHebrewSlash(text, childProfile.gender ?? null) : text);
   const firstName = (childProfile.name || "").split(" ")[0];
   const name = firstName ? isolate(firstName, lang) : slash(c.lens.names.child);
-  const go = (t: AtlasTarget) => atlasHref({ lens: s.lens, ...t });
-  const ctx: Ctx = { index, s, lang, c, name, slash, desk, go };
-
-  // ── focus: down a level → the new level's heading; up a level → the control that opened the level we left ──
-  const prev = useRef<{ depth: number; s: AtlasState } | null>(null);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const sig = `${s.lens}|${s.d}|${s.f}|${s.c}|${s.step}|${s.g}|${s.q}`;
+  const go = (t: AtlasTarget) => atlasHref({ lens: s.lens, ...t, q: null });
+  const active = query.get("view") === "atlas";
+  const { rootRef, parent, remember, capture } = useAtlasNavigation(s, childProfile.id, active);
+  const ctx: Ctx = { index, s, lang, c, name, slash, desk, go, remember };
+  // Honour existing deep links, but never put new typed questions in the hash.
+  const [text, setText] = useState(s.q ?? "");
+  useEffect(() => { if (s.q) setText(s.q); }, [s.q]);
+  const resume = useRef<AtlasTarget | null>(null);
   useEffect(() => {
-    const p = prev.current;
-    prev.current = { depth, s };
-    const root = rootRef.current;
-    if (!root) return;
-    const focusKey = (key: string | null) => {
-      if (!key) return false;
-      const el = root.querySelector<HTMLElement>(`[data-atlas-key="${CSS.escape(key)}"]`);
-      if (!el) return false;
-      el.focus({ preventScroll: false });
-      el.scrollIntoView?.({ block: "center" });
-      return true;
-    };
-    if (!p) {
-      if (returnFocusKey && focusKey(returnFocusKey)) { returnFocusKey = null; return; }
-      if (depth > 1) root.querySelector<HTMLElement>("#atl-level-h")?.focus({ preventScroll: true });
-      return;
-    }
-    if (depth < p.depth) { if (!focusKey(childKeyAt(p.s, depth))) root.querySelector<HTMLElement>("#atl-level-h")?.focus(); return; }
-    if (depth !== p.depth || s.c !== p.s.c || s.f !== p.s.f || s.d !== p.s.d) {
-      const h = root.querySelector<HTMLElement>("#atl-level-h");
-      h?.focus({ preventScroll: true });
-      h?.scrollIntoView?.({ block: "start", behavior: "auto" });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sig]);
-
-  useEffect(() => { try { track("foryou_atlas_level", { level: String(depth) }); } catch { /* noop */ } }, [depth]);
+    if (s.c) resume.current = { lens: s.lens, d: s.d, f: s.f, c: s.c, g: s.g };
+  }, [s.lens, s.d, s.f, s.c, s.g]);
+  useEffect(() => {
+    if (active) track("foryou_atlas_level", { level: String(depth) });
+  }, [active, depth]);
 
   const domain = index.domain(s.d);
   const family = index.family(s.f);
   const card = index.card(s.c);
-
+  const escape = (e: React.KeyboardEvent) => {
+    if (e.key !== "Escape" || e.defaultPrevented || e.nativeEvent.isComposing || (e.target as Element).closest('[role="dialog"],dialog')) return;
+    if (depth > 1) window.location.hash = parent;
+    else if (text) {
+      setText("");
+      rootRef.current?.querySelector<HTMLInputElement>("#atl-find-in")?.focus();
+    } else {
+      const topics = rootRef.current?.querySelector<HTMLDetailsElement>("details[open]");
+      if (!topics) return;
+      topics.open = false;
+      topics.querySelector("summary")?.focus();
+    }
+    e.preventDefault();
+    e.stopPropagation();
+  };
   return (
-    <div ref={rootRef} className="atl" data-testid="knowledge-atlas" data-level={depth} data-lens={s.lens} dir={lang === "he" ? "rtl" : "ltr"}>
-      <AtlasBar ctx={ctx} domain={domain} family={family} card={card} />
-      {s.q ? <SearchResults ctx={ctx} /> : null}
-      {!s.q && depth === 1 && <Overview ctx={ctx} />}
-      {!s.q && depth >= 2 && domain && depth <= 3 && <DomainWorkspace ctx={ctx} domain={domain} family={family} />}
-      {!s.q && depth >= 4 && domain && family && card && <ReadWorkspace ctx={ctx} domain={domain} family={family} card={card} />}
+    <div ref={rootRef} className="atl" data-testid="knowledge-atlas" data-level={depth} data-lens={s.lens}
+      dir={lang === "he" ? "rtl" : "ltr"} onClickCapture={capture} onKeyDown={escape}>
+      {depth > 1 && <AtlasBar ctx={ctx} domain={domain} family={family} card={card} parent={parent} />}
+      {s.dropped && !family && <p className="atl-note" role="status" data-testid="atlas-withdrawn">{c.r3.withdrawn}</p>}
+      {depth === 1 && <Overview ctx={ctx} text={text} setText={setText} resume={resume.current} />}
+      {depth >= 2 && domain && depth <= 3 && <DomainWorkspace ctx={ctx} domain={domain} family={family} />}
+      {depth >= 4 && domain && family && card && <ReadWorkspace ctx={ctx} domain={domain} family={family} card={card} />}
     </div>
   );
 }
 
-/* ── the bar: level, breadcrumb / up path, search, lens ────────────────────── */
+function LensPicker({ ctx }: { ctx: Ctx }) {
+  const { s, c, go, slash } = ctx;
+  return (
+    <div className="atl-lens" role="group" aria-label={c.lens.title}>
+      {LENSES.map((lens) => (
+        <a key={lens} href={go({ ...s, lens })} aria-current={s.lens === lens ? "true" : undefined}
+          className={s.lens === lens ? "on" : undefined} data-testid={`atlas-lens-${lens}`}>{slash(c.lens.names[lens])}</a>
+      ))}
+    </div>
+  );
+}
 
-function AtlasBar({ ctx, domain, family, card }: { ctx: Ctx; domain?: AtlasDomain; family?: AtlasFamily; card?: LearnCard }) {
-  const { s, c, lang, go, index, slash } = ctx;
+function AtlasBar({ ctx, domain, family, card, parent }: {
+  ctx: Ctx; domain?: AtlasDomain; family?: AtlasFamily; card?: LearnCard; parent: string;
+}) {
+  const { s, c, lang, go } = ctx;
   const depth = depthOf(s);
-  const [text, setText] = useState(s.q ?? "");
-  useEffect(() => { setText(s.q ?? ""); }, [s.q]);
-  const layer = domain ? index.layers.find((l) => l.id === domain.layer) : undefined;
-  const crumbs: { label: string; href: string }[] = [{ label: c.mapRoot, href: go({}) }];
+  const crumbs = [{ label: c.mapRoot, href: go({}) }];
   if (domain) crumbs.push({ label: domain.label[lang], href: go({ d: domain.id }) });
   if (family) crumbs.push({ label: family.label[lang], href: go({ d: s.d, f: family.id }) });
   if (card) crumbs.push({ label: card.title[lang], href: go({ d: s.d, f: s.f, c: card.id, g: s.g }) });
-  if (card && s.step === "do") crumbs.push({ label: c.levels[4], href: go({ d: s.d, f: s.f, c: card.id, step: "do", g: s.g }) });
-  const upLabel = crumbs.length > 1 ? crumbs[crumbs.length - 2].label : null;
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = text.trim();
-    goToRoute("masterclasses", { ...paramsOf(go({ q: q || null })) });
-  };
+  if (card && s.step === "do") crumbs.push({ label: c.levels[4], href: go(s) });
+  const backLabel = crumbs.find((x) => x.href === parent)?.label;
   return (
     <section className="atl-bar" aria-label={c.title}>
       <div className="atl-bar-top">
-        <div className="atl-bar-title">
-          <span className="atl-eyebrow">{layer ? layer.label[lang] : c.title}</span>
-          <span className="atl-level" data-testid="atlas-level">{c.levelOf(c.levels[depth - 1], String(depth))}</span>
-        </div>
-        <div className="atl-lens" role="group" aria-label={c.lens.title}>
-          {LENSES.map((l) => (
-            <a key={l} href={atlasHref({ ...s, lens: l, step: s.step ?? undefined, d: s.d, f: s.f, c: s.c, q: s.q })} aria-current={s.lens === l ? "true" : undefined}
-              className={s.lens === l ? "on" : undefined} data-testid={`atlas-lens-${l}`}>{slash(c.lens.names[l])}</a>
-          ))}
-        </div>
+        <span className="atl-level" data-testid="atlas-level">{c.levelOf(c.levels[depth - 1], String(depth))}</span>
+        <LensPicker ctx={ctx} />
       </div>
       <div className="atl-bar-row">
-        {depth > 1 && !s.q && upLabel && (
-          <a className="atl-up" href={go(upOf(s))} data-testid="atlas-up" aria-label={c.up(upLabel)}>
-            <Icon name="arrow_back" size={18} className="rtl:-scale-x-100" />
-          </a>
-        )}
-        <nav className={`atl-crumbs${depth === 1 && !s.q ? " atl-sr" : ""}`} aria-label={c.crumbs}>
+        <a className="atl-up" href={parent} data-testid="atlas-up" aria-label={backLabel ? c.up(backLabel) : c.back}>
+          <Icon name="arrow_back" size={18} className="rtl:-scale-x-100" />
+        </a>
+        <nav className="atl-crumbs" aria-label={c.crumbs}>
           <ol>
             {crumbs.map((x, i) => (
               <li key={x.href}>
-                {i === crumbs.length - 1 && !s.q ? <span aria-current="location" dir="auto">{x.label}</span> : <a href={x.href} dir="auto">{x.label}</a>}
+                {i === crumbs.length - 1 ? <span aria-current="location" dir="auto">{x.label}</span> : <a href={x.href} dir="auto">{x.label}</a>}
               </li>
             ))}
           </ol>
         </nav>
-        <form className="atl-find" role="search" onSubmit={submit}>
-          <label htmlFor="atl-find-in" className="atl-sr">{c.search.label}</label>
-          <Icon name="search" size={18} />
-          <input id="atl-find-in" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={c.search.placeholder} dir="auto" data-testid="atlas-search" />
-          <button type="submit" className="atl-btn soft">{c.search.go}</button>
-        </form>
       </div>
-      <p className="atl-lens-hint">{slash(c.lens.hint[s.lens](ctx.name))}</p>
     </section>
   );
 }
 
-/** An atlas href back into goToRoute params. */
-function paramsOf(href: string): Record<string, string> {
-  const at = href.indexOf("?");
-  return at < 0 ? {} : Object.fromEntries(new URLSearchParams(href.slice(at + 1)));
-}
-
 /* ── search: a question jumps to R3 or R4 ──────────────────────────────────── */
 
-function SearchResults({ ctx }: { ctx: Ctx }) {
+function SearchResults({ ctx, q, clear }: { ctx: Ctx; q: string; clear: () => void }) {
   const { index, s, c, lang, go } = ctx;
   const { seedCoach } = useArbor();
-  const r = useMemo(() => searchAtlas(index, s.q ?? ""), [index, s.q]);
-  const none = !r.reads.length && !r.families.length;
+  const r = useMemo(() => searchAtlas(index, q, 6, s.lens), [index, q, s.lens]);
+  const none = !r.domains.length && !r.reads.length && !r.families.length;
   return (
-    <section className="atl-panel atl-results" aria-labelledby="atl-level-h" data-testid="atlas-results">
+    <section className="atl-results" aria-labelledby="atl-results-h" data-testid="atlas-results">
       <div className="atl-results-head">
-        <h2 id="atl-level-h" tabIndex={-1} className="atl-h2" dir="auto">{c.search.results(s.q ?? "")}</h2>
-        <a className="atl-btn" href={go({})}>{c.search.clear}</a>
+        <h3 id="atl-results-h" className="atl-h2" role="status">{c.search.results(isolate(q, lang))}</h3>
+        <button type="button" className="atl-btn" onClick={clear}>{c.search.clear}</button>
       </div>
       {none ? (
         <div className="atl-empty" data-testid="atlas-search-none">
-          <p className="atl-p" dir="auto">{c.search.none(s.q ?? "")}</p>
+          <p className="atl-p" dir="auto">{c.search.none(isolate(q, lang))}</p>
           <p className="atl-small">{c.search.noneLine}</p>
-          <button type="button" className="atl-btn pri" onClick={() => { returnFocusKey = null; seedCoach({ prompt: s.q ?? "", source: "foryou-atlas-search" }); }}>
+          <button type="button" className="atl-btn pri" data-atlas-key="search:ask" onClick={() => { ctx.remember("search:ask"); seedCoach({ prompt: q, source: "foryou-atlas-search" }); }}>
             <Icon name="auto_awesome" size={16} />{c.search.ask}
           </button>
         </div>
       ) : (
         <div className="atl-results-grid">
+          {r.domains.length > 0 && (
+            <div className="atl-col atl-domain-results">
+              <h3 className="atl-h3">{c.search.topics}</h3>
+              <ul className="atl-rows">
+                {r.domains.map((d) => (
+                  <li key={d.id}>
+                    <a className="atl-row" href={go({ d: d.id })} data-atlas-key={`result:d:${d.id}`} data-testid={`atlas-result-${d.id}`}>
+                      <b>{d.label[lang]}</b>
+                      <span className="atl-small">{c.overview.reads(String(d.cardIds.length))}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {r.reads.length > 0 && (
             <div className="atl-col">
               <h3 className="atl-h3">{c.search.reads}</h3>
@@ -228,7 +209,7 @@ function SearchResults({ ctx }: { ctx: Ctx }) {
                   const f = index.family(home.familyId)!;
                   return (
                     <li key={card.id}>
-                      <a className="atl-row" href={go({ d: home.domainId, f: home.familyId, c: card.id })} data-testid={`atlas-result-${card.id}`}>
+                      <a className="atl-row" href={go({ d: home.domainId, f: home.familyId, c: card.id })} data-atlas-key={`result:c:${card.id}`} data-testid={`atlas-result-${card.id}`}>
                         <span className="atl-row-k">{d.label[lang]} · {f.label[lang]}</span>
                         <b dir="auto">{card.title[lang]}</b>
                         <span className="atl-row-sub" dir="auto">{card.hook[lang]}</span>
@@ -245,7 +226,7 @@ function SearchResults({ ctx }: { ctx: Ctx }) {
               <ul className="atl-rows">
                 {r.families.map((f) => (
                   <li key={f.id}>
-                    <a className="atl-row" href={go({ d: f.domainId, f: f.id })}>
+                    <a className="atl-row" href={go({ d: f.domainId, f: f.id })} data-atlas-key={`result:f:${f.id}`} data-testid={`atlas-result-${f.id}`}>
                       <span className="atl-row-k">{index.domain(f.domainId)!.label[lang]}</span>
                       <b>{f.label[lang]}</b>
                       <span className="atl-row-sub">{c.overview.reads(String(f.cards.length))}</span>
@@ -261,74 +242,97 @@ function SearchResults({ ctx }: { ctx: Ctx }) {
   );
 }
 
-/* ── R1: the whole map, then the person ────────────────────────────────────── */
-
-function Overview({ ctx }: { ctx: Ctx }) {
+/** R1 uses one DOM tree: the search moves into the desktop rail, and the
+ * secondary destinations follow the topics on a narrow phone or split view. */
+function Overview({ ctx, text, setText, resume }: {
+  ctx: Ctx; text: string; setText: (value: string) => void; resume: AtlasTarget | null;
+}) {
   const { index, s, c, lang, go, slash } = ctx;
-  const front = s.lens;
-  const self = index.layers.find((l) => l.id === "self")!;
+  const layer = index.layers.find((l) => l.id === s.lens)!;
+  const domains = layer.domains.filter((d) => d.available);
+  const count = index.layers.flatMap((l) => l.domains).filter((d) => d.available).length;
+  const previous = resume && index.homes(resume.c ?? "").some((h) => h.domainId === resume.d && h.familyId === resume.f)
+    ? index.card(resume.c) : undefined;
+  const q = text.trim();
+  const input = useRef<HTMLInputElement>(null);
+  const body = useRef<HTMLElement>(null);
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const result = body.current?.querySelector<HTMLAnchorElement>(".atl-results a");
+    if (result) result.click();
+    else input.current?.focus();
+  };
   return (
-    <div className="atl-r1">
-      <h2 id="atl-level-h" tabIndex={-1} className="atl-sr">{c.levels[0]}</h2>
-      <div className="atl-layers" data-testid="atlas-overview">
-        {index.layers.map((layer) => {
-          const on = layer.id === front;
-          const reads = new Set(layer.domains.flatMap((d) => d.cardIds)).size;
-          return (
-            <section key={layer.id} className={`atl-layer tone-${layer.id}${on ? " front" : ""}`} aria-labelledby={`atl-layer-${layer.id}`} data-testid={`atlas-layer-${layer.id}`} data-front={on ? "true" : undefined}>
-              <header className="atl-layer-head">
-                <span className="atl-layer-n" aria-hidden="true">{layer.n}</span>
-                <div className="atl-col">
-                  <h3 id={`atl-layer-${layer.id}`} className="atl-layer-t">{slash(layer.label[lang])}</h3>
-                  <p className="atl-layer-b">{slash(layer.blurb[lang])}</p>
-                </div>
-                <span className="atl-layer-meta">
-                  {on && <span className="atl-front-tag">{c.overview.foreground}</span>}
-                  <span>{c.overview.domainsReads(String(layer.domains.length), String(reads))}</span>
-                </span>
-              </header>
-              <ul className={`atl-tiles${layer.id === "child" ? " eight" : ""}`}>
-                {layer.domains.map((d) => (
-                  <li key={d.id}>
-                    <a className={`atl-tile${d.available ? "" : " none"}`} href={go({ d: d.id })} data-atlas-key={`d:${d.id}`} data-testid={`atlas-node-${d.id}`}>
-                      <span className="atl-tile-ic" aria-hidden="true"><Icon name={d.icon} size={18} /></span>
-                      <span className="atl-tile-txt">
-                        <b>{d.label[lang]}</b>
-                        <span>{d.available ? `${c.overview.reads(String(d.cardIds.length))} · ${c.overview.families(String(d.families.length))}` : slash(c.overview.unavailable)}</span>
-                      </span>
-                      {on && d.families.length > 0 && (
-                        <span className="atl-tile-fams" aria-hidden="true">
-                          {d.families.slice(0, 4).map((f) => <span key={f.id}>{f.label[lang]}</span>)}
-                        </span>
-                      )}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
-      </div>
-
-      <section className="atl-person" aria-labelledby="atl-person-t" data-testid="atlas-person">
-        <div className="atl-person-head">
-          <span className="atl-eyebrow">{c.person.eyebrow}</span>
-          <h3 id="atl-person-t" className="atl-person-t">{c.person.title}</h3>
-          <p className="atl-p">{slash(c.person.line)}</p>
+    <div className="atl-r1" data-testid="atlas-overview">
+      <header className="atl-intro">
+        <h2 className="atl-h2" id="atl-level-h" tabIndex={-1}>{c.lens.question}</h2>
+        <LensPicker ctx={ctx} />
+      </header>
+      <form className="atl-search" role="search" onSubmit={submit}>
+        <label htmlFor="atl-find-in" className="atl-h2">{c.search.label}</label>
+        <div className="atl-find">
+          <Icon name="search" size={18} />
+          <input ref={input} id="atl-find-in" type="search" value={text} onChange={(e) => setText(e.target.value)}
+            placeholder={c.search.placeholder} dir="auto" autoComplete="off" data-testid="atlas-search" />
+          <button type="submit" className="atl-btn soft">{c.search.go}</button>
         </div>
-        <AtlasFigure domains={self.domains} c={c} lang={lang} hrefOf={(id) => go({ d: id })} />
-        <div className="atl-through">
-          <span className="atl-small">{c.person.through}</span>
-          <div className="atl-row-wrap">
-            <a className={`atl-btn tone-family${s.lens === "family" ? " on" : ""}`} href={atlasHref({ lens: "family" })} data-testid="atlas-through-family">
-              <Icon name="diversity_3" size={16} />{c.person.family}
-            </a>
-            <a className={`atl-btn tone-child${s.lens === "child" ? " on" : ""}`} href={atlasHref({ lens: "child" })} data-testid="atlas-through-child">
-              <Icon name="child_care" size={16} />{slash(c.person.child)}
-            </a>
-          </div>
-        </div>
+      </form>
+      <section ref={body} className={`atl-primary tone-${s.lens}`} aria-label={slash(c.lens.names[s.lens])}>
+        {q ? <SearchResults ctx={ctx} q={q} clear={() => { setText(""); input.current?.focus(); }} /> :
+          s.lens === "self" ? (
+            <div className="atl-person" data-testid="atlas-person">
+              <AtlasFigure domains={domains} c={c} lang={lang} hrefOf={(id) => go({ d: id })} />
+            </div>
+          ) : (
+            <ul className="atl-tiles">
+              {domains.map((d) => (
+                <li key={d.id}>
+                  <a className="atl-tile" href={go({ d: d.id })} data-atlas-key={`d:${d.id}`} data-testid={`atlas-node-${d.id}`}>
+                    <span className="atl-tile-ic" aria-hidden="true"><Icon name={d.icon} size={20} /></span>
+                    <span className="atl-col">
+                      <b>{d.area ? shortArea(d.area, lang) : d.label[lang]}</b>
+                      <span className="atl-small">{c.overview.reads(String(d.cardIds.length))}</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
       </section>
+      <aside className="atl-secondary" aria-label={c.overview.all}>
+        {previous && resume && (
+          <a className="atl-resume" href={go(resume)} data-atlas-key="resume" data-testid="atlas-resume">
+            <span className="atl-small">{c.overview.previous}</span>
+            <b dir="auto">{previous.title[lang]}</b>
+          </a>
+        )}
+        <details data-testid="atlas-catalogue" className="atl-catalogue">
+          <summary className="atl-btn soft" data-testid="atlas-all-topics">
+            {c.overview.all} · {count}<Icon name="expand_more" size={18} />
+          </summary>
+          {index.layers.map((l) => {
+            const topics = l.domains.filter((d) => d.available);
+            if (!topics.length) return null;
+            const reads = new Set(topics.flatMap((d) => d.cardIds)).size;
+            return (
+              <section key={l.id} data-testid={`atlas-layer-${l.id}`}>
+                <h3 className="atl-h3">{slash(l.label[lang])}</h3>
+                <span className="atl-small">{c.overview.domainsReads(String(topics.length), String(reads))}</span>
+                <ul>
+                  {topics.map((d) => (
+                    <li key={d.id}>
+                      <a href={go({ d: d.id })} data-atlas-key={`catalogue:${d.id}`} data-testid={`atlas-catalogue-${d.id}`}>
+                        <b>{d.label[lang]}</b><span>{c.overview.reads(String(d.cardIds.length))}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </details>
+        <p className="atl-small">{c.overview.across}</p>
+      </aside>
     </div>
   );
 }
@@ -349,8 +353,8 @@ function DomainWorkspace({ ctx, domain, family }: { ctx: Ctx; domain: AtlasDomai
   const askLabel = domain.label[lang];
   // A child-area domain IS a My child area: Ask Arbor carries its "About" chip. Self/family domains have no object kind: prefill only.
   const ask = () => {
-    returnFocusKey = "do:ask";
-    const prompt = c.askPrompt[s.lens](askLabel, name);
+    ctx.remember("do:ask");
+    const prompt = c.askPrompt[s.lens](askLabel);
     if (domain.area) askAbout({ kind: "area", id: domain.area }, prompt, "foryou-atlas-domain");
     else seedCoach({ prompt, source: "foryou-atlas-domain" });
   };
@@ -423,7 +427,7 @@ function DomainWorkspace({ ctx, domain, family }: { ctx: Ctx; domain: AtlasDomai
             <ul className="atl-links" data-testid="atlas-neighbours">
               {neighbours.map(({ domain: o, shared }) => (
                 <li key={o.id}>
-                  <a href={go({ d: o.id })} className={`atl-link tone-${o.layer}`}>
+                  <a href={go({ d: o.id })} className={`atl-link tone-${o.layer}`} data-atlas-key={`related:${o.id}`}>
                     <span className="atl-link-ic" aria-hidden="true"><Icon name={o.icon} size={16} /></span>
                     <span className="atl-col"><b>{o.label[lang]}</b><span className="atl-small">{c.r2.inCommon(String(shared))}</span></span>
                   </a>
@@ -435,19 +439,20 @@ function DomainWorkspace({ ctx, domain, family }: { ctx: Ctx; domain: AtlasDomai
         <section className="atl-insp atl-do" data-testid="atlas-do">
           <h3 className="atl-hd"><i />{c.r2.doTitle}</h3>
           {first && (
-            <a className="atl-btn pri wide" href={go({ d: domain.id, f: index.homes(first.id).find((h) => h.domainId === domain.id)?.familyId, c: first.id })} data-testid="atlas-start-read">
+            <a className="atl-btn pri wide" href={go({ d: domain.id, f: index.homes(first.id).find((h) => h.domainId === domain.id)?.familyId, c: first.id })} data-atlas-key="do:read" data-testid="atlas-start-read">
               <Icon name="menu_book" size={16} /><span className="atl-ell" dir="auto">{c.r2.startWith}</span>
             </a>
           )}
           <button type="button" className="atl-btn wide" onClick={ask} data-atlas-key="do:ask" data-testid="atlas-ask-domain">
             <Icon name="auto_awesome" size={16} /><span className="atl-ell">{c.r2.ask(askLabel)}</span>
           </button>
+          <p className="atl-small">{c.r5.askNote}</p>
           {domain.area ? (
-            <a className="atl-btn wide" href={`#${areaPageHash(domain.area)}`} data-testid="atlas-open-area">
+            <a className="atl-btn wide" href={`#${areaPageHash(domain.area)}`} data-testid="atlas-open-area" data-atlas-key="do:area" onClick={() => ctx.remember("do:area")}>
               <Icon name={domain.icon} size={16} />{slash(c.r2.openArea(shortArea(domain.area, lang)))}
             </a>
           ) : (
-            <a className="atl-btn wide" href="#/masterclasses?view=playbook"><Icon name="bookmark" size={16} />{c.r2.playbook}</a>
+            <a className="atl-btn wide" href="#/masterclasses?view=playbook" data-atlas-key="do:playbook" onClick={() => ctx.remember("do:playbook")}><Icon name="bookmark" size={16} />{c.r2.playbook}</a>
           )}
         </section>
       </aside>
@@ -468,14 +473,17 @@ function AreaRecordStrip({ ctx, area }: { ctx: Ctx; area: DomainId }) {
       <div className="atl-record-side">
         <h3 className="atl-hd"><i />{slash(c.r2.recordTitle)}</h3>
         <p className="atl-record-n">{count ? c.r2.recordCount(String(count), short) : c.r2.recordNone(short)}</p>
-        <a className="atl-btn" href={`#${areaPageHash(area)}`}>{c.r2.recordOpen(short)}</a>
+        <a className="atl-btn" href={`#${areaPageHash(area)}`} data-atlas-key="record:area"
+          onClick={() => ctx.remember("record:area")}>{c.r2.recordOpen(short)}</a>
         {count > 0 && (
-          <a className="atl-btn" href={`#${areaHashWith(area, { mode: "timeline" })}`} data-testid="atlas-record-timeline">
+          <a className="atl-btn" href={`#${areaHashWith(area, { mode: "timeline" })}`} data-testid="atlas-record-timeline"
+            data-atlas-key="record:timeline" onClick={() => ctx.remember("record:timeline")}>
             <Icon name="history" size={16} />{c.r2.recordOverTime}
           </a>
         )}
       </div>
       <div className="atl-col">
+        <AtlasNoteHint area={area} lang={lang} />
         <span className="atl-small">{c.r2.tracks}</span>
         <ul className="atl-subs">
           {domainDef(area).subAreas.map((id) => <li key={id}>{SUB_AREA_NAME[id]?.[lang] ?? id}</li>)}
@@ -642,12 +650,10 @@ function Connections({ ctx, card, conns, domain, family }: { ctx: Ctx; card: Lea
 
 /** R5 body: the read's one thing to try and the existing owner actions. */
 function ApplyPanel({ ctx, card }: { ctx: Ctx; card: LearnCard }) {
-  const { c, lang, go, s, slash } = ctx;
+  const { c, go, s } = ctx;
   return (
     <section className="atl-apply" aria-label={c.r5.eyebrow}>
-      <blockquote className="atl-try" dir="auto">{slash(card.tryToday[lang])}</blockquote>
       <ApplyActions ctx={ctx} card={card} />
-      <p className="atl-small">{slash(c.r5.askNote)}</p>
       <a className="atl-btn" href={go({ d: s.d, f: s.f, c: card.id, g: s.g })}>
         <Icon name="arrow_back" size={16} className="rtl:-scale-x-100" />{c.r5.back}
       </a>
@@ -655,45 +661,9 @@ function ApplyPanel({ ctx, card }: { ctx: Ctx; card: LearnCard }) {
   );
 }
 
-/** The read's existing owners: the Learn reader, Add to today (the reader's own write), Ask Arbor (prefill only). */
+/** R4 and R5 share one guarded Learn choice. Practice and notes belong to R5. */
 function ApplyActions({ ctx, card, compact }: { ctx: Ctx; card: LearnCard; compact?: boolean }) {
-  const { c, lang, s } = ctx;
-  const { requestLearnRead, acceptTodayAction, actionLoop, actionLoopConfirmed } = useArbor();
-  const askAbout = useAskAbout();
-  const tryText = card.tryToday[lang].trim();
-  const taken = (actionLoop ?? []).some((a) => a.source === "learn-read" && a.recommendation === tryText);
-  const [state, setState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
-  const mounted = useRef(true);
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const added = state === "saved" || (state === "idle" && taken && actionLoopConfirmed === true);
-  const listed = !added && state === "idle" && taken;
-  const add = () => {
-    if (taken || state === "saving") return;
-    setState("saving");
-    Promise.resolve(acceptTodayAction(tryText, "tiny", "learn-read")).then(
-      () => { if (mounted.current) setState("saved"); },
-      () => { if (mounted.current) setState("failed"); },
-    );
-    try { track("learn_add_today", { card: card.id, source: "foryou-atlas" }); } catch { /* noop */ }
-  };
-  const open = () => { returnFocusKey = "act:open"; requestLearnRead({ cardId: card.id, source: "foryou-atlas" }); };
-  const ask = () => { returnFocusKey = "act:ask"; askAbout({ kind: "learn", id: card.id }, card.ask[lang], "foryou-atlas-read"); };
-  const doing = s.step === "do";
-  return (
-    <div className={`atl-actions${compact ? " compact" : ""}`} data-testid={compact ? "atlas-actions-aside" : "atlas-actions"}>
-      {(doing || compact) && (
-        <button type="button" className={`atl-btn${doing ? " pri" : ""} wide`} onClick={add} disabled={added || listed || state === "saving"} aria-live="polite" data-testid="atlas-add-today">
-          <Icon name={added ? "task_alt" : "add_task"} size={16} />
-          {state === "saving" ? c.r5.adding : added ? c.r5.added : listed ? c.r5.listed : c.r5.add}
-        </button>
-      )}
-      <button type="button" className="atl-btn wide" onClick={open} data-atlas-key="act:open" data-testid="atlas-open-read">
-        <Icon name="menu_book" size={16} />{c.r5.open}
-      </button>
-      <button type="button" className="atl-btn wide" onClick={ask} data-atlas-key="act:ask" data-testid="atlas-ask-read">
-        <Icon name="auto_awesome" size={16} /><span className="atl-ell">{c.r5.ask}</span>
-      </button>
-      {state === "failed" && <p className="atl-note" role="alert">{c.r5.failed}</p>}
-    </div>
-  );
+  const { lang, name, slash, index, s, remember } = ctx;
+  const area = s.lens === "child" ? index.domain(s.d)?.area : undefined;
+  return <AtlasHandoff {...{ card, compact, lang, name, slash, area, remember }} />;
 }

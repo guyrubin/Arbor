@@ -9,7 +9,7 @@
      stream owns the global tokens). Decision orange, the brief's quiet ink, the place inks. */
   --wk14-dec: #9a3412; --wk14-dec-bar: var(--arbor-k-hard, #c2410c); --wk14-dec-wash: #fdeee6; --wk14-dec-line: #f2c9b4;
   --wk14-do: var(--arbor-a-do, #6d28d9);
-  --wk14-brief-spark: #c4b5fd; --wk14-brief-note: #9fb0dc;
+  --wk14-brief-spark: var(--wk14-do); --wk14-brief-note: var(--wk14-muted);
   --wk14-muted: #4a5878; --wk14-soft: #2d3a66;
   --wk14-p-child: #1558c0; --wk14-p-child-w: #eef3fb;
   --wk14-p-together: #0b766e; --wk14-p-together-w: #e8f5f3;
@@ -29,20 +29,20 @@
 @media (min-width: 900px) { .ds .wk14-title { font-size: var(--fs-h1, 52px); } }
 
 .ds .wk14-range { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--card) 85%, transparent); box-shadow: var(--shadow-tile); margin-inline-start: auto; }
-.ds .wk14-range button { min-block-size: 44px; padding-inline: 14px; border: 0; border-radius: 999px; background: transparent; color: var(--wk14-soft); font: 600 var(--fs-sm, 13px)/1 var(--font-sans) !important; cursor: pointer; white-space: nowrap; }
+.ds .wk14-range button { min-block-size: 44px; min-inline-size: 44px; padding-inline: 14px; border: 0; border-radius: 999px; background: transparent; color: var(--wk14-soft); font: 600 var(--fs-sm, 13px)/1 var(--font-sans) !important; cursor: pointer; white-space: normal; overflow-wrap: anywhere; }
 .ds .wk14-range button.on { background: var(--arbor-subtab-active, var(--ink)); color: var(--arbor-subtab-on-ink, #fff); }
 .ds .wk14-range button:focus-visible, .ds .wk14-act:focus-visible, .ds .wk14-line-open:focus-visible, .ds .wk14-tile:focus-visible, .ds .wk14-link:focus-visible { outline: 3px solid var(--focus, var(--sapphire)); outline-offset: 2px; }
 
-/* Arbor's summary: the dark band. */
-.ds .wk14-brief { display: flex; align-items: center; gap: 14px; margin: 0; padding: 14px 20px; border-radius: 20px; background: var(--ink); color: var(--arbor-subtab-on-ink, #fff); }
+/* The summary follows the decisions and stays visually quiet. */
+.ds .wk14-brief { display: flex; align-items: center; gap: 14px; margin: 0; padding: 14px 20px; border-radius: 20px; background: var(--well); color: var(--ink); overflow-wrap: anywhere; }
 .ds .wk14-brief-icon { flex: none; color: var(--wk14-brief-spark); }
 .ds .wk14-brief-text { flex: 1; min-width: 0; font-family: var(--font-display) !important; font-size: var(--fs-lede, 17px); line-height: 1.35; }
 .ds .wk14-brief-label { flex: none; max-inline-size: 150px; font-size: var(--fs-cap, 12px); line-height: 1.3; text-align: end; color: var(--wk14-brief-note); }
 
 /* The two cards. */
 .ds .wk14-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
-@media (min-width: 900px) { .ds .wk14-pair { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }
-.ds .wk14-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 18px 20px; border-radius: 22px; background: var(--card); box-shadow: var(--shadow-tile); }
+.ds .wk14-pair[data-stacked="false"] { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+.ds .wk14-card { container-type: inline-size; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 18px 20px; border-radius: 22px; background: var(--card); box-shadow: var(--shadow-tile); }
 .ds .wk14-cardhead, .ds .wk14-placeshead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .ds .wk14-hd { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-sans) !important; font-weight: 700 !important; line-height: 1.2; color: var(--ink-soft); }
 .ds h2.wk14-hd:not(.kicker) { font-size: var(--fs-sm, 13px); font-weight: 600 !important; }
@@ -62,16 +62,16 @@
 .ds .wk14-ic { display: grid; place-items: center; inline-size: 34px; block-size: 34px; border-radius: 11px; background: var(--tint-2); color: var(--ink); }
 .ds .wk14-ic.warn { background: var(--wk14-dec-wash); color: var(--wk14-dec-bar); }
 .ds .wk14-qtext { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.ds .wk14-qt { font-size: var(--fs-sm, 13px); font-weight: 600 !important; color: var(--ink); overflow-wrap: anywhere; }
-.ds .wk14-qs { font-size: var(--fs-cap, 12px); line-height: 1.35; color: var(--wk14-muted); overflow-wrap: anywhere; }
-.ds .wk14-act { min-block-size: 44px; padding-inline: 14px; border-radius: 999px; font-size: var(--fs-sm, 13px) !important; white-space: nowrap; }
+.ds .wk14-qt { font-size: var(--fs-body, 15px); line-height: 1.35; font-weight: 600 !important; color: var(--ink); overflow-wrap: anywhere; }
+.ds .wk14-qs { font-size: var(--fs-sm, 13px); line-height: 1.35; color: var(--wk14-muted); overflow-wrap: anywhere; }
+.ds .wk14 .wk14-act { min-block-size: 44px; min-inline-size: 44px; max-inline-size: 100%; block-size: auto; line-height: 1.3; padding-inline: 14px; border-radius: 999px; font-size: var(--fs-sm, 13px) !important; white-space: normal; overflow-wrap: anywhere; }
 /* polish 2 Dec: the board fills every queue button violet; one filled button per card keeps the
    first filled and draws the rest as the same violet pill in outline. */
 .ds .wk14-act.primary { background: var(--wk14-do); color: #fff; }
 .ds .wk14-act.ghost { background: transparent; color: var(--wk14-do); box-shadow: inset 0 0 0 1.5px var(--wk14-do); }
 .ds .wk14-act.primary:hover:not(:disabled) { background: var(--arbor-k-step-i, #4c1d95); }
 .ds .wk14-day { font-size: var(--fs-sm, 13px); font-weight: 700 !important; color: var(--wk14-muted); font-variant-numeric: tabular-nums lining-nums; }
-.ds .wk14-who { display: inline-flex; align-items: center; min-block-size: 24px; padding-inline: 9px; border-radius: 999px; background: #eef0fb; color: var(--ink); font-size: var(--fs-cap, 12px); font-weight: 600 !important; white-space: nowrap; }
+.ds .wk14-who { display: inline-flex; align-items: center; min-block-size: 24px; padding-inline: 9px; border-radius: 999px; background: #eef0fb; color: var(--ink); font-size: var(--fs-cap, 12px); font-weight: 600 !important; white-space: normal; overflow-wrap: anywhere; }
 .ds .wk14-who.nobody { background: var(--card); color: var(--peach-ink); box-shadow: inset 0 0 0 1.5px var(--peach-ink); }
 .ds .wk14-receipt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 6px 12px; border-radius: 14px; background: var(--well); color: var(--ink); font-size: var(--fs-sm, 13px); }
 .ds .wk14-receipt-text { flex: 1; min-width: 0; }
@@ -84,8 +84,7 @@
 
 /* Every place: five tiles, six weekly bars each, this week solid. */
 .ds .wk14-places { display: flex; flex-direction: column; gap: 10px; }
-.ds .wk14-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-@media (min-width: 1100px) { .ds .wk14-tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.ds .wk14-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 12px; }
 .ds .wk14-tile { --tc: var(--wk14-p-child); --tw: var(--wk14-p-child-w); display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px 18px; border: 0; border-radius: 22px; background: var(--card); box-shadow: var(--shadow-tile); color: var(--ink); text-align: start; font: inherit; cursor: pointer; }
 .ds .wk14-tile.t-together { --tc: var(--wk14-p-together); --tw: var(--wk14-p-together-w); }
 .ds .wk14-tile.t-family { --tc: var(--wk14-p-family); --tw: var(--wk14-p-family-w); }
@@ -93,9 +92,9 @@
 .ds .wk14-tile.t-foryou { --tc: var(--wk14-p-foryou); --tw: var(--wk14-p-foryou-w); }
 .ds .wk14-tile.warn { box-shadow: inset 0 0 0 1.5px var(--wk14-dec-line), var(--shadow-tile); }
 .ds .wk14-tile.warn .wk14-bars i { background: var(--wk14-dec-bar); }
-.ds .wk14-tile-top { display: flex; align-items: center; gap: 10px; font-size: var(--fs-body, 15px); }
+.ds .wk14-tile-top { display: flex; flex-wrap: wrap; overflow-wrap: anywhere; align-items: center; gap: 10px; font-size: var(--fs-body, 15px); }
 .ds .wk14-tile-ic { display: grid; place-items: center; flex: none; inline-size: 36px; block-size: 36px; border-radius: 12px; background: var(--tw); color: var(--tc); }
-.ds .wk14-tile-big { display: flex; align-items: baseline; gap: 8px; }
+.ds .wk14-tile-big { display: flex; flex-wrap: wrap; overflow-wrap: anywhere; align-items: baseline; gap: 8px; }
 .ds .wk14-tile-n { font-family: var(--font-display) !important; font-weight: 500 !important; font-size: var(--fs-h2, 32px); line-height: .9; letter-spacing: -.03em; color: var(--ink); font-variant-numeric: lining-nums; }
 .ds .wk14-tile.warn .wk14-tile-n { color: var(--wk14-dec); }
 .ds .wk14-tile-u { font-size: var(--fs-sm, 13px); line-height: 1.3; color: var(--wk14-soft); }
@@ -113,8 +112,10 @@
   .ds .wk14-brief-label { max-inline-size: none; text-align: start; padding-inline-start: 34px; }
   .ds .wk14-range { margin-inline-start: 0; }
   .ds .wk14-card { padding: 16px; }
+}
+@container (max-width: 27rem) {
   .ds .wk14-q { grid-template-columns: 34px minmax(0, 1fr); gap: 8px 12px; }
-  .ds .wk14-act { grid-column: 2; justify-self: start; }
+  .ds .wk14-q > .wk14-act { grid-column: 2; justify-self: start; }
   .ds .wk14-q.wk14-c { grid-template-columns: 52px minmax(0, 1fr); }
   .ds .wk14-q.wk14-c .wk14-who { grid-column: 2; justify-self: start; }
 }
@@ -134,3 +135,41 @@
    top bar (the board's grid runs to the Kids Studio edge), as Now by the hour does. Only the
    family glance: the child's full report keeps the reading measure. */
 .ds.ds-desk.wk10:has(> .wk14-lead) { max-width: none; margin-inline: 0; padding-inline: 0; }
+
+/* V16. The first date gets the accent. The selected date retains its place
+   when a review opens, including when a side panel narrows the desk. */
+.ds .wk14 { overflow-wrap: anywhere; }
+.ds .wk14-range { max-inline-size: 100%; }
+.ds .wk14 .wk14-range button { line-height: 1.25 !important; }
+.ds .wk14-status:empty { display: none; }
+.ds .wk14 .wk14-card:first-child > .wk14-cardhead { min-block-size: 44px; }
+.ds .wk14-q[data-selected="true"] { border-block-start-color: var(--wk14-do); }
+.ds .wk14-q[data-selected="true"] .wk14-ic { color: var(--wk14-do); background: var(--wk14-p-foryou-w); }
+.ds .wk14-q > .wk14-act, .ds .wk14-who { max-inline-size: min(100%, 13rem); }
+.ds .wk14-q > .wk14-act { padding-block: 9px; }
+.ds .wk14-who { padding-block: 3px; justify-self: start; }
+.ds .wk14 .wk14-undo { min-inline-size: 44px; }
+.ds .wk14 :is(#week-title:focus, #week-change-title:focus, button:focus-visible) {
+  outline: 3px solid var(--sapphire-deep);
+  outline-offset: 3px;
+  scroll-margin-block: calc(var(--sticky-offset, 72px) + 24px);
+}
+.ds .wk14 [aria-disabled="true"] { cursor: progress; }
+.ds .wk14-change { gap: 16px; }
+.ds .wk14-q .wk14-change { grid-column: 1 / -1; margin-block: 8px; background: var(--well); box-shadow: none; }
+.ds .wk14-change h2 { margin: 0; font-family: var(--font-display) !important; font-size: var(--fs-h3, 22px); line-height: 1.22; }
+.ds .wk14-change dl { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+.ds .wk14-change dl > div { flex: 1 1 8rem; min-inline-size: 0; padding: 12px; border-radius: 14px; background: var(--tint-2); }
+.ds .wk14-change dl > div:last-child { background: var(--wk14-p-foryou-w); color: var(--wk14-do); }
+.ds .wk14-change dt { font-size: var(--fs-sm, 13px); font-weight: 600; }
+.ds .wk14-change dd { margin: 6px 0 0; font-size: var(--fs-lede, 17px); line-height: 1.3; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ds .wk14-change p { color: var(--wk14-soft); margin: 0; font-size: var(--fs-body, 15px); line-height: 1.5; }
+.ds .wk14-change-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.ds .wk14-change-actions button { min-inline-size: 44px; }
+.ds .wk14-report, .ds .wk14-link { white-space: normal; text-align: start; max-inline-size: 100%; }
+.ds .wk14-report bdi { min-inline-size: 0; }
+.ds .wk14:lang(he) :is(.wk14-title, .wk14-title i, .wk14-eyebrow, .wk14-hd, .wk14-change q) { font-style: normal; letter-spacing: normal; }
+@media (prefers-reduced-motion: no-preference) {
+  .ds .wk14-change { animation: week-review-in 140ms ease-out both; }
+  @keyframes week-review-in { from { opacity: 0; } to { opacity: 1; } }
+}

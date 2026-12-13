@@ -135,7 +135,7 @@ describe("N2-errfocus — focus fetch failure surfaces an inline error + retry",
     // (P5-LOOP c2 r1: through the named builder lib/loop/tonight tonightLineEntry,
     //  which the demo seed uses too — so yesterday's line is Today's line 1)
     expect(overviewSrc).toContain('const row = tonightLineEntry(dose ?? practiceDoseEntry(pick, "did", childProfile.id, sayText), text);');
-    expect(overviewSrc).toContain("if (row) recordPracticeDose(row);");
+    expect(overviewSrc).toContain("if (row) await recordPracticeDose(row);");
     const tonightSrc = read("lib/loop/tonight.ts");
     expect(tonightSrc).toContain("return line ? { ...dose, whatHappened: line } : null;");
     expect(tonightSrc).toContain("slice(0, WHAT_HAPPENED_CAP)");

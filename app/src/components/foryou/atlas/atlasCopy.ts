@@ -1,5 +1,5 @@
 /**
- * Arbor 3.0 V15 Lane A — the Atlas's words (AB-Atlas-D: tab "Atlas", h1 "the whole picture"), EN and HE together (shapes
+ * Arbor 3.0 V16 — the Atlas's words (AB-Atlas-D: tab "Atlas", h1 "the whole picture"), EN and HE together (shapes
  * pinned equal in atlasIndex.test.ts). Hebrew addresses the parent in the
  * plural; a child's gendered form uses the slash helper at the call site
  * (resolveHebrewSlash). No score, percent, verdict, diagnosis or cause word.
@@ -19,15 +19,11 @@ export interface AtlasCopy {
   levelOf: Fn2;
   crumbs: string;
   mapRoot: string;
-  up: Fn1;
-  search: { label: string; placeholder: string; go: string; clear: string; results: Fn1; families: string; reads: string; none: Fn1; noneLine: string; ask: string };
-  lens: { title: string; names: Record<AtlasLens, string>; hint: Record<AtlasLens, Fn1>; group: string };
-  overview: { domainsReads: Fn2; reads: Fn1; families: Fn1; unavailable: string; openArea: string; foreground: string };
-  person: {
-    eyebrow: string; title: string; line: string; listTitle: string; reads: Fn1;
-    figureLabel: string; links: Record<"state" | "emotion" | "cognition" | "identity" | "relation", string>;
-    through: string; family: string; child: string;
-  };
+  up: Fn1; back: string;
+  search: { label: string; placeholder: string; go: string; clear: string; results: Fn1; topics: string; families: string; reads: string; none: Fn1; noneLine: string; ask: string };
+  lens: { title: string; names: Record<AtlasLens, string>; question: string };
+  overview: { domainsReads: Fn2; reads: Fn1; families: Fn1; all: string; previous: string; across: string };
+  person: { listTitle: string; figureLabel: string };
   r2: {
     regions: string; regionsHint: string; isTitle: string; isLine: Fn2; knownTitle: string; known: Fn3; drawnFrom: Fn1;
     notKnownTitle: string; notKnownSelf: string; notKnownChild: Fn1; editorial: string;
@@ -43,7 +39,7 @@ export interface AtlasCopy {
     lensLine: Record<AtlasLens, Fn1>; next: string; center: string;
   };
   r5: { eyebrow: string; tryToday: string; open: string; add: string; adding: string; added: string; listed: string; failed: string; ask: string; askNote: string; back: string };
-  askPrompt: Record<AtlasLens, Fn2>;
+  askPrompt: Record<AtlasLens, Fn1>;
   topics: Record<string, string>;
 }
 
@@ -57,41 +53,24 @@ export const ATLAS_COPY: { en: AtlasCopy; he: AtlasCopy } = {
     levelOf: (name, n) => `${name} · ${n} of 5`,
     crumbs: "Where you are in the map",
     mapRoot: "Whole picture",
-    up: (to) => `Back to ${to}`,
+    back: "Back", up: (to) => `Back to ${to}`,
     search: {
-      label: "Find in the map", placeholder: "Ask a question or name a topic", go: "Find", clear: "Clear",
-      results: (q) => `In the map for “${q}”`, families: "Concept families", reads: "Reads",
+      label: "Find a topic", placeholder: "Search all topics", go: "Find", clear: "Clear",
+      results: (q) => `Results for “${q}”`, topics: "Topics", families: "Concept families", reads: "Reads",
       none: (q) => `No approved read in the map matches “${q}”.`, noneLine: "Try other words, or ask Arbor. Nothing is sent until you press send.", ask: "Ask Arbor",
     },
     lens: {
-      title: "View through a lens", group: "Lens",
+      title: "Choose a perspective", question: "What brings you here?",
       names: { self: "Myself", child: "My child", family: "Our connection" },
-      hint: {
-        self: () => "Human psychology first: how any person works, you included.",
-        child: (name) => `Child development first: ${name}’s eight areas.`,
-        family: () => "Family first: the adults, routines and the ways you answer each other.",
-      },
     },
     overview: {
       domainsReads: (d, r) => `${d} domains · ${r} reads`, reads: (n) => (n === "1" ? "1 read" : `${n} reads`), families: (n) => (n === "1" ? "1 family" : `${n} families`),
-      unavailable: "No approved read yet", openArea: "Open in My child", foreground: "In front for this lens",
+      all: "All topics", previous: "Continue reading", across: "Across all three perspectives",
     },
-    person: {
-      eyebrow: "The person at the centre", title: "One person, five ways in",
-      line: "A general picture of any person: not your child, not a body map. Each link opens the reads about it.",
-      listTitle: "The five links", reads: (n) => (n === "1" ? "1 read" : `${n} reads`), figureLabel: "A neutral person with five labelled links",
-      links: {
-        state: "Sleep, appetite, movement, load",
-        emotion: "Feelings, calm, fears",
-        cognition: "Attention, memory, language, play",
-        identity: "Autonomy, effort, pace",
-        relation: "Others, conversation, surroundings",
-      },
-      through: "The same person, through the other layers", family: "Our connection: the family around them", child: "My child: the eight areas",
-    },
+    person: { listTitle: "Explore yourself", figureLabel: "A person surrounded by numbered topics" },
     r2: {
       regions: "Concept families", regionsHint: "Each region is one family of reads. Choose one to open it here.",
-      isTitle: "What this is", isLine: (layer, fams) => `A domain of ${layer}, in concept families: ${fams}.`, knownTitle: "What is known", known: (n, f, ages) => `${n} approved reads in ${f}, ${ages}.`, drawnFrom: (orgs) => `Drawn from ${orgs}.`,
+      isTitle: "What this is", isLine: (layer, fams) => `Explore ${layer} through ${fams}.`, knownTitle: "What is known", known: (n, f, ages) => `${n} approved reads in ${f}, ${ages}.`, drawnFrom: (orgs) => `Drawn from ${orgs}.`,
       notKnownTitle: "What is not known",
       notKnownSelf: "How this shows up in your own life. The map holds general knowledge, not your record.",
       notKnownChild: (name) => `How this shows up for ${name}. The map holds general knowledge; ${name}’s record stays in My child.`,
@@ -127,7 +106,7 @@ export const ATLAS_COPY: { en: AtlasCopy; he: AtlasCopy } = {
     },
     askPrompt: {
       self: (x) => `Help me understand “${x}” in my own life.`,
-      child: (x, name) => `How might “${x}” show up for ${name}?`,
+      child: (x) => `What can I notice about “${x}” in everyday moments with my child?`,
       family: (x) => `How can we use “${x}” together at home?`,
     },
     topics: {
@@ -144,38 +123,21 @@ export const ATLAS_COPY: { en: AtlasCopy; he: AtlasCopy } = {
     levelOf: (name, n) => `${name} · ${n} מתוך 5`,
     crumbs: "איפה אתם במפה",
     mapRoot: "התמונה המלאה",
-    up: (to) => `חזרה אל ${to}`,
+    back: "חזרה", up: (to) => `חזרה אל ${to}`,
     search: {
-      label: "חיפוש במפה", placeholder: "שאלו שאלה או כתבו נושא", go: "חיפוש", clear: "ניקוי",
-      results: (q) => `במפה עבור „${q}”`, families: "משפחות מושגים", reads: "קריאות",
+      label: "חיפוש נושא", placeholder: "חיפוש בכל הנושאים", go: "חיפוש", clear: "ניקוי",
+      results: (q) => `תוצאות עבור „${q}”`, topics: "נושאים", families: "משפחות מושגים", reads: "קריאות",
       none: (q) => `אין במפה קריאה מאושרת שמתאימה ל„${q}”.`, noneLine: "נסו מילים אחרות, או שאלו את ארבור. שום דבר לא נשלח עד שתלחצו שליחה.", ask: "לשאול את ארבור",
     },
     lens: {
-      title: "להסתכל דרך עדשה", group: "עדשה",
+      title: "בחירת נקודת מבט", question: "מה מביא אתכם לכאן?",
       names: { self: "אני", child: "הילד/ה שלי", family: "הקשר שלנו" },
-      hint: {
-        self: () => "קודם פסיכולוגיה של האדם: איך כל אדם פועל, גם אתם.",
-        child: (name) => `קודם התפתחות הילד: שמונת התחומים של ${name}.`,
-        family: () => "קודם המשפחה: המבוגרים, השגרות והדרכים שבהן אתם עונים זה לזה.",
-      },
     },
     overview: {
       domainsReads: (d, r) => `${d} תחומים · ${r} קריאות`, reads: (n) => (n === "1" ? "קריאה אחת" : `${n} קריאות`), families: (n) => (n === "1" ? "משפחה אחת" : `${n} משפחות`),
-      unavailable: "עוד אין קריאה מאושרת", openArea: "לפתוח בילד/ה שלי", foreground: "בחזית בעדשה הזו",
+      all: "כל הנושאים", previous: "להמשיך לקרוא", across: "מכל שלוש נקודות המבט",
     },
-    person: {
-      eyebrow: "האדם במרכז", title: "אדם אחד, חמש דרכים פנימה",
-      line: "תמונה כללית של כל אדם: לא הילד/ה שלכם ולא מפה של הגוף. כל קישור פותח את הקריאות עליו.",
-      listTitle: "חמשת הקישורים", reads: (n) => (n === "1" ? "קריאה אחת" : `${n} קריאות`), figureLabel: "אדם ניטרלי עם חמישה קישורים מסומנים",
-      links: {
-        state: "שינה, תיאבון, תנועה, עומס",
-        emotion: "רגשות, שקט, פחדים",
-        cognition: "קשב, זיכרון, שפה, משחק",
-        identity: "עצמאות, מאמץ, קצב",
-        relation: "אחרים, שיחה, סביבה",
-      },
-      through: "אותו אדם, דרך השכבות האחרות", family: "הקשר שלנו: המשפחה סביבו", child: "הילד/ה שלי: שמונת התחומים",
-    },
+    person: { listTitle: "להכיר את עצמכם", figureLabel: "דמות מוקפת בנושאים ממוספרים" },
     r2: {
       regions: "משפחות מושגים", regionsHint: "כל אזור הוא משפחה אחת של קריאות. בחרו אחד כדי לפתוח אותו כאן.",
       isTitle: "מה זה", isLine: (layer, fams) => `תחום של ${layer}, במשפחות מושגים: ${fams}.`, knownTitle: "מה ידוע", known: (n, f, ages) => `${n} קריאות מאושרות ב${f}, ${ages}.`, drawnFrom: (orgs) => `מבוסס על ${orgs}.`,
@@ -214,7 +176,7 @@ export const ATLAS_COPY: { en: AtlasCopy; he: AtlasCopy } = {
     },
     askPrompt: {
       self: (x) => `עזרו לי להבין את „${x}” בחיים שלי.`,
-      child: (x, name) => `איך „${x}” עשוי להופיע אצל ${name}?`,
+      child: (x) => `מה אפשר לשים לב אליו ביומיום עם הילד או הילדה שלי בנושא „${x}”?`,
       family: (x) => `איך נוכל להשתמש ב„${x}” יחד בבית?`,
     },
     topics: {

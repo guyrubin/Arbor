@@ -65,11 +65,11 @@ describe("H14 · Now › Week at a glance", () => {
     const c = WEEK_COPY[lang];
     // NOW-06 (AB-Week-D): every place follows the pair, and the week ends there (no children section);
     // the child's full report hangs off the My child card.
-    it(`${lang}: one h1, the range, the brief, needs you then coming up, every place — and nothing after`, () => {
+    it(`${lang}: one h1, the range, needs you then coming up, the brief, every place — and nothing after`, () => {
       const html = render(lang);
       expect(html.match(/<h1\b/g)).toHaveLength(1);
       expect(html).toContain(c.title.week[0]);
-      const order = ["week-eyebrow", "week-brief", "week-needs", "week-coming", "week-places", "week-report-link"].map((id) => html.indexOf(`data-testid="${id}"`));
+      const order = ["week-eyebrow", "week-needs", "week-coming", "week-brief", "week-places", "week-report-link"].map((id) => html.indexOf(`data-testid="${id}"`));
       expect(order.every((i) => i > 0)).toBe(true);
       expect([...order].sort((a, b) => a - b)).toEqual(order);
       expect(html).toContain(c.needsTitle);
