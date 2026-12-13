@@ -75,8 +75,10 @@ describe("H14 · Now › Week at a glance", () => {
       expect(html).toContain(c.needsTitle);
       expect(html).not.toContain('data-testid="week-children"');
       expect(html).not.toContain('data-testid="week-child-line"');
-      // The report link sits with the My child card, the first place.
-      expect(html.indexOf('data-testid="week-report-link"')).toBeLessThan(html.indexOf('data-place="together"'));
+      // AB-Week-D: the five place cards stand level; the child's full report closes the section
+      // under them (after the last card), never stretching the My child card's column.
+      expect(html.indexOf('data-testid="week-report-link"')).toBeGreaterThan(html.indexOf('data-place="foryou"'));
+      expect(html).not.toContain("wk14-tilewrap");
       expect(html.match(/data-testid="week-place"/g)).toHaveLength(5);
       expect(html).toContain('aria-pressed="true"');
     });

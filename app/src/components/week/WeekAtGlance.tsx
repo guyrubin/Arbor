@@ -311,17 +311,17 @@ export default function WeekAtGlance({ phone = false, week: injected }: { phone?
           <span className="wk14-count">{c.barsNote}</span>
         </div>
         <div className="wk14-tiles">
-          {model.places.map((p) => {
-            const tile = <Tile key={p.id} p={p} lang={lang} c={c} range={range} fw={fw} nameOf={nameOf} onOpen={() => (p.id === "care" && model.visit ? openFor(model.visit.childId, "consult") : goToRoute(PLACE_ROUTE[p.id], p.id === "family" ? { view: "weeks" } : {}))} />;
-            // NOW-06: the week ends at these cards; the child's full week report hangs off My child.
-            return p.id === "child" ? <div key={p.id} className="wk14-tilewrap">
-              {tile}
-              <button type="button" className="ds-link wk14-report" data-testid="week-report-link" onClick={() => goToRoute("weekly", { view: "childweek" })}>
-                <bdi>{REPORT_LINK[lang](isolate(childProfile.name.trim().split(/\s+/)[0] ?? "", lang))}</bdi><Icon name="chevron_right" size={15} className="rtl:-scale-x-100" />
-              </button>
-            </div> : tile;
-          })}
+          {model.places.map((p) => (
+            <Tile key={p.id} p={p} lang={lang} c={c} range={range} fw={fw} nameOf={nameOf} onOpen={() => (p.id === "care" && model.visit ? openFor(model.visit.childId, "consult") : goToRoute(PLACE_ROUTE[p.id], p.id === "family" ? { view: "weeks" } : {}))} />
+          ))}
         </div>
+        {/* AB-Week-D: the five place cards stand level (one row, one height). The child's full report
+            closes the section under the cards, at the My child end, instead of stretching that card's column. */}
+        <p className="wk14-report-row">
+          <button type="button" className="ds-link wk14-report" data-testid="week-report-link" onClick={() => goToRoute("weekly", { view: "childweek" })}>
+            <bdi>{REPORT_LINK[lang](isolate(childProfile.name.trim().split(/\s+/)[0] ?? "", lang))}</bdi><Icon name="chevron_right" size={15} className="rtl:-scale-x-100" />
+          </button>
+        </p>
       </section>
 
       {/* NOW-06 (AB-Week-D): the week ends at the place cards. Each child's line lives on My child
