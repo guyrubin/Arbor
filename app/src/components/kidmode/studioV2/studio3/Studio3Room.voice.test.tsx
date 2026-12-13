@@ -187,7 +187,7 @@ describe("One voice at a time: a mission card quiets the room guide (6 Dec 2026)
     (find(tree, (n) => n.type === FestivalFlag)!.props.onOpen as () => void)();
     tree = draw("story"); vi.advanceTimersByTime(400);
     expect(find(tree, (n) => n.type === FestivalOverlay)).toBeDefined();
-    expect(find(tree, (n) => n.props["data-room-cue"])).toBeUndefined();
+    expect(find(tree, (n) => n.props["data-room-cue"] !== undefined)).toBeUndefined();
     expect(steppedBack(tree)).toBe(true);
     expect(h.say).toHaveBeenCalledTimes(1);
     (find(tree, (n) => n.type === FestivalOverlay)!.props.onClose as () => void)();

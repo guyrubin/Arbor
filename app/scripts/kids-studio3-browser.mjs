@@ -381,6 +381,11 @@ async function part1Valley(cell, record) {
   for (const [name, selector, expected] of dock) {
     await cell.press(page.locator(selector));
     await waitView(page, expected, `dock ${name}`);
+    if (name === 'mine') {
+      const roomForLabel = await page.locator('.studio-v2-bar [data-kid-exit-caption]').evaluate(el =>
+        el.closest('header').getBoundingClientRect().bottom - el.getBoundingClientRect().bottom);
+      assert.ok(roomForLabel >= -0.5, 'My creations must leave the exit instruction above the artwork');
+    }
     await shot(cell, `dock-${name}`);
     for (let i = 0; i < 3 && !(await page.locator('[data-studio3-home]').count()); i++) await barBack(cell);
     await atValley(page);
