@@ -13,11 +13,21 @@ const FILM = "/visuals/studio-v2/film";
  *  looping toy sprites. Provenance: docs/design/kids-studio-3-art.json (pack "rooms-v2"). */
 const K3V2 = "/visuals/studio-v2/kids3/rooms-v2";
 
-/** Arcade scene strips, top to bottom: Skyshift, Flip Fever and Echo Heist.
- *  Art is shared across locales. The approved hero is rendered separately. */
+/** Original coastal environments commissioned for the arcade (December 2026).
+ * Generated without characters or text. Only the selected stage loads in full.
+ * The current hero stays on the client in a separate layer. */
 const ARCADE = "/visuals/studio-v2/horizon";
 export const STUDIO3_HORIZON = {
-  atlas: `${ARCADE}/valley.webp`,
+  stage: {
+    skyshift: `${ARCADE}/skyshift-port.webp`,
+    "flip-fever": `${ARCADE}/flip-fever-port.webp`,
+    "echo-heist": `${ARCADE}/echo-heist-port.webp`,
+  },
+  cards: {
+    skyshift: `${ARCADE}/skyshift-card.webp`,
+    "flip-fever": `${ARCADE}/flip-fever-card.webp`,
+    "echo-heist": `${ARCADE}/echo-heist-card.webp`,
+  },
   badges: {
     skyshift: `${ARCADE}/skyshift.svg`,
     "flip-fever": `${ARCADE}/flip-fever.svg`,

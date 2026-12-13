@@ -2142,7 +2142,29 @@ async function horizonRound(cell, record) {
     const canvas = game.locator('canvas');
     const box = await canvas.boundingBox();
     assert.ok(box && box.width > 220 && box.x >= -1 && box.x + box.width <= viewport.w + 1, id + ' fits');
-    await press(canvas);
+    if (id === 'skyshift') {
+      const mode = await game.getAttribute('data-view');
+      assert.equal(mode, await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'side' : 'chase');
+      await press(canvas);
+      await press(game.locator('[data-camera-switch]'));
+      assert.notEqual(await game.getAttribute('data-view'), mode);
+      await press(game.locator('[data-camera-switch]'));
+      assert.equal(await game.getAttribute('data-view'), mode);
+    } else if (id === 'flip-fever' && !cell.phone) {
+      await page.mouse.move(box.x + box.width * .17, box.y + box.height * .6);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * 518/960, box.y + box.height * .6, { steps: 4 });
+      await page.locator('[data-horizon][data-aiming]').waitFor();
+      await page.mouse.up();
+      await page.waitForFunction(() => Number(document.querySelector('[data-horizon-points]')?.textContent) >= 100);
+    } else if (id === 'echo-heist') {
+      const dash = game.locator('[data-horizon-dash]');
+      await press(dash);
+      assert.ok(await dash.isDisabled(), 'Dash cannot fire while recharging');
+      await page.waitForFunction(() => document.querySelector('[data-horizon]')?.getAttribute('data-power') !== 'true');
+      await press(game.locator('.hzn__primary'));
+      await page.waitForFunction(() => Number(document.querySelector('[data-horizon-points]')?.textContent) >= 100);
+    } else await press(canvas);
     await game.locator('.hzn__row button:last-child').waitFor();
     await page.locator('[data-horizon][data-phase="play"]').waitFor();
     const pause = game.locator('button[aria-label]').last();
@@ -2215,7 +2237,7 @@ const runs = [
   [21, 'valley-games', part21ValleyGames, {}, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [21, 'valley-games-young', part21ValleyGames, { months: 38 }, ['mobile-en']],
   [23, 'horizon-gentle', horizonRound, { months: 60, realHero: true }, ['mobile390-en', 'mobile-he']],
-  [23, 'horizon-classic', horizonRound, { months: 85, realHero: true }, ['mobile-en', 'desktop-he']],
+  [23, 'horizon-classic', horizonRound, { months: 85, realHero: true, motion: 'no-preference' }, ['mobile-en', 'desktop-he']],
   [23, 'horizon-arcade', horizonRound, { months: 120, realHero: true }, ['mobile-en', 'mobile-he', 'landscape-he', 'desktop-en']],
   [1, 'valley', part1Valley, {}],
   [2, 'rooms-74m', part2Rooms, { months: 74 }],

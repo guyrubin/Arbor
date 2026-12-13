@@ -34,11 +34,9 @@
   border-radius: 12px;
   --scene-height: clamp(66px, min(18vw, 21dvh), 182px);
   block-size: var(--scene-height);
-  background: var(--studio-mist) center 0.6% / max(100%, calc(var(--scene-height) * 1.86)) auto no-repeat;
+  background: var(--studio-mist) center / cover no-repeat;
   overflow: hidden;
 }
-[data-horizon-game="flip-fever"] .hzn-shelf__scene { background-position: center 50%; }
-[data-horizon-game="echo-heist"] .hzn-shelf__scene { background-position: center 99.4%; }
 .hzn-shelf__scene img { transform: scale(.71) rotate(-6deg); transition: transform .24s var(--studio-ease-spring); }
 [data-horizon-game="flip-fever"] .hzn-shelf__scene img { transform: scale(.71) rotate(6deg); }
 @media (hover:hover) {
@@ -46,4 +44,12 @@
 }
 @media (max-width:360px) {
   .hzn-new { gap: 3px; padding: 4px 6px; font-size: 11px; }
+}
+.hzn-shelf .s3-tile { transition: transform .18s ease-out; }
+.hzn-shelf .s3-tile:active { transform: scale(.965); }
+@media (prefers-reduced-motion:no-preference) {
+  .hzn-shelf__scene img { animation: hzn-hover 3.8s ease-in-out infinite alternate; }
+  [data-horizon-game="flip-fever"] .hzn-shelf__scene img { animation-delay: -1.6s; }
+  [data-horizon-game="echo-heist"] .hzn-shelf__scene img { animation-delay: -3s; }
+  @keyframes hzn-hover { from { translate: 0 -4%; } to { translate: 0 4%; } }
 }
