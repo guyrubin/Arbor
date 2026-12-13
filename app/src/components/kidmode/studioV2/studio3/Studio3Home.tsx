@@ -24,6 +24,8 @@ import { studioCopy, studioHomeCopy } from "../studioCopy";
 import { studioActivityFits, type StudioActivityId, type StudioWorldId } from "../studioCatalog";
 import { STUDIO3_ROOM_ORDER, studio3SheetSections } from "./studio3Rooms";
 import { studio3Copy } from "./studio3Copy";
+import type { ValleyGame } from "../games/valley/valleyGames";
+import { ValleyGameShelf } from "../games/valley/ValleyGameShelf";
 import type { StudioOrigin } from "./studio3Origin";
 import { launchValleyMission, valleyFinished, valleyInvite, valleyMissionsFor, valleyTurn, VALLEY_MISSION_ROOM } from "../missions/discover/valleyMissions";
 import { valleyCopy } from "../missions/discover/valleyCopy";
@@ -35,6 +37,8 @@ import "./studio3.css";
 const FROM_SHEET: StudioOrigin = { kind: "allGames" };
 
 export interface Studio3HomeProps {
+  games?: ValleyGame[];
+  onValleyGame?: (game: ValleyGame, from?: StudioOrigin) => void;
   onRoom: (room: Studio3RoomId) => void;
   /** Opens Chaos Garage (the All games sheet's garage tile passes its origin). */
   onGarage: (from?: StudioOrigin) => void;
@@ -78,7 +82,7 @@ type SproutHint = { key: string; line: string; go: () => void };
  *    then the dock: Let's play (the one dark primary), Let's make, My books, My creations.
  *  Header, stage + places, rail and dock are rows of one grid, so nothing overlaps at any size
  *  and nothing moves when the plan arrives. No count, no score, no streak. */
-export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, onBooks, onExit, onQuest, onOpenBook, onActivity, initialSheetOpen = false, visitGreeted, handedOver = false, rooms: roomsProp, hud }: Studio3HomeProps) {
+export default function Studio3Home({ games = [], onValleyGame, onRoom, onGarage, onWorld, onCollection, onBooks, onExit, onQuest, onOpenBook, onActivity, initialSheetOpen = false, visitGreeted, handedOver = false, rooms: roomsProp, hud }: Studio3HomeProps) {
   useEffect(() => prefetchKidSurfaces(), []);
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -177,6 +181,7 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
     ...(questOpen && (railKind === "plan" || railKind === "continue") && quest.loaded && !quest.completed ? [{ key: "quest", line: copy.sprout.quest, go: onQuest }] : []),
     ...valleyHint,
     ...rooms.map((room) => ({ key: room, line: copy.sprout.rooms[room], go: () => onRoom(room) })),
+    ...(onValleyGame ? games.map(game => ({ key: game.id, line: game.invite[lang], go: () => onValleyGame(game) })) : []),
   ];
   const sproutHint = hints[hint % hints.length];
   // KS3-I A5: the dock's one primary, Let's play: Continue my creation when there is one, else the
@@ -255,6 +260,7 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
         <h2>{copy.dock.all}</h2>
         <button type="button" className="s3-sheet__close" onClick={() => setAllOpen(false)}><X size={22} aria-hidden="true" /><span>{copy.dock.close}</span></button>
       </div>
+      {onValleyGame && <ValleyGameShelf games={games} lang={lang} open={game => onValleyGame(game, FROM_SHEET)} />}
       {sheet.map(({ room, tiles }) => {
         const portal = STUDIO3_PORTALS[room];
         return <section key={room} className="s3-sheet__room" data-studio3-sheet-room={room} aria-label={copy.rooms[room].title}>
