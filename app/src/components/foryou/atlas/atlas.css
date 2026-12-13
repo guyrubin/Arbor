@@ -30,10 +30,10 @@
 .atl-ell{min-width:0;overflow-wrap:anywhere}
 
 /* buttons */
-.atl-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 16px;border-radius:999px;border:0;font:600 var(--fs-sm) var(--font-sans);line-height:1.25;cursor:pointer;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--rule-strong);max-width:100%;text-align:start}
+/* base: the shared For You pill (design/ds.css, the For You pill); Atlas labels may wrap */
+.atl-btn{text-align:start}
 .atl-btn>*{min-width:0}
 .atl-btn>.material-symbols-rounded,.atl-btn>[aria-hidden="true"]{flex:none}
-.atl-btn.pri{background:var(--k-step);color:var(--card);box-shadow:none}
 .atl-btn.soft{background:var(--k-step-w);color:var(--k-step-i);box-shadow:none}
 .atl-btn.wide{width:100%;justify-content:flex-start}
 .atl-btn.on{background:var(--tw);color:var(--ti);box-shadow:inset 0 0 0 1.5px var(--ti)}
