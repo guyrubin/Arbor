@@ -1,3 +1,4 @@
+import { HORIZON } from "./studioV2/games/horizon/catalogue";
 /**
  * Kid Mode Overlay (AP-048; KS3-I A8/A9).
  *
@@ -365,13 +366,14 @@ export default function KidModeOverlay() {
   // KS-01 "Age 3–5" and "Parent limited": the places open in this sitting. A hidden place is absent
   // (never shown locked); a saved view into one lands on the valley.
   const rooms = openRooms(childProfile, kidSession?.childId === childProfile.id ? kidSession.rooms : null, uiLang === "he" ? "he" : "en");
+  const hiddenArcade = view === "studio-game" && HORIZON.some(g => g.id === arcadeWorldId && !rooms.includes(g.room));
   // Check again on restore or a changed sitting. Never mount an unavailable game for one frame.
   const shortGame = view === "studio-game" ? valleyGame(arcadeWorldId) : undefined;
   const offeredGames = studio3On ? valleyGamesFor(childProfile, rooms) : [];
   const ShortGame = shortGame && offeredGames.includes(shortGame) ? shortGames[shortGame.id] : null;
   useEffect(() => {
-    if (shortGame && !ShortGame) { setArcadeWorldId(null); setView("home"); }
-  }, [shortGame, ShortGame]);
+    if (hiddenArcade || (shortGame && !ShortGame)) { setArcadeWorldId(null); setView("home"); }
+  }, [hiddenArcade, shortGame, ShortGame]);
   useEffect(() => {
     if (view === "studio-room" && isStudio3Room(arcadeWorldId) && !rooms.includes(arcadeWorldId)) { setArcadeWorldId(null); setView("home"); }
   }, [view, arcadeWorldId, rooms.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps -- the room set by value
@@ -746,7 +748,7 @@ export default function KidModeOverlay() {
                     <Suspense fallback={<KidStageFallback studio />}><StudioWorld worldId={arcadeWorldId as StudioWorldId} onActivity={openActivity} onBooks={openBooks} onOpenBook={setOpenBookId} /></Suspense>
                   ) : shortGame ? (
                     ShortGame && <Suspense fallback={<KidStageFallback studio />}><ShortGame game={shortGame} lang={kidLang} childId={childProfile.id} onBack={studioBack} /></Suspense>
-                  ) : view === "studio-game" ? (
+                  ) : hiddenArcade ? null : view === "studio-game" ? (
                     <Suspense fallback={<KidStageFallback studio />}><StudioGame activityId={arcadeWorldId as StudioActivityId} onBack={studioBack} origin={gameOrigin} stageProps={stageProps} stageDoor={stageDoor} /></Suspense>
                   ) : view === "studio-collection" ? (
                     <Suspense fallback={<KidStageFallback studio />}><StudioCollection onQuest={!studio3On || rooms.includes("cozy") ? () => openStudio("studio-quest", undefined, here()) : undefined} onActivity={openActivity} onOpenBook={setOpenBookId} onHome={() => setView("home")} onMake={studio3On ? () => openGarage() : undefined} /></Suspense>

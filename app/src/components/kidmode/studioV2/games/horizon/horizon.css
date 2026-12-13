@@ -1,0 +1,319 @@
+@import "../makers/makerPalette.css";
+
+.studio-game-view--play:has(.hzn) {
+  align-content: center;
+  padding: 6px 12px 12px;
+}
+.studio-game-view--play:has(.hzn) > .studio-game-view__mechanic {
+  inline-size: min(100%, 1140px);
+}
+.hzn {
+  color: var(--studio-text);
+  margin: auto;
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-items: center;
+  gap: 12px;
+}
+.hzn__arena {
+  width: min(100%, max(300px, calc((100dvh - 245px) * 1.77778)));
+  position: relative;
+}
+.hzn__stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 16/9;
+  border-radius: clamp(12px, 2.2vw, 26px);
+  box-shadow:
+    0 10px 24px var(--studio-shade),
+    0 0 0 3px var(--studio-surface);
+  background: var(--mk-indigo);
+  container-type: inline-size;
+  touch-action: none;
+}
+.hzn__stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: pointer;
+}
+.hzn__stage canvas:focus-visible {
+  outline: 3px solid var(--studio-surface);
+  outline-offset: -5px;
+}
+.hzn__actor {
+  position: absolute;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px color-mix(in srgb, var(--mk-night) 47%, transparent))
+    drop-shadow(0 0 2px var(--studio-surface));
+}
+.hzn__actor[hidden] {
+  display: none;
+}
+.hzn__actor:not([data-horizon-actor="0"]) {
+  filter: brightness(0.7) sepia(1) hue-rotate(256deg) saturate(7) drop-shadow(0 0 6px var(--mk-lilac));
+  mix-blend-mode: screen;
+}
+.hzn__hud {
+  position: absolute;
+  inset: 2.4% 2% auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  pointer-events: none;
+  font-size: clamp(11px, 2.1cqw, 22px);
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+.hzn__hud > * {
+  display: block;
+  white-space: nowrap;
+  line-height: 1.28;
+  padding: 0.34em 0.72em;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--mk-night) 93%, transparent);
+  color: var(--studio-surface);
+  box-shadow: 0 1px 5px color-mix(in srgb, var(--mk-night) 21%, transparent);
+}
+.hzn__hud b {
+  color: var(--mk-butter);
+  min-width: 3.3em;
+  text-align: center;
+}
+.hzn__hud b:before {
+  content: "";
+  display: inline-block;
+  width: 0.82em;
+  height: 0.82em;
+  vertical-align: -0.02em;
+  background: currentColor;
+  margin-inline-end: 0.34em;
+  clip-path: polygon(50% 0, 65% 35%, 100% 50%, 65% 65%, 50% 100%, 35% 65%, 0 50%, 35% 35%);
+}
+.hzn__panel {
+  width: min(100%, 780px);
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 16px;
+  padding: 12px 16px;
+  border-radius: 24px;
+}
+.hzn__panel p,
+.hzn__panel strong {
+  margin: 0;
+  text-wrap: pretty;
+  font: 750 clamp(15px, 1.65vw, 19px)/1.32 var(--studio-font);
+  color: var(--mk-snow);
+}
+.hzn__panel strong {
+  font-weight: 900;
+}
+.hzn__panel p {
+  flex: 1 1 270px;
+  max-width: 38ch;
+  text-align: center;
+}
+.hzn__row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hzn .hzn__panel button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  min-width: 48px;
+  border-radius: 17px;
+  border: 2px solid var(--studio-line);
+  background: var(--mk-snow);
+  color: var(--studio-text);
+  font: 800 16px/1.2 var(--studio-font);
+  cursor: pointer;
+  padding: 9px 14px;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.hzn .hzn__panel button:active {
+  transform: translateY(2px);
+}
+.hzn__row svg,
+.hzn__panel button svg {
+  width: 20px;
+  height: 20px;
+}
+.hzn__end {
+  max-width: 720px;
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .hzn__panel {
+    padding: 14px 8px;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .hzn__panel p {
+    flex: none;
+    padding-inline: 5px;
+  }
+  .hzn .hzn__panel button {
+    padding-inline: 10px;
+  }
+  .hzn .hzn__panel .hzn__primary {
+    min-height: 56px;
+  }
+  .hzn__hud > * {
+    padding: 0.25em 0.48em;
+  }
+  .studio-game-view--play:has(.hzn) {
+    padding: 6px 5px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .studio-game-view--play:has(.hzn) {
+    padding: 2px 6px;
+  }
+  .hzn {
+    grid-template-columns: minmax(0, 1fr) clamp(145px, 24vw, 238px);
+    gap: 8px;
+  }
+  .hzn__arena {
+    width: min(100%, max(220px, calc((100dvh - 92px) * 1.77778)));
+  }
+  .hzn__panel {
+    padding: 7px;
+    gap: 6px;
+    border-radius: 15px;
+    flex-direction: column;
+    max-height: calc(100dvh - 88px);
+    overflow-y: auto;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
+  .hzn__row {
+    gap: 4px;
+  }
+  .hzn__panel p,
+  .hzn__panel strong {
+    font-size: 14px;
+    flex: none;
+  }
+  .hzn .hzn__panel button {
+    font-size: 14px;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 7px 9px;
+  }
+}
+
+/* The game surface owns the space below the Studio bar. Reuse the same
+   scenery as the playfield, with the artwork's outer bands shaded. */
+.studio-game-view--play:has(.hzn) {
+  position: relative;
+  isolation: isolate;
+  min-block-size: calc(100dvh - 76px);
+  background: var(--mk-night);
+  --zone: 0.6%;
+  --beam: color-mix(in srgb, var(--mk-sea) 50%, var(--studio-surface));
+  --rim: var(--mk-water);
+}
+.studio-game-view--play:has([data-horizon="flip-fever"]) {
+  --zone: 50%;
+  --beam: var(--mk-sun);
+  --rim: var(--mk-orange);
+}
+.studio-game-view--play:has([data-horizon="echo-heist"]) {
+  --zone: 99.4%;
+  --beam: color-mix(in srgb, var(--mk-lilac) 75%, var(--mk-blossom));
+  --rim: var(--mk-violet);
+}
+.hzn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    linear-gradient(
+      175deg,
+      color-mix(in srgb, var(--mk-night) 56%, transparent),
+      color-mix(in srgb, var(--mk-night) 73%, transparent) 52%,
+      color-mix(in srgb, var(--mk-night) 95%, transparent)
+    ),
+    var(--hzn-scene) 50% var(--zone) / max(100%, 179dvh) auto no-repeat;
+}
+.hzn__panel {
+  background: color-mix(in srgb, var(--mk-night) 96%, transparent);
+  border: 1px solid color-mix(in srgb, var(--studio-surface) 21%, transparent);
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--mk-night) 40%, transparent);
+}
+.hzn .hzn__panel .hzn__primary {
+  background: var(--beam);
+  color: var(--mk-night);
+  font-weight: 900;
+  border-color: color-mix(in srgb, var(--studio-surface) 47%, transparent);
+  box-shadow:
+    inset 0 -4px 0 var(--rim),
+    0 3px 8px color-mix(in srgb, var(--mk-night) 20%, transparent);
+}
+.hzn__score {
+  display: none;
+}
+.hzn__stars {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: center;
+  color: var(--mk-sun);
+}
+.hzn__stars svg {
+  width: 20px;
+  height: 20px;
+}
+@media (orientation: portrait) and (min-height: 660px) {
+  .hzn {
+    gap: clamp(12px, 2.4dvh, 26px);
+  }
+  .hzn__score {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    color: var(--studio-surface);
+    font: 800 14px/1.26 var(--studio-font);
+    text-shadow: 0 2px 6px var(--mk-night);
+    background: color-mix(in srgb, var(--mk-night) 81%, transparent);
+    border-radius: 28px;
+    border: 1px solid color-mix(in srgb, var(--studio-surface) 28%, transparent);
+    padding: 10px 24px;
+  }
+  .hzn__score b {
+    font-size: clamp(42px, 8dvw, 66px);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--beam);
+  }
+  .hzn__score .hzn__stars {
+    margin-bottom: 5px;
+  }
+  .hzn__score .hzn__stars svg {
+    width: 24px;
+    height: 24px;
+  }
+  .hzn__hud [data-horizon-points] {
+    display: none;
+  }
+  .hzn .hzn__panel .hzn__primary {
+    min-width: min(42vw, 205px);
+  }
+}

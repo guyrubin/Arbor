@@ -1,3 +1,4 @@
+import { horizonCopy } from "./games/horizon/catalogue";
 import type { StudioActivityId, StudioLanguage, StudioWorldId } from "./studioCatalog";
 import { HERO_BAND_COPY } from "./games/adventures/heroBandCopy";
 import { studioNextFlagOn } from "./studioNextFlag";
@@ -85,6 +86,7 @@ const en: StudioCopy = {
     adventures: { title: "Story Quest", description: "Choose your adventure", instruction: "Listen to the story and choose what happens next." },
     pose: { title: "Hero Pose", description: "Move like your hero", instruction: "Look at the pose, then try it in your own way." },
     speech: { title: "Sound Lab", description: "Play with words and sounds", instruction: "Listen to the word and try saying it." },
+    ...horizonCopy.en,
     ...makerLines("en"),
   },
 };
@@ -115,6 +117,7 @@ const he: StudioCopy = {
     adventures: { title: "מסע הסיפורים", description: "בוחרים הרפתקה", instruction: "מקשיבים לסיפור ובוחרים מה יקרה בהמשך." },
     pose: { title: "תנוחת גיבור", description: "זזים כמו הגיבור שלי", instruction: "מביטים בתנוחה ומנסים אותה איך שרוצים." },
     speech: { title: "מעבדת הצלילים", description: "משחקים במילים ובצלילים", instruction: "מקשיבים למילה ומנסים לומר אותה." },
+    ...horizonCopy.he,
     ...makerLines("he"),
   },
 };
