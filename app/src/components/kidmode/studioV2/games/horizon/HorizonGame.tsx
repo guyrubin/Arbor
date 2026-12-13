@@ -1,7 +1,7 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ArrowLeft, ArrowRight, Pause, Play, RotateCcw, Users, Star } from "lucide-react";
 import { useLanguage } from "../../../../../context/LanguageContext";
-import { STUDIO3_CAST } from "../../../../../lib/studio3Art";
+import { STUDIO3_CAST, STUDIO3_HORIZON } from "../../../../../lib/studio3Art";
 import { HeroAvatar } from "../../../../ui/HeroAvatar";
 import { HeroFigure, prefersReducedMotion } from "../../../hero/HeroFigure";
 import { avatarFallbackSheet } from "../../../hero/useHeroSheet";
@@ -229,7 +229,7 @@ function HorizonGame({ id, onBack }: Props & { id: HorizonId }) {
       };
       img.src = src;
     }
-    load(art.atlas, "/visuals/studio-v2/horizon/valley.webp");
+    load(art.atlas, STUDIO3_HORIZON.atlas);
     if (id === "flip-fever") {
       load(art.pep, STUDIO3_CAST.pep.src360);
       load(art.chock, STUDIO3_CAST.chock.src360);
@@ -314,7 +314,13 @@ function HorizonGame({ id, onBack }: Props & { id: HorizonId }) {
   const action = () => controls.current?.act();
   const release = () => controls.current?.release();
   return (
-    <section className="hzn" data-horizon={id} data-phase={phase} dir={he ? "rtl" : "ltr"}>
+    <section
+      className="hzn"
+      style={{ "--hzn-scene": `url("${STUDIO3_HORIZON.atlas}")` } as CSSProperties}
+      data-horizon={id}
+      data-phase={phase}
+      dir={he ? "rtl" : "ltr"}
+    >
       <div className="hzn__score" aria-hidden="true">
         <b>{ui.points}</b>
         <div>

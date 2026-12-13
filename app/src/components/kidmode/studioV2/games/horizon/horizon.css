@@ -238,7 +238,7 @@
   --beam: color-mix(in srgb, var(--mk-lilac) 75%, var(--mk-blossom));
   --rim: var(--mk-violet);
 }
-.studio-game-view--play:has(.hzn)::before {
+.hzn::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -251,7 +251,7 @@
       color-mix(in srgb, var(--mk-night) 73%, transparent) 52%,
       color-mix(in srgb, var(--mk-night) 95%, transparent)
     ),
-    url("/visuals/studio-v2/horizon/valley.webp") 50% var(--zone) / max(100%, 179dvh) auto no-repeat;
+    var(--hzn-scene) 50% var(--zone) / max(100%, 179dvh) auto no-repeat;
 }
 .hzn__panel {
   background: color-mix(in srgb, var(--mk-night) 96%, transparent);
