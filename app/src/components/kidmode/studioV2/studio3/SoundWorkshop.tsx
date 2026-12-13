@@ -73,6 +73,7 @@ export default function SoundWorkshop({ lang, childId, tempoOffered, bank, spotH
   useEffect(() => () => { onPlaying(false, stepMs); }, []);
 
   const togglePlay = () => {
+    bank.current?.stopNotes?.();
     if (!playing) bank.current?.unlock();
     onPlaying(!playing, stepMs);
     setStep(playing ? BEAT_STOPPED : 0);
@@ -80,6 +81,7 @@ export default function SoundWorkshop({ lang, childId, tempoOffered, bank, spotH
 
   const toggle = (row: BeatRow, r: number, s: number) => {
     if (!playing && !grid[r][s]) {
+      bank.current?.stopNotes?.("room");
       bank.current?.unlock();
       hit(row);
     }

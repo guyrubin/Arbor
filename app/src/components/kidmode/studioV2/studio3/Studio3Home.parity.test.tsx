@@ -558,6 +558,20 @@ describe("3.0 valley: All games is a picture index of the rooms (KS3-I A1)", () 
       expect(valley({ initialSheetOpen: true })).not.toContain("data-s3-index");
     }
   });
+  it("keeps the direct bridge invitation only when the sheet offers Sneak & Freeze", () => {
+    h.age = 6;
+    for (const lang of ["en", "he"] as const) {
+      h.lang = lang;
+      h.buttons = [];
+      const onActivity = vi.fn();
+      const offered = valley({ rooms: ["trail"], onActivity });
+      expect(offered).toContain('data-s3-hint="sneak"');
+      expect(offered).toContain('data-studio3-play="sneak"');
+      button("data-studio3-play")!.onClick();
+      expect(onActivity).toHaveBeenCalledWith("sneak");
+      expect(valley({ rooms: ["story"], onActivity })).not.toContain('data-s3-hint="sneak"');
+    }
+  });
   it("a Story-only sitting with books and no games cannot restore an empty sheet", () => {
     h.age = 9;
     const html = valley({ initialSheetOpen: true, rooms: ["story"] });

@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSoundManifest } from "../../audio/kidSoundBank";
 import { STUDIO3_ROOMS, STUDIO3_ROOM_ORDER } from "./studio3Rooms";
-import { GARAGE_OUTCOME_SFX, GARAGE_SFX, STUDIO3_PENTATONIC, STUDIO3_SFX_BASE, STUDIO3_SFX_RATE, STUDIO3_SPOT_SFX, STUDIO3_XYLOPHONE_NOTES, semitoneRate, STUDIO3_BEAT_SOUND, studio3BeatSound, studio3RoomSfx, studio3SpotSfx, studio3SpotSound } from "./studio3Sfx";
+import { GARAGE_OUTCOME_SFX, GARAGE_SFX, ROOM_CUES, STUDIO3_PENTATONIC, STUDIO3_SFX_BASE, STUDIO3_SFX_RATE, STUDIO3_SPOT_SFX, STUDIO3_XYLOPHONE_NOTES, semitoneRate, STUDIO3_BEAT_SOUND, studio3BeatSound, studio3RoomSfx, studio3SpotSfx, studio3SpotSound } from "./studio3Sfx";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(HERE, "..", "..", "..", "..", "..", "public");
@@ -75,9 +75,14 @@ describe("Studio 3.0 room sounds (B-KID-180)", () => {
       const own = new Set(Object.values(STUDIO3_SPOT_SFX[room]));
       const loads = studio3RoomSfx(room);
       for (const s of own) expect(loads, `${room}/${s}`).toContain(s);
+      for (const [at, id, gain] of ROOM_CUES[room]) {
+        own.add(id);
+        expect(loads).toContain(id);
+        expect(at + manifest.foley[id] / 1000).toBeLessThan(1.6);
+        expect(gain).toBeLessThan(1);
+      }
       if (room === "sound") {
         for (const voice of Object.values(STUDIO3_BEAT_SOUND)) for (const id of voice.takes) own.add(id);
-        own.add("marimba-g4");
       }
       const extra = loads.filter((s) => !own.has(s));
       expect(extra.every((s) => room === "toybox" && GARAGE_SFX.includes(s)), `${room}: ${extra}`).toBe(true);

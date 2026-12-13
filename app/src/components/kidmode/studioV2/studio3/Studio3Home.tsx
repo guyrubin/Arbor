@@ -216,6 +216,7 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
     ...valleyHint,
     ...(sneakOffered ? [{ key: "sneak", line: names.activities.sneak.title, go: () => onActivity?.("sneak") }] : []),
     ...rooms.map((room) => ({ key: room, line: copy.sprout.rooms[room], go: () => onRoom(room) })),
+    ...(!rooms.length ? [{ key: "books", line: copy.dock.read, go: onBooks }] : []),
   ];
   const sproutHint = hints[hint % hints.length];
   // On first paint, a plan takes precedence over a resumable creation. Once the child
@@ -228,7 +229,7 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
   const MissionIcon = mission?.icon;
   const takeMe = !planInBubble && sproutHint.key !== primaryKey;
   const playLabel = planInBubble ? copy.planBook : primaryKey === "continue" ? copy.today.continueGo
-    : mission ? mission[lang] : primaryKey === "quest" ? home.questOpen : copy.dock.play;
+    : mission ? mission[lang] : primaryKey === "quest" ? home.questOpen : primaryKey === "books" ? copy.dock.read : copy.dock.play;
   const suggested = planInBubble ? null : valleyShown && valleyId ? VALLEY_MISSION_ROOM[valleyId]
     : sproutHint.key === "sneak" ? "trail" : sproutHint.key;
   const freshQuest = quest.loaded && !quest.completed && quest.steps.length === 0;

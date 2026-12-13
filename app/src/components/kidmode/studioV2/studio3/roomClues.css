@@ -16,7 +16,7 @@
   border:3px dashed var(--studio-teal-ink);box-shadow:0 0 0 2px var(--studio-surface),inset 0 0 0 2px var(--studio-surface)
 }
 .s3-room .s3-host button{position:relative}
-.s3-room .s3-host button::before{
+.s3-room .s3-host [data-studio3-host-replay]::before{
   content:"";position:absolute;inset-inline:6%;inset-block-end:0;block-size:9%;pointer-events:none;
   border-radius:50%;background:radial-gradient(ellipse,var(--studio-shade),transparent 72%)
 }
@@ -83,3 +83,22 @@
 @keyframes s3-clue-lift{50%{transform:translateY(-5px)}}
 @keyframes s3-step-in{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
 @keyframes s3-contact-ring{from{opacity:1;scale:.35}to{opacity:0;scale:1.15}}
+
+/* A deliberate performance from the guide, never autoplay. Reserve the
+   adjacent button’s width and keep narrow-phone targets off the centreline. */
+.s3-room .s3-host{max-inline-size:calc(100% - 20px)}
+.s3-room .s3-room-cue{
+  pointer-events:auto;cursor:pointer;flex:none;display:grid;place-items:center;
+  inline-size:48px;block-size:48px;padding:0;border:1px solid var(--studio-line);border-radius:50%;
+  color:var(--studio-teal-ink);background:var(--studio-surface);box-shadow:var(--k-d1)
+}
+.s3-room .s3-room-cue:focus-visible{outline:3px solid var(--studio-teal-ink);outline-offset:3px}
+.s3-room .s3-room-cue[data-sounding]{background:var(--studio-done);color:var(--studio-done-ink)}
+@media (max-width:480px){
+  .s3-room .s3-host{--s3-host-scale:.36}
+  .s3-room .s3-host [data-studio3-host-replay]>img{block-size:clamp(72px,13vh,110px)}
+}
+@media (prefers-reduced-motion:no-preference){
+  .s3-room .s3-room-cue[data-sounding] svg{animation:s3-tune .32s ease-in-out 3}
+}
+@keyframes s3-tune{50%{scale:1.04 .66}}

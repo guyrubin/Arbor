@@ -43,7 +43,7 @@ export default function FestivalMission({ onClose, onMake, next, bookMotif, make
   const [banner, setBanner] = useState<FestivalBanner | null>(null);
   const [take, setTake] = useState(0);
   const [previewMotif, setPreviewMotif] = useState(bookMotif);
-  const design = bookMotif && previewMotif;
+  const design = bookMotif ? previewMotif : undefined;
   const readyLabel = design ? bookMotifName(design, lang) : copy.banner.ready;
   // Improve (festivalImprove.ts): where the banner hangs, and the change just made (its line).
   const owns = festivalOwnCloths(made.items);

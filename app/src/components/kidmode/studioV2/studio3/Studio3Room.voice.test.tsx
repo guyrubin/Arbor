@@ -33,6 +33,7 @@ vi.mock("../useStudioHero", () => ({ useStudioHero: () => ({ name: "Noa", sheet:
 vi.mock("../../rewards/useKidSouvenirs", () => ({ useKidSouvenirs: () => ({ items: [], loaded: true, confirmed: true }) }));
 vi.mock("../../audio/kidAudio", () => ({ kidSfx: vi.fn(), kidSay: h.say, useKidReadAloudMuted: () => h.muted, onKidHush: () => () => {} }));
 vi.mock("../../audio/kidMusic", () => ({ kidMusicPlay: () => undefined, kidMusicStop: () => undefined }));
+vi.mock("../../audio/roomCue", () => ({ playRoomCue: vi.fn() }));
 vi.mock("../../audio/kidSoundBank", () => ({ createKidSoundBank: () => ({ load: async () => undefined, dispose: () => undefined, unlock: () => undefined, play: () => false }) }));
 // The missions switch is off in node (no storage); the one-voice tests turn it on.
 vi.mock("../missions/missionsFlag", () => ({ missionsFlagOn: () => h.flag }));
@@ -42,6 +43,7 @@ import Studio3Room, { STUDIO3_PLAY_CLEAR_ABOVE, STUDIO3_PLAY_CLEAR_BELOW, STUDIO
 import { studio3Copy } from "./studio3Copy";
 import { studioCopy } from "../studioCopy";
 import { kidSfx } from "../../audio/kidAudio";
+import { playRoomCue } from "../../audio/roomCue";
 import { onGamePiecePointerDown } from "../../game/gamePiece";
 import { BottlePostDoor, BottlePostOverlay } from "../missions/bottlepost/BottlePostEntry";
 import { FestivalFlag, FestivalOverlay } from "../missions/festival/FestivalEntry";
@@ -51,7 +53,7 @@ import { mysteryWrite, resetMysteryForTests } from "../missions/mystery/mysteryS
 type Node = ReactElement<Record<string, unknown> & { children?: unknown }>;
 function nodes(node: unknown): Node[] { if (Array.isArray(node)) return node.flatMap(nodes); if (!isValidElement(node)) return []; return [node as Node, ...nodes((node as Node).props.children)]; }
 const noop = () => {};
-function draw(room: "trail" | "story" | "toybox" | "sound" = "trail", restricted = false): Node[] {
+function draw(room: "trail" | "story" | "toybox" | "sound" | "cozy" = "trail", restricted = false): Node[] {
   h.cursor = 0; h.effects = [];
   const tree = nodes(Studio3Room({ room, valley: restricted ? { rooms: [room], openRoom: noop } : undefined, onActivity: noop, onGarage: noop, onBooks: noop }));
   h.effects.splice(0).forEach((fn) => fn());
@@ -185,6 +187,7 @@ describe("One voice at a time: a mission card quiets the room guide (6 Dec 2026)
     (find(tree, (n) => n.type === FestivalFlag)!.props.onOpen as () => void)();
     tree = draw("story"); vi.advanceTimersByTime(400);
     expect(find(tree, (n) => n.type === FestivalOverlay)).toBeDefined();
+    expect(find(tree, (n) => n.props["data-room-cue"])).toBeUndefined();
     expect(steppedBack(tree)).toBe(true);
     expect(h.say).toHaveBeenCalledTimes(1);
     (find(tree, (n) => n.type === FestivalOverlay)!.props.onClose as () => void)();
@@ -206,6 +209,21 @@ describe("One voice at a time: a mission card quiets the room guide (6 Dec 2026)
 
 
 describe("Object-led discovery", () => {
+  for (const room of ["story", "trail", "sound", "toybox", "cozy"] as const) {
+    it(`the ${room} tune waits for a tap and takes priority over a pending guide line`, () => {
+      vi.mocked(playRoomCue).mockClear();
+      const trigger = find(draw(room), n => n.props["data-room-cue"] === room)!;
+      expect(playRoomCue).not.toHaveBeenCalled();
+      expect(trigger.props["data-kid-material-sound"]).toBe("");
+      (trigger.props.onClick as () => void)();
+      const after = draw(room);
+      expect(find(after, n => n.props["data-room-cue"] === room)?.props["data-sounding"]).toBe("");
+      expect(playRoomCue).toHaveBeenCalledExactlyOnceWith(room, expect.any(Object));
+      vi.advanceTimersByTime(1200);
+      expect(h.say).not.toHaveBeenCalled();
+      expect(find(draw(room), n => n.props["data-room-cue"] === room)?.props["data-sounding"]).toBeUndefined();
+    });
+  }
   for (const lang of ["en", "he"] as const) {
     it(`a friend points to a specific object without opening it in ${lang}`, () => {
       h.lang = lang;
@@ -215,7 +233,7 @@ describe("Object-led discovery", () => {
       talk();
       const stage = draw("story");
       expect(find(stage, n => n.props["data-clue"] === "")?.props["data-studio3-spot"]).toBe("stage");
-      expect(find(stage, n => n.props["data-studio3-open"])).toBeUndefined();
+      expect(find(stage, n => n.props["data-studio3-open"] !== undefined)).toBeUndefined();
       talk();
       const shelf = draw("story");
       expect(find(shelf, n => n.props["data-clue"] === "")?.props["data-studio3-spot"]).toBe("books");

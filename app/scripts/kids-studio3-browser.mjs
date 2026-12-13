@@ -86,7 +86,7 @@ import { GAMES as MAKER_GAMES, pauseMakerClock, play as playMaker } from './kids
 const output = path.resolve(process.env.KIDS_STUDIO3_EVIDENCE_DIR || 'output/kids-studio3');
 await mkdir(output, { recursive: true });
 const partArg = process.argv.indexOf('--part');
-const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
+const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22]);
 /** KS3-H-1: the 390 x 844 phone the Play-line wrap was measured on, beside the release cells.
  *  Only parts that name these ids run on them. */
 const EXTRA_VIEWPORTS = [{ id: 'mobile390-en', w: 390, h: 844, lang: 'en' }, { id: 'mobile390-he', w: 390, h: 844, lang: 'he' },
@@ -1913,6 +1913,33 @@ async function part13ClayPremiere(cell, record) {
   record.part13 = { w: viewport.w, ...measured };
 }
 
+/** Parents can open just one room. Even a stale view and an empty collection must
+ * respect it. Exercise the real overlay against the synthetic session adapter. */
+async function part22RoomChoice(cell, record) {
+  const { page } = cell;
+  await page.addInitScript(() => {
+    localStorage.setItem('arbor.kidmode.session', JSON.stringify({
+      childId: 'studio-v2-synthetic-review', minutes: 15, rooms: ['cozy'], handover: false,
+      startedAt: Date.now(), elapsedMs: 0, runningSince: Date.now(), places: [],
+    }));
+    localStorage.setItem('arbor.kidmode.active', JSON.stringify({ open: true, view: 'studio-garage' }));
+  });
+  await cell.go();
+  await atValley(page);
+  assert.deepEqual(await page.locator('[data-studio3-portal]').evaluateAll(els => els.map(el => el.dataset.studio3Portal)), ['cozy']);
+  assert.equal(await page.locator('[data-studio3-garage], [data-studio3-make]').count(), 0);
+  assert.equal(await page.locator('[data-studio3-read]').count(), 1);
+  await cell.press(page.locator('.s3-dock [data-studio-open-collection]'));
+  await waitView(page, 'studio-collection', 'My creations in Cozy only');
+  const first = page.locator('[data-studio-keepsakes-make]');
+  await first.waitFor();
+  assert.equal(await first.getAttribute('data-studio-keepsakes-make'), 'stitch-garden');
+  await cell.press(first);
+  await waitView(page, 'studio-game:stitch-garden', 'First keepsake in Cozy only');
+  assert.equal(await page.locator('[data-studio3-garage]').count(), 0);
+  record.part22 = { rooms: ['cozy'], restored: 'home', firstMaker: 'stitch-garden' };
+}
+
 /** A2-11 (Guy, 7 Dec 2026; KS-08 "makers open from objects"): the room's own objects are the
  *  makers' doors. Names, first lines and the maker each opens are written out here (not read from
  *  the source), so a renamed object or a door opening the wrong maker fails. */
@@ -2024,6 +2051,7 @@ const runs = [
   [17, 'book-stage-boat', part17BookStageBoat, { plan: true }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [18, 'missing-sign', part18MissingSign, {}, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [19, 'sound-workshop-landscape', part19SoundWorkshopLandscape, {}, ['landscape-en', 'landscape-he']],
+  [22, 'selected-rooms', part22RoomChoice, {}, ['mobile-en', 'mobile-he']],
   [20, 'maker-doors', part20MakerDoors, {}, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [13, 'clay-premiere', part13ClayPremiere, { realHero: true }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he', 'mobile390-en', 'mobile390-he']],
 ];

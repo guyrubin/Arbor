@@ -6,6 +6,8 @@ import { useArbor } from "../../../../context/ArborContext";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { STUDIO3_CAST, STUDIO3_GLASS_SHELF, STUDIO3_ROOM_CAST, STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, studio3Host, type Studio3CastPlace, type Studio3RoomId } from "../../../../lib/studio3Art";
 import { studio3CastCopy } from "./studio3CastCopy";
+import { roomAllowsActivity } from "./studioAccess";
+import { playRoomCue } from "../../audio/roomCue";
 import { kidMusicPlay, kidMusicStop } from "../../audio/kidMusic";
 import { createKidSoundBank, type KidSoundBank } from "../../audio/kidSoundBank";
 import { STUDIO3_SFX_BASE, studio3RoomSfx, studio3SpotSfx, studio3SpotSound } from "./studio3Sfx";
@@ -257,7 +259,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
   const mysteryUp = useMysteryCardUp(room === "trail" ? childProfile : null, lang);
   const missionUp = mysteryUp || (festivalOn && festival) || bandUp || (bottlePostOn && bottlePost);
   // KS3-I B3: the guide is heard: the host line on arrival, then each new toy or activity line.
-  useGameVoice({ childId: childProfile.id, lang, text: line, cueKey: `${said}:${line}`, enabled: !missionUp && !instrumentQuiet && !mission });
+  const guideVoice = useGameVoice({ childId: childProfile.id, lang, text: line, cueKey: `${said}:${line}`, enabled: !missionUp && !instrumentQuiet && !mission });
   // ...and when the mission closes, the guide comes back with the room's arrival line.
   const wasUp = useRef(missionUp);
   useEffect(() => {
@@ -322,6 +324,9 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     void b.load();
     return () => { b.dispose(); if (bank.current === b) bank.current = null; };
   }, [lang, room]);
+  useEffect(() => {
+    if (mission || missionUp || beat.playing) bank.current?.stopNotes?.("room");
+  }, [mission, missionUp, beat.playing]);
   // B-KID-180: each room plays its own loop (the toybox shares the garage's workshop track).
   // The Lantern Run's racer has its own sound: the room's loop rests until the child is back.
   useEffect(() => {
@@ -360,6 +365,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     taps.current[s.key] = tap + 1;
     const sound = studio3SpotSound(room, s.key, tap);
     setSaid((n) => n + 1);
+    bank.current?.stopNotes?.("room");
     bank.current?.unlock();
     setHint(null);
     setInstrumentQuiet(beatRoom && s.target.kind === "toy");
@@ -486,7 +492,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     };
     const next = { start: place(panStart.current), end: place(panEnd.current) };
     setPanTop((prev) => prev.start === next.start && prev.end === next.end ? prev : next);
-  }, [edge.start, edge.end, chosen, viewSize, scrolled, room, lang, spots.length, festivalOn, bandOn, bottlePostOn, !!lantern]);
+  }, [edge.start, edge.end, chosen, viewSize, scrolled, room, lang, spots.length, festivalOn, bandOn, bottlePostOn, !!lantern, missionUp, beat.playing]);
   const panStyle = (top: number | null | undefined) => top === undefined ? undefined : top === null ? { visibility: "hidden" as const } : { insetBlockStart: `${top}px` };
 
   // Valley Missions: the first tap on the lantern shows itself and Pep's ask; the second (or its
@@ -614,16 +620,26 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
           : guide === "portrait" ? <span className="s3-host__hero s3-host__hero--portrait"><StudioPortrait className="studio-v2__hero-portrait" /></span>
           : <img src={cheer ? host.cheer : host.src480} alt="" draggable={false} decoding="async" style={{ display: "block" }} />}
       </button>
+      {!missionUp && !beat.playing && <button type="button" className="s3-room-cue" data-room-cue={room} data-kid-material-sound=""
+        aria-label={lang === "he" ? "לנגן את מנגינת החדר" : "Play the room tune"}
+        data-sounding={react?.key === "room-cue" ? "" : undefined}
+        onClick={() => {
+          guideVoice.cancel();
+          playRoomCue(room, bank.current);
+          setReact(prev => ({ key: "room-cue", n: (prev?.n ?? 0) + 1 }));
+        }}>
+        {react?.key === "room-cue" ? <AudioLines key={react.n} size={23} aria-hidden="true" /> : <Music size={21} aria-hidden="true" />}
+      </button>}
       <p className="s3-say" aria-live="polite" key={line} data-quiet={quiet || missionUp ? "" : undefined} data-studio3-stepped-back={missionUp ? "" : undefined}>{line}</p>
     </div>
     {beatRoom && !bandUp && <SoundWorkshop lang={lang} childId={childProfile.id} tempoOffered={beatTempoOffered(knownAgeMonthsOf(childProfile))} bank={bank} spotHit={beatSpot}
       onPlaying={(playing, stepMs) => setBeat((b) => b.playing === playing && b.stepMs === stepMs ? b : { playing, stepMs })} />}
     {cozyRoom && <CozyRoomTray lang={lang} room={cozy.room} onChange={decorate} />}
-    {festivalOn && festival && <FestivalOverlay key={childProfile.id} makerOpen={valley?.rooms.includes("cozy") ?? true} bookMotif={bookLaunch?.childId === childProfile.id ? bookLaunch.motif : undefined}
+    {festivalOn && festival && <FestivalOverlay key={childProfile.id} makerOpen={!valley || roomAllowsActivity("stitch-garden", valley.rooms)} bookMotif={bookLaunch?.childId === childProfile.id ? bookLaunch.motif : undefined}
       onClose={() => { setBookLaunch(null); setFestival(false); }} onMake={() => { setBookLaunch(null); setFestival(false); onActivity("stitch-garden"); }} next={valleyNext("valley-festival")} />}
     {bandUp && <BandOverlay key={childProfile.id} lang={lang} childId={childProfile.id} bank={bank} onClose={() => setBand(false)} next={valleyNext("valley-band")} />}
     {room === "trail" && <MysteryTrailPanel child={childProfile} lang={lang} onActivity={onActivity} next={valleyNext("missing-sign")} />}
-    {bottlePostOn && bottlePost && <BottlePostOverlay key={childProfile.id} makerOpen={valley?.rooms.includes("toybox") ?? true} onClose={() => setBottlePost(false)} onMake={() => { setBottlePost(false); onActivity("bottle-lab"); }} next={valleyNext("bottle-post")} />}
+    {bottlePostOn && bottlePost && <BottlePostOverlay key={childProfile.id} makerOpen={!valley || roomAllowsActivity("bottle-lab", valley.rooms)} onClose={() => setBottlePost(false)} onMake={() => { setBottlePost(false); onActivity("bottle-lab"); }} next={valleyNext("bottle-post")} />}
   </section>;
 }
 export { Studio3Room };

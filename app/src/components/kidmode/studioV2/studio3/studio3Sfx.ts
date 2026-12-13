@@ -78,14 +78,26 @@ export const GARAGE_SPRING_SFX: Studio3Sfx = "boing";
 /** The garage's own clips (wind-up ratchet, the run outcomes and the plate's objects). */
 export const GARAGE_SFX: readonly Studio3Sfx[] = [...new Set<Studio3Sfx>(["ratchet", ...Object.values(GARAGE_OUTCOME_SFX).filter((s): s is Studio3Sfx => !!s), ...Object.values(GARAGE_SPOT_SFX), GARAGE_SPRING_SFX])];
 
+/** Optional musical signatures from the listening study. Seconds from a
+ *  single Web Audio start time, sound, relative gain. Never play on entry. */
+type CueNote = readonly [at: number, id: Studio3Sfx, gain: number];
+export const ROOM_CUES: Readonly<Record<Studio3RoomId, readonly CueNote[]>> = {
+  toybox: [[0, "wood-1", .85], [.144, "wood-2", .74], [.32, "wood-3", .9], [.48, "marimba-g4", .7], [.64, "marimba-c5", .7]],
+  story: [[0, "page-1", .72], [.155, "marimba-g4", .74], [.42, "marimba-c5", .72], [.725, "harp-e5-1", .69]],
+  sound: [[0, "drum-2", .9], [0, "marimba-g4", .7], [.32, "glass-a4-1", .75], [.48, "drum-1", .6],
+    [.64, "marimba-c5", .82], [.8, "bell-d5", .6], [.96, "harp-e5-1", .75]],
+  trail: [[0, "wood-1", .9], [.26, "wood-2", .84], [.69, "marimba-g4", .72], [.85, "glass-a4-2", .9]],
+  cozy: [[0, "pillow-3", .9], [.24, "harp-e5-1", .45], [.58, "marimba-c5", .55], [.99, "marimba-g4", .5]],
+};
+
 /** The foley clips a room fetches: only what its objects play, plus the garage's in the
  *  Toybox (its door opens straight into the garage). */
 export function studio3RoomSfx(room: Studio3RoomId): Studio3Sfx[] {
   const own = Object.values(STUDIO3_SPOT_SFX[room] ?? {});
+  for (const [, clip] of ROOM_CUES[room]) own.push(clip);
   if (room === "toybox") own.push(...GARAGE_SFX);
   if (room === "sound") {
     for (const voice of Object.values(STUDIO3_BEAT_SOUND)) own.push(...voice.takes);
-    own.push("marimba-g4"); // Lost Tune bass
   }
   return [...new Set(own)];
 }

@@ -19,7 +19,6 @@
 .s3-home .s3-dock__go button{gap:7px;white-space:nowrap}
 .s3-home .s3-dock__go button>svg{flex:none}
 .s3-home .s3-rail__quest[data-fresh] .s3-rail__go{box-shadow:none;background:none;color:var(--studio-teal-ink)}
-.s3-home[dir=rtl] .s3-rail__go svg{transform:scaleX(-1)}
 .s3-home .s3-sheet__head{
   position:sticky;inset-block-start:-14px;z-index:1;background:var(--studio-pearl);
   padding-block:6px;border-block-end:1px solid var(--studio-line)

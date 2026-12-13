@@ -70,10 +70,11 @@ export interface KidSoundBank {
   durationMs(id: string, kind?: SoundKind): number;
   /** Resume the shared context inside a user gesture. */
   unlock(): void;
-  /** Web Audio clock when the output is running. Muted sessions need no context. */
-  audioTime?(): number | null;
+  /** A gesture can queue a phrase on a context while its resume settles.
+   *  Other clients only see the clock while it is running. */
+  audioTime?(inGesture?: boolean): number | null;
   /** Stop this bank's sequenced parts while leaving spontaneous room taps alone. */
-  stopNotes?(): void;
+  stopNotes?(onlyPart?: string): void;
   /** Stop the voice clip and drop the queue. */
   stopVoice(): void;
   /** Stop and release listeners (unmount). */
@@ -153,15 +154,16 @@ export function createKidSoundBank(o: SoundBankOptions): KidSoundBank {
   const key = (kind: SoundKind, id: string) => `${kind}:${id}`;
 
   const effects = new Map<AudioBufferSourceNode, string | undefined>();
-  const stopEffects = (notesOnly: boolean) => {
+  const stopEffects = (notesOnly: boolean, onlyPart?: string) => {
     for (const [source, part] of effects) {
-      if (notesOnly && !part) continue;
+      if (notesOnly && (!part || (onlyPart && part !== onlyPart))) continue;
       source.onended = null;
       try { source.stop(); } catch { /* already stopped */ }
       try { source.disconnect(); } catch { /* already detached */ }
       effects.delete(source);
     }
-    for (const k of lastAt.keys()) if (!notesOnly || k.startsWith("note:")) lastAt.delete(k);
+    const prefix = onlyPart ? `note:${onlyPart}:` : "note:";
+    for (const k of lastAt.keys()) if (!notesOnly || k.startsWith(prefix)) lastAt.delete(k);
   };
 
   const stopVoice = (immediate = false) => {
@@ -308,12 +310,12 @@ export function createKidSoundBank(o: SoundBankOptions): KidSoundBank {
       if (!buffers.has(key(kind, id))) return 0;
       return declared.get(key(kind, id)) ?? Math.round((buffers.get(key(kind, id))?.duration ?? 0) * 1000);
     },
-    audioTime: () => {
+    audioTime: (inGesture = false) => {
       if (disposed || !kidAudioAllowed()) return null;
       const ac = kidAudioContext();
-      return ac?.state === "running" ? ac.currentTime : null;
+      return ac && (ac.state === "running" || (inGesture && ac.state === "suspended")) ? ac.currentTime : null;
     },
-    stopNotes: () => stopEffects(true),
+    stopNotes: (part) => stopEffects(true, part),
     unlock: () => {
       if (disposed || !kidAudioAllowed()) return;
       try {
