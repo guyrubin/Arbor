@@ -202,7 +202,10 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
   const days = routineDaysComplete(stored, day);
   const title = routineTitle(plan, uiLang === "he" ? "he" : "en");
   const firstOpen = steps.findIndex((_, i) => !ticked.includes(i));
-  const { style: stampStyle, ...stampAttrs } = primaryProps ?? {};
+  // The hero owns its colours (white on the dark current-step hero, V16): the
+  // host keeps its contract stamp (data attributes) but never repaints the button.
+  const { style: _hostStyle, ...stampAttrs } = primaryProps ?? {};
+  void _hostStyle;
 
   const write = (next: ActionPlan, celebrates: boolean, send: Send = (offline) => setRoutineRun(next, offline), lost: string[] = [], step?: Attempt["step"]) => {
     const id = ++latest.current;
@@ -451,7 +454,7 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
           {firstOpen >= 0 && (
             <>
               <button type="button" data-testid="routine-run-current-done" {...stampAttrs} onClick={markCurrent} disabled={pending}
-                className="rs-now-go" style={{ minBlockSize: "var(--touch-min)", ...(stampStyle ?? {}) }}>
+                className="rs-now-go" style={{ minBlockSize: "var(--touch-min)" }}>
                 <Icon name="check" size={20} /><span dir="auto">{t("elev.plans.routineRun.current.done", { step: steps[firstOpen] })}</span>
               </button>
               {currentAside?.({ index: firstOpen, text: steps[firstOpen], day })}
