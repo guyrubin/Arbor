@@ -50,7 +50,7 @@ export default function OutcomeCard({ roleLabel, last, followUp, questions, next
 
   if (!last) {
     return (
-      <section className="c2-card" data-testid="care-outcome-empty" aria-labelledby="c2-oe-t">
+      <section className="c2-card c2-empty" data-testid="care-outcome-empty" aria-labelledby="c2-oe-t">
         <h3 id="c2-oe-t" className="c2-t">{c.emptyTitle}</h3>
         <p className="c2-body">{c.emptyBody}</p>
       </section>

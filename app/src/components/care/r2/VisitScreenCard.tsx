@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLanguage } from "../../../context/LanguageContext";
+import { Icon } from "../../ui/Icon";
 import { useDialog } from "../../../hooks/useDialog";
 import { fmtDayV10, fmtTimeV10, fmtDayTimeV10 } from "../../../lib/formatDate";
 import { openPrintableReport } from "../../../lib/reportExport";
@@ -117,7 +118,7 @@ export default function VisitScreenCard({ childId, childName, who, roleLabel, da
   if (phone) return (
     <>
       <section className="c2-vs-phone" aria-labelledby="c2-screen-t" data-testid="care-visit-screen" data-step="screen">
-        {onBack && <button type="button" className="c2-link c2-back" onClick={onBack} data-testid="care-step-back">‹ {c.phone.back}</button>}
+        {onBack && <button type="button" className="c2-crumb c2-back" onClick={onBack} data-testid="care-step-back"><Icon name={uiLang === "he" ? "chevron_right" : "chevron_left"} size={18} /><span>{c.phone.back}</span></button>}
         <div className="c2-between" style={{ alignItems: "baseline" }}>
           <h2 id="c2-screen-t" className="c2-t c2-vs-title">{c.phone.screenTitle}</h2>
           <span className="c2-small">{c.preview.nOfM(shown.length, views.length)}</span>

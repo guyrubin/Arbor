@@ -26,6 +26,8 @@ export type LineCopyKey =
   | "placeholder.together.stories.phone"
   | "placeholder.together.programs.phone"
   | "placeholder.week.phone"
+  | "placeholder.care"
+  | "placeholder.care.phone"
   | "topic.family"
   | "suggest.label"
   | "suggest.area"
@@ -59,6 +61,8 @@ const en: Record<LineCopyKey, string> = {
   "placeholder.together.stories.phone": "Ask for a story…",
   "placeholder.together.programs.phone": "Ask about a program…",
   "placeholder.week.phone": "Ask about your week…",
+  "placeholder.care": "Ask about the next visit, or keep something for it",
+  "placeholder.care.phone": "Ask about the next visit…",
   "topic.family": "the family",
   "suggest.label": "Arbor suggests",
   "suggest.area": "A moment for {area}",
@@ -93,6 +97,8 @@ const he: Record<LineCopyKey, string> = {
   "placeholder.together.stories.phone": "לבקש סיפור…",
   "placeholder.together.programs.phone": "לשאול על תוכנית…",
   "placeholder.week.phone": "לשאול על השבוע…",
+  "placeholder.care": "לשאול על הביקור הבא, או לשמור משהו בשבילו",
+  "placeholder.care.phone": "לשאול על הביקור הבא…",
   "topic.family": "המשפחה",
   "suggest.label": "ארבור מציע",
   "suggest.area": "רגע בתחום {area}",

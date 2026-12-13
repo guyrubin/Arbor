@@ -17,6 +17,9 @@ describe("H03 · lineScopeFor", () => {
     expect(lineScopeFor({ tab: "daily-play", childName: "Dylan" }).placeholderKey).toBe("line:placeholder.together.daily-play");
     expect(lineScopeFor({ tab: "stories", childName: "Dylan" }).placeholderKey).toBe("line:placeholder.together.stories");
     expect(lineScopeFor({ tab: "programs", childName: "Dylan" }).placeholderKey).toBe("line:placeholder.together.programs");
+    // DS 2030 (AB-Care-D): Care's landing asks about the visit; the chip still claims only the child.
+    expect(lineScopeFor({ tab: "consult", childName: "Dylan" })).toMatchObject({ placeholderKey: "line:placeholder.care", knows: "Dylan", place: null });
+    expect(linePhonePlaceholder("line:placeholder.care")).toBe("line:placeholder.care.phone");
     // S2 (B-Portrait-D, AB-Child-D): the open area on Portrait and Milestones; Moments asks about a moment.
     expect(lineScopeFor({ tab: "development", childName: "Dylan", area: "talking" })).toMatchObject({ placeholderKey: "line:placeholder.child.area", vars: { area: "talking" } });
     expect(lineScopeFor({ tab: "milestones", childName: "Dylan", area: "moving" }).placeholderKey).toBe("line:placeholder.child.area");

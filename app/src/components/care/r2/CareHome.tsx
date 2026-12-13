@@ -123,12 +123,14 @@ export function CareHome() {
   }, [childId]);
   const signedIn = !!user && user.uid !== "local-sandbox";
   const [access, setAccess] = useState<AccessState>({ state: signedIn ? "loading" : "signed-out" });
+  const [accessTry, setAccessTry] = useState(0);
   useEffect(() => {
     if (!signedIn) { setAccess({ state: "signed-out" }); return; }
     let live = true;
+    setAccess({ state: "loading" });
     api.listShares(childId).then((r) => { if (live) setAccess({ state: "ready", grants: r.shares || [] }); }).catch(() => { if (live) setAccess({ state: "failed" }); });
     return () => { live = false; };
-  }, [childId, signedIn]);
+  }, [childId, signedIn, accessTry]);
 
   // H20: every upcoming visit is a Family plan date (who takes the child lives there).
   useVisitPlanSync(childId, { loaded: plan.loaded, all: plan.all, collection: plan.collection, me: roster.me });
@@ -302,7 +304,7 @@ export function CareHome() {
   const safety = (
     <section className="c2-card c2-safe" aria-labelledby="c2-safety-t" data-testid="care-safety-now">
       <h2 id="c2-safety-t" className="c2-hd kicker"><i aria-hidden="true" />{c.safety.title}</h2>
-      {emergency && <p className="c2-body" style={{ fontSize: 15 }}>{c.safety.body(`${emergency.number} (${t(`elev.safety.helpline.${emergency.id}`)})`)}</p>}
+      {emergency && <p className="c2-body">{c.safety.body(`${emergency.number} (${t(`elev.safety.helpline.${emergency.id}`)})`)}</p>}
       <div className="c2-row">
         <button type="button" className="c2-btn safe" onClick={() => setActiveTab("safety")} data-testid="care-safety-open">{c.safety.open}</button>
         {emergency && <a className="c2-link call" style={{ color: "var(--arbor-peach-ink)" }} href={`tel:${emergency.tel}`} data-testid="care-safety-call"><Icon name="call" size={16} />&nbsp;{emergency.number}</a>}
@@ -367,6 +369,7 @@ export function CareHome() {
         {person.role === "slp" || strip.practiced > 0 ? <span><i className="practice" />{c.strip.practice}</span> : null}
         {strip.hasLast && <span><i className="visit" />{c.strip.visit}</span>}
         {person.next && <span><i className="next" />{c.strip.next}</span>}
+        {phone && strip.days.some((d) => d.today) && <span><i className="today" />{c.strip.today}</span>}
       </div>
       {/* AB-Care-Phone step 3: the visit outcome is reached from the last visit. */}
       {phone && person.last?.whenIso && (
@@ -459,7 +462,7 @@ export function CareHome() {
   );
 
   const ledgerCard = (
-    <LedgerCard childName={name} rows={ledger} access={access} onPeople={() => setActiveTab("sharing")}
+    <LedgerCard childName={name} rows={ledger} access={access} onPeople={() => setActiveTab("sharing")} onRetry={() => setAccessTry((n) => n + 1)}
       onStop={async (g) => {
         await api.revokeShare(g.id);
         setAccess((a) => (a.state === "ready" ? { state: "ready", grants: a.grants.map((x) => (x.id === g.id ? { ...x, revokedAt: new Date().toISOString() } : x)) } : a));
