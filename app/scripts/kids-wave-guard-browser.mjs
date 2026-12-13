@@ -33,6 +33,10 @@
  *      plus: the scroll arrows never sit over a spot, its pin, the crew, a mission door or the
  *      guide's button (start, quarters and end of the pan), and a chosen spot's Play pill follows
  *      a turn of the phone (upright → on its side → upright): below the bar, on screen, off its spot.
+ *   J. The book picture on landscape tablets (W11): at 1024 x 768 and 1180 x 820 (the tablet cell is
+ *      resized) the open book's picture keeps its size and place while every piece of a repair page
+ *      is put back by keyboard (Five Smooth Stones p7b, Festival p3a, EN and HE), cast whole, at
+ *      its own aspect, the words fit, and keyboard focus on a piece never scrolls the picture.
  *
  * Cells: the smallest phone box (DEVICE_VIEWPORTS `se`, read only) and ONE tablet box
  * (768 x 1024, defined here, not in the shared release config), EN and HE, reduced motion
@@ -55,7 +59,7 @@ import { DEVICE_VIEWPORTS } from './capture/release-config.mjs';
 const output = path.resolve(process.env.KIDS_WAVE_GUARD_EVIDENCE_DIR || 'output/kids-wave-guard');
 await mkdir(output, { recursive: true });
 const checkArg = process.argv.indexOf('--check');
-const CHECKS = new Set(checkArg > 0 ? process.argv[checkArg + 1].split(',') : ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I']);
+const CHECKS = new Set(checkArg > 0 ? process.argv[checkArg + 1].split(',') : ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J']);
 const cellArg = process.argv.indexOf('--cell');
 
 /** The smallest phone box of record (read from the shared config, never changed here) and one
@@ -753,6 +757,104 @@ async function checkPhoneFit(cell, record) {
   await cell.shot('kid-bar-creations');
 }
 
+// ── J. The book picture on landscape tablets (W11) ─────────────────────────────────────────
+/** W11 gap 1: on a landscape tablet (1024 x 768, 1180 x 820) the open book's picture keeps its size
+ *  and place through a repair page — every piece put back by keyboard — the whole plate in it (cast
+ *  whole, its own aspect) and the words fit. W11 gap 2: keyboard focus on a repair item, even one at
+ *  the picture's edge, never scrolls the picture. Five Smooth Stones p7b and the Festival's p3a (EN
+ *  and HE cells; each has a piece at the picture's edge), read through the real reader
+ *  (storyCatalogue preview route: synthetic child, geometric hero, narration off). Self-contained. */
+async function checkTabletBookRepair(cell, record) {
+  const { page, viewport } = cell;
+  // Abram's Long Road is a fixture book (not in the preview's catalogue); its HE p7b is locked by
+  // bookPageLayout.repairShift.test.ts. These pages are read in both languages here.
+  // The Festival's p3a: its second flower sits at the picture's edge (focus scrolled it 3 px at 1024 x 768).
+  const READS = [['five-smooth-stones', 'p7b', 'b'], ['festival-of-many-flowers', 'p3a', 'a']];
+  record.bookRepair = {};
+  const picture = () => page.evaluate(() => {
+    const art = document.querySelector('[data-book-reader] [data-book-art]');
+    const rect = element => { const r = element?.getBoundingClientRect(); return r ? [r.x, r.y, r.width, r.height].map(v => Math.round(v)).join(',') : '-'; };
+    const plate = art?.querySelector('.bk-plate'), img = plate?.querySelector('img');
+    const ar = art?.getBoundingClientRect(), pr = plate?.getBoundingClientRect();
+    const cut = [];
+    if (ar) for (const element of art.querySelectorAll('[data-book-overlay] .bk-overlay, [data-book-hero]')) {
+      const r = element.getBoundingClientRect();
+      if (r.width && (r.left < ar.left - 1 || r.right > ar.right + 1 || r.top < ar.top - 1 || r.bottom > ar.bottom + 1)) cut.push(element.closest('[data-book-overlay]')?.getAttribute('data-book-overlay') ?? 'hero');
+    }
+    const sheet = document.querySelector('section[data-book-text]');
+    // the words inside their own box (centred: an overflow runs past its top AND bottom)
+    const words = document.querySelector('[data-book-reader] .bk-words'), wr = words?.getBoundingClientRect();
+    const paras = words ? [...words.querySelectorAll('[data-book-para]')].map(element => element.getBoundingClientRect()) : [];
+    const wordsOver = wr && paras.length ? Math.max(words.scrollHeight - words.clientHeight, wr.top - paras[0].top, paras[paras.length - 1].bottom - wr.bottom) : 0;
+    const off = [];
+    for (const element of document.querySelectorAll('[data-book-reader] button, [data-book-reader] [data-book-para]')) {
+      const r = element.getBoundingClientRect();
+      if (r.width && (r.bottom > innerHeight + 0.5 || r.right > innerWidth + 0.5 || r.left < -0.5 || r.top < -0.5)) off.push((element.getAttribute('aria-label') || element.textContent || '').trim().slice(0, 24));
+    }
+    return {
+      window: `${rect(art)} ${rect(plate)}`,
+      scroll: art ? art.scrollLeft + art.scrollTop : 0,
+      stretch: img?.naturalWidth && pr?.height ? (pr.width / pr.height) / (img.naturalWidth / img.naturalHeight) : 1,
+      cut, off, wordsOver,
+      sheetOver: sheet ? sheet.scrollHeight - sheet.clientHeight : 0,
+      docOver: document.scrollingElement.scrollHeight - innerHeight,
+    };
+  });
+  for (const [w, h] of [[1024, 768], [1180, 820]]) for (const [bookId, target, choice] of READS) {
+    const box = `${w}x${h}`;
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(`${base}/?storyCatalogue=book&id=${bookId}&lang=${viewport.lang}&gender=girl`);
+    await page.locator('[data-book-reader]').waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    await page.locator('[data-book-open]').click();
+    let at = null;
+    for (let step = 0; step < 30 && at !== target; step++) {
+      await page.waitForTimeout(450);
+      assert.equal(await page.locator('[data-book-end-screen]').count(), 0, `${cell.tag} ${box} ${bookId}: the read reached ${target} before the end`);
+      at = await page.locator('[data-book-page]').first().getAttribute('data-book-page');
+      if (at === target) break;
+      if (await page.locator('[data-book-choose]').count()) await page.locator('[data-book-choose]').click();
+      if (await page.locator('[data-choice-card]').count()) {
+        await page.locator(`[data-choice-card="${choice}"]`).click();
+        await page.locator('[data-book-go]').click();
+        continue;
+      }
+      const items = page.locator('[data-book-item]:not([data-done])');
+      for (let n = 0; n < 8 && await items.count(); n++) { await items.first().focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(300); }
+      const next = page.locator('[data-book-next]:not([disabled])').first();
+      await next.waitFor({ timeout: 10_000 });
+      await next.click();
+    }
+    assert.equal(at, target, `${cell.tag} ${box} ${bookId}: the read reached ${target}`);
+    await page.waitForTimeout(450);
+    const items = page.locator('[data-book-item]:not([data-done])');
+    assert.ok(await items.count() > 0, `${cell.tag} ${box} ${bookId} ${target}: the page has pieces to put back`);
+    const states = [await picture()];
+    for (let n = 0; n < 8 && await items.count(); n++) {
+      await items.first().focus();
+      await page.waitForTimeout(120);
+      const focused = await picture();
+      assert.equal(focused.scroll, 0, `${cell.tag} ${box} ${bookId} ${target}: keyboard focus on piece ${n + 1} does not scroll the picture`);
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(450);
+      states.push(await picture());
+    }
+    assert.equal(await items.count(), 0, `${cell.tag} ${box} ${bookId} ${target}: every piece went back by keyboard`);
+    for (const [k, state] of states.entries()) {
+      const where = `${cell.tag} ${box} ${bookId} ${target} state ${k}`;
+      assert.equal(state.window, states[0].window, `${where}: the picture keeps its size and place when a piece is put back`);
+      assert.deepEqual(state.cut, [], `${where}: every character is whole in the picture`);
+      assert.ok(Math.abs(state.stretch - 1) <= 0.02, `${where}: the picture keeps its own aspect (${state.stretch.toFixed(3)})`);
+      assert.ok(state.sheetOver <= 1, `${where}: the words fit without scrolling (${state.sheetOver} px more)`);
+      assert.ok(state.wordsOver <= 1, `${where}: every line of the words is inside its page (${state.wordsOver.toFixed(1)} px past it)`);
+      assert.deepEqual(state.off, [], `${where}: nothing of the reader is off screen`);
+      assert.ok(state.docOver <= 1, `${where}: the page itself does not scroll`);
+    }
+    record.bookRepair[`${box} ${bookId}`] = { book: bookId, page: target, states: states.length, window: states[0].window };
+    await cell.shot(`book-${bookId}-${target}-${box}-repaired`);
+  }
+}
+
 // ── Run ─────────────────────────────────────────────────────────────────────────────────
 const CHECK_RUNS = [
   ['A', 'Sound room targets', checkSound, () => true],
@@ -767,6 +869,8 @@ const CHECK_RUNS = [
   ['H', 'Room spots on phones', checkPhoneRooms, viewport => viewport.id.startsWith('se-')],
   // W9: the smallest phone, EN and HE.
   ['I', 'Hero Band and the kid bar fit the phone', checkPhoneFit, viewport => viewport.id.startsWith('se-')],
+  // W11: the landscape tablet boxes (the tablet cell is resized), Five Smooth Stones p7b and Festival p3a, EN and HE.
+  ['J', 'Book picture on landscape tablets', checkTabletBookRepair, viewport => viewport.id.startsWith('tablet')],
 ];
 const browser = await chromium.launch();
 const results = [];

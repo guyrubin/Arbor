@@ -22,7 +22,7 @@
  */
 import { useEffect, useState, type CSSProperties } from "react";
 import { Icon } from "../ui/Icon";
-import { overlayRect, type BookPageLayout, type Rect, type ShadowEllipse } from "../../lib/library/bookPageLayout";
+import { itemHitBox, overlayRect, type BookPageLayout, type Rect, type ShadowEllipse } from "../../lib/library/bookPageLayout";
 import type { PageOverlay, PlateOccluder } from "../../lib/library/types";
 
 export interface BookPageItem {
@@ -241,6 +241,10 @@ export function BookPage({ layout, plateSrcs, printed = false, statePlateSrcs = 
       {overlays.filter((o) => o.z !== "under").map(renderOverlay)}
       {items.map((it) => {
         const at = { x: plate.x + it.x * plate.w - art.x, y: plate.y + it.y * plate.h - art.y };
+        // Wave 11: the focusable hit area sits wholly inside the picture, so a
+        // keyboard focus on an item at the picture's edge never scrolls it;
+        // the ring stays on the painted thing.
+        const hit = itemHitBox(at, art);
         return (
           <button
             key={it.id}
@@ -255,9 +259,9 @@ export function BookPage({ layout, plateSrcs, printed = false, statePlateSrcs = 
               e.stopPropagation();
               onItem?.(it.id);
             }}
-            style={{ left: px(at.x), top: px(at.y) }}
+            style={{ left: px(hit.x), top: px(hit.y) }}
           >
-            <span className="bk-item-ring" aria-hidden="true" />
+            <span className="bk-item-ring" aria-hidden="true" style={hit.dx || hit.dy ? { left: px(10 + hit.dx), top: px(10 + hit.dy), right: px(10 - hit.dx), bottom: px(10 - hit.dy) } : undefined} />
           </button>
         );
       })}

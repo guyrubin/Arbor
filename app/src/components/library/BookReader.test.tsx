@@ -438,6 +438,11 @@ describe("fix round 1: bar, accent, choice cards", () => {
     expect(css).toMatch(/\.bk-cover-title \.bk-name-line \{ color: var\(--studio-teal-ink\);/);
   });
 
+  it("wave 11: the words take their new type size in the same frame (no reduced-motion transition the fit pass would measure)", () => {
+    const code = readFileSync(path.join(here, "bookReader.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(code).toMatch(/\.arbor-play \.bk-reader :is\(\.bk-words, \.bk-cover-words, \.bk-hint\) \* \{ transition-property: none; \}/);
+  });
+
   it("B-KID-169: the reader wears the v30 register — tokens resolve on every mount, no navy stage, gold toy or glow", () => {
     const css = readFileSync(path.join(here, "bookReader.css"), "utf8");
     const code = css.replace(/\/\*[\s\S]*?\*\//g, "");
