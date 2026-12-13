@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ArrowLeft, ArrowRight, Pause, Play, RotateCcw, Users, Star } from "lucide-react";
+import { useArbor } from "../../../../../context/ArborContext";
 import { useLanguage } from "../../../../../context/LanguageContext";
 import { STUDIO3_CAST, STUDIO3_HORIZON } from "../../../../../lib/studio3Art";
 import { HeroAvatar } from "../../../../ui/HeroAvatar";
@@ -7,7 +8,7 @@ import { HeroFigure, prefersReducedMotion } from "../../../hero/HeroFigure";
 import { avatarFallbackSheet } from "../../../hero/useHeroSheet";
 import { useStudioHero } from "../../useStudioHero";
 import { useStudioGameBack } from "../../studioGameBack";
-import { type HorizonId, horizonCopy } from "./catalogue";
+import { type HorizonId, horizonCopy, horizonPace, type Pace } from "./catalogue";
 import { newRound, orders, step, value, type Round, type Point } from "./round";
 import { createPainter } from "./paint";
 import { horizonSound } from "./sound";
@@ -23,14 +24,16 @@ const arrows: Record<string, Point> = {
 };
 function status(g: Round, he: boolean) {
   const line = (en: string, heb: string) => (he ? heb : en);
+  const gentle = g.pace === "gentle";
   if (g.id === "skyshift")
     return {
-      counter: line("Gate ", "שער ") + Math.min(18, g.passed + 1) + "/18",
+      counter: line("Gate ", "שער ") + Math.min(g.gates.length, g.passed + 1) + "/" + g.gates.length,
       prompt: g.rush
         ? line("Rush ×2", "טורבו ×2") + " · " + g.rush
-        : line("Shields ", "מגנים ") + (3 - g.hits) + " · " + line("Stars ", "כוכבים ") + g.streak + "/3",
+        : (g.shields === null ? "" : line("Shields ", "מגנים ") + (g.shields - g.hits) + " · ") +
+          line("Stars ", "כוכבים ") + g.streak + "/3",
       action: line("Hold to climb", "לחיצה לעלייה"),
-      hint: line(
+      hint: gentle ? line("Follow the arrow. Fly through the stars!", "עוקבים אחרי החץ ועפים דרך הכוכבים!") : line(
         "Let go to dive. Three stars double the next three gates.",
         "משחררים כדי לצלול. שלושה כוכבים מכפילים את הניקוד בשלושת השערים הבאים.",
       ),
@@ -38,15 +41,15 @@ function status(g: Round, he: boolean) {
         line("Gates cleared", "שערים שעברנו") +
         " " +
         (g.passed - g.hits) +
-        "/18  ·  " +
+        "/" + g.gates.length + "  ·  " +
         line("Gold", "זהב") +
         " " +
         g.gold +
-        "/5",
+        "/" + g.gates.filter(gate => gate.fork).length,
     };
   if (g.id === "flip-fever")
     return {
-      counter: line("Toss ", "הקפצה ") + Math.min(8, g.shot + 1) + "/8",
+      counter: line("Toss ", "הקפצה ") + Math.min(g.tosses, g.shot + 1) + "/" + g.tosses,
       prompt: (orders[g.shot] ? line("Hat", "כובע") : line("Plate", "צלחת")) + " · " + g.combo + "/3",
       action:
         g.wait > 0
@@ -54,9 +57,9 @@ function status(g: Round, he: boolean) {
           : g.ball
             ? g.ball.puff
               ? line("In flight", "באוויר")
-              : line("Puff right", "נשיפה ימינה")
+              : gentle ? line("Aim assist", "עזרה בכיוון") : line("Puff right", "נשיפה ימינה")
             : line("Flip", "הקפצה"),
-      hint: line(
+      hint: gentle ? line("Tap when the arrow reaches the ring. Tap again to help it land.", "מקישים כשהחץ מגיע לטבעת. עוד הקשה עוזרת לנחות.") : line(
         "Aim for the yellow ring. A second tap pushes right. Three correct orders add 150.",
         "מכוונים לטבעת הצהובה. הקשה נוספת דוחפת ימינה. שלוש הזמנות ברצף מוסיפות 150.",
       ),
@@ -64,16 +67,16 @@ function status(g: Round, he: boolean) {
         line("Orders", "הזמנות") +
         " " +
         g.served +
-        "/8  ·  " +
+        "/" + g.tosses + "  ·  " +
         line("Trick shots", "פעלולים") +
         " " +
         g.bonus,
     };
   return {
-    counter: Math.max(0, Math.ceil(45 - g.time)) + line(" sec", " שניות"),
+    counter: Math.max(0, Math.ceil(g.seconds - g.time)) + line(" sec", " שניות"),
     prompt: line("Gems ", "יהלומים ") + g.carried + "/5 · " + value(g.carried),
     action: line("To the bank", "לכספת"),
-    hint: line(
+    hint: gentle ? line("Collect a gem, then follow the dots home. Your shadow is friendly!", "אוספים יהלום ועוקבים אחרי הנקודות הביתה. הצל שלנו חבר!") : line(
       "Tap or drag. Bank all five for 1,500. Avoid the shadows that copy your path.",
       "מקישים או גוררים. חמישה יהלומים יחד שווים 1,500 בכספת. נזהרים מהצללים שחוזרים על המסלול.",
     ),
@@ -88,11 +91,16 @@ function status(g: Round, he: boolean) {
   };
 }
 
-function HorizonGame({ id, onBack }: Props & { id: HorizonId }) {
+export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId; previewPace?: Pace }) {
+  const { childProfile } = useArbor();
+  const pace = previewPace ?? horizonPace(childProfile);
   const he = useLanguage().uiLang === "he",
     copy = horizonCopy[he ? "he" : "en"][id],
     back = useStudioGameBack();
   const l = (en: string, heb: string) => (he ? heb : en);
+  const instruction = pace === "gentle" && id === "flip-fever"
+    ? l("Tap to flip. Tap again to help it land.", "מקישים כדי להקפיץ. עוד הקשה עוזרת לנחות.")
+    : copy.instruction;
   const hero = useStudioHero();
   const sheet = useMemo(
     () => hero.sheet ?? (hero.url ? avatarFallbackSheet(hero.url) : null),
@@ -101,7 +109,7 @@ function HorizonGame({ id, onBack }: Props & { id: HorizonId }) {
   const canvas = useRef<HTMLCanvasElement>(null),
     stage = useRef<HTMLDivElement>(null);
   const [session, setSession] = useState({ key: 0, mark: null as number | null });
-  const [ui, setUi] = useState(() => ({ ...status(newRound(id), he), phase: "ready" as Phase, points: 0 }));
+  const [ui, setUi] = useState(() => ({ ...status(newRound(id, undefined, pace), he), phase: "ready" as Phase, points: 0 }));
   const controls = useRef<{
     pause: () => void;
     resume: () => void;
@@ -111,8 +119,11 @@ function HorizonGame({ id, onBack }: Props & { id: HorizonId }) {
   } | null>(null);
   const [width, setWidth] = useState(72);
   const phase = ui.phase;
-  const targets =
-    id === "skyshift" ? [400, 1400, 2700] : id === "flip-fever" ? [300, 750, 1300] : [500, 1800, 3600];
+  const targets = pace === "gentle"
+    ? id === "skyshift" ? [100, 450, 900] : id === "flip-fever" ? [100, 400, 800] : [100, 400, 1000]
+    : pace === "classic"
+    ? id === "skyshift" ? [250, 950, 1800] : id === "flip-fever" ? [200, 600, 1100] : [300, 900, 2200]
+    : id === "skyshift" ? [400, 1400, 2700] : id === "flip-fever" ? [300, 750, 1300] : [500, 1800, 3600];
   const next = targets.find((goal) => ui.points < goal);
   const delta = ui.points - (session.mark ?? 0);
   useLayoutEffect(() => {
@@ -131,7 +142,7 @@ function HorizonGame({ id, onBack }: Props & { id: HorizonId }) {
     const game = newRound(id, (s) => {
       paint.signal(s);
       sound.play(s);
-    });
+    }, pace);
     let active: Phase = "ready",
       previous = "",
       last = 0,
@@ -262,6 +273,7 @@ function HorizonGame({ id, onBack }: Props & { id: HorizonId }) {
         e.metaKey ||
         e.ctrlKey ||
         e.altKey ||
+        (previewPace && e.target !== el) ||
         e.target instanceof HTMLButtonElement
       )
         return;
@@ -308,7 +320,7 @@ function HorizonGame({ id, onBack }: Props & { id: HorizonId }) {
       window.removeEventListener("blur", pause);
       document.removeEventListener("visibilitychange", visibility);
     };
-  }, [id, session.key, he]);
+  }, [id, session.key, he, pace, previewPace]);
   const restart = (mark: number | null) => setSession((prev) => ({ key: prev.key + 1, mark }));
   const play = phase === "play" || phase === "ready";
   const action = () => controls.current?.act();
@@ -319,6 +331,7 @@ function HorizonGame({ id, onBack }: Props & { id: HorizonId }) {
       style={{ "--hzn-scene": `url("${STUDIO3_HORIZON.atlas}")` } as CSSProperties}
       data-horizon={id}
       data-phase={phase}
+      data-pace={pace}
       dir={he ? "rtl" : "ltr"}
     >
       <div className="hzn__score" aria-hidden="true">
@@ -338,7 +351,7 @@ function HorizonGame({ id, onBack }: Props & { id: HorizonId }) {
             ref={canvas}
             tabIndex={play ? 0 : -1}
             role="application"
-            aria-label={copy.title + ". " + copy.instruction}
+            aria-label={copy.title + ". " + instruction}
           />
           {Array.from({ length: id === "echo-heist" ? 4 : 1 }, (_, i) => (
             <div
@@ -380,7 +393,7 @@ function HorizonGame({ id, onBack }: Props & { id: HorizonId }) {
       </div>
       {play ? (
         <div className="hzn__panel">
-          <p>{phase === "ready" ? copy.instruction : ui.hint}</p>
+          <p>{phase === "ready" ? instruction : ui.hint}</p>
           {session.mark !== null && (
             <strong>
               {l("Beat", "שיא לשבירה")} {session.mark}

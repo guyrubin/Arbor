@@ -6,7 +6,7 @@
  * studioCatalog studioActivityFits → playGate offersForChild) and studio3SheetSections (All games).
  * Nothing is reimplemented: the counts below are what those functions return today.
  *
- * Only the three original Horizon games use the older band. No existing game or
+ * The Horizon games use a pace for each eligible age band. No other game or
  * mission is retagged. Unknown ages keep just the garage and story doors.
  * Under 6 (60 months) stays Toybox / Story / Cozy, the existing KS-01 policy (not widened).
  * Counts only; synthetic profiles; no child data.
@@ -53,8 +53,8 @@ const OLDER = { ...NO_ACTIVITY, toybox: { ...NO_ACTIVITY.toybox, activities: 1 }
 const EXPECTED: Record<string, unknown> = { 60: UNDER_SIX, 72: FULL, 96: FULL, 107: FULL, 108: OLDER, 120: OLDER, unknown: NO_ACTIVITY };
 /** All games sheet: room → tile count (activities + Chaos Garage). */
 const EXPECTED_SHEET: Record<string, Record<string, number>> = {
-  60: { toybox: 7, story: 3, cozy: 4 },
-  72: { toybox: 6, story: 3, sound: 2, trail: 7, cozy: 4 }, 96: { toybox: 6, story: 3, sound: 2, trail: 7, cozy: 4 }, 107: { toybox: 6, story: 3, sound: 2, trail: 7, cozy: 4 },
+  60: { toybox: 9, story: 4, cozy: 4 },
+  72: { toybox: 7, story: 4, sound: 2, trail: 8, cozy: 4 }, 96: { toybox: 7, story: 4, sound: 2, trail: 8, cozy: 4 }, 107: { toybox: 7, story: 4, sound: 2, trail: 8, cozy: 4 },
   108: { toybox: 2, story: 1, trail: 1 }, 120: { toybox: 2, story: 1, trail: 1 }, unknown: { toybox: 1 },
 };
 
@@ -66,7 +66,7 @@ describe("P0 age/locale eligibility matrix (synthetic 60–120 months + unknown,
       const short = valleyGamesFor(child(m), open, NOW);
       const choices = [...short.map(g => g.id), ...sheet.flatMap(s => s.tiles.map(t => t.kind === "activity" ? t.id : "chaos-garage"))];
       expect(new Set(choices).size).toBe(choices.length);
-      expect(choices).toHaveLength(m === null ? 1 : m === 60 ? 17 : m >= 108 ? 4 : 25);
+      expect(choices).toHaveLength(m === null ? 1 : m === 60 ? 20 : m >= 108 ? 4 : 28);
       expect(rooms).toEqual(EXPECTED[key]);
       expect(Object.fromEntries(sheet.map((s) => [s.room, s.tiles.length]))).toEqual(EXPECTED_SHEET[key]);
     });

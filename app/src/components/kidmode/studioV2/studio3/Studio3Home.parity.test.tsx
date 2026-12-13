@@ -1,3 +1,4 @@
+import { horizonFor, isHorizon } from "../games/horizon/catalogue";
 /**
  * Stream A (home parity hotfix): the Kids Studio 3.0 valley carries what the
  * legacy home's bottom rail did. A running Everyday Plan keeps the step and title
@@ -607,7 +608,7 @@ describe("3.0 valley: All games is a picture index of the rooms (KS3-I A1)", () 
   it("a Story-only sitting at nine keeps Echo Heist and no maker index", () => {
     h.age = 9;
     const story = valley({ initialSheetOpen: true, rooms: ["story"] });
-    expect(story).toContain('data-studio3-sheet-tile="echo-heist"');
+    expect(story).toContain('data-horizon-game="echo-heist"');
     expect(story).not.toContain("data-studio3-make");
     expect(valley({ initialMakeOpen: true, rooms: ["story"] })).not.toContain('id="s3-make"');
   });
@@ -630,12 +631,14 @@ describe("3.0 valley: All games is a picture index of the rooms (KS3-I A1)", () 
       const child = { id: "kid", name: "Noa", gender: "girl", age, languages: ["English"] } as never;
       // KS-01 "Age 3–5": three places (Toybox, Story, Cozy); the others are absent, never locked.
       const sections = studio3SheetSections(child, lang, { sneakEnabled: sneakFreezeFlagOn() }).filter((sec) => roomsForAge(child).includes(sec.room));
-      expect(tiles).toEqual(sections.flatMap((sec) => sec.tiles.map((t) => t.kind === "activity" ? t.id : "chaos-garage")));
-      expect([...html.matchAll(/data-studio3-sheet-room="([^"]+)"/g)].map((m) => m[1])).toEqual(sections.map((sec) => sec.room));
+      const featured = [...html.matchAll(/data-horizon-game="([^"]+)"/g)].map(m => m[1]);
+      expect(featured).toEqual(horizonFor(child, roomsForAge(child)).map(g => g.id));
+      expect([...tiles, ...featured].sort()).toEqual(sections.flatMap((sec) => sec.tiles.map((t) => t.kind === "activity" ? t.id : "chaos-garage")).sort());
+      expect([...html.matchAll(/data-studio3-sheet-room="([^"]+)"/g)].map((m) => m[1])).toEqual(sections.filter(sec => sec.tiles.some(t => t.kind !== "activity" || !isHorizon(t.id))).map(sec => sec.room));
       const menu = STUDIO_V2_WORLDS.flatMap((world) => studioMenuActivities(world, child, lang, undefined, { sneakEnabled: sneakFreezeFlagOn() }).map((a) => a.id as string));
-      if (age >= 6) expect(new Set(tiles), `${age} ${lang}`).toEqual(new Set([...menu, "chaos-garage"]));
+      if (age >= 6) expect(new Set([...tiles, ...featured]), `${age} ${lang}`).toEqual(new Set([...menu, "chaos-garage"]));
       else {
-        expect(new Set([...menu, "chaos-garage"]), `${age} ${lang}`).toEqual(new Set([...menu, "chaos-garage", ...tiles]));
+        expect(new Set([...menu, "chaos-garage"]), `${age} ${lang}`).toEqual(new Set([...menu, "chaos-garage", ...tiles, ...featured]));
         expect([...html.matchAll(/data-studio3-sheet-room="([^"]+)"/g)].map((m) => m[1]).every((r) => ["toybox", "story", "cozy"].includes(r)), `${age} ${lang}`).toBe(true);
       }
       expect(html).not.toContain("data-studio3-world");
@@ -727,8 +730,9 @@ describe("P0 age eligibility (6 Dec 2026): no room card or Sprout suggestion lea
       h.age = 9; h.lang = lang;
       const html = valley({ initialSheetOpen: true });
       expect([...html.matchAll(/data-studio3-portal="([^"]+)"/g)].map((m) => m[1]), lang).toEqual(["toybox", "story", "trail"]);
-      expect([...html.matchAll(/data-studio3-sheet-room="([^"]+)"/g)].map((m) => m[1]), lang).toEqual(["toybox", "story", "trail"]);
-      expect([...html.matchAll(/data-studio3-sheet-tile="([^"]+)"/g)].map((m) => m[1]), lang).toEqual(["flip-fever", "chaos-garage", "echo-heist", "skyshift"]);
+      expect([...html.matchAll(/data-studio3-sheet-room="([^"]+)"/g)].map((m) => m[1]), lang).toEqual(["toybox"]);
+      expect([...html.matchAll(/data-studio3-sheet-tile="([^"]+)"/g)].map((m) => m[1]), lang).toEqual(["chaos-garage"]);
+      expect([...html.matchAll(/data-horizon-game="([^"]+)"/g)].map(m => m[1]), lang).toEqual(["skyshift", "flip-fever", "echo-heist"]);
       expect(html).toContain('data-s3-places="3"');
       expect(html).toContain("data-studio3-make");
     }

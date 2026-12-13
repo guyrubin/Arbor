@@ -1,3 +1,5 @@
+import { HORIZON, isHorizon } from "../games/horizon/catalogue";
+import { HorizonShelf } from "../games/horizon/HorizonShelf";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ArrowRight, BookOpen, Check, Gamepad2, Palette, RefreshCw, Sparkles, Sticker, X, Footprints, Music2, Lightbulb, Flower2, Mail, Search } from "lucide-react";
 import { isYoungBand, openRooms } from "../../kidSession";
@@ -151,6 +153,11 @@ export default function Studio3Home({ games = [], onValleyGame, onRoom, onGarage
     return () => clearTimeout(id);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once per visit (the guard above)
   const sheet = studio3SheetSections(childProfile, lang, { sneakEnabled: sneakFreezeFlagOn() }).filter(({ room }) => rooms.includes(room));
+  // The featured row owns these tiles, even if a room also has a physical shortcut.
+  const featured = HORIZON.filter(game => sheet.some(section => section.tiles.some(t => t.kind === "activity" && t.id === game.id)));
+  const roomSections = sheet.map(({ room, tiles }) => ({
+    room, tiles: tiles.filter(tile => tile.kind !== "activity" || !isHorizon(tile.id)),
+  })).filter(section => section.tiles.length);
   // Both pickers inherit the exact room, age, language and feature gates. The two
   // creation games outside the maker catalogue also have things a child can save.
   const makers = sheet.map(({ room, tiles }) => ({
@@ -301,8 +308,9 @@ export default function Studio3Home({ games = [], onValleyGame, onRoom, onGarage
         <h2>{makeOpen ? session.dock.make : copy.dock.all}</h2>
         <button type="button" className="s3-sheet__close" ref={sheetClose} onClick={() => setPicker(null)}><X size={22} aria-hidden="true" /><span>{copy.dock.close}</span></button>
       </div>
+      {allOpen && <HorizonShelf games={featured} lang={lang} open={id => onActivity ? onActivity(id, FROM_SHEET) : onCollection()} />}
       {allOpen && onValleyGame && <ValleyGameShelf games={games} lang={lang} open={game => onValleyGame(game, FROM_SHEET)} />}
-      {(makeOpen ? makers : sheet).map(({ room, tiles }) => {
+      {(makeOpen ? makers : roomSections).map(({ room, tiles }) => {
         const portal = STUDIO3_PORTALS[room];
         return <section key={room} className="s3-sheet__room" data-studio3-sheet-room={room} aria-label={copy.rooms[room].title}>
           <h3><span className="s3-sheet__badge" aria-hidden="true"><img src={portal.src} alt="" draggable={false} decoding="async" loading="lazy" style={{ objectPosition: portal.position }} /></span><span>{copy.rooms[room].title}</span></h3>

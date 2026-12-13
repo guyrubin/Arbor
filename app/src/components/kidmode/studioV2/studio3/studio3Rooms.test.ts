@@ -1,3 +1,4 @@
+import { horizonFor } from "../games/horizon/catalogue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -24,12 +25,13 @@ const NOW = new Date(Date.UTC(2026, 11, 2));
 describe("KS3-I A1/A2: the All games sheet, the rooms and the menu offer the same set", () => {
   // Every age band the catalogue knows (36m, 48m, 60m, 6-8y) plus one below and one above it.
   const BANDS = [2, 3, 4, 5, 6, 9];
-  it.each(BANDS.flatMap((years) => (["en", "he"] as const).flatMap((lang) => [true, false].map((sneakEnabled) => [years, lang, sneakEnabled] as const))))("age %i, %s, sneak %s: sheet = room spots + garage = menu + garage", (years, lang, sneakEnabled) => {
+  it.each(BANDS.flatMap((years) => (["en", "he"] as const).flatMap((lang) => [true, false].map((sneakEnabled) => [years, lang, sneakEnabled] as const))))("age %i, %s, sneak %s: sheet = room spots + featured + garage = menu + garage", (years, lang, sneakEnabled) => {
     const sheet = studio3SheetSections(child(years), lang, { sneakEnabled }, NOW).flatMap((section) => section.tiles.map((t) => t.kind === "activity" ? t.id : "chaos-garage"));
     const spots = STUDIO3_ROOM_ORDER.flatMap((room) => studio3Spots(room, child(years), lang, { sneakEnabled }, NOW).flatMap((s) => s.target.kind === "chaosGarage" ? ["chaos-garage"] : studio3SpotActivities(s).filter((id) => studioActivityFits(id, child(years), lang, NOW, { sneakEnabled }))));
     const menu = STUDIO_V2_WORLDS.flatMap((world) => studioMenuActivities(world, child(years), lang, NOW, { sneakEnabled }).map((a) => a.id as string));
     expect(new Set(sheet).size).toBe(sheet.length);
-    expect([...sheet].sort()).toEqual([...spots].sort());
+    const featured = horizonFor(child(years), STUDIO3_ROOM_ORDER, NOW).map(g => g.id);
+    expect([...sheet].sort()).toEqual([...new Set([...spots, ...featured])].sort());
     expect([...sheet].sort()).toEqual([...menu, "chaos-garage"].sort());
     if (years >= 3 && years <= 8) expect(sheet).toContain("sound-explorer");
   });

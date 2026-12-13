@@ -317,7 +317,8 @@ async function sheetIndex(page) {
   await page.locator('#s3-all-games').waitFor();
   const tiles = await page.locator('#s3-all-games [data-studio3-sheet-tile]').evaluateAll(els => els.map(el => el.dataset.studio3SheetTile));
   const rooms = await page.locator('#s3-all-games [data-studio3-sheet-room]').evaluateAll(els => els.map(el => el.dataset.studio3SheetRoom));
-  return { tiles, rooms };
+  const featured = await page.locator('#s3-all-games [data-horizon-game]').evaluateAll(els => els.map(el => el.dataset.horizonGame));
+  return { tiles, rooms, featured };
 }
 
 /** Bring a spot to the middle of the room's sideways scroller, then hit-test five points. */
@@ -422,6 +423,7 @@ async function part1Valley(cell, record) {
   await cell.press(page.locator(ALL_GAMES));
   const sheet = await sheetIndex(page);
   assert.deepEqual(sheet.rooms, ROOMS.filter(room => sheet.rooms.includes(room)), 'All games lists the rooms in the valley\'s order');
+  assert.deepEqual(sheet.featured, ['skyshift', 'flip-fever', 'echo-heist']);
   const offered = offeredFor(cell.months);
   assert.deepEqual([...sheet.tiles].sort(), [...offered, 'chaos-garage'].sort(), 'All games = the menu + Chaos Garage');
   assert.equal(await page.locator('#s3-all-games [data-studio3-world]').count(), 0, 'All games shows no world doors');
@@ -1965,6 +1967,7 @@ async function part22RoomChoice(cell, record) {
   assert.equal(await page.locator('[data-studio3-read]').count(), 1);
   await cell.press(page.locator(ALL_GAMES));
   const games = await sheetIndex(page);
+  assert.deepEqual(games.featured, [], 'New games respect a Cozy-only session');
   assert.deepEqual(games.rooms, ['cozy'], 'All games honours the selected room');
   assert.ok(!games.tiles.includes('sneak') && !games.tiles.includes('chaos-garage'), 'No out-of-room activities');
   await cell.press(page.locator('#s3-all-games .s3-sheet__close'));
@@ -2111,7 +2114,7 @@ async function horizonRound(cell, record) {
   await press(page.locator(ALL_GAMES));
   const games = ['skyshift', 'flip-fever', 'echo-heist'];
   for (const id of games) {
-    await press(page.locator('[data-studio3-sheet-tile="' + id + '"]'));
+    await press(page.locator('[data-horizon-game="' + id + '"]'));
     const game = page.locator('[data-horizon="' + id + '"]');
     await game.waitFor();
     await game.locator('[data-horizon-actor="0"][data-game-hero-source="current-character"] img[data-hero-pose]').first().waitFor({ state: 'attached' });
@@ -2142,6 +2145,7 @@ async function part24Sneak(cell, record, disabled = false) {
   assert.deepEqual(await page.locator('[data-studio3-portal]').evaluateAll(els => els.map(el => el.dataset.studio3Portal)), roomsFor(months));
   await press(page.locator(ALL_GAMES));
   const sheet = await sheetIndex(page);
+  assert.deepEqual(sheet.featured, ['skyshift', 'flip-fever', 'echo-heist']);
   const expected = offeredFor(months).filter(id => !disabled || id !== 'sneak');
   assert.deepEqual([...sheet.tiles].sort(), [...expected, 'chaos-garage'].sort(), 'The game index follows the age and device settings');
   const activity = page.locator('[data-studio-game="sneak"][data-studio-phase]');
@@ -2189,6 +2193,8 @@ const results = [], failures = [], started = Date.now();
 const runs = [
   [21, 'valley-games', part21ValleyGames, {}, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [21, 'valley-games-young', part21ValleyGames, { months: 38 }, ['mobile-en']],
+  [23, 'horizon-gentle', horizonRound, { months: 60, realHero: true }, ['mobile-he']],
+  [23, 'horizon-classic', horizonRound, { months: 84, realHero: true }, ['mobile-en']],
   [23, 'horizon-arcade', horizonRound, { months: 120, realHero: true }, ['mobile-en', 'mobile-he', 'landscape-he', 'desktop-en']],
   [1, 'valley', part1Valley, {}],
   [2, 'rooms-74m', part2Rooms, { months: 74 }],

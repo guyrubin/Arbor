@@ -1,3 +1,4 @@
+import { HORIZON } from "./games/horizon/catalogue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { offersForChild } from "../../../lib/age/playGate";
 import { KID_WORLDS } from "../kidWorlds";
@@ -8,9 +9,9 @@ import { resetStudioNextFlagForTests } from "./studioNextFlag";
 const now = new Date("2026-10-13T12:00:00Z");
 const child = (ageMonths: number) => ({ id: "test-child", age: Math.floor(ageMonths / 12), ageMonths, ageMonthsAsOf: "2026-10-13" });
 describe("Studio V2 retains real destinations and eligibility", () => {
-  it('curates nine distinct games plus the twelve makers while keeping legacy history resolvable', () => {
+  it('curates three arcade games, nine room games and twelve makers while keeping legacy history resolvable', () => {
     const menu = STUDIO_V2_WORLDS.flatMap(world => studioMenuActivities(world, child(84), 'he', now));
-    expect(menu.map(a => a.id).sort()).toEqual([...STUDIO_GAME_SELECTION, ...STUDIO_MAKER_IDS].sort());
+    expect(menu.map(a => a.id).sort()).toEqual([...HORIZON.map(g => g.id), ...STUDIO_GAME_SELECTION, ...STUDIO_MAKER_IDS].sort());
     expect(menu.some(a => a.id === 'sound-explorer')).toBe(true);
     for (const id of ['feelings', 'mimic', 'beat', 'reading', 'pose', 'speech', 'adventures']) {
       expect(menu.some(a => a.id === id)).toBe(false); expect(studioActivity(id)).toBeDefined();
@@ -78,7 +79,7 @@ describe("the makers are new activities, on for every child", () => {
         const ids = studioMenuActivities(world, child(60), lang, now).map(a => a.id);
         const makers = STUDIO_MAKER_IDS.filter(id => WORLD[id] === world);
         expect(ids.slice(ids.length - makers.length)).toEqual(makers);
-        expect(ids.filter(id => !isStudioMakerId(id))).toEqual(STUDIO_GAME_SELECTION.filter(id => studioActivityFits(id, child(60), lang, now)).filter(id => studioActivity(id)!.worldId === world));
+        expect(ids.filter(id => !isStudioMakerId(id))).toEqual([...HORIZON.map(g => g.id), ...STUDIO_GAME_SELECTION].filter(id => studioActivityFits(id, child(60), lang, now)).filter(id => studioActivity(id)!.worldId === world));
       }
       for (const id of STUDIO_MAKER_IDS) { expect(studioActivityFits(id, child(60), lang, now)).toBe(true); expect(studioActivityFits(id, child(24), lang, now)).toBe(false); }
     }

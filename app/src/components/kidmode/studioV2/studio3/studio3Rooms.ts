@@ -1,4 +1,4 @@
-import { HORIZON, isHorizon } from "../games/horizon/catalogue";
+import { HORIZON, horizonFor, horizonRoom, isHorizon } from "../games/horizon/catalogue";
 /** Kids Studio 3.0: the five places of the valley and what each object in a room does.
  *  A room joins EXISTING activities (studioCatalog ids) into one picture; nothing here is a
  *  new game except Chaos Garage. Coordinates are percentages of the room plate
@@ -155,7 +155,7 @@ export function studio3SpotActivities(s: Studio3Spot): StudioActivityId[] {
 export function studio3Spots(room: Studio3RoomId, child: AgedChild | null | undefined, lang: StudioLanguage, options: { sneakEnabled?: boolean } = {}, now?: Date): Studio3Spot[] {
   // These apertures already have phone and tablet coordinates. Use the arcade artwork
   // only when its own offer fits and the younger game does not. Leave all toys intact.
-  const game = HORIZON.find(g => g.room === room && studioActivityFits(g.id, child, lang, now, options));
+  const game = HORIZON.find(g => horizonRoom(g, child, now) === room && studioActivityFits(g.id, child, lang, now, options));
   const relocate = (room === "toybox" || room === "trail") && sneakInToybox(child, now);
   const layout = relocate && room === "toybox" ? [...STUDIO3_ROOMS[room], TOYBOX_SNEAK] : STUDIO3_ROOMS[room];
   return layout.flatMap((spot): Studio3Spot[] => {
@@ -175,23 +175,25 @@ export function studio3RoomHasOffer(room: Studio3RoomId, child: AgedChild | null
 
 /** One tile of the All games sheet: an activity, or Chaos Garage (under the Toybox). */
 export type Studio3SheetTile = { kind: "activity"; id: StudioActivityId } | { kind: "chaosGarage" };
-/** KS3-I A1: the All games sheet is a picture index of the rooms. Each section is a room (in
- *  valley order) holding that room's activity spots this child is offered, plus Chaos Garage under
- *  the room whose wall opens it. A room with nothing to offer is left out. Every activity appears
- *  exactly once (each is placed in one room), so the sheet and the rooms always agree. */
+/** Each listing has a single room owner. The new games row is also available
+ * when the original room object is occupied. A physical shortcut never adds a second tile. */
 export function studio3SheetSections(child: AgedChild | null | undefined, lang: StudioLanguage, options: { sneakEnabled?: boolean } = {}, now?: Date): { room: Studio3RoomId; tiles: Studio3SheetTile[] }[] {
-  return STUDIO3_ROOM_ORDER.map((room) => ({
-    room,
-    tiles: studio3Spots(room, child, lang, options, now).flatMap((spot): Studio3SheetTile[] => spot.target.kind === "chaosGarage" ? [{ kind: "chaosGarage" }]
-      : studio3SpotActivities(spot).filter((id) => spot.target.kind === "activity" || studioActivityFits(id, child, lang, now, options)).map((id) => ({ kind: "activity" as const, id }))),
-  })).filter((section) => section.tiles.length > 0);
+  return STUDIO3_ROOM_ORDER.map(room => {
+    const tiles = studio3Spots(room, child, lang, options, now).flatMap((spot): Studio3SheetTile[] =>
+      spot.target.kind === "chaosGarage" ? [{ kind: "chaosGarage" }] :
+        studio3SpotActivities(spot)
+          .filter(id => !isHorizon(id) && (spot.target.kind === "activity" || studioActivityFits(id, child, lang, now, options)))
+          .map(id => ({ kind: "activity" as const, id })));
+    for (const game of horizonFor(child, [room], now)) tiles.push({ kind: "activity", id: game.id });
+    return { room, tiles };
+  }).filter(section => section.tiles.length > 0);
 }
 
 /** The room a Studio activity lives in on the valley (Back from a game returns there). */
 export function studio3RoomForActivity(id: string, child?: AgedChild | null, now?: Date): Studio3RoomId | null {
   if (id === "sneak" && sneakInToybox(child, now)) return "toybox";
   const arcade = HORIZON.find(game => game.id === id);
-  if (arcade) return arcade.room;
+  if (arcade) return child ? horizonRoom(arcade, child, now) : arcade.room;
   for (const room of STUDIO3_ROOM_ORDER) if (STUDIO3_ROOMS[room].some((s) => studio3SpotActivities(s).includes(id as StudioActivityId))) return room;
   return null;
 }
