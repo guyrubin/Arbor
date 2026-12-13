@@ -626,14 +626,14 @@ describe("3.0 valley: the greeting and the hero's tap speak (KS3-I A7)", () => {
 });
 
 describe("P0 age eligibility (6 Dec 2026): no room card or Sprout suggestion leads to a dead end", () => {
-  it("from 9 the valley shows only places with something to open (Toybox: Chaos Garage; Story Stage: the bookshelf)", () => {
+  it("from 9 the three arcade rooms open, with Chaos Garage still in Toybox", () => {
     for (const lang of ["en", "he"] as const) {
       h.age = 9; h.lang = lang;
       const html = valley({ initialSheetOpen: true });
-      expect([...html.matchAll(/data-studio3-portal="([^"]+)"/g)].map((m) => m[1]), lang).toEqual(["toybox", "story"]);
-      expect([...html.matchAll(/data-studio3-sheet-room="([^"]+)"/g)].map((m) => m[1]), lang).toEqual(["toybox"]);
-      expect([...html.matchAll(/data-studio3-sheet-tile="([^"]+)"/g)].map((m) => m[1]), lang).toEqual(["chaos-garage"]);
-      expect(html).toContain('data-s3-places="2"');
+      expect([...html.matchAll(/data-studio3-portal="([^"]+)"/g)].map((m) => m[1]), lang).toEqual(["toybox", "story", "trail"]);
+      expect([...html.matchAll(/data-studio3-sheet-room="([^"]+)"/g)].map((m) => m[1]), lang).toEqual(["toybox", "story", "trail"]);
+      expect([...html.matchAll(/data-studio3-sheet-tile="([^"]+)"/g)].map((m) => m[1]), lang).toEqual(["flip-fever", "chaos-garage", "echo-heist", "skyshift"]);
+      expect(html).toContain('data-s3-places="3"');
       expect(html).toContain("data-studio3-make");
     }
   });

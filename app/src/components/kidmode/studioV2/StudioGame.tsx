@@ -1,3 +1,4 @@
+import { isHorizon } from "./games/horizon/catalogue";
 import { STUDIO_ACTIVITY_LOADERS, preloadStudioActivity } from '../kidPrefetch';
 import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { preload } from "react-dom";
@@ -67,6 +68,9 @@ const MakerDesk = lazy(STUDIO_ACTIVITY_LOADERS['maker-desk']);
 /** The real mechanics stay lazy; opening the sky does not load every game. */
 export const STUDIO_GAME_COMPONENTS: Partial<Record<StudioActivityId, React.ComponentType<{ onBack?: () => void }>>> = {
   "river-rescue": RiverRescue, "feelings-forest": FeelingsForest, "rhythm-garden": RhythmGarden,
+  skyshift: lazy(STUDIO_ACTIVITY_LOADERS.skyshift),
+  "flip-fever": lazy(STUDIO_ACTIVITY_LOADERS["flip-fever"]),
+  "echo-heist": lazy(STUDIO_ACTIVITY_LOADERS["echo-heist"]),
   memory: MemoryMatch, feelings: FeelingsDetective, mimic: CameraFreeMimic,
   pattern: SequenceQuest, beat: RhythmHero, sneak: SneakFreeze,
   "calm-builder": CalmBuilder, puzzle: PuzzlePlanet, "sound-explorer": SoundExplorer,
@@ -149,7 +153,7 @@ export function StudioGameSession({ activityId, onBack, origin, stageProps, stag
   // suspended mount re-runs the initializers) must not use the hint up.
   const [resume] = useState(() => peekStudio3Resume(activityId));
   useEffect(() => { if (resume) spendStudio3Resume(); }, [resume]);
-  const [phase, setPhase] = useState<"intro" | "play" | "result">(() => isStudioMakerId(activityId) || resume ? "play" : "intro");
+  const [phase, setPhase] = useState<"intro" | "play" | "result">(() => isHorizon(activityId) || isStudioMakerId(activityId) || resume ? "play" : "intro");
   const fullViewRef = useRef<HTMLDivElement | null>(null);
   const [fullHeight, setFullHeight] = useState<number>();
   // Sneak's absolutely positioned scene needs a definite box. The app gives
@@ -245,7 +249,7 @@ export function StudioGameSession({ activityId, onBack, origin, stageProps, stag
   </section>;
 
   if (phase === "play") return <div ref={fullViewRef} className={`studio-game-view studio-game-view--play${activityId === "sneak" ? " studio-game-view--full" : ""}`} data-studio-game={activityId} data-studio-phase="play" role="region" aria-label={copy.title} dir={lang === "he" ? "rtl" : "ltr"} style={activityId === "sneak" && fullHeight !== undefined ? { blockSize: fullHeight } : undefined}>
-    {environment}
+    {!isHorizon(activityId) && environment}
     <div className="studio-game-view__mechanic">
       <GameCompletionProvider onComplete={onComplete} replay={round}>
         <StudioPlaceContext.Provider value={roomPlate && origin ? origin.name : null}>
@@ -255,7 +259,7 @@ export function StudioGameSession({ activityId, onBack, origin, stageProps, stag
             <StudioResumeContext.Provider value={resume && round === 0}>
               <StageHandoffContext.Provider value={activityId === "clay-theatre" && stageProps?.length ? stageProps : null}>
                 <StageDoorContext.Provider value={stageDoor ?? null}>
-                  <Component key={round} {...(activityId === "mimic" ? { onBack } : {})} />
+                  <Component key={round} {...(activityId === "mimic" || isHorizon(activityId) ? { onBack } : {})} />
                 </StageDoorContext.Provider>
               </StageHandoffContext.Provider>
             </StudioResumeContext.Provider>
