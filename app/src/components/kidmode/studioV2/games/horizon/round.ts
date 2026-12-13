@@ -1,0 +1,384 @@
+import type { HorizonId } from "./catalogue";
+
+/** Simulation coordinates are 960 × 540 regardless of device pixel density.
+ * The only clock is foreground play. Inputs, traces and points live for one mount. */
+export const step = 1 / 120;
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, hi));
+export type Point = { x: number; y: number };
+export type Cue =
+  | "lift"
+  | "rush"
+  | "star"
+  | "gate-clear"
+  | "miss"
+  | "flip"
+  | "puff"
+  | "berry"
+  | "hat"
+  | "plate"
+  | "gem"
+  | "bank"
+  | "drop"
+  | "finish";
+export type Signal = Point & { cue: Cue; points: number; pitch: number };
+export type Emit = (signal: Signal) => void;
+const silent: Emit = () => {};
+class Base {
+  time = 0;
+  points = 0;
+  done = false;
+  target: Point | null = null;
+  held = false;
+  constructor(readonly emit: Emit = silent) {}
+  award(cue: Cue, x: number, y: number, points = 0, pitch = 0) {
+    this.points += points;
+    this.emit({ cue, x, y, points, pitch });
+  }
+  end() {
+    this.done = true;
+    this.award("finish", 480, 270);
+  }
+  release() {
+    this.held = false;
+  }
+  clear() {
+    this.release();
+    this.target = null;
+  }
+}
+const altitudes = [270, 216, 315, 285, 188, 295, 205, 306, 265, 174, 257, 287, 316, 230, 267, 186, 270, 262];
+export const gates = altitudes.map((y, i) => ({
+  x: 523 + 433 * i - 1.5 * i * (i - 1),
+  y,
+  i,
+  fork: [3, 7, 11, 14, 17].includes(i),
+  drift: [5, 9, 10, 12, 15, 16].includes(i),
+}));
+export function doors(a: (typeof gates)[number], time: number) {
+  const y = a.y + (a.drift ? Math.sin(2.35 * time + a.i) * 45 : 0);
+  if (!a.fork) return [[y, 109 - a.i * 2.35, 0]];
+  const sign = a.i === 14 ? -1 : 1;
+  return [
+    [259 + sign * 104, 86, 0],
+    [259 - sign * 104, 52, 1],
+  ];
+}
+export class SkyshiftRound extends Base {
+  readonly id = "skyshift";
+  readonly gates = gates;
+  y = 283;
+  vy = 0;
+  run = 0;
+  hits = 0;
+  streak = 0;
+  rush = 0;
+  stars = 0;
+  gold = 0;
+  passed = 0;
+  hurt = 0;
+  tail: Point[] = [];
+  action() {
+    if (this.done) return;
+    this.held = true;
+    this.vy = Math.max(-300, Math.min(0, this.vy) - 92);
+    this.award("lift", 170, this.y + 20);
+  }
+  tick() {
+    if (this.done) return;
+    this.time += step;
+    this.run += step * (226 + 4.4 * this.passed);
+    this.vy = clamp(this.vy + step * (this.held ? -810 : 700), -324, 399);
+    this.y += step * this.vy;
+    if (this.y < 79 || this.y > 489) {
+      this.y = clamp(this.y, 79, 489);
+      this.vy = 0;
+    }
+    this.hurt -= step;
+    if (!this.tail.length || this.run - this.tail[0].x > 4) {
+      this.tail.unshift({ x: this.run, y: this.y });
+      if (this.tail.length > 32) this.tail.pop();
+    }
+    const a = gates[this.passed];
+    if (a.x - this.run > 210) return;
+    const opening = doors(a, this.time).find(([y, r]) => Math.abs(y - this.y) <= r);
+    // A rush consumes exactly three crossings, including a miss. It cannot compound itself.
+    const powered = this.rush > 0;
+    if (powered) this.rush--;
+    if (opening) {
+      const [y, , gold] = opening,
+        star = Math.abs(y - this.y) <= 27;
+      this.gold += gold;
+      this.stars += Number(star);
+      this.streak = star && !powered ? this.streak + 1 : 0;
+      const rush = this.streak === 3;
+      if (rush) {
+        this.streak = 0;
+        this.rush = 3;
+      }
+      this.award(
+        rush ? "rush" : star ? "star" : "gate-clear",
+        260,
+        this.y,
+        ((gold ? 250 : 100) + (star ? 50 : 0)) * (powered ? 2 : 1),
+        this.streak,
+      );
+    } else {
+      this.streak = 0;
+      this.hits++;
+      this.hurt = 0.48;
+      this.award("miss", 265, this.y);
+    }
+    if (++this.passed === gates.length || this.hits === 3) this.end();
+  }
+}
+export const orders = [0, 1, 1, 0, 1, 0, 0, 1];
+export const panX = 153,
+  panY = 346,
+  T = 1.36,
+  gravity = 1000;
+type Toss = Point & { vx: number; vy: number; age: number; puff: boolean; puffAt: number };
+export function landing(b: Toss) {
+  const sec = (b.vy + Math.sqrt(Math.max(0, b.vy * b.vy + 2 * gravity * (panY - b.y)))) / gravity;
+  return b.x + b.vx * sec;
+}
+export class FlipRound extends Base {
+  readonly id = "flip-fever";
+  cakes = [0, 0];
+  shot = 0;
+  combo = 0;
+  exact = 0;
+  served = 0;
+  bonus = 0;
+  wait = 0;
+  elapsed = 0;
+  ball: Toss | null = null;
+  splash = 0;
+  landed = 0;
+  berries() {
+    const goal = orders[this.shot] ? 794 : 518;
+    return [0.47, 0.69].map((k, i) => ({
+      x: panX + (goal - panX) * k,
+      y: panY - 0.5 * gravity * T * T * k * (1 - k) + (((this.shot + i) % 3) - 1) * 15,
+      off: false,
+    }));
+  }
+  blue = this.berries();
+  plateX() {
+    return (
+      518 +
+      (this.shot < 2 ? 0 : (this.shot < 5 ? 53 : 84) * Math.sin(this.time * (this.shot < 5 ? 1.67 : 2.08)))
+    );
+  }
+  aimX() {
+    return 619 + 216 * Math.sin(this.elapsed * (1.85 + this.shot * 0.16) - 0.485);
+  }
+  targetY(i: number) {
+    return panY - 6 * Math.min(4, this.cakes[i]);
+  }
+  action() {
+    if (this.wait > 0 || this.done) return;
+    const b = this.ball;
+    if (b) {
+      if (b.puff || b.y > panY) return;
+      b.puff = true;
+      b.puffAt = b.age;
+      b.vx += 114;
+      b.vy -= 58;
+      this.award("puff", b.x, b.y);
+    } else {
+      this.ball = {
+        x: panX,
+        y: panY,
+        vy: -0.5 * gravity * T,
+        vx: (this.aimX() - panX) / T,
+        age: 0,
+        puff: false,
+        puffAt: 0,
+      };
+      this.award("flip", panX, panY);
+    }
+  }
+  tick() {
+    if (this.done) return;
+    this.time += step;
+    this.splash -= step;
+    if (this.wait > 0) {
+      this.wait -= step;
+      if (this.wait <= 0) {
+        this.shot++;
+        this.elapsed = 0;
+        if (this.shot === orders.length) this.end();
+        else this.blue = this.berries();
+      }
+      return;
+    }
+    this.elapsed += step;
+    const b = this.ball;
+    if (!b) return;
+    b.age += step;
+    b.y += b.vy * step + 0.5 * gravity * step * step;
+    b.vy += gravity * step;
+    b.x += b.vx * step;
+    for (const berry of this.blue)
+      if (!berry.off && Math.hypot(berry.x - b.x, berry.y - b.y) < 37) {
+        berry.off = true;
+        this.award("berry", berry.x, berry.y, 25);
+      }
+    if (b.vy <= 0) return;
+    const dx = Math.abs(b.x - this.plateX()),
+      dh = Math.abs(b.x - 794);
+    const on = dx <= 64 ? 0 : dh <= 53 ? 1 : -1;
+    if (b.y < (on >= 0 ? this.targetY(on) - 2 : panY + 103)) return;
+    const ok = on === orders[this.shot],
+      exact = ok && Math.min(dx, dh) <= 18;
+    this.combo = ok ? this.combo + 1 : 0;
+    let points = on < 0 ? 0 : ok ? 100 : 50;
+    if (this.combo === 3) {
+      this.combo = 0;
+      points += 150;
+    }
+    if (exact) {
+      points += 50;
+      this.exact++;
+    }
+    if (ok) {
+      this.served++;
+      if (b.puff) {
+        points += 50;
+        this.bonus++;
+      }
+    }
+    if (on >= 0) {
+      this.cakes[on]++;
+      this.landed = on;
+      this.splash = 0.45;
+    }
+    this.award(on < 0 ? "miss" : on ? "hat" : "plate", b.x, b.y, points, Number(exact));
+    this.wait = 1.03;
+    this.ball = null;
+  }
+}
+const maps = [
+  [
+    [174, 160],
+    [450, 132],
+    [786, 190],
+    [697, 399],
+    [225, 407],
+  ],
+  [
+    [115, 280],
+    [337, 141],
+    [729, 167],
+    [837, 393],
+    [405, 384],
+  ],
+  [
+    [306, 179],
+    [575, 148],
+    [766, 333],
+    [502, 418],
+    [152, 336],
+  ],
+  [
+    [102, 363],
+    [231, 147],
+    [789, 129],
+    [633, 335],
+    [405, 423],
+  ],
+];
+export const value = (n: number) => n * (n + 1) * 50;
+type Skate = Point & { f: number };
+export class EchoRound extends Base {
+  readonly id = "echo-heist";
+  x = 480;
+  y = 277;
+  face = 1;
+  banks = 0;
+  carried = 0;
+  total = 0;
+  hits = 0;
+  safe = 0;
+  pop = 0;
+  history: Skate[] = [];
+  copies: Skate[] = [];
+  direction = { x: 0, y: 0 };
+  gems() {
+    return maps[this.banks % maps.length].map(([x, y]) => ({
+      x,
+      y,
+      off: false,
+      blocked: Math.hypot(this.x - x, this.y - y) < 40,
+    }));
+  }
+  diamonds = this.gems();
+  action(p?: Point) {
+    if (!this.done) this.target = p ?? { x: 480, y: 277 };
+  }
+  clear() {
+    super.clear();
+    this.direction = { x: 0, y: 0 };
+  }
+  tick() {
+    if (this.done) return;
+    this.time += step;
+    let { x: dx, y: dy } = this.direction,
+      speed = 284 * step;
+    if (dx || dy) this.target = null;
+    else if (this.target) {
+      dx = this.target.x - this.x;
+      dy = this.target.y - this.y;
+      speed = Math.min(speed, Math.hypot(dx, dy));
+      if (speed < 0.01) this.target = null;
+    }
+    const len = Math.hypot(dx, dy);
+    if (len > 0.001) {
+      this.x = clamp(this.x + (speed * dx) / len, 67, 893);
+      this.y = clamp(this.y + (speed * dy) / len, 102, 461);
+      if (Math.abs(dx) > 0.01) this.face = Math.sign(dx);
+    }
+    this.safe -= step;
+    this.pop -= step;
+    // Bounded foreground history. Every echo reuses actual positions at 2, 4 and 6 s.
+    this.history.push({ x: this.x, y: this.y, f: this.face });
+    if (this.history.length > 737) this.history.shift();
+    this.copies = [240, 480, 720]
+      .slice(0, Math.min(3, this.banks + 1))
+      .map((n) => this.history[this.history.length - 1 - n])
+      .filter(Boolean);
+    if (this.safe <= 0 && this.copies.some((h) => Math.hypot(h.x - this.x, h.y - this.y) < 36)) {
+      this.hits++;
+      this.safe = 1.5;
+      this.award("drop", this.x, this.y);
+      this.carried = 0;
+      this.diamonds = this.gems();
+    }
+    for (const d of this.diamonds) {
+      const distance = Math.hypot(this.x - d.x, this.y - d.y);
+      if (distance > 46) d.blocked = false;
+      if (d.off || d.blocked || distance >= 40) continue;
+      this.carried++;
+      d.off = true;
+      this.award("gem", d.x, d.y, 0, this.carried);
+    }
+    if (this.carried && Math.hypot(this.x - 480, this.y - 277) <= 58) {
+      this.award("bank", 480, 245, value(this.carried));
+      this.banks++;
+      this.total += this.carried;
+      this.carried = 0;
+      this.safe = 1.25;
+      this.pop = 0.55;
+      this.diamonds = this.gems();
+    }
+    if (this.time >= 45 - 1e-8) this.end();
+  }
+}
+export function newRound(id: HorizonId, emit?: Emit) {
+  return id === "skyshift"
+    ? new SkyshiftRound(emit)
+    : id === "flip-fever"
+      ? new FlipRound(emit)
+      : new EchoRound(emit);
+}
+export type Round = ReturnType<typeof newRound>;

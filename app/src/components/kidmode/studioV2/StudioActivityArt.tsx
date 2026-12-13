@@ -1,3 +1,5 @@
+import { isHorizon } from "./games/horizon/catalogue";
+import { HorizonBadge } from "./games/horizon/HorizonBadge";
 import './studioActivityArt.css';
 import { Icon } from '../../ui/Icon';
 import { useKidTheme } from '../../../hooks/useKidTheme';
@@ -30,7 +32,7 @@ export function StudioActivityArt({ id, hero = false, crew: withCrew = true }: {
   const cover = crew ? null : next;
   const glyph = next && id === 'river-rescue' ? 'route' : glyphs[id as keyof typeof glyphs] ?? 'category';
   return <span className="studio-activity-picture" data-activity-art={id} aria-hidden="true">
-    {isStudioMakerId(id) ? <StudioTileHeroContext.Provider value={hero}><StudioMakerCover id={id} /></StudioTileHeroContext.Provider> : cover ? <img src={cover.src480} srcSet={cover.srcSet} sizes="(max-width: 640px) 40vw, 280px" alt="" draggable={false} decoding="async" /> : art && <img src={art.src480} srcSet={kidArtSrcSet(art)} sizes="(max-width: 640px) 40vw, 280px" alt="" draggable={false} decoding="async" style={{ objectPosition: art.objectPosition }} />}
+    {isHorizon(id) ? <HorizonBadge id={id} /> : isStudioMakerId(id) ? <StudioTileHeroContext.Provider value={hero}><StudioMakerCover id={id} /></StudioTileHeroContext.Provider> : cover ? <img src={cover.src480} srcSet={cover.srcSet} sizes="(max-width: 640px) 40vw, 280px" alt="" draggable={false} decoding="async" /> : art && <img src={art.src480} srcSet={kidArtSrcSet(art)} sizes="(max-width: 640px) 40vw, 280px" alt="" draggable={false} decoding="async" style={{ objectPosition: art.objectPosition }} />}
     {hero && <span className="studio-activity-picture__hero" aria-hidden="true"><StudioPlayHero size={72} pose={activity ? WORLD_POSE[activity.worldId] : 'idle'} /></span>}
     <span className="studio-activity-picture__symbol"><Icon name={glyph} size={21} weight={400} /></span>
   </span>;
