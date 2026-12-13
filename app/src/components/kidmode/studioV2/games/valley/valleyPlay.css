@@ -9,10 +9,12 @@
 .vg[data-valley-play=star-stitch]{background:var(--mk-night)}
 .vg img,.vg svg{display:block;user-select:none;pointer-events:none}
 .vg-sky,.vg-hills{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-3}
-.vg-hills{inset:auto 0 0;height:35%;object-position:center bottom;z-index:-1}
-.vg[data-valley-play=hoop-hop] .vg-hills{height:25%}
+.vg-hills{inset:auto 0 0;height:35%;object-position:center bottom;z-index:-1;mask-image:linear-gradient(transparent,black 42%)}
+.vg[data-valley-play=hoop-hop]{background:linear-gradient(var(--mk-sky) 2%,var(--mk-sky-pale) 48%,var(--mk-cream) 76%,var(--mk-sand))}
+.vg[data-valley-play=hoop-hop] .vg-sky{height:42%;top:auto;object-position:center bottom;mask-image:linear-gradient(transparent 8%,black 72%)}
+.vg[data-valley-play=hoop-hop] .vg-hills{height:24%}
 .vg[data-valley-play=bloom-brook] .vg-sky{filter:blur(3px);scale:1.03}
-.vg[data-valley-play=bloom-brook]::before,.vg[data-valley-play=hoop-hop]::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,var(--studio-shade),transparent 40%,var(--studio-shade));z-index:-2}
+.vg[data-valley-play=bloom-brook]::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,var(--studio-shade),transparent 40%,var(--studio-shade));z-index:-2}
 .vg button{border:0;font:inherit;font-weight:800;touch-action:manipulation;min-width:44px;min-height:44px;padding:0}
 .vg button:disabled{opacity:1}
 .vg button:focus-visible{outline:3px solid var(--studio-graphite);outline-offset:3px;box-shadow:0 0 0 7px var(--studio-surface);z-index:5}
@@ -36,15 +38,17 @@
 /* Pep's bounce course */
 .vg-jump{position:relative;width:min(100cqw,172cqh,1050px);height:min(98cqh,108cqw,640px)}
 .vg-jump>svg,.vg-chart>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.vg-track,.vg-flight{fill:none;stroke:var(--mk-teal-deep);stroke-linecap:round;stroke-width:2.1;stroke-dasharray:.1 4;opacity:.65}
-.vg-flight{stroke:var(--mk-white);stroke-width:1.35;opacity:1}
-.vg-cloud{position:absolute;width:37%;left:-9%;top:3%;opacity:.8}
+.vg-track,.vg-flight{fill:none;stroke:var(--mk-white);stroke-linecap:round;stroke-width:2.5;stroke-dasharray:.1 4}
+.vg-flight{stroke:var(--mk-teal-deep);stroke-width:1.55}
+.vg-cloud{position:absolute;width:37%;left:-9%;top:3%;opacity:.87}
+.vg-cloud-far{width:29%;left:77%;top:22%;opacity:.74}
+.vg-landing{position:absolute;top:93%;translate:-50% -50%;width:30%;height:22%;filter:drop-shadow(0 8px 8px var(--studio-shade))}
 .vg-hoop,.vg-ball,.vg-pad{position:absolute;translate:-50% -50%}
 .vg-hoop{width:clamp(36px,12%,106px);aspect-ratio:.86;border-radius:50%;border:clamp(6px,1.8cqw,13px) solid var(--mk-orange);
   box-shadow:inset 0 3px 1px var(--mk-rust),0 4px var(--mk-rust),0 7px 8px var(--studio-shade);outline:2px solid var(--mk-cream)}
 .vg-hoop[data-aligned=true]{border-color:var(--mk-celadon);box-shadow:inset 0 3px 1px var(--mk-teal-deep),0 4px var(--mk-teal-deep),0 6px 9px var(--studio-shade)}
-.vg-ball{width:clamp(24px,8%,74px);filter:drop-shadow(0 6px 4px var(--studio-shade))}
-.vg-dog{position:absolute;bottom:9%;right:0;width:20%;height:38%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 6px 6px var(--studio-shade))}
+.vg-ball{width:clamp(24px,8%,74px);z-index:2;filter:drop-shadow(0 6px 4px var(--studio-shade))}
+.vg-dog{position:absolute;bottom:9%;right:-3%;width:30%;height:35%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 6px 6px var(--studio-shade))}
 .vg-pad{background:transparent;top:88%;width:22%;height:17%;border-radius:50%;display:grid;place-items:center}
 .vg-pad img{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 6px 4px var(--studio-shade))}
 .vg-pad svg{position:relative;stroke-width:3px;background:var(--studio-frost);border-radius:50%;width:clamp(26px,5.5cqw,42px);height:auto;padding:3px}
@@ -66,7 +70,7 @@
 @keyframes vg-run{to{stroke-dashoffset:-42}}
 .vg-source{position:absolute;top:-25%;height:25%;aspect-ratio:1;translate:-50% 0;z-index:1;pointer-events:none}
 .vg-source img{width:100%;height:100%;object-fit:contain;transform:translate(-42%,-14%) rotate(28deg);filter:drop-shadow(0 4px 4px var(--studio-shade))}
-.vg-source::before{content:"";position:absolute;bottom:0;left:40%;width:20%;height:40%;background:linear-gradient(90deg,var(--mk-water),var(--mk-sky),var(--mk-water));border-radius:50% 50% 0 0}
+.vg-source::before{content:"";position:absolute;bottom:0;left:40%;width:20%;height:51%;background:linear-gradient(90deg,var(--mk-water),var(--mk-sky),var(--mk-water));border-radius:50% 50% 0 0}
 .vg-bloom{position:absolute;top:102%;height:24%;translate:-50% 0;filter:drop-shadow(0 4px 6px var(--studio-shade))}
 .vg-bloom[data-bloom=true]{animation:vg-pop .55s var(--studio-ease-spring)}
 /* Constellation threads */
@@ -80,6 +84,7 @@
 .vg-star:not(:disabled) span{background:var(--mk-white);width:74%;height:74%;animation:vg-shine 1.2s ease-in-out infinite alternate}
 .vg-star[data-current=true] span{width:94%;height:94%}
 .vg-star[data-current=true]::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--mk-butter)}
+.vg[data-complete=true] .vg-chart{filter:drop-shadow(0 0 10px var(--mk-amber))}
 .vg[data-complete=true] .vg-star span{animation:vg-pop .6s var(--studio-ease-spring)}
 @keyframes vg-shine{to{transform:scale(1.13) rotate(9deg)}}
 @media(max-width:480px){

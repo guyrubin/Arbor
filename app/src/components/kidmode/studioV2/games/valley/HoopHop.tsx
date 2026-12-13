@@ -40,6 +40,9 @@ function Hops(props: RoundProps) {
     return () => { window.clearTimeout(timer); animation?.cancel(); };
   }, [busy, aim, level, replay]);
 
+  const missed = phase === "miss" && miss >= 0;
+  const ballX = missed ? padX(miss + .5, rings.length) : complete ? 87 : 12;
+  const ballY = missed ? FLOOR - HEIGHT[aim[miss]] : FLOOR;
   return <Stage {...props} complete={complete} busy={busy} line={line}
     onHint={() => setMarked(miss)}
     onReset={() => { setAim(initial()); setPhase("aim"); setMarked(-1); }}
@@ -47,6 +50,10 @@ function Hops(props: RoundProps) {
       onClick={() => { setPhase("fly"); setMarked(-1); kidSfx("tap"); }}><Play size={20} aria-hidden="true" />{words.hop}</button>}>
     <div className="vg-jump">
       <img className="vg-cloud" src={studioMakerArt("paper-boat-cloud-a-480")} alt="" draggable={false} />
+      <img className="vg-cloud vg-cloud-far" src={studioMakerArt("paper-boat-cloud-b-480")} alt="" draggable={false} />
+      {Array.from({ length: rings.length + 1 }, (_,i) =>
+        <img key={i} className="vg-landing" src={studioMakerArt("paper-boat-cloud-b-480")} alt="" draggable={false}
+          style={{ left: padX(i, rings.length) + "%" }} />)}
       <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
         {aim.map((h,i) => {
           const x = padX(i, aim.length), end = padX(i + 1, aim.length);
@@ -74,7 +81,7 @@ function Hops(props: RoundProps) {
       })}
       <img className="vg-dog" src={studioBopArt(complete ? "pep-happy" : "pep-idle")} alt="" draggable={false} />
       <img ref={ball} className="vg-ball" src={STUDIO3_TOYS.ball} draggable={false} alt=""
-        style={{ left: (complete ? 87 : 12) + "%", top: FLOOR + "%" }} />
+        style={{ left: ballX + "%", top: ballY + "%" }} />
     </div>
   </Stage>;
 }
