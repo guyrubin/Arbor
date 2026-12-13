@@ -17,7 +17,7 @@
 .ds .nh-trail i { display: block; inline-size: 10px; block-size: 10px; border-radius: 50%; box-sizing: border-box; box-shadow: inset 0 0 0 1.5px var(--k-plan); }
 .ds .nh-trail i.past { background: var(--k-plan); box-shadow: none; }
 .ds .nh-trail i.here { background: var(--card); box-shadow: inset 0 0 0 2.5px var(--sapphire-deep); }
-.ds .nh-trail b { margin-inline-start: 8px; font-size: var(--fs-cap, 11.5px); font-weight: 600 !important; color: var(--ink); }
+.ds .nh-trail b { margin-inline-start: 8px; font-size: var(--fs-cap, 12px); font-weight: 600 !important; color: var(--ink); }
 
 /* The list: at most two items, then the end line. */
 .ds .nh { display: flex; flex-direction: column; gap: 14px; margin-block-start: 16px; min-width: 0; }
@@ -25,11 +25,11 @@
 @media (min-width: 900px) { .ds .nh-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } }
 .ds .nh-item { display: flex; gap: 14px; align-items: flex-start; min-width: 0; padding: 16px 18px; border-radius: 22px; background: var(--card); box-shadow: var(--shadow-tile); color: var(--ink); }
 .ds .nh-tile { flex: none; display: flex; align-items: center; justify-content: center; inline-size: 44px; block-size: 44px; border-radius: 50%; background: var(--tint-2); color: var(--sapphire-deep); }
-.ds .nh-date { flex-direction: column; gap: 2px; border-radius: 14px; background: var(--k-date); color: var(--arbor-on-accent); font: 700 var(--fs-cap, 11.5px)/1 var(--font-sans) !important; }
+.ds .nh-date { flex-direction: column; gap: 2px; border-radius: 14px; background: var(--k-date); color: var(--arbor-on-accent); font: 700 var(--fs-cap, 12px)/1 var(--font-sans) !important; }
 .ds .nh-date i { font-family: var(--font-display) !important; font-style: normal; font-weight: 600 !important; font-size: var(--fs-lede, 17px); line-height: 1; font-variant-numeric: lining-nums; }
 .ds .nh-date.none { background: var(--card); color: var(--ink); border: 2px dashed var(--ink-soft); }
 .ds .nh-item-text { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
-.ds .nh-item-eyebrow { margin: 0; font-size: var(--fs-cap, 11.5px); font-weight: 600 !important; line-height: 1.3; color: var(--sapphire-deep); }
+.ds .nh-item-eyebrow { margin: 0; font-size: var(--fs-cap, 12px); font-weight: 600 !important; line-height: 1.3; color: var(--sapphire-deep); }
 .ds .nh-item-title { margin: 0; font-size: var(--fs-body, 15px); font-weight: 600 !important; line-height: 1.35; color: var(--ink); overflow-wrap: anywhere; }
 .ds .nh-item-say { font-family: var(--font-display) !important; font-weight: 400 !important; font-size: var(--fs-lede, 17px); }
 .ds .nh-item-sub { margin: 0; font-size: var(--fs-sm, 13px); line-height: 1.4; color: var(--ink-soft); }
@@ -37,9 +37,9 @@
 .ds .nh-item-action:focus-visible, .ds .nh-child-open:focus-visible { outline: 3px solid var(--focus, #2b7fff); outline-offset: 2px; border-radius: 8px; }
 .ds .nh-rows { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .ds .nh-rows li { display: flex; align-items: center; gap: 10px; min-block-size: 44px; padding: 6px 10px; border-radius: 12px; background: var(--well); }
-.ds .nh-rows .when { flex: none; font-size: var(--fs-cap, 11.5px); font-weight: 700 !important; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
+.ds .nh-rows .when { flex: none; font-size: var(--fs-cap, 12px); font-weight: 700 !important; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
 .ds .nh-rows .what { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; font-size: var(--fs-sm, 13px); line-height: 1.3; }
-.ds .nh-rows .what span { font-size: var(--fs-cap, 11.5px); color: var(--ink-soft); }
+.ds .nh-rows .what span { font-size: var(--fs-cap, 12px); color: var(--ink-soft); }
 .ds .nh-tonight .now-right-now-head { margin: 0; font-size: var(--fs-body, 15px); font-weight: 600 !important; line-height: 1.35; }
 
 /* "That’s everything for tonight." — the list's own end, not the page's. */
@@ -63,14 +63,14 @@
 .ds .nh-kept { margin: 28px 0 4px; padding-block-start: 16px; border-block-start: 1px solid var(--rule); font-family: var(--font-sans) !important; font-size: var(--fs-sm, 13px); font-weight: 600 !important; line-height: 1.3; color: var(--ink-soft); letter-spacing: 0; text-transform: none; }
 /* H04 Phase B: the Sunday look-back (AB-Now-D "sunday"). Counts with units, never a ratio; one filled answer. */
 .nh-lookback { display: flex; flex-direction: column; gap: 12px; }
-.nh-lookback-kicker { margin: 0; font-size: var(--fs-cap, 11.5px); font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--arbor-green-ink); }
+.nh-lookback-kicker { margin: 0; font-size: var(--fs-cap, 12px); font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--arbor-green-ink); }
 [dir="rtl"] .nh-lookback-kicker { letter-spacing: 0; text-transform: none; font-size: var(--fs-sm, 13px); }
 .nh-lookback-title { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: var(--fs-h2, 32px); line-height: 1.08; color: var(--arbor-ink); }
 .nh-lookback-figs { display: flex; flex-wrap: wrap; gap: 12px 28px; padding-block: 4px; }
 .nh-lookback-last { color: var(--arbor-muted); }
 .nh-lookback-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; font-size: var(--fs-sm, 13px); color: var(--arbor-muted); }
 .nh-lookback-thread { display: inline-flex; align-items: center; gap: 6px; }
-.nh-lookback-thread b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 999px; background: var(--arbor-paper-deep); color: var(--arbor-ink); font-size: var(--fs-cap, 11.5px); }
+.nh-lookback-thread b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 999px; background: var(--arbor-paper-deep); color: var(--arbor-ink); font-size: var(--fs-cap, 12px); }
 
 /* ── Polish 2 Dec (AB-Now-D) · Now by the hour on desktop ────────────────────
    The board's page: the greeting at 50 px (the italic half in the display face), ONE focus
@@ -87,14 +87,14 @@
 .ds .nh-sheet-face { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .ds.nh-desk .nh { margin-block-start: 0; }
 .ds.nh-desk .nh-item { padding: 18px 20px; box-shadow: var(--shadow-card); }
-.ds.nh-desk .nh-item-eyebrow { font-size: var(--fs-cap, 11.5px); font-weight: 700 !important; }
+.ds.nh-desk .nh-item-eyebrow { font-size: var(--fs-cap, 12px); font-weight: 700 !important; }
 .ds.nh-desk .nh-end { text-align: center; font-family: var(--font-sans) !important; font-style: normal; font-size: var(--fs-sm, 13px); color: var(--ink-soft); }
 .ds .nh-desk-children { margin-block-start: 74px; }
 .ds .nh-desk-children .nh-children { border: 0; padding: 0; gap: 12px; }
 .ds .nh-desk-children .nh-children-title { padding-inline-start: 4px; font-size: var(--fs-sm, 13px); font-weight: 700 !important; color: var(--ink-soft); }
 .ds .nh-desk-children .nh-child { gap: 10px; padding: 18px 20px; border-radius: 22px; box-shadow: var(--shadow-card); }
 .ds .nh-desk-children .nh-child-name { font-size: var(--fs-body, 15px); }
-.ds .nh-desk-children .nh-child-age { font-size: var(--fs-cap, 11.5px); }
+.ds .nh-desk-children .nh-child-age { font-size: var(--fs-cap, 12px); }
 .ds .nh-desk-children .nh-child-quote { font-family: var(--font-display) !important; font-size: var(--fs-lede, 17px); line-height: 1.35; }
 /* The sheet is the card: a lead that frames itself (the look-back, the practice) draws no second frame inside it. */
 .ds .nh-sheet .now-main-column > section, .ds .nh-sheet .now-main-column > div, .ds .nh-sheet .nh-lookback { box-shadow: none; border: 0; background: transparent; }
@@ -143,11 +143,11 @@
 .ds .nh-book-cover b { font-family: var(--font-display) !important; font-weight: 600 !important; font-size: var(--fs-h3, 22px); line-height: 1.1; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .ds .nh-book-cover small { font-size: var(--fs-sm, 13px); font-weight: 600 !important; color: var(--ink-soft); }
 .ds .nh-book-words { display: flex; flex-direction: column; gap: 14px; flex: 1; min-width: 0; }
-.ds .nh-book-kicker { margin: 0; font-size: var(--fs-cap, 11.5px); font-weight: 700 !important; letter-spacing: .09em; text-transform: uppercase; color: var(--k-step); }
+.ds .nh-book-kicker { margin: 0; font-size: var(--fs-cap, 12px); font-weight: 700 !important; letter-spacing: .09em; text-transform: uppercase; color: var(--k-step); }
 .ds[dir="rtl"] .nh-book-kicker { letter-spacing: 0; font-size: var(--fs-sm, 13px); }
 .ds .nh-book-title { margin: 0; font-family: var(--font-display) !important; font-weight: 500 !important; font-size: var(--fs-h2, 32px); line-height: 1.06; letter-spacing: -.015em; color: var(--ink); text-wrap: balance; }
 .ds .nh-book-why { margin: 0; font-size: var(--fs-body, 15px); line-height: 1.5; color: var(--ink-soft); max-inline-size: 62ch; }
-.ds .nh-book-nights { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: var(--fs-cap, 11.5px); color: var(--ink-soft); }
+.ds .nh-book-nights { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: var(--fs-cap, 12px); color: var(--ink-soft); }
 .ds .nh-book-nights b { font-weight: 600 !important; color: var(--ink); }
 .ds .nh-book-dots { display: inline-flex; gap: 4px; }
 .ds .nh-book-dots i { display: block; inline-size: 9px; block-size: 9px; border-radius: 50%; background: color-mix(in srgb, var(--k-step) 16%, var(--card)); }
@@ -160,32 +160,32 @@
 .ds .nh-btn.text { min-block-size: 44px; padding: 0 12px; background: transparent; color: var(--sapphire-deep); }
 .ds .nh-btn:disabled { opacity: .55; cursor: default; }
 .ds .nh-btn:focus-visible, .ds .nh-ask-opt:focus-visible { outline: 3px solid var(--focus, #2b7fff); outline-offset: 2px; }
-.ds .nh-thread { display: inline-flex; align-items: center; gap: 6px; min-block-size: 28px; margin-inline-start: auto; padding: 0 10px 0 6px; border-radius: 999px; background: var(--tint-2); font-size: var(--fs-cap, 11.5px); font-weight: 600 !important; color: var(--sapphire-deep); white-space: nowrap; }
-.ds .nh-thread b { display: inline-grid; place-items: center; inline-size: 18px; block-size: 18px; border-radius: 50%; background: var(--sapphire); color: #fff; font-size: var(--fs-cap, 11.5px); }
+.ds .nh-thread { display: inline-flex; align-items: center; gap: 6px; min-block-size: 28px; margin-inline-start: auto; padding: 0 10px 0 6px; border-radius: 999px; background: var(--tint-2); font-size: var(--fs-cap, 12px); font-weight: 600 !important; color: var(--sapphire-deep); white-space: nowrap; }
+.ds .nh-thread b { display: inline-grid; place-items: center; inline-size: 18px; block-size: 18px; border-radius: 50%; background: var(--sapphire); color: #fff; font-size: var(--fs-cap, 12px); }
 
 /* The evening track (desktop): a tinted band, done stops green, the current one ringed violet, "Now" orange. */
 .ds .nh-evening { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 12px; border-radius: 18px; background: linear-gradient(90deg, #f4f1fd, #eef1fb 60%, #e9edf8); }
 .ds[dir="rtl"] .nh-evening { background: linear-gradient(270deg, #f4f1fd, #eef1fb 60%, #e9edf8); }
 .ds .nh-evening-head { display: flex; align-items: center; gap: 10px; }
-.ds .nh-evening-title { font-size: var(--fs-cap, 11.5px); font-weight: 700 !important; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
-.ds[dir="rtl"] .nh-evening-title { letter-spacing: 0; font-size: var(--fs-cap, 11.5px); }
-.ds .nh-evening-out { margin-inline-start: auto; font-size: var(--fs-cap, 11.5px); font-weight: 600 !important; color: var(--k-step); }
+.ds .nh-evening-title { font-size: var(--fs-cap, 12px); font-weight: 700 !important; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.ds[dir="rtl"] .nh-evening-title { letter-spacing: 0; font-size: var(--fs-cap, 12px); }
+.ds .nh-evening-out { margin-inline-start: auto; font-size: var(--fs-cap, 12px); font-weight: 600 !important; color: var(--k-step); }
 .ds .nh-track { position: relative; block-size: 76px; margin-block-start: 4px; }
 .ds .nh-track-line, .ds .nh-track-fill { position: absolute; inset-inline-start: 0; inset-block-start: 22px; block-size: 4px; border-radius: 2px; }
 .ds .nh-track-line { inset-inline-end: 0; background: #dcd6f3; }
 .ds .nh-track-fill { background: var(--k-plan); }
 .ds .nh-track-now { position: absolute; inset-block-start: -4px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; }
 .ds[dir="rtl"] .nh-track-now, .ds[dir="rtl"] .nh-stop { transform: translateX(50%); }
-.ds .nh-track-now b { padding: 1px 7px; border-radius: 999px; background: var(--k-hard); color: #fff; font-size: var(--fs-cap, 11.5px); font-weight: 700 !important; }
+.ds .nh-track-now b { padding: 1px 7px; border-radius: 999px; background: var(--k-hard); color: #fff; font-size: var(--fs-cap, 12px); font-weight: 700 !important; }
 .ds .nh-track-now i { display: block; inline-size: 2px; block-size: 16px; background: var(--k-hard); }
 .ds .nh-stop { position: absolute; inset-block-start: 14px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; white-space: nowrap; }
 .ds .nh-stop .dot { display: block; inline-size: 14px; block-size: 14px; margin-block-start: 2px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px #b9aee6; }
 .ds .nh-stop.done .dot { inline-size: 18px; block-size: 18px; margin-block-start: 0; background: var(--k-plan); box-shadow: 0 0 0 3px #fff; }
 .ds .nh-stop.current .dot { inline-size: 22px; block-size: 22px; margin-block-start: -2px; background: var(--k-step); box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--k-step); }
-.ds .nh-stop .t { min-block-size: 14px; font-size: var(--fs-cap, 11.5px); font-weight: 700 !important; color: #8a96b4; }
+.ds .nh-stop .t { min-block-size: 14px; font-size: var(--fs-cap, 12px); font-weight: 700 !important; color: #8a96b4; }
 .ds .nh-stop.done .t { color: var(--k-plan); }
 .ds .nh-stop.current .t { color: var(--k-step); }
-.ds .nh-stop .s { font-size: var(--fs-cap, 11.5px); font-weight: 500 !important; color: #4a5878; }
+.ds .nh-stop .s { font-size: var(--fs-cap, 12px); font-weight: 500 !important; color: #4a5878; }
 .ds .nh-stop.done .s { color: var(--ink); }
 .ds .nh-stop.current .s { font-weight: 700 !important; color: var(--ink); }
 
@@ -201,10 +201,10 @@
 .ds.nh-phone .nh-book { gap: 14px; flex-wrap: wrap; }
 .ds.nh-phone .nh-book-cover { inline-size: 76px; block-size: 102px; padding: 10px 8px 10px 16px; border-radius: 4px 10px 10px 4px; }
 .ds.nh-phone .nh-book-spine { inline-size: 7px; }
-.ds.nh-phone .nh-book-cover b { font-size: var(--fs-cap, 11.5px); }
+.ds.nh-phone .nh-book-cover b { font-size: var(--fs-cap, 12px); }
 .ds.nh-phone .nh-book-cover small { display: none; }
 .ds.nh-phone .nh-book-words { gap: 8px; }
-.ds.nh-phone .nh-book-kicker { font-size: var(--fs-cap, 11.5px); }
+.ds.nh-phone .nh-book-kicker { font-size: var(--fs-cap, 12px); }
 .ds.nh-phone .nh-book-title { font-size: var(--fs-h3, 22px); }
 .ds.nh-phone .nh-book-actions { flex-basis: 100%; margin-block-start: 4px; }
 .ds.nh-phone .nh-book-actions .nh-btn.pri { flex: 1 1 100%; min-block-size: 56px; }
@@ -217,20 +217,20 @@
 .ds .nh-ask-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-block-start: 4px; }
 .ds .nh-ask-opt { min-block-size: 44px; border: 0; border-radius: 12px; background: #f4f6fb; color: var(--ink); font: 600 var(--fs-sm, 13px)/1.2 var(--font-sans) !important; cursor: pointer; }
 .ds .nh-ask-opt:disabled { opacity: .6; }
-.ds .nh-ask-note { font-size: var(--fs-cap, 11.5px); }
+.ds .nh-ask-note { font-size: var(--fs-cap, 12px); }
 .ds .nh-item[data-hour-item="lookBackAsk"] .nh-tile { background: #e8f0fc; color: var(--k-moment); }
 .ds .nh-item[data-hour-item="beforeTomorrow"] .nh-tile { background: var(--k-step-w); color: var(--k-step); }
 .ds .nh-item[data-hour-item="lookBackAsk"] .nh-item-eyebrow { color: var(--k-moment); }
 .ds .nh-item[data-hour-item="beforeTomorrow"] .nh-item-eyebrow { color: var(--k-step); }
-.ds.nh-desk .nh-item-eyebrow, .ds.nh-phone .nh-item-eyebrow { letter-spacing: .09em; text-transform: uppercase; font-size: var(--fs-cap, 11.5px); font-weight: 700 !important; }
-.ds[dir="rtl"] .nh-item-eyebrow { letter-spacing: 0 !important; text-transform: none !important; font-size: var(--fs-cap, 11.5px) !important; }
+.ds.nh-desk .nh-item-eyebrow, .ds.nh-phone .nh-item-eyebrow { letter-spacing: .09em; text-transform: uppercase; font-size: var(--fs-cap, 12px); font-weight: 700 !important; }
+.ds[dir="rtl"] .nh-item-eyebrow { letter-spacing: 0 !important; text-transform: none !important; font-size: var(--fs-cap, 12px) !important; }
 
 /* NOW-07: Before tomorrow's owned, timed rows. */
 .ds .nh-rows li { gap: 10px; padding: 10px 12px; border-radius: 14px; background: #f4f6fb; }
-.ds .nh-row-av { flex: none; display: grid; place-items: center; inline-size: 26px; block-size: 26px; border-radius: 50%; background: var(--k-date); color: #fff; font: 700 var(--fs-cap, 11.5px)/1 var(--font-sans) !important; }
+.ds .nh-row-av { flex: none; display: grid; place-items: center; inline-size: 26px; block-size: 26px; border-radius: 50%; background: var(--k-date); color: #fff; font: 700 var(--fs-cap, 12px)/1 var(--font-sans) !important; }
 .ds .nh-row-av.ico { background: var(--k-step); }
 .ds .nh-rows .what b { font-size: var(--fs-sm, 13px); font-weight: 600 !important; }
-.ds .nh-rows .when { margin-inline-start: auto; font-size: var(--fs-cap, 11.5px); font-weight: 700 !important; color: var(--sapphire-deep); white-space: nowrap; }
+.ds .nh-rows .when { margin-inline-start: auto; font-size: var(--fs-cap, 12px); font-weight: 700 !important; color: var(--sapphire-deep); white-space: nowrap; }
 
 /* NOW-08: the children's rail — avatar, name over age, the newest in the display face, the tag line, the tinted Next panel. */
 .ds .nh-child-head { flex-wrap: nowrap; gap: 12px; }
@@ -238,7 +238,7 @@
 .ds .nh-child-who { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .ds .nh-child-newest .nh-child-label { font-family: var(--font-display) !important; font-weight: 400 !important; color: var(--ink); }
 .ds .nh-child-newest { font-family: var(--font-display) !important; font-size: var(--fs-lede, 17px); line-height: 1.35; }
-.ds .nh-child-tag { margin: 0; font-size: var(--fs-cap, 11.5px); color: var(--ink-soft); }
+.ds .nh-child-tag { margin: 0; font-size: var(--fs-cap, 12px); color: var(--ink-soft); }
 .ds .nh-child-next { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; background: #eef3fb; font-size: var(--fs-sm, 13px); line-height: 1.35; }
 .ds .nh-child-next .nh-child-label { color: var(--ink); font-weight: 700 !important; }
 .ds .nh-child-leaf { flex: none; fill: #fff; stroke: var(--k-moment); stroke-width: 1.8; stroke-dasharray: 3 2; }
@@ -247,7 +247,7 @@
 /* JOURNEY-11: the routine focus in its kind colour (AB-FirstWeek Day 6). */
 .ds .nh-sheet-routine { background: linear-gradient(160deg, #f6f2ff, var(--card) 62%); }
 .ds .nh-routine-focus { display: flex; flex-direction: column; gap: 12px; }
-.ds .nh-rf-kicker { margin: 0; font-size: var(--fs-cap, 11.5px); font-weight: 700 !important; letter-spacing: .09em; text-transform: uppercase; color: var(--k-step); }
+.ds .nh-rf-kicker { margin: 0; font-size: var(--fs-cap, 12px); font-weight: 700 !important; letter-spacing: .09em; text-transform: uppercase; color: var(--k-step); }
 .ds[dir="rtl"] .nh-rf-kicker { letter-spacing: 0; font-size: var(--fs-sm, 13px); }
 .ds .nh-rf-title { margin: 0; font-family: var(--font-display) !important; font-weight: 500 !important; font-size: var(--fs-h2, 32px); line-height: 1.08; color: var(--ink); text-wrap: balance; }
 .ds .nh-rf-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -264,7 +264,7 @@
 /* JOURNEY-05: Works best with two. */
 .ds .nh-share { display: flex; flex-direction: column; gap: 10px; }
 .ds .nh-share-card { display: flex; flex-direction: column; gap: 12px; padding: 22px 24px; border-radius: 24px; background: var(--card); box-shadow: var(--e2); }
-.ds .nh-share-eyebrow { margin: 0; font-size: var(--fs-cap, 11.5px); font-weight: 700 !important; letter-spacing: .09em; text-transform: uppercase; color: var(--k-step); }
+.ds .nh-share-eyebrow { margin: 0; font-size: var(--fs-cap, 12px); font-weight: 700 !important; letter-spacing: .09em; text-transform: uppercase; color: var(--k-step); }
 .ds[dir="rtl"] .nh-share-eyebrow { letter-spacing: 0; font-size: var(--fs-sm, 13px); }
 .ds .nh-share-title { margin: 0; font-family: var(--font-display) !important; font-weight: 500 !important; font-size: var(--fs-h2, 32px); line-height: 1.12; color: var(--ink); text-wrap: balance; }
 .ds .nh-share-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: var(--fs-sm, 13px); }
@@ -287,7 +287,7 @@
    The children's heading is the board's cap eyebrow ("THE CHILDREN · ONE LINE EACH"; HE keeps
    its case). The Focus card's practice title is the Foundations "focus title": Fraunces 500 at
    display optical size, never the 600 card weight the shared h2 rule gives it. */
-.ds .nh-children-title, .ds .nh-desk-children .nh-children-title { font-size: var(--fs-cap, 11.5px); font-weight: 700 !important; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-soft); }
+.ds .nh-children-title, .ds .nh-desk-children .nh-children-title { font-size: var(--fs-cap, 12px); font-weight: 700 !important; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-soft); }
 .ds[dir="rtl"] .nh-children-title, [dir="rtl"] .ds .nh-children-title { font-size: var(--fs-sm, 13px); letter-spacing: 0; text-transform: none; }
 .ds .nh-sheet .practice-title-one { font-family: var(--font-display) !important; font-weight: 500 !important; font-size: var(--fs-h2, 32px); line-height: 1.08; letter-spacing: -.01em; font-variation-settings: "opsz" 144; }
 .ds.nh-phone .nh-sheet .practice-title-one { font-size: var(--fs-h3, 22px); }

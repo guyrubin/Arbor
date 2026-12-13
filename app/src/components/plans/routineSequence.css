@@ -21,13 +21,13 @@
 .rs-days { display: grid; gap: 8px; }
 .rs-days-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
 .rs-days-head b { font-size: var(--fs-sm, 13px); font-weight: 600; color: var(--arbor-ink); }
-.rs-days-head span { font-size: var(--fs-cap, 11.5px); color: var(--arbor-muted); }
+.rs-days-head span { font-size: var(--fs-cap, 12px); color: var(--arbor-muted); }
 .rs-days-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
 .rs-day { display: grid; justify-items: center; gap: 2px; inline-size: 100%; min-block-size: 64px; padding-block: 6px; padding-inline: 2px; border: 1px solid var(--arbor-rule); border-radius: 12px; background: var(--arbor-paper-elevated); color: var(--arbor-ink); cursor: pointer; }
 .rs-day:hover:not(:disabled) { border-color: var(--arbor-rule-strong); }
 .rs-day[aria-pressed="true"] { border-color: var(--arbor-clay); background: var(--arbor-tint); box-shadow: 0 0 0 3px color-mix(in srgb, var(--arbor-clay) 14%, transparent); }
 .rs-day:disabled { cursor: default; opacity: .5; }
-.rs-day-wd { font-size: var(--fs-cap, 11.5px); line-height: 1.2; color: var(--arbor-muted); }
+.rs-day-wd { font-size: var(--fs-cap, 12px); line-height: 1.2; color: var(--arbor-muted); }
 .rs-day-n { font-size: var(--fs-body, 15px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .rs-day-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; min-block-size: 6px; }
 .rs-day-dots i { inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--arbor-rule-strong); }
@@ -51,8 +51,8 @@
 .rs-current:focus { outline: none; }
 .rs-current:focus-visible { outline: 3px solid var(--arbor-sapphire-bright); outline-offset: 3px; }
 .rs-now-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
-.rs-now-eb { margin: 0; font: 700 var(--fs-cap, 11.5px)/1.3 var(--font-sans); letter-spacing: .09em; text-transform: uppercase; color: color-mix(in srgb, var(--arbor-on-accent) 82%, var(--arbor-k-step)); }
-.rs-now-day { margin: 0; margin-inline-start: auto; font-size: var(--fs-cap, 11.5px); font-weight: 600; color: color-mix(in srgb, var(--arbor-on-accent) 80%, var(--arbor-k-date)); }
+.rs-now-eb { margin: 0; font: 700 var(--fs-cap, 12px)/1.3 var(--font-sans); letter-spacing: .09em; text-transform: uppercase; color: color-mix(in srgb, var(--arbor-on-accent) 82%, var(--arbor-k-step)); }
+.rs-now-day { margin: 0; margin-inline-start: auto; font-size: var(--fs-cap, 12px); font-weight: 600; color: color-mix(in srgb, var(--arbor-on-accent) 80%, var(--arbor-k-date)); }
 .rs-now-title { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: var(--fs-h2, 32px); line-height: 1.05; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .rs-current[data-state="done"] .rs-now-title { font-size: var(--fs-h3, 22px); line-height: 1.2; }
 .rs-now-sub { margin: 0; font-size: var(--fs-sm, 13px); line-height: 1.45; color: color-mix(in srgb, var(--arbor-on-accent) 86%, var(--arbor-k-date)); }
@@ -75,7 +75,7 @@
 .rs-insp { position: relative; display: grid; gap: 10px; padding-block: 14px 8px; padding-inline: 16px; border: 1px solid var(--arbor-rule); border-radius: 16px; background: var(--arbor-paper-elevated); }
 .rs-insp::before { background: var(--arbor-rule-strong); }
 .rs-insp[data-state="done"]::before { background: var(--arbor-k-plan); }
-.rs-eyebrow { margin: 0; font-size: var(--fs-cap, 11.5px); font-weight: 700; letter-spacing: .04em; color: var(--arbor-clay-deep); }
+.rs-eyebrow { margin: 0; font-size: var(--fs-cap, 12px); font-weight: 700; letter-spacing: .04em; color: var(--arbor-clay-deep); }
 .rs-insp-text { margin: 0; font-family: var(--font-display); font-size: var(--fs-h3, 22px); font-weight: 700; line-height: 1.25; color: var(--arbor-ink); }
 .rs-pill { display: inline-flex; align-items: center; gap: 6px; justify-self: start; margin: 0; padding-block: 4px; padding-inline: 8px 12px; border-radius: 999px; background: var(--arbor-paper-deep); font-size: var(--fs-sm, 13px); font-weight: 600; color: var(--arbor-ink-soft); }
 .rs-pill[data-state="done"] { background: var(--arbor-k-plan-w); color: var(--arbor-k-plan-i); }

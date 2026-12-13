@@ -65,7 +65,7 @@
   /* v16 (arbor2030.css, 11 Dec): the keyboard focus ring and its halo. */
   --focus: var(--arbor-sapphire-bright, #2b7fff); --focus-halo: #2b7fff47;
   /* v16 named type scale (arbor2030.css): cap · sm · body · lede · h3 · h2 · h1. No ad-hoc sizes on adopting surfaces. */
-  --fs-cap: 11.5px; --fs-sm: 13px; --fs-body: 15px; --fs-lede: 17px; --fs-h3: 22px; --fs-h2: 32px; --fs-h1: 52px;
+  --fs-cap: 12px; --fs-sm: 13px; --fs-body: 15px; --fs-lede: 17px; --fs-h3: 22px; --fs-h2: 32px; --fs-h1: 52px;
 }
 @media (prefers-reduced-motion: reduce) {
   :root, .arbor-app, .arbor-parent { --t-keep: 120ms; --t-open: 120ms; --ease-spring: var(--ease-out); }
