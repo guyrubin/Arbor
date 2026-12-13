@@ -2004,7 +2004,7 @@ async function horizonRound(cell, record) {
   await press(page.locator(ALL_GAMES));
   const games = ['skyshift', 'flip-fever', 'echo-heist'];
   for (const id of games) {
-    await press(page.locator('[data-studio3-sheet-tile="' + id + '"]'));
+    await press(page.locator('#s3-all-games [data-horizon-game="' + id + '"]'));
     const game = page.locator('[data-horizon="' + id + '"]');
     await game.waitFor();
     await game.locator('[data-horizon-actor="0"][data-game-hero-source="current-character"] img[data-hero-pose]').first().waitFor({ state: 'attached' });
