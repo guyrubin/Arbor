@@ -52,8 +52,8 @@ const OLDER = { ...NO_ACTIVITY, toybox: { ...NO_ACTIVITY.toybox, activities: 1 }
 const EXPECTED: Record<string, unknown> = { 60: UNDER_SIX, 72: FULL, 96: FULL, 107: FULL, 108: OLDER, 120: OLDER, unknown: NO_ACTIVITY };
 /** All games sheet: room → tile count (activities + Chaos Garage). */
 const EXPECTED_SHEET: Record<string, Record<string, number>> = {
-  60: { toybox: 6, story: 3, cozy: 4 },
-  72: { toybox: 6, story: 3, sound: 2, trail: 7, cozy: 4 }, 96: { toybox: 6, story: 3, sound: 2, trail: 7, cozy: 4 }, 107: { toybox: 6, story: 3, sound: 2, trail: 7, cozy: 4 },
+  60: { toybox: 8, story: 4, cozy: 4 },
+  72: { toybox: 7, story: 4, sound: 2, trail: 8, cozy: 4 }, 96: { toybox: 7, story: 4, sound: 2, trail: 8, cozy: 4 }, 107: { toybox: 7, story: 4, sound: 2, trail: 8, cozy: 4 },
   108: { toybox: 2, story: 1, trail: 1 }, 120: { toybox: 2, story: 1, trail: 1 }, unknown: { toybox: 1 },
 };
 

@@ -249,7 +249,7 @@ export function createPainter(c, art, actors, he, low) {
     for (let a of visible) {
       group();
       if (a.i < g.passed) c.globalAlpha = 0.35;
-      for (let [y, r, b] of doors(a, t)) {
+      for (let [y, r, b] of doors(a, t, g.pace)) {
         gate(a.x - d, y, r, b, 0, a.drift);
         gate(a.x - d, y, r, b, 1, a.drift);
       }
@@ -275,6 +275,14 @@ export function createPainter(c, art, actors, he, low) {
     deck(210, g.y + 38, tilt, power);
     move(0, 210, g.y - 5, 1.08, 1, tilt, g.hurt > 0 ? 0.6 : 1);
     let next = g.gates[g.passed];
+    if (next && g.pace === "gentle") {
+      const [y, radius] = doors(next, t, g.pace)[0];
+      if (Math.abs(g.y - y) > radius * 0.62) {
+        const sign = g.y > y ? -1 : 1;
+        line([265, g.y, 279, g.y + 14 * sign, 293, g.y], "#14345a", 12);
+        line([265, g.y, 279, g.y + 14 * sign, 293, g.y], "#fffbb4", 6);
+      }
+    }
     if (next && next.fork && next.x - d < 860)
       tip(he ? "זהב 250     •     כחול 100" : "Gold 250     •     Blue 100", 502);
   }
@@ -417,7 +425,7 @@ export function createPainter(c, art, actors, he, low) {
     roof();
     let n = g.history.length;
     for (let j = 0; j < g.copies.length + 1; j++) {
-      let h = n - j * 240 - 1,
+      let h = n - j * g.echoDelay - 1,
         pts = [];
       for (let i = Math.max(0, h - 100); i <= h; i += 3) pts.push(g.history[i].x, g.history[i].y + 10);
       if (pts.length > 3) {
@@ -427,6 +435,10 @@ export function createPainter(c, art, actors, he, low) {
       }
     }
     let pulse = low ? 0 : 3 * sin(6 * t);
+    if (g.carried && g.pace === "gentle") {
+      const dx = 480 - g.x, dy = 277 - g.y;
+      for (let k = 1; k < 8; k++) dot(g.x + dx * k / 8, g.y + dy * k / 8, 5, "#ffec80");
+    }
     glow(480, 277, 108, g.pop > 0 ? "#effa4fbe" : "#ffcd3c35");
     dot(480, 277, 59 + pulse, "#17254e", "#fecc49", 5);
     dot(480, 277, 49, null, "#ef7841", 2);

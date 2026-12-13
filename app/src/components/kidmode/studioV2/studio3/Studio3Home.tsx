@@ -25,6 +25,8 @@ import { studioActivityFits, type StudioActivityId, type StudioWorldId } from ".
 import { STUDIO3_ROOM_ORDER, studio3SheetSections } from "./studio3Rooms";
 import { studio3Copy } from "./studio3Copy";
 import type { ValleyGame } from "../games/valley/valleyGames";
+import { HORIZON, isHorizon, newGamesLabel } from "../games/horizon/catalogue";
+import { HorizonShelf } from "../games/horizon/HorizonShelf";
 import { ValleyGameShelf } from "../games/valley/ValleyGameShelf";
 import type { StudioOrigin } from "./studio3Origin";
 import { launchValleyMission, valleyFinished, valleyInvite, valleyMissionsFor, valleyTurn, VALLEY_MISSION_ROOM } from "../missions/discover/valleyMissions";
@@ -135,6 +137,11 @@ export default function Studio3Home({ games = [], onValleyGame, onRoom, onGarage
     return () => clearTimeout(id);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once per visit (the guard above)
   const sheet = studio3SheetSections(childProfile, lang, { sneakEnabled: sneakFreezeFlagOn() }).filter(({ room }) => rooms.includes(room));
+  // The featured row owns these tiles, even if a room also has a physical shortcut.
+  const featured = HORIZON.filter(game => sheet.some(section => section.tiles.some(t => t.kind === "activity" && t.id === game.id)));
+  const roomSections = sheet.map(({ room, tiles }) => ({
+    room, tiles: tiles.filter(tile => tile.kind !== "activity" || !isHorizon(tile.id)),
+  })).filter(section => section.tiles.length);
   // The hero fills its stage: the figure is drawn at 260 x 330 and scaled to the stage's
   // measured box, so it is never a small figure lost in the sky or cut by the dock.
   const stageRef = useRef<HTMLDivElement>(null);
@@ -236,10 +243,16 @@ export default function Studio3Home({ games = [], onValleyGame, onRoom, onGarage
       </button>
     </div>
     <nav className="s3-home__places" aria-label={copy.whereTo}>
+      <button type="button" className="s3-place s3-place--all" data-studio3-all="" aria-expanded={allOpen} aria-controls="s3-all-games" onClick={() => setAllOpen((o) => !o)}>
+        <span className="s3-place__art" aria-hidden="true" data-s3-cast="all"><img src={STUDIO3_CAST_CARDS.all.src480} srcSet={`${STUDIO3_CAST_CARDS.all.src480} 480w, ${STUDIO3_CAST_CARDS.all.src} 1536w`} sizes="(max-width: 760px) 50vw, 360px" alt="" draggable={false} decoding="async" style={{ objectPosition: STUDIO3_CAST_CARDS.all.position }} />
+          {featured.length > 0 && <span className="hzn-new"><Sparkles size={14} aria-hidden="true" />{newGamesLabel[lang]}</span>}
+        </span>
+        <span className="s3-place__text"><strong><LayoutGrid size={18} aria-hidden="true" />{copy.dock.all}</strong><small>{copy.allTag}</small></span>
+      </button>
       {/* One card per open room (P0, 6 Dec): a room whose only offer is a door (the bookshelf, the
           garage) keeps its card; openRooms already hid any room with nothing to open. */}
       {rooms.map((room, i) => {
-        const tiles = sheet.find((sec) => sec.room === room)?.tiles ?? [];
+        const tiles = roomSections.find((sec) => sec.room === room)?.tiles ?? [];
         const acts = tiles.filter((t) => t.kind !== "chaosGarage") as { kind: string; id: StudioActivityId }[];
         return <button key={room} type="button" className="s3-place" data-studio3-portal={room} data-suggested={sproutHint.key === room || (valleyShown && valleyId && VALLEY_MISSION_ROOM[valleyId] === room) || undefined} style={{ animationDelay: `${i * 60}ms` }} onClick={() => onRoom(room)}>
           <span className="s3-place__art" aria-hidden="true" data-s3-cast={room}><img src={STUDIO3_CAST_CARDS[room].src480} srcSet={`${STUDIO3_CAST_CARDS[room].src480} 480w, ${STUDIO3_CAST_CARDS[room].src} 1536w`} sizes="(max-width: 760px) 50vw, 360px" alt="" draggable={false} decoding="async" style={{ objectPosition: STUDIO3_CAST_CARDS[room].position }} /></span>
@@ -247,10 +260,6 @@ export default function Studio3Home({ games = [], onValleyGame, onRoom, onGarage
           {acts.length > 0 && <span className="s3-place__more" aria-hidden="true">{acts.slice(0, 3).map((t) => <i key={t.id}><StudioActivityArt id={t.id} /></i>)}</span>}
         </button>;
       })}
-      <button type="button" className="s3-place s3-place--all" data-studio3-all="" aria-expanded={allOpen} aria-controls="s3-all-games" onClick={() => setAllOpen((o) => !o)}>
-        <span className="s3-place__art" aria-hidden="true" data-s3-cast="all"><img src={STUDIO3_CAST_CARDS.all.src480} srcSet={`${STUDIO3_CAST_CARDS.all.src480} 480w, ${STUDIO3_CAST_CARDS.all.src} 1536w`} sizes="(max-width: 760px) 50vw, 360px" alt="" draggable={false} decoding="async" style={{ objectPosition: STUDIO3_CAST_CARDS.all.position }} /></span>
-        <span className="s3-place__text"><strong><LayoutGrid size={18} aria-hidden="true" />{copy.dock.all}</strong><small>{copy.allTag}</small></span>
-      </button>
     </nav>
     {/* KS3-I A1: All games is a picture index of the rooms: each section is a room (its picture and
         its name), each tile an activity that room holds (or Chaos Garage under the Toybox). A tile
@@ -260,8 +269,9 @@ export default function Studio3Home({ games = [], onValleyGame, onRoom, onGarage
         <h2>{copy.dock.all}</h2>
         <button type="button" className="s3-sheet__close" onClick={() => setAllOpen(false)}><X size={22} aria-hidden="true" /><span>{copy.dock.close}</span></button>
       </div>
+      <HorizonShelf games={featured} lang={lang} open={id => onActivity ? onActivity(id, FROM_SHEET) : onCollection()} />
       {onValleyGame && <ValleyGameShelf games={games} lang={lang} open={game => onValleyGame(game, FROM_SHEET)} />}
-      {sheet.map(({ room, tiles }) => {
+      {roomSections.map(({ room, tiles }) => {
         const portal = STUDIO3_PORTALS[room];
         return <section key={room} className="s3-sheet__room" data-studio3-sheet-room={room} aria-label={copy.rooms[room].title}>
           <h3><span className="s3-sheet__badge" aria-hidden="true"><img src={portal.src} alt="" draggable={false} decoding="async" loading="lazy" style={{ objectPosition: portal.position }} /></span><span>{copy.rooms[room].title}</span></h3>
