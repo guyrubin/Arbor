@@ -295,6 +295,9 @@ try {
         assert((await need('notes').innerText()).includes(fixture.child.name.split(' ')[0]));
         await act('notes').click();
         await visible(byId('week-notes'));
+        assert.equal(await byId('profile-about').getByRole('heading', { level: 1 }).count(), 1);
+        assert.equal(await byId('profile-about').locator('#about-title').count(), 1);
+        await focused(byId('week-notes').getByRole('heading', { level: 1 }));
         assert(page.url().endsWith('#/profile?section=pending'));
         await byId('week-notes-back').click();
         await visible(byId('week-glance'));

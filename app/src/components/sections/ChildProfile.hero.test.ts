@@ -122,7 +122,20 @@ describe("GP-26 / IA-09 — the strengths leaf lives in About's strengths area",
 
 describe("W2 — a useful identity header", () => {
   it("has one route h1, no empty identity banner or duplicate PageHeader", () => {
-    expect(src.match(/<h1[\s>]/g)).toHaveLength(1);
+    // Pending review is an early return. Each exclusive route renders one title.
+    const start = src.lastIndexOf("if (reviewPending) {");
+    const end = src.indexOf("\n  }", start);
+    expect(start).toBeGreaterThan(0);
+    expect(end).toBeGreaterThan(start);
+    const pending = src.slice(start, end);
+    const about = src.slice(0, start) + src.slice(end);
+    expect(pending).toContain("return (");
+    expect(pending).toContain('data-testid="week-notes"');
+    expect(pending).not.toContain("{band}");
+    expect(pending.match(/<h1[\s>]/g)).toHaveLength(1);
+    expect(pending).toContain('id="about-title" tabIndex={-1} ref={notesHeading}');
+    expect(about.match(/<h1[\s>]/g)).toHaveLength(1);
+    expect(about.match(/\{band\}/g)).toHaveLength(1);
     expect(src).not.toContain("<PageHeader");
     expect(src).not.toContain('h-[90px]');
     expect(heading).toContain('<h1 id="about-title" className="hero">');
