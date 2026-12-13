@@ -1,3 +1,4 @@
+import { HORIZON, type HorizonId } from "./games/horizon/catalogue";
 import { offersForChild } from "../../../lib/age/playGate";
 import type { AgedChild } from "../../../lib/age/forChild";
 import { KID_WORLDS, SNEAK_FREEZE_WORLD } from "../kidWorlds";
@@ -18,7 +19,7 @@ export type StudioMakerId = typeof STUDIO_MAKERS[number]["id"];
 /** The one authority for "is this a maker". */
 export const STUDIO_MAKER_IDS: readonly StudioMakerId[] = STUDIO_MAKERS.map(m => m.id);
 export function isStudioMakerId(id: string): id is StudioMakerId { return (STUDIO_MAKER_IDS as readonly string[]).includes(id); }
-export type StudioActivityId = StudioMakerId | "river-rescue" | "feelings-forest" | "rhythm-garden" | "memory" | "feelings" | "mimic" | "sound-explorer" | "pattern" | "calm-builder" | "beat" | "puzzle" | "sneak" | "reading" | "adventures" | "pose" | "speech";
+export type StudioActivityId = HorizonId | StudioMakerId | "river-rescue" | "feelings-forest" | "rhythm-garden" | "memory" | "feelings" | "mimic" | "sound-explorer" | "pattern" | "calm-builder" | "beat" | "puzzle" | "sneak" | "reading" | "adventures" | "pose" | "speech";
 export type StudioLanguage = "en" | "he";
 export interface StudioActivity { id: StudioActivityId; worldId: StudioWorldId; legacyWorldId?: string; ageBands: readonly string[]; languages: readonly StudioLanguage[] }
 export const STUDIO_V2_WORLDS: readonly StudioWorldId[] = ["playbank", "stories", "studio", "feelings"];
@@ -41,6 +42,7 @@ export const STUDIO_V2_ACTIVITIES: readonly StudioActivity[] = [
   legacy("beat", "studio"),
   { id: "sound-explorer", worldId: "studio", ageBands: SNEAK_FREEZE_WORLD.ageBands, languages: both },
   legacy("pose", "studio"), legacy("speech", "studio"),
+  ...HORIZON.map(({ id, worldId, ageBands }) => ({ id, worldId, ageBands, languages: both })),
   ...STUDIO_MAKERS.map(m => ({ id: m.id, worldId: m.worldId, ageBands: SNEAK_FREEZE_WORLD.ageBands, languages: both })),
 ];
 /** The child menu is intentionally curated. Legacy routes and keepsakes remain
@@ -55,7 +57,7 @@ export const STUDIO_GAME_SELECTION: readonly StudioActivityId[] = [
 export function studioMenuActivities(...args: Parameters<typeof studioActivitiesForChild>): StudioActivity[] {
   const eligible = studioActivitiesForChild(...args);
   // The twelve makers are on for every child (Guy, 16 Nov); the B-GAME-39 games stay behind the device switch.
-  const offered = [...STUDIO_GAME_SELECTION, ...STUDIO_MAKER_IDS];
+  const offered = [...HORIZON.map(game => game.id), ...STUDIO_GAME_SELECTION, ...STUDIO_MAKER_IDS];
   return offered.flatMap(id => eligible.filter(activity => activity.id === id));
 }
 export function studioActivity(id: string): StudioActivity | undefined { return STUDIO_V2_ACTIVITIES.find(a => a.id === id); }

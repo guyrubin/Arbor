@@ -10,6 +10,9 @@ import { studio3FlagOn } from './studioV2/studio3/studio3Flag';
  * nowhere else is anything changed. The makers are their own activities, so
  * their loaders are plain: one chunk each, never on Home. */
 export const STUDIO_ACTIVITY_LOADERS = {
+  'skyshift': cachedModule(async () => ({ default: (await import('./studioV2/games/horizon/HorizonGame')).Skyshift })),
+  'flip-fever': cachedModule(async () => ({ default: (await import('./studioV2/games/horizon/HorizonGame')).FlipFever })),
+  'echo-heist': cachedModule(async () => ({ default: (await import('./studioV2/games/horizon/HorizonGame')).EchoHeist })),
   'river-rescue': cachedModule(async () => studioNextFlagOn() ? await import('./studioV2/games/adventures/RoverDelivery') : await import('./studioV2/games/adventures/RiverRescue')),
   'feelings-forest': cachedModule(() => import('./studioV2/games/adventures/FeelingsForest')),
   'rhythm-garden': cachedModule(async () => studioNextFlagOn() ? await import('./studioV2/games/adventures/HeroBand') : await import('./studioV2/games/adventures/RhythmGarden')),

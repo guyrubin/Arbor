@@ -87,6 +87,7 @@ const output = path.resolve(process.env.KIDS_STUDIO3_EVIDENCE_DIR || 'output/kid
 await mkdir(output, { recursive: true });
 const partArg = process.argv.indexOf('--part');
 const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
+if (partArg < 0) PARTS.add(23);
 /** KS3-H-1: the 390 x 844 phone the Play-line wrap was measured on, beside the release cells.
  *  Only parts that name these ids run on them. */
 const EXTRA_VIEWPORTS = [{ id: 'mobile390-en', w: 390, h: 844, lang: 'en' }, { id: 'mobile390-he', w: 390, h: 844, lang: 'he' },
@@ -1958,6 +1959,35 @@ const BOTTLES_TOY = {
   },
 };
 
+/** A ten-year-old's original games use only the ordinary Studio doors, portrait
+ * resolution, origin stack and child audio switch. No live family or API. */
+async function horizonRound(cell, record) {
+  const { page, press, viewport } = cell;
+  await cell.go();
+  await press(page.locator(ALL_GAMES));
+  const games = ['skyshift', 'flip-fever', 'echo-heist'];
+  for (const id of games) {
+    await press(page.locator('[data-studio3-sheet-tile="' + id + '"]'));
+    const game = page.locator('[data-horizon="' + id + '"]');
+    await game.waitFor();
+    await game.locator('[data-horizon-actor="0"][data-game-hero-source="current-character"] img[data-hero-pose]').first().waitFor({ state: 'attached' });
+    const canvas = game.locator('canvas');
+    const box = await canvas.boundingBox();
+    assert.ok(box && box.width > 220 && box.x >= -1 && box.x + box.width <= viewport.w + 1, id + ' fits');
+    await press(canvas);
+    await game.locator('.hzn__row button:last-child').waitFor();
+    await page.locator('[data-horizon][data-phase="play"]').waitFor();
+    const pause = game.locator('button[aria-label]').last();
+    await press(pause);
+    await page.locator('[data-horizon][data-phase="paused"]').waitFor();
+    await press(game.locator('.hzn__primary'));
+    await page.locator('[data-horizon][data-phase="play"]').waitFor();
+    await barBack(cell);
+    await page.locator('#s3-all-games').waitFor();
+  }
+  record.games = games;
+}
+
 // ── Matrix ──────────────────────────────────────────────────────────────────────────────
 const browser = await chromium.launch({ headless: true,
   ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {}),
@@ -1965,6 +1995,7 @@ const browser = await chromium.launch({ headless: true,
 });
 const results = [], failures = [], started = Date.now();
 const runs = [
+  [23, 'horizon-arcade', horizonRound, { months: 120, realHero: true }, ['mobile-en', 'mobile-he', 'landscape-he', 'desktop-en']],
   [1, 'valley', part1Valley, {}],
   [2, 'rooms-74m', part2Rooms, { months: 74 }],
   [2, 'rooms-38m', part2Rooms, { months: 38 }, ['mobile-en', 'desktop-he']],
