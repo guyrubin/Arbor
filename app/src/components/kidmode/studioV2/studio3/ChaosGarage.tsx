@@ -180,12 +180,11 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
     return () => clearTimeout(id);
   }, [phase, outcome]);
 
-  const change = (next: GarageBuild) => {
+  const change = (next: GarageBuild, source: "part" | "spring" = "part") => {
     if (next.wheels === build.wheels && next.winds === build.winds && next.addon === build.addon) return;
     bank.current?.unlock();
-    // winding sounds like winding; any other change keeps the synthesised tap
-    // The soft tap comes from the shared seam (onGamePiecePointerDown); winding adds its ratchet.
-    if (next.winds !== build.winds) bank.current?.play("ratchet");
+    // The drawer spring has already sounded. The manual crank gets one ratchet.
+    if (source !== "spring" && next.winds !== build.winds) bank.current?.play("ratchet");
     setHistory((h) => [...h, build]);
     setBuild(next);
     setChanged((n) => n + 1);
@@ -201,7 +200,7 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
       if (beat === "spring") {
         setDrawerOpen(true);
         bank.current?.play(GARAGE_SPRING_SFX);
-        if (build.winds < 3) { springDepth.current = history.length + 1; change({ ...build, winds: 3 }); }
+        if (build.winds < 3) { springDepth.current = history.length + 1; change({ ...build, winds: 3 }, "spring"); }
       } else bank.current?.play(GARAGE_SPOT_SFX.benchDrawer);
       setSay(copy.drawer[beat]);
       return;
@@ -267,7 +266,7 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
         <img src={STUDIO3_GARAGE.plate.src800} srcSet={`${STUDIO3_GARAGE.plate.src800} 800w, ${STUDIO3_GARAGE.plate.srcLarge} ${STUDIO3_GARAGE.plate.largeWidth}w`} sizes="(max-width: 640px) 200vw, 120vw" alt="" draggable={false} decoding="async" fetchPriority="high" />
         {/* G1: the picture's own objects, on a box with the picture's shape (the plate crops it like cover). */}
         <div className="s3-garage__map">
-          {GARAGE_SPOTS.map((s) => { const off = offstage.includes(s.key); return <button key={s.key} type="button" className="s3-spot" data-zone="" data-studio3-garage-spot={s.key}
+          {GARAGE_SPOTS.map((s) => { const off = offstage.includes(s.key); return <button key={s.key} type="button" className="s3-spot" data-zone="" data-studio3-garage-spot={s.key} data-kid-material-sound={GARAGE_SPOT_SFX[s.key] ? "" : undefined}
             data-offstage={off || undefined} tabIndex={off ? -1 : undefined} aria-hidden={off || undefined}
             data-react={poke?.key === s.key ? s.reaction : undefined} data-open={s.key === "benchDrawer" ? drawerOpen : undefined}
             aria-label={copy.spotNames[s.key]} onClick={() => touch(s)}
@@ -291,7 +290,7 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
       <div className="s3-tray__row" role="group" aria-label={copy.wheels}>
         <span className="s3-tray__cap">{copy.wheels}</span>
         {GARAGE_WHEELS.map((w) => <button key={w} type="button" className="s3-part" aria-pressed={build.wheels === w} aria-label={copy.wheelNames[w]} data-studio3-wheels={w} onClick={() => change({ ...build, wheels: w })}><img src={STUDIO3_GARAGE.wheels[w]} alt="" draggable={false} /></button>)}
-        <button type="button" className="s3-wind" aria-label={copy.wind} data-studio3-wind={build.winds} onClick={() => change({ ...build, winds: nextWinds(build.winds) })}>
+        <button type="button" className="s3-wind" data-kid-material-sound="" aria-label={copy.wind} data-studio3-wind={build.winds} onClick={() => change({ ...build, winds: nextWinds(build.winds) })}>
           <span style={{ display: "inline-flex", gap: 4 }} aria-hidden="true">{[1, 2, 3].map((n) => <i key={n} data-on={n <= build.winds} />)}</span>{copy.wind}
         </button>
       </div>

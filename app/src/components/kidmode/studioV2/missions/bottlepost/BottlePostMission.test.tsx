@@ -45,10 +45,10 @@ type Node = ReactElement<Record<string, unknown> & { children?: unknown }>;
 function nodes(node: unknown): Node[] { if (Array.isArray(node)) return node.flatMap(nodes); if (!isValidElement(node)) return []; return [node as Node, ...nodes((node as Node).props.children)]; }
 const kept = { kind: "bottle", shape: "flask", tint: "rose", finish: "gloss", stickers: [{ art: "star", slot: 0 }, { art: "moon", slot: 6 }] };
 const confirmedBottle = { id: "bottle", ownerId: "owner", childId: "kid", creation: kept };
-let closed = 0, makes = 0;
+let closed = 0, makes = 0, makerOpen = true;
 function draw(): Node[] {
   h.cursor = 0; h.effects = [];
-  const tree = nodes(BottlePostMission({ onClose: () => { closed += 1; }, onMake: () => { makes += 1; } }));
+  const tree = nodes(BottlePostMission({ makerOpen, onClose: () => { closed += 1; }, onMake: () => { makes += 1; } }));
   h.effects.splice(0).forEach((fn) => fn());
   return tree;
 }
@@ -69,7 +69,31 @@ function sendWith(tree: Node[], first: "preview" | "ready", note = "sun") {
   return tap(t, "float");
 }
 
-beforeEach(() => { h.slots = []; h.lang = "en"; h.items = []; h.childId = "kid"; h.months = 84; h.say.mockClear(); closed = 0; makes = 0; clearBottlePostMaking(); spendStudio3Resume(); });
+beforeEach(() => { h.slots = []; h.lang = "en"; h.items = []; h.childId = "kid"; h.months = 84; h.say.mockClear(); closed = 0; makes = 0; makerOpen = true; clearBottlePostMaking(); spendStudio3Resume(); });
+
+describe("A Trail-only sitting", () => {
+  for (const lang of ["en", "he"] as const) {
+    it(`keeps the ready bottle playable with no Toybox invitation in ${lang}`, () => {
+      makerOpen = false;
+      h.lang = lang;
+      const invite = draw();
+      expect(lineOf(invite)).toBe(bottlePostCopy(lang).invite.readyOnly);
+      expect(go(invite, "make")).toBeUndefined();
+      const finish = tap(sendWith(invite, "ready"), "finish");
+      expect(go(finish, "make")).toBeUndefined();
+      expect(go(finish, "pick")).toBeTruthy();
+      expect(go(finish, "leave")).toBeTruthy();
+      expect(makes).toBe(0);
+    });
+  }
+  it("allows a confirmed bottle without a shortcut to its maker", () => {
+    makerOpen = false;
+    h.items = [confirmedBottle];
+    const preview = tap(draw(), "preview");
+    expect(go(preview, "make")).toBeUndefined();
+    expect(go(preview, "pick")).toBeTruthy();
+  });
+});
 
 describe("The Bottle Post: kept vs pending vs none", () => {
   it("no confirmed bottle: ready-made, make and not now; never 'use my bottle'", () => {

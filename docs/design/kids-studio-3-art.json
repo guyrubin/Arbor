@@ -917,17 +917,374 @@
    }
   },
   {
+   "path": "/audio/kid/studio3-sfx/foley/bell-d5.m4a",
+   "sha256": "6690746cc2b7aab15a7886381f22a80b8459542676bc2f1903cab1e29c92d249",
+   "what": "bell-d5 room sound",
+   "source": {
+    "tool": "Offline oscillator and noise synthesis (Arbor Sound Kit, seed 433)",
+    "model": null,
+    "job": null,
+    "post": "48 kHz mono source, 115 Hz high-pass, short early reflections, FFmpeg AAC 112 kb/s"
+   },
+   "licence": "Original Arbor sound design. No external recordings, voice or likeness.",
+   "date": "2026-12-13",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/drum-1.m4a",
+   "sha256": "27b228758c3380853aad25aa474036bb2008e58ff8fb3d29aa299aa3abd2d1cd",
+   "what": "drum-1 room sound",
+   "source": {
+    "tool": "Offline oscillator and noise synthesis (Arbor Sound Kit, seed 433)",
+    "model": null,
+    "job": null,
+    "post": "48 kHz mono source, 115 Hz high-pass, short early reflections, FFmpeg AAC 112 kb/s"
+   },
+   "licence": "Original Arbor sound design. No external recordings, voice or likeness.",
+   "date": "2026-12-13",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/drum-2.m4a",
+   "sha256": "362168160f9ef04fbd9f2f1f0c057531e2311e85fcb6218bf7b7e912e3220739",
+   "what": "drum-2 room sound",
+   "source": {
+    "tool": "Offline oscillator and noise synthesis (Arbor Sound Kit, seed 433)",
+    "model": null,
+    "job": null,
+    "post": "48 kHz mono source, 115 Hz high-pass, short early reflections, FFmpeg AAC 112 kb/s"
+   },
+   "licence": "Original Arbor sound design. No external recordings, voice or likeness.",
+   "date": "2026-12-13",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/drum-3.m4a",
+   "sha256": "04d91ecde2844b829e519d11d98c5850eeb36da608f8c50ce346ea78aeac803b",
+   "what": "drum-3 room sound",
+   "source": {
+    "tool": "Offline oscillator and noise synthesis (Arbor Sound Kit, seed 433)",
+    "model": null,
+    "job": null,
+    "post": "48 kHz mono source, 115 Hz high-pass, short early reflections, FFmpeg AAC 112 kb/s"
+   },
+   "licence": "Original Arbor sound design. No external recordings, voice or likeness.",
+   "date": "2026-12-13",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/glass-a4-1.m4a",
+   "sha256": "7b16f119eabe69f2b5d9d1edaaa333892c95c0bdd030c06666c49703ba9d5998",
+   "what": "glass-a4-1 room sound",
+   "source": {
+    "tool": "Offline oscillator and noise synthesis (Arbor Sound Kit, seed 433)",
+    "model": null,
+    "job": null,
+    "post": "48 kHz mono source, 115 Hz high-pass, short early reflections, FFmpeg AAC 112 kb/s"
+   },
+   "licence": "Original Arbor sound design. No external recordings, voice or likeness.",
+   "date": "2026-12-13",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/glass-a4-2.m4a",
+   "sha256": "62c66f75ada6997a0466c5e2725f676800f8312f656c38f6a10e13269bcba854",
+   "what": "glass-a4-2 room sound",
+   "source": {
+    "tool": "Offline oscillator and noise synthesis (Arbor Sound Kit, seed 433)",
+    "model": null,
+    "job": null,
+    "post": "48 kHz mono source, 115 Hz high-pass, short early reflections, FFmpeg AAC 112 kb/s"
+   },
+   "licence": "Original Arbor sound design. No external recordings, voice or likeness.",
+   "date": "2026-12-13",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/glass-a4-3.m4a",
+   "sha256": "5476331f803c39d519e844bf41233bc9d121c2ceefe164a511ca8fbb6d52b399",
+   "what": "glass-a4-3 room sound",
+   "source": {
+    "tool": "Offline oscillator and noise synthesis (Arbor Sound Kit, seed 433)",
+    "model": null,
+    "job": null,
+    "post": "48 kHz mono source, 115 Hz high-pass, short early reflections, FFmpeg AAC 112 kb/s"
+   },
+   "licence": "Original Arbor sound design. No external recordings, voice or likeness.",
+   "date": "2026-12-13",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/harp-e5-1.m4a",
+   "sha256": "e0fa611aa53f5c32035cd81ed7cc127b76b4af8adc7295e7d904adf624511248",
+   "what": "harp-e5-1 room sound",
+   "source": {
+    "tool": "Offline oscillator and noise synthesis (Arbor Sound Kit, seed 433)",
+    "model": null,
+    "job": null,
+    "post": "48 kHz mono source, 115 Hz high-pass, short early reflections, FFmpeg AAC 112 kb/s"
+   },
+   "licence": "Original Arbor sound design. No external recordings, voice or likeness.",
+   "date": "2026-12-13",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/harp-e5-2.m4a",
+   "sha256": "f593e28dd85c8dc4c368aecf6067f6b6be72d7b5f8eb777537fd750c100d82b4",
+   "what": "harp-e5-2 room sound",
+   "source": {
+    "tool": "Offline oscillator and noise synthesis (Arbor Sound Kit, seed 433)",
+    "model": null,
+    "job": null,
+    "post": "48 kHz mono source, 115 Hz high-pass, short early reflections, FFmpeg AAC 112 kb/s"
+   },
+   "licence": "Original Arbor sound design. No external recordings, voice or likeness.",
+   "date": "2026-12-13",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/harp-e5-3.m4a",
+   "sha256": "46fe4fb5007f7afed5aa06b8ae3372ecd0a1e590b293bf89a5733cda9a26d6e1",
+   "what": "harp-e5-3 room sound",
+   "source": {
+    "tool": "Offline oscillator and noise synthesis (Arbor Sound Kit, seed 433)",
+    "model": null,
+    "job": null,
+    "post": "48 kHz mono source, 115 Hz high-pass, short early reflections, FFmpeg AAC 112 kb/s"
+   },
+   "licence": "Original Arbor sound design. No external recordings, voice or likeness.",
+   "date": "2026-12-13",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/marimba-c5.m4a",
+   "sha256": "94148d9e84f095960aedd37893c2cc3abe069fbc187a4e149b0f26567ea96fbf",
+   "what": "marimba-c5 room sound",
+   "source": {
+    "tool": "Offline oscillator and noise synthesis (Arbor Sound Kit, seed 433)",
+    "model": null,
+    "job": null,
+    "post": "48 kHz mono source, 115 Hz high-pass, short early reflections, FFmpeg AAC 112 kb/s"
+   },
+   "licence": "Original Arbor sound design. No external recordings, voice or likeness.",
+   "date": "2026-12-13",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/marimba-g4.m4a",
+   "sha256": "fd45c9d9f31fa144d2bf2febbd03605764022c45c0993cb8a737acf68a82bd7e",
+   "what": "marimba-g4 room sound",
+   "source": {
+    "tool": "Offline oscillator and noise synthesis (Arbor Sound Kit, seed 433)",
+    "model": null,
+    "job": null,
+    "post": "48 kHz mono source, 115 Hz high-pass, short early reflections, FFmpeg AAC 112 kb/s"
+   },
+   "licence": "Original Arbor sound design. No external recordings, voice or likeness.",
+   "date": "2026-12-13",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/page-1.m4a",
+   "sha256": "852d007cccb8d42b40196d89e0d0118ad22795612e10479533227bdc416c61f9",
+   "what": "page-1 room sound",
+   "source": {
+    "tool": "Offline oscillator and noise synthesis (Arbor Sound Kit, seed 433)",
+    "model": null,
+    "job": null,
+    "post": "48 kHz mono source, 115 Hz high-pass, short early reflections, FFmpeg AAC 112 kb/s"
+   },
+   "licence": "Original Arbor sound design. No external recordings, voice or likeness.",
+   "date": "2026-12-13",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/page-2.m4a",
+   "sha256": "a19dde51c8270e0adbe1011383ee24e9f4e0320829ef3eccb77b33652a8df39d",
+   "what": "page-2 room sound",
+   "source": {
+    "tool": "Offline oscillator and noise synthesis (Arbor Sound Kit, seed 433)",
+    "model": null,
+    "job": null,
+    "post": "48 kHz mono source, 115 Hz high-pass, short early reflections, FFmpeg AAC 112 kb/s"
+   },
+   "licence": "Original Arbor sound design. No external recordings, voice or likeness.",
+   "date": "2026-12-13",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/page-3.m4a",
+   "sha256": "fc0e1d8f1d84544e618eb6ff688c47fbfeaa0abef7fbf35cd9636cb58989091a",
+   "what": "page-3 room sound",
+   "source": {
+    "tool": "Offline oscillator and noise synthesis (Arbor Sound Kit, seed 433)",
+    "model": null,
+    "job": null,
+    "post": "48 kHz mono source, 115 Hz high-pass, short early reflections, FFmpeg AAC 112 kb/s"
+   },
+   "licence": "Original Arbor sound design. No external recordings, voice or likeness.",
+   "date": "2026-12-13",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/pillow-1.m4a",
+   "sha256": "2f2c40bfc13c8a51de6ed98870167943b123f75aa3f74ee631342b3534be57ec",
+   "what": "pillow-1 room sound",
+   "source": {
+    "tool": "Offline oscillator and noise synthesis (Arbor Sound Kit, seed 433)",
+    "model": null,
+    "job": null,
+    "post": "48 kHz mono source, 115 Hz high-pass, short early reflections, FFmpeg AAC 112 kb/s"
+   },
+   "licence": "Original Arbor sound design. No external recordings, voice or likeness.",
+   "date": "2026-12-13",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/pillow-2.m4a",
+   "sha256": "2663a473422e0de76f28c4339c112588f5e098fc9ff08340039be6913a8af9ac",
+   "what": "pillow-2 room sound",
+   "source": {
+    "tool": "Offline oscillator and noise synthesis (Arbor Sound Kit, seed 433)",
+    "model": null,
+    "job": null,
+    "post": "48 kHz mono source, 115 Hz high-pass, short early reflections, FFmpeg AAC 112 kb/s"
+   },
+   "licence": "Original Arbor sound design. No external recordings, voice or likeness.",
+   "date": "2026-12-13",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/pillow-3.m4a",
+   "sha256": "f66fc313c5ef7bef2fd25ee3367f85ae4cc0cafdda117816e1fcb5a1b0988e1f",
+   "what": "pillow-3 room sound",
+   "source": {
+    "tool": "Offline oscillator and noise synthesis (Arbor Sound Kit, seed 433)",
+    "model": null,
+    "job": null,
+    "post": "48 kHz mono source, 115 Hz high-pass, short early reflections, FFmpeg AAC 112 kb/s"
+   },
+   "licence": "Original Arbor sound design. No external recordings, voice or likeness.",
+   "date": "2026-12-13",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/wood-1.m4a",
+   "sha256": "faa0a16f8f89242f29b16665fd271f16fa9a2bcf39d0238603f15888b9905462",
+   "what": "wood-1 room sound",
+   "source": {
+    "tool": "Offline oscillator and noise synthesis (Arbor Sound Kit, seed 433)",
+    "model": null,
+    "job": null,
+    "post": "48 kHz mono source, 115 Hz high-pass, short early reflections, FFmpeg AAC 112 kb/s"
+   },
+   "licence": "Original Arbor sound design. No external recordings, voice or likeness.",
+   "date": "2026-12-13",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/wood-2.m4a",
+   "sha256": "3f50c2fd807b57cba26a2110f4996c1ba5dcaff98ff40db978aa98b4da71a5af",
+   "what": "wood-2 room sound",
+   "source": {
+    "tool": "Offline oscillator and noise synthesis (Arbor Sound Kit, seed 433)",
+    "model": null,
+    "job": null,
+    "post": "48 kHz mono source, 115 Hz high-pass, short early reflections, FFmpeg AAC 112 kb/s"
+   },
+   "licence": "Original Arbor sound design. No external recordings, voice or likeness.",
+   "date": "2026-12-13",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/wood-3.m4a",
+   "sha256": "4a52e6d6100ec86338e1fbeda59d83aaf400a9db02985a89cf7b28b81e7986fb",
+   "what": "wood-3 room sound",
+   "source": {
+    "tool": "Offline oscillator and noise synthesis (Arbor Sound Kit, seed 433)",
+    "model": null,
+    "job": null,
+    "post": "48 kHz mono source, 115 Hz high-pass, short early reflections, FFmpeg AAC 112 kb/s"
+   },
+   "licence": "Original Arbor sound design. No external recordings, voice or likeness.",
+   "date": "2026-12-13",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
    "path": "/audio/kid/studio3-sfx/manifest.json",
-   "sha256": "0b9a831b8c98699b98b3cbf6a45446e2b898a8f849126f282191ab8fe3913b54",
+   "sha256": "45a640f2390c14d86ae5a4bd997197447464b04abfbcc2ff4c3face614f0dd27",
    "what": "Studio 3.0 room foley manifest (clip ids and lengths; no voice)",
    "source": {
     "tool": "hand-written",
     "model": null,
     "job": null,
-    "post": "durations measured from the trimmed foley files"
+    "post": "Clip lengths from the original masters and the 48 kHz sound kit"
    },
    "licence": "Original Arbor file (no third-party content).",
-   "date": "2026-12-02",
+   "date": "2026-12-13",
    "signoff": {
     "listening": "pending (Guy)",
     "rights": "pending (Guy)"

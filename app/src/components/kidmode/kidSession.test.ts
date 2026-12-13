@@ -28,7 +28,8 @@ describe("places by age (KIDS-05)", () => {
   it("the parent's choice narrows the age's places and never widens them", () => {
     expect(openRooms(young, ["sound", "story"])).toEqual(["story"]);
     expect(openRooms(older, ["trail"])).toEqual(["trail"]);
-    expect(openRooms(young, ["sound"])).toEqual(["toybox", "story", "cozy"]);
+    expect(openRooms(young, ["sound"])).toEqual([]);
+    expect(openRooms(older, [])).toEqual([]);
     expect(openRooms(young, null)).toEqual(["toybox", "story", "cozy"]);
   });
 });

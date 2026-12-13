@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSoundManifest } from "../../audio/kidSoundBank";
 import { STUDIO3_ROOMS, STUDIO3_ROOM_ORDER } from "./studio3Rooms";
-import { GARAGE_OUTCOME_SFX, GARAGE_SFX, STUDIO3_PAD_NOTE, STUDIO3_PENTATONIC, STUDIO3_SFX_BASE, STUDIO3_SFX_RATE, STUDIO3_SPOT_SFX, STUDIO3_XYLOPHONE_NOTES, semitoneRate, STUDIO3_BEAT_SOUND, studio3BeatSound, studio3RoomSfx, studio3SpotSfx, studio3SpotSound } from "./studio3Sfx";
+import { GARAGE_OUTCOME_SFX, GARAGE_SFX, ROOM_CUES, STUDIO3_PENTATONIC, STUDIO3_SFX_BASE, STUDIO3_SFX_RATE, STUDIO3_SPOT_SFX, STUDIO3_XYLOPHONE_NOTES, semitoneRate, STUDIO3_BEAT_SOUND, studio3BeatSound, studio3RoomSfx, studio3SpotSfx, studio3SpotSound } from "./studio3Sfx";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(HERE, "..", "..", "..", "..", "..", "public");
@@ -46,16 +46,15 @@ describe("Studio 3.0 room sounds (B-KID-180)", () => {
     for (const r of Object.values(STUDIO3_SFX_RATE)) { expect(r).toBeGreaterThanOrEqual(0.8); expect(r).toBeLessThanOrEqual(1.2); }
   });
 
-  it("the Sound Workshop pads are three different notes of one key, played in tune", () => {
-    const pads = ["pad-amber", "pad-blue", "pad-violet"].map((k) => studio3SpotSound("sound", k)!);
-    expect(new Set(pads.map((p) => p.rate)).size).toBe(3);
-    for (const p of pads) { expect(p.sfx).toBe("drum-tap"); expect(p.pitched).toBe(true); }
-    expect(pads[0].rate).toBeLessThan(pads[1].rate);
-    expect(pads[1].rate).toBeLessThan(pads[2].rate);
-    for (const n of [...Object.values(STUDIO3_PAD_NOTE), ...STUDIO3_XYLOPHONE_NOTES]) expect(STUDIO3_PENTATONIC).toContain(n);
+  it("every pad matches its own instrument across the three rotating takes", () => {
+    const pads = { "pad-amber": "star", "pad-violet": "chimes", "pad-blue": "drum" } as const;
+    for (const [spot, row] of Object.entries(pads)) {
+      for (let n = 0; n < 4; n++) expect(studio3SpotSound("sound", spot, n)).toEqual(studio3BeatSound(row, n));
+    }
+    const names = Object.keys(pads).map((spot) => studio3SpotSfx("sound", spot));
+    expect(names).toEqual(["harp-e5-1", "glass-a4-1", "drum-1"]);
+    for (const n of STUDIO3_XYLOPHONE_NOTES) expect(STUDIO3_PENTATONIC).toContain(n);
     expect(semitoneRate(12)).toBeCloseTo(2, 10);
-    // the generic tap is gone: every pad has a file sound
-    for (const k of Object.keys(STUDIO3_PAD_NOTE)) expect(studio3SpotSfx("sound", k)).toBe("drum-tap");
   });
 
   it("the xylophone climbs one bar per tap and wraps to the bottom", () => {
@@ -66,7 +65,7 @@ describe("Studio 3.0 room sounds (B-KID-180)", () => {
   });
 
   it("other objects keep plain foley (with its natural jitter); the bridge knocks low", () => {
-    expect(studio3SpotSound("trail", "bridge")).toEqual({ sfx: "drum-tap", rate: 0.82, pitched: false });
+    expect(studio3SpotSound("trail", "bridge")).toEqual({ sfx: "wood-1", rate: 0.82, pitched: false });
     expect(studio3SpotSound("toybox", "ball")).toEqual({ sfx: "boing", rate: 1, pitched: false });
     expect(studio3SpotSound("story", "nope")).toBeNull();
   });
@@ -76,9 +75,20 @@ describe("Studio 3.0 room sounds (B-KID-180)", () => {
       const own = new Set(Object.values(STUDIO3_SPOT_SFX[room]));
       const loads = studio3RoomSfx(room);
       for (const s of own) expect(loads, `${room}/${s}`).toContain(s);
+      for (const [at, id, gain] of ROOM_CUES[room]) {
+        own.add(id);
+        expect(loads).toContain(id);
+        expect(at + manifest.foley[id] / 1000).toBeLessThan(1.6);
+        expect(gain).toBeLessThan(1);
+      }
+      if (room === "sound") {
+        for (const voice of Object.values(STUDIO3_BEAT_SOUND)) for (const id of voice.takes) own.add(id);
+      }
       const extra = loads.filter((s) => !own.has(s));
       expect(extra.every((s) => room === "toybox" && GARAGE_SFX.includes(s)), `${room}: ${extra}`).toBe(true);
-      expect(loads.length, room).toBeLessThan(11);
+      expect(loads.length, room).toBeLessThanOrEqual(room === "sound" ? 13 : 10);
+      const bytes = loads.reduce((n, id) => n + statSync(path.join(dir, "foley", `${id}.${manifest.ext}`)).size, 0);
+      expect(bytes, room).toBeLessThan(100 * 1024);
     }
     for (const s of GARAGE_SFX) expect(studio3RoomSfx("toybox")).toContain(s);
     expect(GARAGE_SFX).toContain("ratchet");
@@ -89,15 +99,22 @@ describe("Studio 3.0 room sounds (B-KID-180)", () => {
     expect(studio3SpotSfx("story", "nope")).toBeNull();
   });
 
-  it("KS-06 beat grid: each crew instrument is a released clip the Sound Workshop already loads, on a pentatonic note", () => {
+  it("loads nine distinct native-pitch performances with short tails and headroom for chords", () => {
     const loaded = studio3RoomSfx("sound");
+    const takes = new Set<string>();
     for (const row of ["star", "chimes", "drum"] as const) {
-      const s = studio3BeatSound(row);
-      expect(loaded).toContain(s.sfx);
-      expect(manifest.foley[s.sfx]).toBeGreaterThan(0);
-      expect(STUDIO3_PENTATONIC).toContain(STUDIO3_BEAT_SOUND[row].note);
-      expect(s).toEqual({ sfx: STUDIO3_BEAT_SOUND[row].sfx, rate: semitoneRate(STUDIO3_BEAT_SOUND[row].note), pitched: true });
+      for (let n = 0; n < 3; n++) {
+        const s = studio3BeatSound(row, n);
+        expect(loaded).toContain(s.sfx);
+        expect(manifest.foley[s.sfx]).toBeGreaterThan(0);
+        expect(manifest.foley[s.sfx]).toBeLessThanOrEqual(520);
+        expect(s.pitched).toBe(true);
+        expect(s.rate).toBe(1);
+        expect(s.gain).toBeLessThan(1);
+        takes.add(s.sfx);
+      }
+      expect(studio3BeatSound(row, 3)).toEqual(studio3BeatSound(row, 0));
     }
-    expect(STUDIO3_BEAT_SOUND.star.note).toBeGreaterThan(STUDIO3_BEAT_SOUND.chimes.note);
+    expect(takes.size).toBe(9);
   });
 });

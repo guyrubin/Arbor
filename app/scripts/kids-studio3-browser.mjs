@@ -86,7 +86,7 @@ import { GAMES as MAKER_GAMES, pauseMakerClock, play as playMaker } from './kids
 const output = path.resolve(process.env.KIDS_STUDIO3_EVIDENCE_DIR || 'output/kids-studio3');
 await mkdir(output, { recursive: true });
 const partArg = process.argv.indexOf('--part');
-const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
+const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22]);
 /** KS3-H-1: the 390 x 844 phone the Play-line wrap was measured on, beside the release cells.
  *  Only parts that name these ids run on them. */
 const EXTRA_VIEWPORTS = [{ id: 'mobile390-en', w: 390, h: 844, lang: 'en' }, { id: 'mobile390-he', w: 390, h: 844, lang: 'he' },
@@ -195,6 +195,13 @@ async function openCell(browser, viewport, { months = 74, motion = 'reduce', pla
     // The synthetic plan sheet's pictures (plan cells only; see PLAN_SHEET_DOC).
     if (plan && url.origin === base && /^\/api\/plans\/plates\/plan-poo-sit\/[A-Za-z0-9-]+$/.test(url.pathname)) return route.fulfill({ status: 200, contentType: 'image/png', body: ONE_PIXEL_PNG });
     if (plan && url.origin === base && /^\/api\/children\/[^/]+\/book-assets\/plan-poses\/file$/.test(url.pathname) && url.searchParams.get('path')?.startsWith(`hero-sheets/${SYNTHETIC_SHEET}/`)) return route.fulfill({ status: 200, contentType: 'image/png', body: ONE_PIXEL_PNG });
+    // The local review profile has no legacy narration manifest. Match the optional asset
+    // endpoint's missing-file contract exactly. Leave every other API request blocked.
+    if (route.request().method() === 'GET' && url.origin === base &&
+        url.pathname === '/api/children/studio-v2-synthetic-review/book-assets/david-and-goliath/file' &&
+        url.searchParams.get('path') === 'manifest.json' && url.searchParams.get('optional') === '1') {
+      return route.fulfill({ status: 204, headers: { 'cache-control': 'private, no-store' } });
+    }
     if (url.origin === base && !url.pathname.startsWith('/api/')) return route.continue();
     problems.push(`unexpected request ${url.href}`);
     return route.abort();
@@ -374,6 +381,11 @@ async function part1Valley(cell, record) {
   for (const [name, selector, expected] of dock) {
     await cell.press(page.locator(selector));
     await waitView(page, expected, `dock ${name}`);
+    if (name === 'mine') {
+      const roomForLabel = await page.locator('.studio-v2-bar [data-kid-exit-caption]').evaluate(el =>
+        el.closest('header').getBoundingClientRect().bottom - el.getBoundingClientRect().bottom);
+      assert.ok(roomForLabel >= -0.5, 'My creations must leave the exit instruction above the artwork');
+    }
     await shot(cell, `dock-${name}`);
     for (let i = 0; i < 3 && !(await page.locator('[data-studio3-home]').count()); i++) await barBack(cell);
     await atValley(page);
@@ -409,6 +421,21 @@ async function soundWorkshopBeat(cell) {
   const { page } = cell;
   const pads = page.locator('[data-beat-pad]');
   assert.equal(await pads.count(), 24, 'Sound Workshop: a 3 × 8 beat grid');
+  // Narrow phones show two stacked bars of four. The playhead must stay in the same column
+  // across instruments, and each drum closes its own bar before the next harp starts.
+  if (cell.viewport.w < 480) {
+    const cells = await pads.evaluateAll(bs => bs.map(b => {
+      const r = b.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height };
+    }));
+    assert.ok(cells.every(r => r.w >= 48 && r.h >= 48), 'At least 48 px per pad');
+    for (let i = 0; i < 8; i++) {
+      assert.equal(cells[i].x, cells[8+i].x);
+      assert.equal(cells[i].x, cells[16+i].x);
+      assert.ok(cells[i].y < cells[8+i].y && cells[8+i].y < cells[16+i].y);
+    }
+    assert.ok(cells[16].y < cells[4].y, 'Second half follows the first three instruments');
+  }
   const pad = page.locator('[data-beat-pad="star:1"]');
   assert.equal(await pad.getAttribute('aria-pressed'), 'false', 'Sound Workshop: star harp step 2 starts off');
   await cell.press(pad);
@@ -420,6 +447,8 @@ async function soundWorkshopBeat(cell) {
   assert.equal(await page.locator('[data-beat-tempo]').count(), tempo ? 1 : 0, `Sound Workshop: the speed control is for ages 5–8 only (${cell.months} months)`);
   assert.equal(await page.locator('.s3-beat').getByText(/keep/i).count(), 0, 'Sound Workshop: no Keep my beat without a saved kind for it');
   await minTarget(page.locator('[data-beat-play], [data-beat-remix], [data-beat-speed]'), 'Sound Workshop controls');
+  // Freeze wall time before the first hit. Only runFor should advance this assertion's clock.
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 2500));
   const play = page.locator('[data-beat-play]');
   await cell.press(play);
   assert.equal(await play.getAttribute('aria-pressed'), 'true', 'Sound Workshop: Play starts the beat');
@@ -438,6 +467,7 @@ async function soundWorkshopBeat(cell) {
   await cell.press(play);
   assert.equal(await page.locator('[data-beat-pad][data-col]').count(), 0, 'Sound Workshop: Stop hides the playhead');
   assert.equal(await page.locator('[data-beat-dance]').count(), 0, 'Sound Workshop: the visitor rests when the beat stops');
+  await page.clock.resume();
   await noOverflow(page, 'Sound Workshop beat');
 }
 
@@ -633,7 +663,14 @@ async function part2Rooms(cell, record) {
             assert.equal(await page.locator(`[data-stage-spot] [data-stage-prop="${scene}"]`).count(), 1, `Back from Story Theater: the scene stands on the stage as its prop (${scene})`);
             assert.equal(await page.locator('[data-stage-spot] [data-stage-prop="basket"]').count(), 1, 'Back from Story Theater: the child\'s own prop is still on the stage');
             await cell.press(page.locator('[data-stage-act]'));
-            assert.match(((await page.locator('[data-stage-say]').textContent()) ?? ''), he ? /נבט/ : /Sprout/, 'Act it out! plays the Story Theater scene in the theatre\'s words');
+            const lines = [await page.locator('[data-stage-say]').textContent()];
+            const nextLine = page.locator('[data-stage-next]');
+            while (lines.length < 6 && await nextLine.count()) {
+              await cell.press(nextLine);
+              lines.push(await page.locator('[data-stage-say]').textContent());
+            }
+            assert.equal(await nextLine.count(), 0, 'Story Stage reaches the end of a scene');
+            assert.match(lines.join(' '), he ? /נבט/ : /Sprout/, 'Act it out! plays the Story Theater scene in the theatre\'s words');
             await shot(cell, 'story-stage-scene');
           }
           watched = true;
@@ -800,6 +837,8 @@ async function part16SoundWorkshopMotion(cell, record) {
   assert.equal(await pad.getAttribute('aria-pressed'), 'false', 'Sound Workshop: chimes step 2 starts off');
   await cell.press(pad);
   assert.equal(await pad.getAttribute('aria-pressed'), 'true', 'Sound Workshop: a tap turns the chimes on at step 2');
+  // Freeze wall time before the first hit. Only runFor should advance this assertion's clock.
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 2500));
   const play = page.locator('[data-beat-play]');
   await cell.press(play);
   assert.equal(await play.getAttribute('aria-pressed'), 'true', 'Sound Workshop: Play starts the beat');
@@ -1879,6 +1918,33 @@ async function part13ClayPremiere(cell, record) {
   record.part13 = { w: viewport.w, ...measured };
 }
 
+/** Parents can open just one room. Even a stale view and an empty collection must
+ * respect it. Exercise the real overlay against the synthetic session adapter. */
+async function part22RoomChoice(cell, record) {
+  const { page } = cell;
+  await page.addInitScript(() => {
+    localStorage.setItem('arbor.kidmode.session', JSON.stringify({
+      childId: 'studio-v2-synthetic-review', minutes: 15, rooms: ['cozy'], handover: false,
+      startedAt: Date.now(), elapsedMs: 0, runningSince: Date.now(), places: [],
+    }));
+    localStorage.setItem('arbor.kidmode.active', JSON.stringify({ open: true, view: 'studio-garage' }));
+  });
+  await cell.go();
+  await atValley(page);
+  assert.deepEqual(await page.locator('[data-studio3-portal]').evaluateAll(els => els.map(el => el.dataset.studio3Portal)), ['cozy']);
+  assert.equal(await page.locator('[data-studio3-garage], [data-studio3-make]').count(), 0);
+  assert.equal(await page.locator('[data-studio3-read]').count(), 1);
+  await cell.press(page.locator('.s3-dock [data-studio-open-collection]'));
+  await waitView(page, 'studio-collection', 'My creations in Cozy only');
+  const first = page.locator('[data-studio-keepsakes-make]');
+  await first.waitFor();
+  assert.equal(await first.getAttribute('data-studio-keepsakes-make'), 'stitch-garden');
+  await cell.press(first);
+  await waitView(page, 'studio-game:stitch-garden', 'First keepsake in Cozy only');
+  assert.equal(await page.locator('[data-studio3-garage]').count(), 0);
+  record.part22 = { rooms: ['cozy'], restored: 'home', firstMaker: 'stitch-garden' };
+}
+
 /** A2-11 (Guy, 7 Dec 2026; KS-08 "makers open from objects"): the room's own objects are the
  *  makers' doors. Names, first lines and the maker each opens are written out here (not read from
  *  the source), so a renamed object or a door opening the wrong maker fails. */
@@ -1990,6 +2056,7 @@ const runs = [
   [17, 'book-stage-boat', part17BookStageBoat, { plan: true }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [18, 'missing-sign', part18MissingSign, {}, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [19, 'sound-workshop-landscape', part19SoundWorkshopLandscape, {}, ['landscape-en', 'landscape-he']],
+  [22, 'selected-rooms', part22RoomChoice, {}, ['mobile-en', 'mobile-he']],
   [20, 'maker-doors', part20MakerDoors, {}, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [13, 'clay-premiere', part13ClayPremiere, { realHero: true }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he', 'mobile390-en', 'mobile390-he']],
 ];

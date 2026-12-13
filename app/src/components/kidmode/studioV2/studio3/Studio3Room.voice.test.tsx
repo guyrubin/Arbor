@@ -33,6 +33,7 @@ vi.mock("../useStudioHero", () => ({ useStudioHero: () => ({ name: "Noa", sheet:
 vi.mock("../../rewards/useKidSouvenirs", () => ({ useKidSouvenirs: () => ({ items: [], loaded: true, confirmed: true }) }));
 vi.mock("../../audio/kidAudio", () => ({ kidSfx: vi.fn(), kidSay: h.say, useKidReadAloudMuted: () => h.muted, onKidHush: () => () => {} }));
 vi.mock("../../audio/kidMusic", () => ({ kidMusicPlay: () => undefined, kidMusicStop: () => undefined }));
+vi.mock("../../audio/roomCue", () => ({ playRoomCue: vi.fn() }));
 vi.mock("../../audio/kidSoundBank", () => ({ createKidSoundBank: () => ({ load: async () => undefined, dispose: () => undefined, unlock: () => undefined, play: () => false }) }));
 // The missions switch is off in node (no storage); the one-voice tests turn it on.
 vi.mock("../missions/missionsFlag", () => ({ missionsFlagOn: () => h.flag }));
@@ -41,7 +42,10 @@ vi.mock("../../../../lib/voice", () => ({ stopVoice: vi.fn(), isActive: () => fa
 import Studio3Room, { STUDIO3_PLAY_CLEAR_ABOVE, STUDIO3_PLAY_CLEAR_BELOW, STUDIO3_PLAY_EDGE, STUDIO3_PLAY_MARGIN, studio3PlayCentre, studio3PlayTop } from "./Studio3Room";
 import { studio3Copy } from "./studio3Copy";
 import { studioCopy } from "../studioCopy";
+import { kidSfx } from "../../audio/kidAudio";
+import { playRoomCue } from "../../audio/roomCue";
 import { onGamePiecePointerDown } from "../../game/gamePiece";
+import { BottlePostDoor, BottlePostOverlay } from "../missions/bottlepost/BottlePostEntry";
 import { FestivalFlag, FestivalOverlay } from "../missions/festival/FestivalEntry";
 import { mysteryStart } from "../missions/mystery/mysteryMission";
 import { mysteryWrite, resetMysteryForTests } from "../missions/mystery/mysteryStore";
@@ -49,9 +53,9 @@ import { mysteryWrite, resetMysteryForTests } from "../missions/mystery/mysteryS
 type Node = ReactElement<Record<string, unknown> & { children?: unknown }>;
 function nodes(node: unknown): Node[] { if (Array.isArray(node)) return node.flatMap(nodes); if (!isValidElement(node)) return []; return [node as Node, ...nodes((node as Node).props.children)]; }
 const noop = () => {};
-function draw(room: "trail" | "story" | "toybox" = "trail"): Node[] {
+function draw(room: "trail" | "story" | "toybox" | "sound" | "cozy" = "trail", restricted = false): Node[] {
   h.cursor = 0; h.effects = [];
-  const tree = nodes(Studio3Room({ room, onActivity: noop, onGarage: noop, onBooks: noop }));
+  const tree = nodes(Studio3Room({ room, valley: restricted ? { rooms: [room], openRoom: noop } : undefined, onActivity: noop, onGarage: noop, onBooks: noop }));
   h.effects.splice(0).forEach((fn) => fn());
   return tree;
 }
@@ -183,6 +187,7 @@ describe("One voice at a time: a mission card quiets the room guide (6 Dec 2026)
     (find(tree, (n) => n.type === FestivalFlag)!.props.onOpen as () => void)();
     tree = draw("story"); vi.advanceTimersByTime(400);
     expect(find(tree, (n) => n.type === FestivalOverlay)).toBeDefined();
+    expect(find(tree, (n) => n.props["data-room-cue"] !== undefined)).toBeUndefined();
     expect(steppedBack(tree)).toBe(true);
     expect(h.say).toHaveBeenCalledTimes(1);
     (find(tree, (n) => n.type === FestivalOverlay)!.props.onClose as () => void)();
@@ -199,5 +204,76 @@ describe("One voice at a time: a mission card quiets the room guide (6 Dec 2026)
     (find(draw("toybox"), (n) => n.props["data-lantern-entry"] === "")!.props.onClick as () => void)();
     const run = draw("toybox");
     expect(run.some((n) => n.props.className === "s3-say")).toBe(false);
+  });
+});
+
+
+describe("Object-led discovery", () => {
+  for (const room of ["story", "trail", "sound", "toybox", "cozy"] as const) {
+    it(`the ${room} tune waits for a tap and takes priority over a pending guide line`, () => {
+      vi.mocked(playRoomCue).mockClear();
+      const trigger = find(draw(room), n => n.props["data-room-cue"] === room)!;
+      expect(playRoomCue).not.toHaveBeenCalled();
+      expect(trigger.props["data-kid-material-sound"]).toBe("");
+      (trigger.props.onClick as () => void)();
+      const after = draw(room);
+      expect(find(after, n => n.props["data-room-cue"] === room)?.props["data-sounding"]).toBe("");
+      expect(playRoomCue).toHaveBeenCalledExactlyOnceWith(room, expect.any(Object));
+      vi.advanceTimersByTime(1200);
+      expect(h.say).not.toHaveBeenCalled();
+      expect(find(draw(room), n => n.props["data-room-cue"] === room)?.props["data-sounding"]).toBeUndefined();
+    });
+  }
+  for (const lang of ["en", "he"] as const) {
+    it(`a friend points to a specific object without opening it in ${lang}`, () => {
+      h.lang = lang;
+      h.muted = true;
+      const before = draw("story");
+      const talk = find(before, n => n.props["data-studio3-cast"] === "aya")!.props.onClick as () => void;
+      talk();
+      const stage = draw("story");
+      expect(find(stage, n => n.props["data-clue"] === "")?.props["data-studio3-spot"]).toBe("stage");
+      expect(find(stage, n => n.props["data-studio3-open"] !== undefined)).toBeUndefined();
+      talk();
+      const shelf = draw("story");
+      expect(find(shelf, n => n.props["data-clue"] === "")?.props["data-studio3-spot"]).toBe("books");
+      vi.advanceTimersByTime(6000);
+      expect(find(draw("story"), n => n.props["data-clue"] === "")).toBeUndefined();
+      expect(h.say).not.toHaveBeenCalled();
+    });
+    it(`the pad speaks only on explicit replay in ${lang}`, () => {
+      h.lang = lang;
+      const target = find(draw("sound"), n => n.props["data-studio3-spot"] === "pad-amber")!;
+      expect(target.props["data-kid-material-sound"]).toBe("");
+      (target.props.onClick as () => void)();
+      const after = draw("sound");
+      vi.advanceTimersByTime(400);
+      expect(h.say).not.toHaveBeenCalled();
+      expect(said(after)).toBe(studio3Copy(lang).spotLines["pad-amber"][0]);
+      (find(after, n => n.props["data-studio3-host-replay"] === "")!.props.onClick as () => void)();
+      draw("sound");
+      vi.advanceTimersByTime(400);
+      expect(h.say).toHaveBeenLastCalledWith("kid", said(after), lang);
+    });
+  }
+  it("a material object has no generic tap, a plain button still has one", () => {
+    vi.mocked(kidSfx).mockClear();
+    const down = (material: boolean) => onGamePiecePointerDown({ target: Object.assign(new EventTarget(), {
+      closest: () => ({ hasAttribute: (name: string) => name === "data-kid-material-sound" && material }),
+    }) });
+    down(true);
+    expect(kidSfx).not.toHaveBeenCalled();
+    down(false);
+    expect(kidSfx).toHaveBeenCalledExactlyOnceWith("tap");
+  });
+  it("a mission can use its own ready-made objects when the sibling maker room is closed", () => {
+    h.flag = true;
+    const flag = find(draw("story", true), n => n.type === FestivalFlag)!;
+    (flag.props.onOpen as () => void)();
+    expect(find(draw("story", true), n => n.type === FestivalOverlay)?.props.makerOpen).toBe(false);
+    h.slots = [];
+    const bottle = find(draw("trail", true), n => n.type === BottlePostDoor)!;
+    (bottle.props.onOpen as () => void)();
+    expect(find(draw("trail", true), n => n.type === BottlePostOverlay)?.props.makerOpen).toBe(false);
   });
 });

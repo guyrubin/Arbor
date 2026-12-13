@@ -20,6 +20,8 @@ export interface BottlePostMissionProps {
   onClose: () => void;
   /** Make (or make better): open the existing Bottle Lab maker (the room's own activity door). */
   onMake: () => void;
+  /** Bottle Post lives on the Trail, but making a bottle needs Toybox. */
+  makerOpen?: boolean;
   /** Valley Missions (missions/discover): shown under the finish's own buttons (next in the valley). */
   next?: ReactNode;
 }
@@ -30,7 +32,7 @@ export interface BottlePostMissionProps {
  *  scope, acknowledged): until then, and for a pending or failed save, the ready-made bottle is
  *  the offer and nothing says "your". Replay sends another message; "make my bottle better"
  *  returns to the kept bottle in Bottle Lab (its own reopen), which the canal then uses. */
-export default function BottlePostMission({ onClose, onMake, next }: BottlePostMissionProps) {
+export default function BottlePostMission({ onClose, onMake, next, makerOpen = true }: BottlePostMissionProps) {
   const { childProfile } = useArbor();
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -53,6 +55,7 @@ export default function BottlePostMission({ onClose, onMake, next }: BottlePostM
     if (!bottlePostCanGo(stage, to)) return;
     if (to === "leave") { onClose(); return; }
     if (to === "make") {
+      if (!makerOpen) return;
       markBottlePostMaking(childProfile.id);
       // From the finish with the child's own bottle: Bottle Lab opens on its kept bottle.
       if (stage === "finish" && own) markStudio3Resume(BOTTLE_POST_MAKER);
@@ -71,7 +74,7 @@ export default function BottlePostMission({ onClose, onMake, next }: BottlePostM
 
   const waiting = !own && bottlePostWasMaking(childProfile.id);
   const source = bottle?.source ?? "ready";
-  const line = stage === "invite" ? (own ? copy.invite.withBottle : waiting ? `${copy.invite.noBottle} ${copy.invite.waiting}` : copy.invite.noBottle)
+  const line = stage === "invite" ? (own ? copy.invite.withBottle : !makerOpen ? copy.invite.readyOnly : waiting ? `${copy.invite.noBottle} ${copy.invite.waiting}` : copy.invite.noBottle)
     : stage === "preview" ? copy.preview
     : stage === "ready" ? copy.ready
     : stage === "pick" ? (capped ? copy.capped : note ? copy.picked : copy.pick)
@@ -124,13 +127,13 @@ export default function BottlePostMission({ onClose, onMake, next }: BottlePostM
         {stage === "invite" && <>
           {own && <button type="button" className="bp__go bp__go--main" data-bottle-post-go="preview" onClick={() => go("preview")}><Waves size={20} aria-hidden="true" />{copy.buttons.useMine}</button>}
           <button type="button" className={`bp__go${own ? "" : " bp__go--main"}`} data-bottle-post-go="ready" onClick={() => go("ready")}><Sparkle size={20} aria-hidden="true" />{copy.buttons.ready}</button>
-          <button type="button" className="bp__go" data-bottle-post-go="make" onClick={() => go("make")}><Wrench size={20} aria-hidden="true" />{own ? copy.buttons.makeNew : copy.buttons.make}</button>
+          {makerOpen && <button type="button" className="bp__go" data-bottle-post-go="make" onClick={() => go("make")}><Wrench size={20} aria-hidden="true" />{own ? copy.buttons.makeNew : copy.buttons.make}</button>}
           <button type="button" className="bp__go bp__go--quiet" data-bottle-post-go="leave" onClick={() => go("leave")}>{copy.buttons.notNow}</button>
         </>}
         {stage === "preview" && <>
           <button type="button" className="bp__go bp__go--main" data-bottle-post-go="pick" onClick={() => go("pick")}><Play size={20} aria-hidden="true" />{copy.buttons.next}</button>
           <button type="button" className="bp__go" data-bottle-post-go="ready" onClick={() => go("ready")}><Sparkle size={20} aria-hidden="true" />{copy.buttons.ready}</button>
-          <button type="button" className="bp__go" data-bottle-post-go="make" onClick={() => go("make")}><Wrench size={20} aria-hidden="true" />{copy.buttons.makeNew}</button>
+          {makerOpen && <button type="button" className="bp__go" data-bottle-post-go="make" onClick={() => go("make")}><Wrench size={20} aria-hidden="true" />{copy.buttons.makeNew}</button>}
         </>}
         {stage === "ready" && <>
           <button type="button" className="bp__go bp__go--main" data-bottle-post-go="pick" onClick={() => go("pick")}><Play size={20} aria-hidden="true" />{copy.buttons.next}</button>
@@ -139,7 +142,7 @@ export default function BottlePostMission({ onClose, onMake, next }: BottlePostM
         {stage === "float" && <button type="button" className="bp__go bp__go--main" data-bottle-post-go="finish" onClick={() => go("finish")}><Play size={20} aria-hidden="true" />{copy.buttons.next}</button>}
         {stage === "finish" && <>
           <button type="button" className="bp__go" data-bottle-post-go="pick" onClick={() => go("pick")}><RotateCcw size={20} aria-hidden="true" />{copy.buttons.again}</button>
-          <button type="button" className="bp__go" data-bottle-post-go="make" onClick={() => go("make")}><Wrench size={20} aria-hidden="true" />{own ? copy.buttons.better : copy.buttons.make}</button>
+          {makerOpen && <button type="button" className="bp__go" data-bottle-post-go="make" onClick={() => go("make")}><Wrench size={20} aria-hidden="true" />{own ? copy.buttons.better : copy.buttons.make}</button>}
           <button type="button" className="bp__go bp__go--main" data-bottle-post-go="leave" onClick={() => go("leave")}>{copy.buttons.leave}</button>
         </>}
       </div>}

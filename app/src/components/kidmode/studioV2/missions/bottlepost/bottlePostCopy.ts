@@ -11,7 +11,7 @@ export interface BottlePostCopy {
   entry: string;
   entryWaiting: string;
   close: string;
-  invite: { withBottle: string; noBottle: string; waiting: string };
+  invite: { withBottle: string; noBottle: string; readyOnly: string; waiting: string };
   preview: string;
   ready: string;
   pick: string;
@@ -35,6 +35,7 @@ const COPY: Record<Lang, BottlePostCopy> = {
     invite: {
       withBottle: "Chock has a message for Bebe, who is far down the canal. A bottle can carry it! Use your bottle, or a ready-made one.",
       noBottle: "Chock has a message for Bebe, who is far down the canal. A bottle can carry it! Choose a ready-made bottle, or make one.",
+      readyOnly: "Chock has a message for Bebe. Let’s float it down the canal in Aya’s bottle!",
       waiting: "When your bottle is kept, it can carry the message too.",
     },
     preview: "Your bottle! It can float the message to Bebe.",
@@ -71,6 +72,7 @@ const COPY: Record<Lang, BottlePostCopy> = {
     invite: {
       withBottle: "לצ'וק יש הודעה לבבה, שנמצא רחוק במורד התעלה. בקבוק יכול לשאת אותה! אפשר להשתמש בבקבוק שלנו או בבקבוק מוכן.",
       noBottle: "לצ'וק יש הודעה לבבה, שנמצא רחוק במורד התעלה. בקבוק יכול לשאת אותה! אפשר לבחור בקבוק מוכן או להכין בקבוק.",
+      readyOnly: "לצ׳וק יש הודעה לבבה. נשלח אותה בתעלה בבקבוק של איה!",
       waiting: "כשהבקבוק יישמר, גם הוא יוכל לשאת את ההודעה.",
     },
     preview: "הבקבוק שלנו! הוא יכול לצוף עם ההודעה עד בבה.",

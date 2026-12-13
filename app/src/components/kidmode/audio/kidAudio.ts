@@ -49,7 +49,7 @@ export function isKidReadAloudMuted(childId: string): boolean {
 export function setKidReadAloudMuted(childId: string, muted: boolean): void {
   memory.set(childId, muted);
   try { globalThis.localStorage?.setItem(KEY(childId), muted ? "1" : "0"); } catch { /* in-memory only */ }
-  if (muted) kidHush();
+  if (muted) { kidHush(); stopKidVoice(); }
   emit();
   eachBus((b) => b.setting?.());
 }
@@ -89,6 +89,11 @@ function eachBus(fn: (b: KidAudioBus) => void): void {
 
 let activeChild: string | null = null;
 export function setKidAudioChild(childId: string | null): void {
+  if (activeChild && activeChild !== childId) {
+    kidHush();
+    stopKidVoice();
+    eachBus((b) => b.close?.());
+  }
   activeChild = childId;
   eachBus((b) => b.setting?.());
 }
@@ -126,9 +131,20 @@ export function onKidHush(fn: () => void): () => void {
   return () => { hushListeners.delete(fn); };
 }
 
-/** Cancel the queue and stop the voice (navigation, unmount, hidden tab). */
+// A finish cue can have several oscillators scheduled in the future.
+const transients = new Set<AudioScheduledSourceNode>();
+function trackTransient(source: AudioScheduledSourceNode): void {
+  transients.add(source);
+  source.onended = () => { transients.delete(source); };
+}
+
+/** Cancel the queue, the voice and any remaining sounds from this view. */
 export function kidHush(): void {
   queueToken++;
+  for (const source of transients) {
+    try { source.stop(); } catch { /* already stopped */ }
+  }
+  transients.clear();
   stopVoice();
   hushListeners.forEach((fn) => { try { fn(); } catch { /* never load-bearing */ } });
 }
@@ -191,6 +207,7 @@ function playNote(ac: AudioContext, n: Note, scale = 1): void {
   osc.connect(gain);
   gain.connect(ac.destination);
   osc.start(t0);
+  trackTransient(osc);
   osc.stop(t0 + n.dur + 0.02);
 }
 
@@ -214,6 +231,7 @@ function playSwish(ac: AudioContext, scale = 1): void {
   filter.connect(gain);
   gain.connect(ac.destination);
   src.start(t0);
+  trackTransient(src);
   src.stop(t0 + PAGE_TURN_SECONDS + 0.02);
 }
 
@@ -275,4 +293,5 @@ export function resetKidAudioForTests(): void {
   unavailable = false;
   activeChild = null;
   memory.clear();
+  transients.clear();
 }
