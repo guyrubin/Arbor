@@ -31,7 +31,7 @@
 .ds .rc-icon-btn:hover { background: var(--well); color: var(--ink); }
 .ds .rc-btn:focus-visible, .ds .rc-link:focus-visible, .ds .rc-icon-btn:focus-visible, .ds .rc-region:focus-visible, .ds .rc-seg:focus-visible,
 .ds .rc-toggle:focus-visible, .ds .rc-act:focus-visible, .ds .rc-read:focus-visible, .ds .rc-door:focus-visible, .ds .rc-bar-back:focus-visible,
-.ds .rc-field select:focus-visible, .ds .ar-record-list:focus-visible { outline: 3px solid var(--focus, #2b7fff); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, #2b7fff47); }
+.ds .rc-field select:focus-visible, .ds .ar-record-list:focus-visible { outline: 3px solid var(--focus, var(--sapphire)); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, transparent); }
 
 /* ── The timeline door beside the record's title ──────────────────────────── */
 .ds .ar-record-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
