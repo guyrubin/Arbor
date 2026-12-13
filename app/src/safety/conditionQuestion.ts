@@ -72,7 +72,7 @@ export const screenForConditionQuestion = (message: unknown): boolean => {
 export type ConditionReplyLanguage = "en" | "he";
 
 const REPLY: Record<ConditionReplyLanguage, string> = {
-  en: `It makes sense to want a clear answer about your child and the support that might help. You do not have to figure this out alone. An app cannot determine whether a label fits; only a qualified professional can assess that — your pediatrician or a child-development specialist — after getting to know your child.
+  en: `It makes sense to want a clear answer about your child and the support that might help. You do not have to figure this out alone. An app cannot determine whether a label fits; only a qualified professional can assess that — your paediatrician or a child-development specialist — after getting to know your child.
 
 We can make that conversation easier to begin. You do not need perfect notes or a label before asking for support:
 - **Notice:** write down a few concrete moments — what happened, where, how long it lasted and what helped.
