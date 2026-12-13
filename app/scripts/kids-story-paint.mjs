@@ -39,6 +39,13 @@ export function canonicalBookPaintReady({ expectedChoiceIds = [] } = {}, root = 
   if (current.querySelector('[data-book-state-plate]') || !painted(group)) return false;
   const cards = [...group.querySelectorAll('[data-choice-card]')];
   if (cards.length !== 3 || cards.some((card, index) => card.getAttribute('data-choice-card') !== expectedChoiceIds[index])) return false;
+  // Festival composites each choice on the same linen. The hidden full-page
+  // picture alone cannot prove that the three visible designs have painted.
+  const plate = new URL(base.currentSrc || base.src);
+  const festival = plate.pathname === '/visuals/books/festival-of-many-flowers/PLcloth.webp';
+  const flower = new URL('/visuals/studio-v2/bop/rover-bloom-open.webp', plate).href;
+  const rings = new URL('/visuals/studio-v2/bop/rover-rug.webp', plate).href;
+  const pieces = { a: [flower, flower, flower], b: [rings], c: [rings, flower, flower, flower, flower] };
   const positions = new Set(), modes = new Set();
   for (const card of cards) {
     const box = rect(card), picture = card.querySelector('.bk-card-pic'), label = card.querySelector('.bk-card-label');
@@ -52,10 +59,24 @@ export function canonicalBookPaintReady({ expectedChoiceIds = [] } = {}, root = 
     // Verify that actual CSS image source, not merely a colored card box.
     const style = view.getComputedStyle(picture);
     const urls = [...style.backgroundImage.matchAll(/url\(["']?([^"')]+)["']?\)/g)].map(match => match[1]);
-    // A book may instead author its own picture per choice (`choiceArt`, e.g. The Festival of Many
-    // Flowers): then each card holds exactly one decoded, painted <img> of a distinct committed file.
+    // A single-file choiceArt picture and a multi-layer Festival preview
+    // have different requirements. Never infer the latter from image count.
     const own = urls.includes(base.currentSrc || base.src);
-    const art = picture.querySelectorAll('img');
+    const art = [...picture.querySelectorAll('img')];
+    if (festival) {
+      const design = pieces[card.getAttribute('data-choice-card')];
+      if (!design || !picture.hasAttribute('data-card-preview') || urls.length) return false;
+      const expected = [plate.href, ...design];
+      if (art.length !== expected.length || !art.every((img, i) =>
+        decoded(img) && painted(img) && inside(rect(img), rect(picture))
+        && (img.currentSrc || img.src) === expected[i])) return false;
+      const locations = art.slice(1).map(img => [rect(img).left, rect(img).top].join(','));
+      if (new Set(locations).size !== design.length) return false;
+      modes.add('layers');
+      positions.add(design.join('|'));
+      continue;
+    }
+    if (picture.hasAttribute('data-card-preview')) return false;
     modes.add(own);
     if (own) {
       if (!style.backgroundPosition || !style.backgroundSize) return false;
@@ -65,7 +86,7 @@ export function canonicalBookPaintReady({ expectedChoiceIds = [] } = {}, root = 
       positions.add(art[0].currentSrc || art[0].src);
     }
   }
-  if (positions.size !== 3 || modes.size !== 1) return false; // all crops of the page, or all authored art
+  if (positions.size !== 3 || modes.size !== 1) return false;
   const back = current.querySelector('[data-book-back]'), go = current.querySelector('[data-book-go]');
   return [back, go].every(button => painted(button, button?.disabled ? .45 : 1)
     && rect(button).width >= 44 && rect(button).height >= 44 && inside(rect(button), paper));
