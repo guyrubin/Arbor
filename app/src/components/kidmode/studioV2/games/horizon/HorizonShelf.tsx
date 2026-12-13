@@ -16,7 +16,7 @@ export function HorizonShelf({ games, lang, open }: {
       <div className="hzn-shelf__row">
         {games.map(({ id }) => (
           <button type="button" className="s3-tile" key={id} data-horizon-game={id} onClick={() => open(id)}>
-            <span className="hzn-shelf__scene" aria-hidden="true" style={{ backgroundImage: `url("${STUDIO3_HORIZON.atlas}")` }}>
+            <span className="hzn-shelf__scene" aria-hidden="true" style={{ backgroundImage: `url("${STUDIO3_HORIZON.cards[id]}")` }}>
               <HorizonBadge id={id} pin />
             </span>
             <span className="s3-tile__title">{horizonCopy[lang][id].title}</span>

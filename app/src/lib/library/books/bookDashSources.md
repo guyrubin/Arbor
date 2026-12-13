@@ -1,6 +1,6 @@
 # Book Dash illustration sources
 
-These Arbor Kids Studio editions use the publisher’s [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) books. The [Book Dash reuse guide](https://bookdash.org/re-using-the-book-dash-content/) covers attribution and the [publisher’s logo](https://bookdash.org/wp-content/themes/bd/assets/images/book-dash-logo-md.svg). The reader carries the credit, source, licence and changes for each title. The original logo is used for attribution only.
+These Arbor Kids Studio editions use the publisher’s [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) books. The [Book Dash reuse guide](https://bookdash.org/re-using-the-book-dash-content/) covers attribution and the [publisher’s logo](../../../../public/visuals/book-dash.svg). The reader carries the credit, source, licence and changes for each title. The original logo is used for attribution only.
 
 On 13 December 2026 the source images and text came from the English spreads linked from the publisher’s public book pages. No user photographs, private files or publisher audio were used. Arbor adapted the read-aloud English, translated it to Hebrew, and added optional activities, picture cues, sound, picture descriptions and prompts for adults. Neither publisher approval of these adaptations nor native Hebrew editorial review is implied.
 
