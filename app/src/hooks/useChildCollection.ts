@@ -247,6 +247,11 @@ export function useChildCollection<T extends WithId>(
     }
 
     setLoadedScope(scope);
+    // Initialize a missing sandbox key only at load. A later render cannot
+    // recreate rows erased by another tab while this view was mounted.
+    try {
+      if (localStorage.getItem(lsKey) === null) persistLocal(opts?.sandboxSeed ?? []);
+    } catch { /* private browsing can disallow local storage */ }
     setItems(readLocal(opts?.sandboxSeed));
     setReceipt(++receiptRef.current);
     setLoaded(true);
@@ -258,7 +263,10 @@ export function useChildCollection<T extends WithId>(
   useEffect(() => {
     if (!remote && loaded) {
       try {
-        persistLocal(items);
+        // Writers already persist synchronously. A delayed effect may only
+        // apply the erase filter to the same snapshot, never a newer edit.
+        const raw = localStorage.getItem(lsKey);
+        if (raw !== null && sameLocalHistoryRows(items, raw) && sandboxRows) persistLocal(items);
       } catch {
         /* ignore */
       }

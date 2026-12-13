@@ -10,13 +10,14 @@ import { relatedPractice } from "./atlasPractice";
 
 type Props = {
   cardId: string;
+  disabled: boolean;
   lang: "en" | "he";
   now: Date;
   slash: (text: string) => string;
   onOpen: () => void;
 };
 
-export function AtlasPractice({ cardId, lang, now, slash, onOpen }: Props) {
+export function AtlasPractice({ cardId, disabled, lang, now, slash, onOpen }: Props) {
   const { childProfile, milestones, milestonesConfirmed, actionLoop, actionLoopConfirmed, practiceInputsCurrent } = useArbor();
   const programs = useChildCollection<{ id: string }>(childProfile.id, "programs", { trackConfirmation: true });
   const [failed, setFailed] = useState(false);
@@ -44,7 +45,7 @@ export function AtlasPractice({ cardId, lang, now, slash, onOpen }: Props) {
       <h3 className="atl-hd"><i />{c.practice}</h3>
       <p dir="auto" className="atl-p">{slash(practice.do[lang])}</p>
       <button type="button" className="atl-btn soft" data-atlas-key="act:practice" data-testid="atlas-open-practice"
-        aria-describedby="atl-pin-hint" onClick={open}>
+        disabled={disabled} aria-describedby="atl-pin-hint" onClick={open}>
         <Icon name="play_arrow" size={18} />{c.pin}
       </button>
       <p className="atl-small" id="atl-pin-hint">{c.pinNote}</p>

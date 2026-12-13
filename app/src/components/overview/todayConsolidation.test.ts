@@ -47,7 +47,7 @@ describe("TODAY-2/CODEX-1 — one loop, not three stacked widgets", () => {
   it("Now renders ONE lead: the chosen step, Tonight, the practice, a Notice card, the program or the recommendation", () => {
     // Parity 9 Oct: the loop blocks pass the stamp through their own props (one
     // literal in NowLoopBlocks); an accepted step LEADS Now (no door line).
-    expect(overview).toContain('const lead = selectNowLead({');
+    expect(overview).toContain('const selectedLead = selectNowLead({');
     expect(overview).toContain('recordPending: record.saving || record.error');
     // v10.1: a running Challenge plan is drawn in "Waiting for you" (Tonight), never as the stage's lead.
     expect(overview).toContain('fallback: loop.pick ? "practice" : loop.slotNotice ? "notice" : program ? "program" : "recommendation"');

@@ -178,7 +178,7 @@ export default function PracticeCard({
   const start = useRef<HTMLButtonElement>(null);
   const guide = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLElement>(null);
-  const before = useRef({ showingGuide, answered });
+  const before = useRef({ showingGuide: false, answered });
   useEffect(() => {
     const previous = before.current;
     before.current = { showingGuide, answered };
@@ -222,7 +222,7 @@ export default function PracticeCard({
   );
   const words = <div data-testid="practice-words" className="mt-2 arbor-accent-rule">{observations}{example}</div>;
   const doLine = !titleIsWholeDo(titleText, doText) && (
-        <p data-testid="practice-do" className={`mt-2 t-base ${actionFirstDetailsLabel ? "leading-relaxed" : "leading-snug"}`} style={{ color: "var(--arbor-ink-soft)" }}>
+        <p data-testid="practice-do" className="mt-2 t-base leading-snug" style={{ color: "var(--arbor-ink-soft)" }}>
           {doText}
         </p>
       );
@@ -353,7 +353,8 @@ export default function PracticeCard({
           /* B-STATUS-01: the receipt goes once the dose row is gone (answered → null). */
           undo={onUndo ? { label: t("elev.loop.notice.undo"), testId: "practice-undo", onUndo: undoThen(onUndo, () => undefined) } : null}
         >
-          {t(answered === "did" ? (besideWords ? "elev.loop.practice.didReceiptWords" : "elev.loop.practice.didReceipt") : "elev.loop.practice.notTodayReceipt", { name: childName || t("today.record.childFallback"), shelf: shelfName })}
+          {actionFirst && answered === "not_today" ? copy.practiceSkipped
+            : t(answered === "did" ? (besideWords ? "elev.loop.practice.didReceiptWords" : "elev.loop.practice.didReceipt") : "elev.loop.practice.notTodayReceipt", { name: childName || t("today.record.childFallback"), shelf: shelfName })}
         </Receipt>
       ) : actionFirst ? (
         <div className="practice-controls">

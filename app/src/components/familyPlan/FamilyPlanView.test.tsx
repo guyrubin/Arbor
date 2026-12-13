@@ -268,3 +268,17 @@ describe.each([
     expect(html).not.toContain("<s>15:00</s>");
   });
 });
+
+describe("V16 · a Week decision opens its own date", () => {
+  it.each(["desk", "phone"] as const)("opens just the selected request on %s and handles withdrawal", (composition) => {
+    h.composition = composition;
+    h.query = "view=weeks&date=visit&from=week";
+    const html = render();
+    expect(count(html, "data-fp-dialog=")).toBe(1);
+    expect(html).toContain('data-testid="family-plan-withdraw"');
+    h.query = "view=weeks&date=gone&from=week";
+    const stale = render();
+    expect(stale).not.toContain("data-fp-dialog=");
+    expect(stale).toContain('data-testid="week-date-missing"');
+  });
+});

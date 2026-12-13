@@ -272,7 +272,7 @@ function Overview({ ctx, text, setText, resume }: {
         <label htmlFor="atl-find-in" className="atl-h2">{c.search.label}</label>
         <div className="atl-find">
           <Icon name="search" size={18} />
-          <input ref={input} id="atl-find-in" type="search" value={text} onChange={(e) => setText(e.target.value)}
+          <input ref={input} className="field-bare" id="atl-find-in" type="search" value={text} onChange={(e) => setText(e.target.value)}
             placeholder={c.search.placeholder} dir="auto" autoComplete="off" data-testid="atlas-search" />
           <button type="submit" className="atl-btn soft">{c.search.go}</button>
         </div>
@@ -483,7 +483,7 @@ function AreaRecordStrip({ ctx, area }: { ctx: Ctx; area: DomainId }) {
         )}
       </div>
       <div className="atl-col">
-        <AtlasNoteHint area={area} lang={lang} />
+        {ctx.s.lens === "child" && <AtlasNoteHint area={area} lang={lang} />}
         <span className="atl-small">{c.r2.tracks}</span>
         <ul className="atl-subs">
           {domainDef(area).subAreas.map((id) => <li key={id}>{SUB_AREA_NAME[id]?.[lang] ?? id}</li>)}

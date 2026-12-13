@@ -265,25 +265,17 @@ describe("v3 EXTRA-FORYOU — For you, the parent", () => {
     expect(code).not.toContain('className="fy-go-t"');
     expect(code).toContain("onOpenCourse={nextCourse ? () => setOpenId(nextCourse.id) : null}");
   });
-  it("the reader says 'Added' only after the write resolved; a failed write says so", () => {
-    expect(reader).toContain('const [addState, setAddState] = useState<"idle" | "saving" | "saved" | "failed">("idle");');
-    expect(reader).toContain('const addedShown = addState === "saved" || (addState === "idle" && todayTaken && actionLoopConfirmed === true);');
-    // Reviewer r1: a row the ledger has not confirmed reads the neutral "On today's list",
-    // never "Added" and never a live-looking "Add" on a disabled button.
-    expect(reader).toContain('const addListed = !addedShown && addState === "idle" && todayTaken;');
-    const add = between("const addToday = () => {", "};", reader);
-    expect(add.indexOf("if (todayTaken) return;")).toBeGreaterThan(-1);
-    expect(add.indexOf('setAddState("saving");')).toBeLessThan(add.indexOf('acceptTodayAction(tryTonight, "tiny", "learn-read")'));
-    expect(add).toContain("write.then(");
-    expect(add).toContain('setAddState("saved")');
-    expect(add).toContain('setAddState("failed")');
-    const label = between('{addState === "saving"', "</button>", reader).replace(/\s+/g, " ");
-    expect(label).toContain('{addState === "saving" ? t("elev.learnCare.addToday.saving") : addedShown ? t("learn.addedToday") : addListed ? t("elev.learnCare.addToday.listed") : t("learn.addToday")}');
+  it("the course renders the shared reader's pending, receipt, failure and view states", () => {
+    expect(reader).toContain('const today = useReaderToday("course", m.id, tryTonight,');
     const style = between('data-testid="course-add-today"', "</button>", reader);
-    expect(style).toContain('<Icon name={addedShown ? "check_circle" : addListed ? "event_available" : "add_task"}');
+    expect(style).toContain('{today.label}');
+    expect(style).toContain('<Icon name={today.icon}');
+    expect(style).toContain('style={today.added');
+    expect(style).toContain(': today.view');
     expect(style).toContain('{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink-soft)", border: "1px solid var(--arbor-rule)" }');
-    expect(reader).toContain('<p role="alert" data-testid="course-add-today-failed"');
-    // NEGATIVE CONTROL: the pre-change label flipped on the optimistic row alone.
+    expect(reader).toContain('aria-busy={today.saving}');
+    expect(reader).toContain('role="status" aria-atomic="true" data-testid={today.failed ? "course-add-today-failed"');
+    expect(reader).toContain('{today.status}');
     expect(reader).not.toContain('{todayTaken ? t("learn.addedToday") : t("learn.addToday")}');
   });
 

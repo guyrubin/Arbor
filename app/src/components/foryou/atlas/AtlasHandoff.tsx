@@ -53,12 +53,15 @@ function StepChoice({ card, lang, name, slash, compact, area, remember, now }: P
   const busy = useRef(false);
   const primary = useRef<HTMLButtonElement>(null);
   const keepButton = useRef<HTMLButtonElement>(null);
+  const viewButton = useRef<HTMLButtonElement>(null);
   const slot = learnSlot(actionLoop ?? [], actionLoopConfirmed, childProfile.id, now, card.id);
   const current = slot.kind === "compare" ? slot.current : null;
   const pending = "request" in state ? state.request : null;
-  const changed = pending && !sameLocalHistoryRows([current], JSON.stringify([pending.expected]));
+  const changed = pending && current !== pending.expected
+    && !sameLocalHistoryRows([current], JSON.stringify([pending.expected]));
   const saving = state.kind === "saving";
-  const added = !saving && (slot.kind === "added" || (state.kind === "saved" && !changed));
+  const added = !saving && (slot.kind === "added" || (state.kind === "saved" && !changed
+    && !(actionLoop ?? []).some(row => row.acceptanceKey === "learn." + state.request.requestId)));
   const viewOnly = slot.kind === "view" || added;
   const comparing = !viewOnly && !changed && !!pending?.expected;
   const conflict = state.kind === "conflict" || (changed && !saving && !added);
@@ -68,6 +71,7 @@ function StepChoice({ card, lang, name, slash, compact, area, remember, now }: P
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
     if (state.kind === "comparing") keepButton.current?.focus();
+    if (state.kind === "saved" && document.activeElement === document.body) viewButton.current?.focus();
     if (state.kind === "kept" || state.kind === "conflict") primary.current?.focus();
   }, [state.kind]);
   useEffect(() => {
@@ -102,7 +106,7 @@ function StepChoice({ card, lang, name, slash, compact, area, remember, now }: P
   const choose = async () => {
     if (busy.current || viewOnly || !live()) return;
     if (day !== dayKey(new Date())) { setState({ kind: "conflict" }); return; }
-    const request = pending && !changed ? pending : {
+    const request = failed && pending ? pending : {
       childId: childProfile.id, cardId: card.id, day, requestId: crypto.randomUUID(),
       expected: current, recommendation: card.tryToday[lang].trim(),
     };
@@ -137,15 +141,16 @@ function StepChoice({ card, lang, name, slash, compact, area, remember, now }: P
       </div>
       {(comparing || conflict) && current && (
         <div className="atl-existing" data-testid="atlas-current-step">
-          <h3 className="atl-hd"><i />{c.current}</h3>
-          <p className="atl-p" dir="auto">{current.recommendation}</p>
+          <h3 className="atl-hd" id="atl-current-label"><i />{c.current}</h3>
+          <p className="atl-p" id="atl-current-step" dir="auto">{current.recommendation}</p>
         </div>
       )}
       <p role="status" aria-atomic="true" data-testid="atlas-save-status"
-        className={failed || conflict ? "atl-note" : "atl-handoff-status"}>{status}</p>
+        className={failed || conflict ? "atl-note" : saving ? "atl-sr" : "atl-handoff-status"}>{status}</p>
       <div className="atl-actions atl-step-actions" data-testid={compact ? "atlas-actions-aside" : "atlas-actions"}>
         {comparing && (
-          <button type="button" className="atl-btn pri" ref={keepButton} onClick={keep} disabled={saving} data-testid="atlas-keep-current">
+          <button type="button" className="atl-btn pri" ref={keepButton} onClick={keep} disabled={saving}
+            aria-describedby="atl-current-label atl-current-step" data-testid="atlas-keep-current">
             {c.keep}
           </button>
         )}
@@ -157,14 +162,14 @@ function StepChoice({ card, lang, name, slash, compact, area, remember, now }: P
           </button>
         )}
         {(viewOnly || current || failed || conflict) && !saving && (
-          <button type="button" className="atl-btn" onClick={() => today("act:today")} data-atlas-key="act:today" data-testid="atlas-view-today">
+          <button type="button" className="atl-btn" ref={viewButton} onClick={() => today("act:today")} data-atlas-key="act:today" data-testid="atlas-view-today">
             {c.view}
           </button>
         )}
       </div>
       {!compact && area && <AtlasNote key={noteSession} area={area} lang={lang} />}
       {!compact && hasPracticeLink(card.id) && (
-        <AtlasPractice cardId={card.id} lang={lang} now={now} slash={slash} onOpen={() => today("act:practice")} />
+        <AtlasPractice cardId={card.id} disabled={saving} lang={lang} now={now} slash={slash} onOpen={() => today("act:practice")} />
       )}
       <div className="atl-actions">
         <button type="button" className="atl-btn wide" onClick={open} data-atlas-key="act:open" data-testid="atlas-open-read">

@@ -351,7 +351,8 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
   const routineNow = useRoutineFocus(now, lang);
   // Tonight's night of the plan book; once answered from the Focus it keeps the Focus for the evening (receipt and Undo in place).
   const planNightOpen = usePlanNightFocus(plan, now);
-  const lead = selectNowLead({
+  const [atlasGuide, setAtlasGuide] = useState<{ key: string; step?: string } | null>(null);
+  const selectedLead = selectNowLead({
     hour: hour ?? undefined,
     routine: !!routineNow,
     planNight: planNightOpen,
@@ -373,6 +374,14 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
     // v10.1: a running Challenge plan is drawn in "Waiting for you" (Tonight), never as the stage's lead.
     fallback: loop.pick ? "practice" : loop.slotNotice ? "notice" : program ? "program" : "recommendation",
   });
+  // An explicit Atlas guide can temporarily cover a saved Learn step. It
+  // cannot replace it, interrupt a reply or take priority over a routine.
+  const canPreview = !!loop.pick && !firstEvening && !arborPause.paused && !tonightOpen &&
+    !saving && !currentSaveError && !record.saving && !record.error && !routineNow && !planNightOpen &&
+    (selectedLead === "practice" || selectedLead === "notice" ||
+      (selectedLead === "step" && chosen?.source === "learn-read" && !receipt));
+  const fromAtlas = canPreview && atlasGuide !== null && atlasGuide.key === loop.adaptationKey && atlasGuide.step === chosen?.id;
+  const lead = fromAtlas ? "practice" : selectedLead;
   const pausedLead = arborPause.paused && lead === "recommendation";
   // ── Polish 4 Dec (AB-Now-D, AB-Phone, AB-FirstWeek): by the hour, these leads draw their own focus card. ──
   const hourBook = !!hour && lead === "planNight" && !!plan;
@@ -400,14 +409,17 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
   // (morning: the pointer; evening: behind a step, a record question or a visit), so the full flow is one tap away.
   const showPointerBase = lead !== "tonight" && loop.tonightHasQuestions && (loop.plan.tonightPointer || loop.evening);
   const pickId = loop.pick?.practice.id;
-  // Only an explicit, fresh Atlas handoff opens a guide. Existing safety,
-  // routine and chosen-step precedence still decide what may lead Today.
+  // Consume on arrival after the ledger settles, never during render.
   useEffect(() => {
-    const requested = takePracticeGuideRequest(childProfile.id, pickId ?? "", now);
-    if (lead !== "practice" || firstEveningLead) {
-      if (loop.guideOpen) loop.setGuideOpen(false);
-    } else if (requested && loop.confirmed && !loop.doseAnswer) loop.setGuideOpen(true);
-  }, [lead, firstEveningLead, childProfile.id, pickId, loop.guideOpen, loop.doseAnswer, loop.confirmed]);
+    if (!loop.confirmed || !pickId) return;
+    if (takePracticeGuideRequest(childProfile.id, pickId, now) && canPreview && !loop.doseAnswer) {
+      setAtlasGuide({ key: loop.adaptationKey, step: chosen?.id });
+      loop.setGuideOpen(true);
+    } else {
+      if (atlasGuide && (!fromAtlas || (!loop.guideOpen && !loop.savingAnswer && !loop.failedAnswer && !loop.doseAnswer))) setAtlasGuide(null);
+      if ((lead !== "practice" || firstEveningLead) && loop.guideOpen) loop.setGuideOpen(false);
+    }
+  }, [lead, canPreview, firstEveningLead, atlasGuide, fromAtlas, childProfile.id, pickId, loop.guideOpen, loop.doseAnswer, loop.confirmed, loop.savingAnswer, loop.failedAnswer]);
   useEffect(() => { if (lead === "practice" && pickId) trackActionOffered("now-practice"); }, [lead, pickId]);
   // Only an actually rendered daytime practice earns a Tonight premise.
   useEffect(() => {
@@ -578,7 +590,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
   const coParentCard = coParentAsk && keptRoutine && !firstEveningLead && lead !== "urgent"
     ? <NowCoParentAsk childId={childProfile.id} childName={name} routine={keptRoutine.title} days={keptRoutine.days} onDone={lifecycle.dismiss} onSent={lifecycle.markShown} /> : null;
   const leadChain = <div className="now-main-column" data-hour-focus={hour ? lead : undefined}>
-        {lead === "practice" && <PracticeFocus now={now} journal={loop.journal} onFocus={setFocus} onPending={setFocusPending} />}
+        {lead === "practice" && !fromAtlas && loop.pick?.via !== "today" && <PracticeFocus now={now} journal={loop.journal} onFocus={setFocus} onPending={setFocusPending} />}
         {/* The recommendation frames itself (its screened words ride the arc), so its frame here is bare. */}
         {firstEveningLead ? <NowFirstEvening name={name} plans={actionPlans ?? []} completedAt={childProfile.onboardingCompletedAt} now={now} onShown={lifecycle.markShown} end={!hour} />
         : lead === "lookBack" ? <SundayLookBack model={lookBack} lang={lang} primaryAttrs={MOVE_STAMP} /> : <NowPlanFrame kind={shownLead} lang={lang} tag={recordFace ? v10.arborSuggests : planTag} say={planSay} quoted={!!recordQuote && !pausedLead} title={planTitle} meta={planMeta} question={topic?.title} bare={(shownLead === "recommendation" && !pausedLead) || hourBook || hourRoutine || hourPractice}>
@@ -665,6 +677,8 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
             receiptMove={hour ? !desk || !showNotice : !showNotice}
             extra={<div className="now-plan-foot"><NowPlanBody why={planWhy} time={hourPractice ? null : copy.planTime.practice} size={hourPractice ? null : copy.planSize.practice} question={planQuestion} />{basedOn}</div>}
             onAdapt={() => talk(copy.adaptPrompt(practiceText(loop.pick!.practice, "do", lang, childProfile.gender)))} />
+          {fromAtlas && selectedLead !== "practice" && !loop.guideOpen && <button type="button" className="companion-text-button"
+            disabled={!!loop.savingAnswer} onClick={() => setAtlasGuide(null)}>{copy.practiceBack}</button>}
         </section> : lead === "notice" ? <section className="now-loop-lead" data-module="today-practice" aria-label={t("elev.loop.today.notice.title")}>
           <NowNoticeLead loop={loop} name={name} />
         </section> : lead === "program" && program ? <section className="now-lead arbor-depth-primary" data-module="now-program" aria-labelledby={`${id}-program`}>

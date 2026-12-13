@@ -17,6 +17,7 @@ vi.mock("../../context/ProfileContext", () => ({ useProfileOptional: () => null 
 vi.mock("./useFamilyWeek", () => ({ useFamilyWeek: () => state.fw }));
 
 import WeekAtGlance from "./WeekAtGlance";
+import WeekPillBadge from "./WeekPillBadge";
 import { WEEK_COPY } from "./weekCopy";
 import { familyWeek, type WeekChildInput } from "../../lib/week/weekAtGlance";
 import { createDate, takeIt, type FamilyPlanAdult } from "../../lib/familyPlan/model";
@@ -126,7 +127,7 @@ describe("H14 · Now › Week at a glance", () => {
     const html = render("en");
     const who = [...html.matchAll(/data-who="([a-z]+)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]]);
     expect(who).toEqual([["adult", "You"], ["adult", "Yoav"], ["nobody", "Nobody yet"]]);
-    expect(text(html)).toContain("Nothing about Leni needs you.");
+    expect(text(html)).toContain("No family dates or visits to review for Leni.");
     expect(text(html)).toContain("One date in the next two weeks still needs an adult.");
   });
 
@@ -143,4 +144,31 @@ describe("H14 · Now › Week at a glance", () => {
     expect(text(html)).toContain("השבוע שלכם,");
     expect(html).toContain("⁨Dylan⁩");
   });
+});
+
+describe("V16 · the first decision", () => {
+  for (const lang of ["en", "he"] as const) {
+    it(`${lang}: one group, three notes, an explicit action before a brief with no dates`, () => {
+      const html = render(lang, [kid({ id: "c1", name: "Noa", active: true, notesToCheck: 3 })]);
+      const c = WEEK_COPY[lang];
+      expect(html).toContain(c.openN(1));
+      expect(html).toContain(c.reviewNotes(3));
+      expect(html.indexOf(c.reviewNotes(3))).toBeLessThan(html.indexOf(c.briefNoDates));
+      expect(html).toContain('aria-describedby="week-need-0"');
+      expect(html).toContain("Noa");
+      const badge = renderToStaticMarkup(<WeekPillBadge />);
+      expect(badge).toContain('aria-hidden="true">1</span>');
+      expect(badge).toContain(lang === "he" ? "פריט אחד לבדיקה" : "One item to review");
+      render(lang, [kid({ id: "c1", name: "Noa", active: true })]);
+      expect(renderToStaticMarkup(<WeekPillBadge />)).toBe("");
+    });
+    it(`${lang}: a practice day uses the singular, an unconfirmed ledger never renders a false zero`, () => {
+      const html = render(lang, [kid({ id: "c1", name: "Noa", active: true, practiceAts: [new Date(2026, 10, 17, 16).toISOString()] })]);
+      expect(html).toContain(WEEK_COPY[lang].practiceOne.week);
+      state.fw = { ...fw(FAMILY()), practicesConfirmed: false };
+      const care = renderToStaticMarkup(<WeekAtGlance />).split('data-place="care"')[1].split('</button>')[0];
+      expect(care).toContain(WEEK_COPY[lang].practiceUnknown);
+      expect(care).not.toContain('class="wk14-tile-n"');
+    });
+  }
 });

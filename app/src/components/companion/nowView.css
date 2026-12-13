@@ -400,6 +400,10 @@
 .ds.now-page [data-practice-layout] .nh-head { display: flex; flex-direction: row-reverse; gap: 18px; align-items: center; justify-content: space-between; }
 .ds.now-page [data-practice-layout] .nh-hello { overflow-wrap: anywhere; min-inline-size: 0; font-size: clamp(2rem, 4cqi, var(--fs-h1)); }
 .ds.now-page [data-practice-layout] .nw-arc { flex: 0 0 210px; padding: 0; margin: 0; }
+.ds.now-page [data-practice-layout] .nw-arc .g-hr { font-size: 20px !important; }
+.ds.now-page [data-practice-layout] .nw-rail { background: var(--arbor-paper-elevated); border-radius: var(--r-tile); padding: 18px; box-shadow: var(--arbor-shadow-card); }
+.ds.now-page [data-practice-layout] .nw-rail .now-notice-head { flex-wrap: wrap; }
+.ds.now-page [data-practice-layout] .nw-rail .now-notice-title { flex: 1 1 10rem; }
 .ds.now-page [data-practice-layout] .now-notice { margin-block-start: 0; }
 @container now (min-width: 881px) {
   .ds.now-page .nh-desk-grid[data-practice-layout="paired"] { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }

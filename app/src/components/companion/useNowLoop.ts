@@ -170,7 +170,7 @@ export function useNowLoop({ aiPracticeId, now, questionShelves }: {
   const doseAnswer: PracticeAnswer | null = dose ? (dose.outcome === "not_today" ? "not_today" : "did") : null;
   const sayText = pick ? practiceText(pick.practice, "say", lang, childProfile.gender).trim()
     || practiceText(pick.practice, "do", lang, childProfile.gender) : "";
-  type Attempt = { key: string; answer: PracticeAnswer; entry: ReturnType<typeof practiceDoseEntry> };
+  type Attempt = { scope: string; key: string; answer: PracticeAnswer; entry: ReturnType<typeof practiceDoseEntry> };
   const requestKey = JSON.stringify([choiceScope, adaptationKey, selectedAdaptation]);
   const [failed, setFailed] = useState<Attempt | null>(null);
   const retry = !dose && failed?.key === requestKey ? failed : null;
@@ -179,9 +179,9 @@ export function useNowLoop({ aiPracticeId, now, questionShelves }: {
   currentKey.current = requestKey;
   const current = () => notices.isCurrent() && currentKey.current === requestKey && dayKey(new Date()) === day;
   const answerPractice = async (answer: PracticeAnswer): Promise<boolean> => {
-    if (!pick || dose || !confirmed || inFlight.current || !current()) return false;
+    if (!pick || dose || !confirmed || inFlight.current?.scope === scope || !current()) return false;
     const attempt = retry?.answer === answer ? retry : {
-      key: requestKey, answer, entry: practiceDoseEntry(pick, answer, childProfile.id, sayText),
+      scope, key: requestKey, answer, entry: practiceDoseEntry(pick, answer, childProfile.id, sayText),
     };
     inFlight.current = attempt;
     holdPractice(guideOpen);
@@ -391,7 +391,7 @@ export function useNowLoop({ aiPracticeId, now, questionShelves }: {
   return {
     now, evening, rhythm, setTonightEarly, plan, journal, pick, dose, doseAnswer, adaptationKey,
     setAdaptation: (key: PracticeAdaptationKey | null) => {
-      if (guideOpen || dose || inFlight.current) return;
+      if (guideOpen || dose || inFlight.current?.scope === scope) return;
       holdPractice(false);
       setFailed(null);
       setAdaptationPreview({ session: adaptationKey, key });

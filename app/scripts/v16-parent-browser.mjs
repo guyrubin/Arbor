@@ -7,14 +7,14 @@
  * MODEL_PROVIDER=mock MEMORY_ADAPTER=local ENABLE_LOCAL_MEMORY_ADAPTER=true REQUIRE_AUTH=false npm run dev
  * BASE_URL=http://localhost:3000 node scripts/v16-parent-browser.mjs
  *
- * Optional OUT, CHROMIUM_EXECUTABLE_PATH. V16_CASES=today,week,atlas,handoff
+ * Optional OUT, CHROMIUM_EXECUTABLE_PATH. V16_CASES=today,week,atlas,mapping,handoff,reflow
  * and V16_LANGS=en select a diagnostic subset. The default runs both locales.
  */
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
-import { practiceClockScript, preparePracticePlan, practiceLayout, practiceOutcome } from './capture/practice-states.mjs';
+import { practiceClockScript, practiceLayout, practiceOutcome } from './capture/practice-states.mjs';
 import { atlasOpening, atlasOpeningFailures } from './capture/atlas-opening.mjs';
 
 const base = (process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
@@ -49,15 +49,18 @@ try {
       await context.route('**/*', route =>
         new URL(route.request().url()).origin === base ? route.continue() : route.abort());
       await context.addInitScript({ content: practiceClockScript(bundle) });
-      await context.addInitScript(locale => {
+      await context.addInitScript(({ locale, child }) => {
         localStorage.setItem('arbor.uiLang', locale);
         localStorage.setItem('arbor.aiLang', locale);
+        // Same empty plan as preparePracticePlan, before the sandbox picks its
+        // initial lead. The ordinary hydrator still owns profiles and history.
+        if (!localStorage.getItem('arbor.demoFamily.seeded')) localStorage.setItem('arbor.actionPlans.' + child, '[]');
         window.micAttempts = 0;
         if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => {
           window.micAttempts++;
           throw new DOMException('Synthetic runs do not grant media access', 'NotAllowedError');
         };
-      }, lang);
+      }, { locale: lang, child: childId });
       const page = await context.newPage();
       page.setDefaultTimeout(7500);
       const errors = [];
@@ -86,7 +89,10 @@ try {
           const until = performance.now() + 2000;
           function test() {
             if (document.activeElement === el) return resolve();
-            if (performance.now() > until) return reject(new Error('focus did not return to ' + el.dataset.testid));
+            if (performance.now() > until) {
+              const { dataset, id, tagName } = document.activeElement;
+              return reject(new Error('focus did not return to ' + el.dataset.testid + ' from ' + (dataset.testid || id || tagName)));
+            }
             requestAnimationFrame(test);
           }
           test();
@@ -97,7 +103,7 @@ try {
         const { width, height } = page.viewportSize();
         await page.screenshot({ path: resolve(out, [lang, width + 'x' + height, name].join('-') + '.png') });
       };
-      const runs = (process.env.V16_CASES ?? 'today,week,atlas,handoff').split(',');
+      const runs = (process.env.V16_CASES ?? 'today,week,atlas,mapping,handoff,reflow').split(',');
       const run = async (name, fn) => {
         if (!runs.includes(name)) return;
         const entry = { lang, name, passed: false };
@@ -167,12 +173,8 @@ try {
         assert.deepEqual(await card.evaluate(practiceLayout), { instruction: true, example: true, order: true, primary: true });
       };
 
-      // Use the ordinary hydrator and chooser. Preserve the plan fixture for
-      // the general sweep by making this change only in this throwaway context.
-      await at('overview', 'now-kicker');
-      await page.evaluate(preparePracticePlan, { childId });
-      await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 });
-      await visible(card);
+      await at('overview', 'practice-card');
+      assert.equal(await page.evaluate(() => localStorage.getItem('arbor.activeChildId')), childId);
       await run('today', async () => {
         await checkLayouts('today', 'practice-card', checkCard);
         const before = await measure();
@@ -328,7 +330,7 @@ try {
         await at(read.replace('reading-aloud', 'withdrawn-demo-read'), 'atlas-withdrawn');
         assert.equal(await byId('atlas-add-today').count(), 0);
       });
-      await run('handoff', async () => {
+      await run('mapping', async () => {
         await size(390, 846);
         const before = await ledger();
         const calls = sends;
@@ -341,6 +343,10 @@ try {
         assert.equal(await ledger(), before);
         await page.goBack();
         await focused(byId('atlas-open-practice'));
+      });
+      await run('handoff', async () => {
+        await size(390, 846);
+        await at(read, 'atlas-apply');
         const add = byId('atlas-add-today');
         const applied = byId('atlas-view-today');
         const state = byId('atlas-save-status');
@@ -388,6 +394,37 @@ try {
         await switchChild(1, fixture.siblings[0].child.id);
         await hidden(applied);
         assert.equal(await page.evaluate(practiceOutcome), null);
+        await switchChild(0, childId);
+      });
+      await run('reflow', async () => {
+        await size(1280, 800);
+        await at(atlas + '&lens=child', 'atlas-node-area-talking');
+        const search = byId('atlas-search');
+        await search.focus();
+        for (const w of [1023, 1024, 1280]) {
+          await size(w, 800);
+          await focused(search);
+          await checkFrame(byId('knowledge-atlas'));
+        }
+        const calls = sends;
+        await byId('line-input').press('Enter');
+        const conversation = page.locator('.companion-conversation:not([hidden])');
+        await visible(conversation.getByTestId('companion-composer'));
+        for (const w of [1280, 1023, 1024, 1280]) {
+          await size(w, 800);
+          assert.equal(await byId('atlas-search').count(), 1);
+          assert.equal(await byId('knowledge-atlas').getAttribute('data-lens'), 'child');
+          await visible(conversation.getByTestId('companion-composer'));
+          await shot('ask');
+        }
+        await conversation.locator('.companion-conversation-heading > button').last().click();
+        await visible(byId('arbor-line'));
+        assert.equal(sends, calls);
+        await size(390, 664);
+        await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+        await ready();
+        await shot('large-text');
+        await checkFrame(byId('knowledge-atlas'));
       });
     } finally { await context.close(); }
   }

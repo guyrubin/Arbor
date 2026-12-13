@@ -1,5 +1,6 @@
 import { fmtDayMonthLongV10, fmtDayV10 } from "../../lib/formatDate";
-import React, { useEffect, useRef, useState } from "react";
+import { useReaderToday } from "./useReaderToday";
+import React, { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { celebrate } from "../../lib/celebrate";
 import { Icon } from "../ui/Icon";
@@ -392,8 +393,7 @@ export default function Masterclasses() {
 /**
  * B-PLAY-17 — the course reader, exported so the Learn Library's "Courses"
  * filter opens the SAME reader inline. It carries the Learn reader's actions:
- * "Add to today" (acceptTodayAction(tryTonight, "tiny", "learn-read") — one
- * action-loop row, never twice), "Ask Arbor" (seedCoach prefill, the parent
+ * "Add to today" (only when the slot is confirmed empty), "Ask Arbor" (seedCoach prefill, the parent
  * sends) and Listen (SpeakButton over the course body). Done and the private
  * reflection persist through this file's own device keys; a caller that does
  * not pass them (Learn) gets the same stored state.
@@ -402,7 +402,7 @@ export function MasterclassReader({ m, isDone: isDoneProp, onDone: onDoneProp, o
   m: Masterclass; isDone?: boolean; onDone?: () => void; onBack: () => void; reflection?: string; onReflect?: (v: string) => void;
 }) {
   const { t, uiLang } = useLanguage();
-  const { childProfile, actionLoop, actionLoopConfirmed, acceptTodayAction, seedCoach } = useArbor();
+  const { childProfile, seedCoach } = useArbor();
   // S9 FORYOU-09: the course's static text in the page's language.
   const he = uiLang === "he";
   const frameLabel = he ? FRAME_LABELS[m.frame].he : FRAME_LABELS[m.frame].en;
@@ -425,35 +425,9 @@ export function MasterclassReader({ m, isDone: isDoneProp, onDone: onDoneProp, o
     setOwnReflection(val);
   };
   const tryTonight = (he ? m.tryTonightHe : m.tryTonight).trim();
-  const todayTaken = actionLoop.some((a) => a.source === "learn-read" && a.recommendation === tryTonight);
-  // v3 EXTRA-FORYOU: "Added to today" shows only after the write resolved.
-  // The action-loop row appears locally before the server has it (latency
-  // compensation), so the row alone is no receipt: the button says "Adding…"
-  // while this tap's write is in flight and "Added" once it resolved; a failed
-  // write says so under the actions. The call keeps the shared seam's default
-  // settlement (the exact call is pinned in learnCourses.test.ts), and under
-  // that seam a write the server has not answered in QUEUED_ACK_MS, or one made
-  // offline, counts as KEPT: it is in the persistent local cache and syncs on
-  // reconnect (lib/firestoreWrite.ts). A rejection that arrives in time still
-  // fails. On a later visit, a row in a server-CONFIRMED ledger reads "Added";
-  // a row the ledger has not confirmed yet (cache or pending snapshot) reads
-  // the neutral "On today's list", never "Added" and never a live "Add".
-  const [addState, setAddState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
-  const readerMounted = useRef(true);
-  useEffect(() => { readerMounted.current = true; return () => { readerMounted.current = false; }; }, []);
-  const addedShown = addState === "saved" || (addState === "idle" && todayTaken && actionLoopConfirmed === true);
-  const addListed = !addedShown && addState === "idle" && todayTaken;
-  const addToday = () => {
-    if (todayTaken) return;
-    if (addState === "saving") return;
-    setAddState("saving");
-    const write = acceptTodayAction(tryTonight, "tiny", "learn-read");
-    write.then(
-      () => { if (readerMounted.current) setAddState("saved"); },
-      () => { if (readerMounted.current) setAddState("failed"); },
-    );
-    try { track("learn_add_today", { course: m.id }); } catch { /* noop */ }
-  };
+  const today = useReaderToday("course", m.id, tryTonight, () => {
+    track("learn_add_today", { course: m.id });
+  });
   const firstName = (childProfile.name || "").split(" ")[0];
   const ask = () => seedCoach({ prompt: t("master.ask.prompt", { title: he ? m.titleHe : m.title, name: firstName || t("learn.yourChild") }), source: "learn-course" });
   const listenText = [
@@ -493,27 +467,21 @@ export function MasterclassReader({ m, isDone: isDoneProp, onDone: onDoneProp, o
       <div className="flex flex-wrap items-center gap-2" data-testid="course-reader-actions">
         <button
           type="button"
-          onClick={addToday}
-          disabled={todayTaken}
-          aria-busy={addState === "saving"}
+          onClick={today.onAddToday}
+          disabled={today.saving}
+          aria-busy={today.saving}
           data-testid="course-add-today"
           className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-[13px] font-bold transition disabled:opacity-70"
-          style={addedShown
+          style={today.added
             ? { background: "var(--arbor-green-soft)", color: "var(--arbor-green-ink)" }
-            : addListed
+            : today.view
               ? { background: "var(--arbor-paper-deep)", color: "var(--arbor-ink-soft)", border: "1px solid var(--arbor-rule)" }
               : { background: "var(--gradient-cta)", color: "var(--arbor-on-accent)" }}
         >
           {/* W2-SHELLPLAY r2 (learn design): the course reader's one --gradient-cta is the
               target's own move, "Add to today"; "Mark complete" below is a ghost. */}
-          <Icon name={addedShown ? "check_circle" : addListed ? "event_available" : "add_task"} size={16} fill={addedShown ? 1 : 0} />
-          {addState === "saving"
-            ? t("elev.learnCare.addToday.saving")
-            : addedShown
-              ? t("learn.addedToday")
-              : addListed
-                ? t("elev.learnCare.addToday.listed")
-                : t("learn.addToday")}
+          <Icon name={today.icon} size={16} fill={today.added ? 1 : 0} />
+          {today.label}
         </button>
         <button
           type="button"
@@ -526,9 +494,8 @@ export function MasterclassReader({ m, isDone: isDoneProp, onDone: onDoneProp, o
         </button>
         <SpeakButton text={listenText} lang={uiLang} label={t("learn.listen")} size="md" className="touch-target" />
       </div>
-      {addState === "failed" && (
-        <p role="alert" data-testid="course-add-today-failed" className="t-sm" style={{ color: "var(--arbor-ink-soft)" }}>{t("elev.learnCare.addToday.failed")}</p>
-      )}
+      <p role="status" aria-atomic="true" data-testid={today.failed ? "course-add-today-failed" : "course-add-today-status"}
+        className="t-sm empty:hidden" style={{ color: "var(--arbor-ink-soft)" }}>{today.status}</p>
 
       <div className="space-y-5">
         {m.sections.map((s, i) => (

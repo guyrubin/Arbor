@@ -15,7 +15,7 @@ export function learnSlot(rows: readonly ActionLoopEntry[], confirmed: boolean, 
   const current = open[0];
   if (open.length !== 1 || !current.recommendation?.trim()) return { kind: "view" };
   if (current.source === "learn-read") {
-    if (!current.learnCardId) return { kind: "view" };
+    if (!current.learnCardId?.trim()) return { kind: "view" };
     if (current.learnCardId === cardId) return { kind: "added" };
   }
   return { kind: "compare", current };

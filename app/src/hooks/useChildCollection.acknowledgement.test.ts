@@ -47,6 +47,17 @@ describe("confirmed conditional writes", () => {
     expect(await write()).toBe(false);
     expect(render().items).toEqual([newRow, after]);
   });
+  it("a delayed effect cannot roll back another tab or recreate a deleted collection", async () => {
+    const col = sandbox();
+    await col.replaceIfCurrent(before, after);
+    h.store.set("arbor.actionLoops.a", JSON.stringify([newRow]));
+    render();
+    expect(JSON.parse(h.store.get("arbor.actionLoops.a")!)).toEqual([newRow]);
+    await col.replaceIfCurrent(newRow, before);
+    h.store.delete("arbor.actionLoops.a");
+    render();
+    expect(h.store.has("arbor.actionLoops.a")).toBe(false);
+  });
   it("refreshes the stale row and refuses Undo after a different adult's edit", async () => {
     const col = sandbox();
     expect(await col.replaceIfCurrent(before, after)).toBe(true);

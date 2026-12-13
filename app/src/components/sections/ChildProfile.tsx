@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
 import ProfileEditDrawer from "../profile/ProfileEditDrawer";
@@ -95,8 +95,8 @@ export default function ChildProfile() {
   const hashQuery = useHashQuery();
   const queryAspect = asAspectId(hashQuery.get("aspect"));
   const reviewPending = hashQuery.get("section") === "pending";
-  const notesHeading = React.useRef<HTMLHeadingElement>(null);
-  React.useEffect(() => {
+  const notesHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
     if (reviewPending) notesHeading.current?.focus();
   }, [reviewPending, childProfile.id]);
   // B-CAREPRO-38: #/memory and #/child-memory retired into this page (one home

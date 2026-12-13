@@ -429,7 +429,15 @@ function ChangeDetail({ item, lang, c, meUid, busy, onClose, onApply }: {
 }) {
   const proposed = item.pendingChange!;
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { heading.current?.focus(); }, []);
+  useEffect(() => {
+    const node = heading.current;
+    if (!node) return;
+    node.focus({ preventScroll: true });
+    const panel = node.parentElement;
+    if (panel && (panel.getBoundingClientRect().bottom > window.innerHeight - 144 || panel.getBoundingClientRect().top < 76)) {
+      panel.scrollIntoView({ block: "start" });
+    }
+  }, []);
   const request = item.request;
   const other = item.holder?.uid && item.holder.uid !== meUid
     ? item.holder
