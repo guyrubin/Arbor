@@ -75,7 +75,7 @@ const mocks = {
 };
 const bundle = await build({
   stdin: {contents:fixture, resolveDir:process.cwd(),loader:"tsx"},
-  outfile:"fixture.js", minify:true, bundle:true, write:false, platform:"browser", format:"iife",
+  outfile:"fixture.js", charset:"ascii", minify:true, bundle:true, write:false, platform:"browser", format:"iife",
   define: {"process.env.NODE_ENV":'"production"', "import.meta.env":"{}"},
   plugins:[{name:"offline",setup(b){
     b.onResolve({filter:/^\./}, a=>{
@@ -94,10 +94,10 @@ try {
     page.setDefaultTimeout(20000);
     const he = lang === "he";
     await page.route("**/*",route=>route.request().isNavigationRequest()
-      ? route.fulfill({contentType:"text/html",body:'<html lang="'+lang+'" dir="'+(he?"rtl":"ltr")+'"><main id="root"></main></html>'})
+      ? route.fulfill({contentType:"text/html; charset=utf-8",body:'<html lang="'+lang+'" dir="'+(he?"rtl":"ltr")+'"><main id="root"></main></html>'})
       : route.abort());
     await page.route("https://arbor.test/fixture.js",route=>route.fulfill({
-      contentType:"application/javascript",body:Buffer.from(bundle.outputFiles[0].contents),
+      contentType:"application/javascript; charset=utf-8",body:Buffer.from(bundle.outputFiles[0].contents),
     }));
     const date="2030-05-06", time="15:00";
     const title=he?"איסוף כיתה ב׳":"Class B pickup";
