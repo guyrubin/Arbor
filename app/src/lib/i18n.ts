@@ -1396,7 +1396,7 @@ export const en: Dict = {
   "set.plan.trial": "Free trial — ends {date}",
   "set.plan.trialDesc": "Every Arbor Plus feature for your first 14 days, no card needed. Subscribe any time to keep it.",
   "set.plan.trialEnded": "Trial ended",
-  "set.plan.trialEndedDesc": "Everything you saved stays yours to read and export. Subscribe to keep Arbor's answers, plans and stories going.",
+  "set.plan.trialEndedDesc": "After the trial, you can still read and export your records and listen to saved stories. Plus adds personalized answers, new stories and advanced plans.",
   // BD-53 follow-up: the days-left trial line (billing/trialNotice.ts trialStatusCopy).
   "set.plan.trialLeft": "Free trial — {n} days left, ends {date}",
   "set.plan.trialLeft.one": "Free trial — ends tomorrow, {date}",
@@ -1443,8 +1443,8 @@ export const en: Dict = {
   "pw.body.maxChildren": "The free plan keeps one child. Arbor Plus keeps up to six, each with their own journal, plans and answers.",
   "pw.body.coParentSeats": "Co-parent sharing is free on every plan. Open Trusted Sharing to invite the other parent; you can revoke access any time.",
   // BD-53: the 402 every AI route returns once the 14-day trial is over.
-  "pw.body.trialEnded": "Your 14 days of Arbor Plus are over. Everything you saved stays yours to read and export. Subscribe to keep Arbor's answers, plans and stories going.",
-  "pw.body.trialEnding": "Your Arbor Plus trial ends soon. Subscribe before it ends and Arbor's answers, plans and stories carry on without a gap. Everything you saved stays yours either way.",
+  "pw.body.trialEnded": "Your 14-day Arbor Plus trial has ended. You can still read and export everything you saved. Plus adds personalized answers, new AI stories and date suggestions from school messages.",
+  "pw.body.trialEnding": "Your Arbor Plus trial ends soon. Everything you saved stays yours. Listening to saved stories stays free. Creating a new story with AI requires Plus.",
   // The Plus list leads with what Arbor remembers — plus.1's claim (no daily
   // limit), said through what the parent gets; approved memory is real today.
   "pw.kept.one": "Arbor has kept 1 thing about {name}",
@@ -4163,7 +4163,7 @@ export const he: Dict = {
   "set.plan.trial": "תקופת ניסיון — מסתיימת ב-{date}",
   "set.plan.trialDesc": "כל יכולות ארבור פלוס ב-14 הימים הראשונים, בלי כרטיס אשראי. אפשר להצטרף למנוי בכל רגע ולהמשיך.",
   "set.plan.trialEnded": "תקופת הניסיון הסתיימה",
-  "set.plan.trialEndedDesc": "כל מה ששמרתם נשאר שלכם, לקריאה ולייצוא. הצטרפו למנוי כדי להמשיך לקבל תשובות, תוכניות וסיפורים מארבור.",
+  "set.plan.trialEndedDesc": "גם אחרי תקופת הניסיון אפשר לקרוא ולייצא את מה ששמרתם ולהאזין לסיפורים שמורים. עם פלוס מקבלים גם תשובות מותאמות אישית, סיפורים חדשים ותוכניות מתקדמות.",
   "set.plan.trialLeft": "תקופת ניסיון — נותרו {n} ימים, מסתיימת ב-{date}",
   "set.plan.trialLeft.one": "תקופת ניסיון — מסתיימת מחר, {date}",
   "set.plan.trialEndsToday": "תקופת ניסיון — מסתיימת היום",
@@ -4203,8 +4203,8 @@ export const he: Dict = {
   "pw.body.adventureGenerate": "הגעתם למכסה החינמית של היום. ארבור פלוס כולל מכסה יומית של תמונות חדשות, כך שהרפתקה חדשה בכיכובו של {name} יכולה להתחיל היום.",
   "pw.body.maxChildren": "התוכנית החינמית שומרת ילד אחד. ארבור פלוס שומר עד שישה, לכל אחד יומן, תוכניות ותשובות משלו.",
   "pw.body.coParentSeats": "שיתוף עם ההורה השני זמין ללא תשלום בכל מסלול. פתחו את מסך השיתוף כדי להזמין אותו; ניתן לבטל את הגישה בכל רגע.",
-  "pw.body.trialEnded": "14 הימים שלכם עם ארבור פלוס הסתיימו. כל מה ששמרתם נשאר שלכם, לקריאה ולייצוא. הצטרפו למנוי כדי להמשיך לקבל תשובות, תוכניות וסיפורים מארבור.",
-  "pw.body.trialEnding": "תקופת הניסיון שלכם בארבור פלוס מסתיימת בקרוב. הצטרפו למנוי לפני שהיא מסתיימת, והתשובות, התוכניות והסיפורים של ארבור ימשיכו בלי הפסקה. כל מה ששמרתם נשאר שלכם בכל מקרה.",
+  "pw.body.trialEnded": "תקופת הניסיון בת 14 הימים בארבור פלוס הסתיימה. עדיין אפשר לקרוא ולייצא את כל מה ששמרתם. עם פלוס מקבלים גם תשובות מותאמות אישית, סיפורים חדשים בעזרת בינה מלאכותית והצעות לתאריכים לפי הודעות מבית הספר.",
+  "pw.body.trialEnding": "תקופת הניסיון שלכם בארבור פלוס מסתיימת בקרוב. כל מה ששמרתם נשאר שלכם. עדיין אפשר להאזין לסיפורים שמורים בחינם. כדי ליצור סיפור חדש בעזרת בינה מלאכותית צריך פלוס.",
   "pw.kept.one": "ארבור שמר דבר אחד על {name}",
   "pw.kept.many": "ארבור שמר {n} דברים על {name}",
   "pw.maybeLater": "אולי מאוחר יותר",

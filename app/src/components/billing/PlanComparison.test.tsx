@@ -36,13 +36,21 @@ describe("claim gate: every row maps to something that ships", () => {
       ["elev.plusMoment.row.free.byHand", true],
       ["elev.plusMoment.row.free.rightNow", true],
       ["elev.plusMoment.row.plus.answers", false],
+      ["elev.plusMoment.row.plus.schoolDates", false],
+      ["elev.plusMoment.row.plus.newStory", false],
       ["elev.plusMoment.row.plus.notice", false],
       ["elev.plan.plus.2", false],
       ["elev.plan.plus.3", false],
       ["elev.plan.plus.4", false],
     ]);
   });
-  it("stories: /api/tts is not a trial-gated model route", () => {
+  it("BD-05: school-message extraction and story creation require access, manual dates and saved read-aloud stay separate", () => {
+    const sheet = read("components/familyPlan/ReviewSheet.tsx");
+    expect(sheet).toContain("api.extractFamilyPlan(");
+    expect(sheet).toMatch(/plan\.addDates\(\[\{[^}]+\}\], "manual"\)/);
+    expect(createApp).toContain("app.use(modelRoutes, requireActiveAccess(entitlementStore))");
+    expect(modelRoutes).toContain('"/api/family-plan/extract"');
+    expect(modelRoutes).toContain('"/api/generate-bedtime-story"');
     expect(modelRoutes).not.toContain('"/api/tts"');
     expect(createApp).toMatch(/app\.use\("\/api\/tts", createTtsQuota/);
   });
@@ -74,23 +82,43 @@ describe("claim gate: every row maps to something that ships", () => {
 });
 
 describe("render", () => {
-  it.each(["en", "he"] as const)("%s: a table, marks are a dot or dash + sr-only text, ten rows", (lang) => {
+  it.each(["en", "he"] as const)("%s: after the trial each task has the right access, including free help in a hard moment", (lang) => {
+    h.locale = lang;
+    const html = renderToStaticMarkup(<PlanComparison name="Dylan" />);
+    const tasks = [
+      ["free.byHand", "dates by hand", "תאריכים ידנית"],
+      ["free.sharing", "other parent", "ההורה השני"],
+      ["free.sharing", "one task with a caregiver", "משימה אחת עם מטפל או מטפלת"],
+      ["free.stories", "Listen to saved stories", "האזנה לסיפורים שמורים"],
+      ["free.rightNow", "hard moment", "רגע קשה"],
+      ["plus.schoolDates", "date suggestions from school messages", "תאריכים לפי הודעות מבית הספר"],
+      ["plus.newStory", "new story with AI", "סיפור חדש בעזרת בינה מלאכותית"],
+      ["plus.answers", "Tailored answers", "תשובות מותאמות אישית"],
+    ] as const;
+    for (const [key, en, he] of tasks) {
+      const row = html.split(`data-row="elev.plusMoment.row.${key}"`)[1]?.split("</div>")[0];
+      expect(row, key).toContain(lang === "en" ? en : he);
+      expect(row, key).toContain(`data-included="${key.startsWith("free.")}" data-column="free"`);
+      expect(row, key).toContain('data-included="true" data-column="plus"');
+    }
+  });
+  it.each(["en", "he"] as const)("%s: a table, marks are a dot or dash + sr-only text, twelve rows", (lang) => {
     h.locale = lang;
     const html = renderToStaticMarkup(<PlanComparison name="Dylan" />);
     expect(html).toContain('role="table"');
     expect(html).toContain(`dir="${lang === "he" ? "rtl" : "ltr"}"`);
-    expect(html.match(/role="row"/g)?.length).toBe(11);
-    expect(html.match(/data-free="false"/g)?.length).toBe(5);
+    expect(html.match(/role="row"/g)?.length).toBe(13);
+    expect(html.match(/data-free="false"/g)?.length).toBe(7);
     expect(html).toContain(`<span class="sr-only">${translate(lang, "elev.plusMoment.sheet.notIncluded")}</span>`);
-    expect(html.match(new RegExp(`<span class="sr-only">${translate(lang, "elev.plusMoment.sheet.included")}</span>`, "g"))?.length).toBe(15);
+    expect(html.match(new RegExp(`<span class="sr-only">${translate(lang, "elev.plusMoment.sheet.included")}</span>`, "g"))?.length).toBe(17);
     expect(html).not.toMatch(/rtl:-scale-x-100/);
     // JOURNEY-08: the feature header stays in flow (its text sr-only inside it), so
     // FREE and PLUS sit over their own columns; never colour alone (dot vs dash).
     expect(html).not.toContain('role="columnheader" class="sr-only"');
     expect(html).toMatch(/role="columnheader" class="plan-compare-feature"><span class="sr-only">/);
     expect(html.match(/role="columnheader"/g)?.length).toBe(3);
-    expect(html.match(/data-column="free" data-included|data-included="(true|false)" data-column="free"/g)?.length).toBe(10);
-    expect(html.match(/data-included="true" data-column="plus"/g)?.length).toBe(10);
+    expect(html.match(/data-column="free" data-included|data-included="(true|false)" data-column="free"/g)?.length).toBe(12);
+    expect(html.match(/data-included="true" data-column="plus"/g)?.length).toBe(12);
     expect(html).toContain(translate(lang, "elev.plusMoment.row.plus.answers", { name: "Dylan" }).replace(/[⁦-⁩]/g, "").slice(0, 6));
   });
 });
