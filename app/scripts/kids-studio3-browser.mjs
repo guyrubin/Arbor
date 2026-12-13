@@ -397,10 +397,23 @@ async function part1Valley(cell, record) {
       await noOverflow(page, 'Make sheet');
       assert.equal(await make.locator('[data-studio3-sheet-tile="stitch-garden"]').count(), 1, 'Make includes Stitch Garden');
       assert.equal(await make.locator('[data-studio3-sheet-tile="memory"], [data-valley-game]').count(), 0, 'Make excludes regular and short games');
+      // The first browser paint can still be the lazy artwork fallback. Prove
+      // that the real covers arrive, then capture the finished sheet.
+      await page.waitForFunction(() => {
+        const covers = [...document.querySelectorAll('#s3-make [data-maker-cover]')];
+        return covers.length > 0 && covers.every(el => el.childElementCount > 0);
+      }, undefined, { timeout: 15_000 });
       await shot(cell, 'make-sheet');
       await cell.press(make.locator('[data-studio3-sheet-tile="chaos-garage"]'));
     }
     await waitView(page, expected, `home ${name}`);
+    if (name === 'read') {
+      const library = page.locator('[data-kid-library-grid]');
+      await library.waitFor();
+      await library.locator('button').first().waitFor();
+      await library.evaluate(el => Promise.all([...el.querySelectorAll('img')].filter(img =>
+        img.getBoundingClientRect().top < innerHeight).map(img => img.decode())));
+    }
     if (name === 'mine') {
       const roomForLabel = await page.locator('.studio-v2-bar [data-kid-exit-caption]').evaluate(el =>
         el.closest('header').getBoundingClientRect().bottom - el.getBoundingClientRect().bottom);

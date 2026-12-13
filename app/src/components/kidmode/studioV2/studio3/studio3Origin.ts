@@ -108,7 +108,7 @@ export function originName(origin: StudioOrigin, lang: Lang): string {
     case "world": return studioCopy(lang).worlds[origin.world].title;
     case "collection": return studioCopy(lang).collection;
     case "stage": return storyStageCopy(lang).title;
-    case "make": return lang === "he" ? "יצירה" : "Make";
+    case "make": return studio3Copy(lang).makeTitle;
     case "allGames": return studio3Copy(lang).dock.all;
     default: return studio3Copy(lang).nav.home;
   }

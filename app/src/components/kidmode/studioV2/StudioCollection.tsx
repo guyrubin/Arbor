@@ -1,4 +1,5 @@
 import React from "react";
+import { studio3Copy } from "./studio3/studio3Copy";
 import { BookOpen, DoorOpen, Paintbrush, Sticker } from "lucide-react";
 import { StudioSky } from "./studioShell";
 import { StudioWorldPlate } from "./StudioStage";
@@ -84,7 +85,7 @@ export function StudioCollection({ onActivity, onOpenBook, onOpenStory, onQuest,
   const madeEmpty = creations.loaded && !creations.items.length;
   const foundEmpty = ledger.loaded && !items.length;
   const allEmpty = madeEmpty && foundEmpty;
-  const unavailable = lang === "he" ? "לא זמין כרגע" : "Unavailable now";
+  const unavailable = studio3Copy(lang).unavailable;
   const made = <section className="studio-keepsakes__shelf" data-studio-shelf="made" data-empty={madeEmpty} aria-labelledby="studio-shelf-made">
     <h2 id="studio-shelf-made">{shelves.made}</h2>
     {!creations.loaded ? <p role="status">{copy.loading}</p> : madeEmpty
@@ -138,7 +139,7 @@ export function StudioCollection({ onActivity, onOpenBook, onOpenStory, onQuest,
     </>}
     {allEmpty && <KeepsakesFirst childId={childProfile.id} lang={lang}
       action={firstMaker ?? (onBooks ? "books" : "home")}
-      label={firstMaker ? names.activities[firstMaker].title : onBooks ? (lang === "he" ? "הספרים שלי" : "My books") : copy.firstHome}
+      label={firstMaker ? names.activities[firstMaker].title : onBooks ? studio3Copy(lang).dock.read : copy.firstHome}
       start={firstMaker ? () => onActivity(firstMaker) : onBooks ?? onHome} />}
   </section>;
 }

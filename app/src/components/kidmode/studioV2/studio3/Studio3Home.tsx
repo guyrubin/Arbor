@@ -114,7 +114,7 @@ export default function Studio3Home({ games = [], onValleyGame, onRoom, onGarage
   const quest = useStudioQuestProgress(childProfile.id);
   const { plan, evening, tried, tryPending, tryReady, tryStatus, loaded: planLoaded, openPlanBook, tryTonight } = useStudioPlanRail({ lang, onOpenBook, onWorld });
   // This is a shared landing screen. Read the actual plan title and step only inside the book.
-  const planLine = planLoaded && plan ? (lang === "he" ? "רוצה לקרוא את התוכנית שלנו?" : "Want to read our plan?") : null;
+  const planLine = planLoaded && plan ? copy.planInvite : null;
   const [hop, setHop] = useState(0);
   const [picker, setPicker] = useState<Picker | null>(initialMakeOpen ? "make" : initialSheetOpen ? "games" : null);
   const [hint, setHint] = useState(0);

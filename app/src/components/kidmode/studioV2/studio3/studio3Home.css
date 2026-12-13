@@ -240,3 +240,19 @@
 @media (max-width: 399px), (orientation: landscape) and (max-height: 520px) {
   .s3-home [data-studio-open-quest] .s3-rail__thumb { display: none; }
 }
+
+/* Each maker draws its own scene in a lazy chunk. Keep its distinct symbol visible
+   during the first download without shifting the title or the hit target. */
+.s3-home .s3-tile .studio-maker-cover:empty {
+  background: radial-gradient(ellipse at center, var(--studio-surface), var(--studio-teal-soft));
+}
+.s3-home .s3-tile .studio-maker-cover:empty ~ .studio-activity-picture__symbol {
+  display: grid;
+  place-items: center;
+  inset: 0;
+  margin: auto;
+  border-radius: 50%;
+  color: var(--studio-teal-ink);
+  box-shadow: var(--k-d1);
+  transform: scale(1.35);
+}

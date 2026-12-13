@@ -632,7 +632,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
           : <img src={cheer ? host.cheer : host.src480} alt="" draggable={false} decoding="async" style={{ display: "block" }} />}
       </button>
       {!missionUp && !beat.playing && <button type="button" className="s3-room-cue" data-room-cue={room} data-kid-material-sound=""
-        aria-label={lang === "he" ? "לנגן את מנגינת החדר" : "Play the room tune"}
+        aria-label={copy.roomTune}
         data-sounding={react?.key === "room-cue" ? "" : undefined}
         onClick={() => {
           guideVoice.cancel();

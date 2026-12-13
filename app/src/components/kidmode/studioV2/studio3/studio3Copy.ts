@@ -21,6 +21,10 @@ export interface Studio3Copy {
   mapTitle: string;
   /** The plan rail's short book button (its full name, "Open my book", is the button's accessible name). */
   planBook: string;
+  planInvite: string;
+  makeTitle: string;
+  roomTune: string;
+  unavailable: string;
   playThis: (title: string) => string;
   /** Stream G (BP H6): the home's one "today" card when it holds a confirmed creation. No "saved"
    *  word: the card appears only after the creation was read back. */
@@ -76,6 +80,10 @@ const EN: Studio3Copy = {
   whereTo: "Where shall we go?",
   mapTitle: "Where to?",
   planBook: "My book",
+  planInvite: "Want to read our plan?",
+  makeTitle: "Make",
+  roomTune: "Play the room tune",
+  unavailable: "Unavailable now",
   playThis: (title) => `Play ${title}`,
   today: {
     continueTitle: "Continue my creation", continueGo: "Continue",
@@ -184,6 +192,10 @@ const HE: Studio3Copy = {
   whereTo: "לאן נלך?",
   mapTitle: "לאן הולכים?",
   planBook: "הספר שלי",
+  planInvite: "רוצה לקרוא את התוכנית שלנו?",
+  makeTitle: "יצירה",
+  roomTune: "לנגן את מנגינת החדר",
+  unavailable: "לא זמין כרגע",
   playThis: (title) => `לשחק ב${title}`,
   today: {
     continueTitle: "ממשיכים ביצירה שלי", continueGo: "ממשיכים",
