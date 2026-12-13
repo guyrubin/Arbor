@@ -178,12 +178,14 @@ describe("B-STATUS-01 · the capture sheet answers back", () => {
     expect(now).toContain("choosing={focusPending}");
   });
 
-  it("NEGATIVE CONTROL: no per-card receipt markup is left in the four loop files (Tonight's closing line is not a receipt)", () => {
+  it("NEGATIVE CONTROL: only a pending save or Tonight's closing line can carry an independent status", () => {
     for (const f of ["PracticeCard.tsx", "NoticeCard.tsx", "TonightFlow.tsx", "MilestoneProposalRow.tsx"]) {
       const src = read(f);
       expect(src, f).toContain("<Receipt");
       const statuses: string[] = src.match(/role="status"[^>]*data-testid="([a-z-]+)"/g) ?? [];
-      expect(statuses.filter((s) => !s.includes("tonight-done")), f).toEqual([]);
+      expect(statuses.filter((s) => !s.includes("tonight-done")), f).toEqual(
+        f === "PracticeCard.tsx" ? ['role="status" data-testid="practice-saving"'] : [],
+      );
     }
     expect('<p role="status" data-testid="practice-receipt" className="x">').toMatch(/role="status"[^>]*data-testid="([a-z-]+)"/);
   });

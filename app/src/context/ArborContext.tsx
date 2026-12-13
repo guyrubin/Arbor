@@ -1,5 +1,5 @@
 import { acceptTodayAction as persistAcceptedTodayAction } from "../actionLoop/accept";
-import { commitLearnStep, type LearnActionRequest } from "../actionLoop/learnAction";
+import { ACTION_LOOP_WINDOW, commitLearnStep, learnWindowReady, type LearnActionRequest } from "../actionLoop/learnAction";
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo } from "react";
 import {
   ChildProfile,
@@ -435,7 +435,7 @@ function useArborState() {
   const actionLoopCol = useChildCollection<ActionLoopEntry>(childProfile.id, "actionLoops", {
     orderByField: "acceptedAt",
     orderDir: "desc",
-    max: 100,
+    max: ACTION_LOOP_WINDOW,
     trackConfirmation: true,
   });
   // Harbor voice proposals are an append/update audit ledger. Drafts remain
@@ -2263,6 +2263,7 @@ function useArborState() {
     undoPlayCompletion,
     actionLoop,
     actionLoopConfirmed: actionLoopCol.confirmed,
+    learnSlotReady: (now: Date) => learnWindowReady(actionLoopCol.items, childProfile.id, now, actionLoopCol.remote),
     conversationChanges: conversationChangesCol.items,
     commitConversationProposal,
     undoConversationChange,

@@ -414,6 +414,12 @@ export async function runSignedInPass({ base, newAccount = null, out = process.e
           await sheet.waitFor({ state: 'detached', timeout: WAIT_MS });
           await page.waitForFunction((first) => localStorage.getItem('arbor.activeChildId') && localStorage.getItem('arbor.activeChildId') !== first, childId, { timeout: WAIT_MS });
           infantId = await activeChildId();
+          // A fresh sandbox profile inherits the demo's behaviour logs. Set
+          // this disposable infant's local fixture to the same empty record as
+          // production. Otherwise its desktop opens on the demo's latest area.
+          if (!production) await page.evaluate(id => {
+            localStorage.setItem('arbor.behaviorLogs.' + id, '[]');
+          }, infantId);
           await page.reload({ waitUntil: 'domcontentloaded' });
           await go('#/development');
           await shellReady();
@@ -443,6 +449,51 @@ export async function runSignedInPass({ base, newAccount = null, out = process.e
           if (!names.includes(family.child) || !names.includes(family.infant)) throw new Error(`the switcher does not hold both children: ${names}`);
           if (!names.includes(ageLine)) throw new Error(`the switcher does not state the infant's age ${JSON.stringify(ageLine)}: ${names}`);
           return { infantId, age: INFANT_AGE, ageLine, milestones: named, verdictTokens: 0, progressBars: 0, ownTexts: texts.length };
+        });
+        // The second profile is new, with an empty plan. Exercise the real
+        // Atlas commit, then require a fresh read before accepting its receipt.
+        // Never replace an existing plan or record a practice in this probe.
+        await step('v16-atlas-now', async () => {
+          const wait = id => visibleId(id).waitFor({ timeout: WAIT_MS });
+          const identity = async () => {
+            if (await activeChildId() !== infantId) throw new Error('V16 profile changed');
+          };
+          const frame = async id => {
+            await wait(id);
+            await identity();
+            await page.evaluate(async () => { await document.fonts.ready; });
+            const fits = await visibleId(id).evaluate((el, he) => {
+              const box = el.getBoundingClientRect();
+              return getComputedStyle(el).direction === (he ? 'rtl' : 'ltr') &&
+                box.left >= -1 && box.right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1;
+            }, lang === 'he');
+            if (!fits) throw new Error('V16 direction or overflow in ' + id);
+          };
+          await go('#/masterclasses?view=atlas&lens=child');
+          await wait('atlas-node-area-talking');
+          await frame('knowledge-atlas');
+          await shot('v16-child-atlas');
+          for (const id of ['atlas-node-area-talking', 'atlas-region-area-talking.language', 'atlas-concept-reading-aloud', 'atlas-try']) {
+            await visibleId(id).click({ timeout: WAIT_MS });
+          }
+          await wait('atlas-add-today');
+          await identity();
+          await shot('v16-preview');
+          await visibleId('atlas-add-today').click({ timeout: WAIT_MS });
+          const receipt = byId('atlas-save-status').filter({ hasText: lang === 'he' ? 'נוסף להיום' : 'Added to today' });
+          await receipt.waitFor({ timeout: WAIT_MS });
+          await page.reload({ waitUntil: 'domcontentloaded' });
+          await receipt.waitFor({ timeout: WAIT_MS });
+          await identity();
+          if (await receipt.count() !== 1 || await byId('atlas-add-today').count()) throw new Error('V16 duplicate save affordance');
+          await shot('v16-reloaded');
+          await visibleId('atlas-view-today').click({ timeout: WAIT_MS });
+          await wait('now-kicker');
+          await identity();
+          await shot('v16-today');
+          await go('#/weekly');
+          await frame('week-glance');
+          return { sameChild: true, confirmedAfterReload: true, today: true, week: true };
         });
         cell.result = 'passed';
       } catch {

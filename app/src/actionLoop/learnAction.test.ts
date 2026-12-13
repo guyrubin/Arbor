@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { commitLearnStep, type LearnActionRequest } from "./learnAction";
+import { ACTION_LOOP_WINDOW, commitLearnStep, learnWindowReady, type LearnActionRequest } from "./learnAction";
 import type { ActionLoopEntry } from "./model";
 
 const clock = () => new Date(2026, 11, 13, 14);
@@ -54,6 +54,17 @@ describe("Atlas → Today", () => {
     let active = true;
     replaceIfCurrent.mockImplementationOnce(async () => { active = false; return true; });
     expect(await save({}, () => active)).toBe("conflict");
+  });
+  it("never treats a hidden or truncated open plan as an empty slot", async () => {
+    const rows = Array.from({ length: ACTION_LOOP_WINDOW }, (_, n) => ({ ...original, id: "other." + n }));
+    const { ledger, replaceIfCurrent } = setup(rows);
+    expect(await commitLearnStep({ ...input, expected: null }, { ...ledger, remote: true }, "demo", () => true, clock)).toBe("conflict");
+    expect(replaceIfCurrent).not.toHaveBeenCalled();
+    expect(learnWindowReady(rows, "demo", clock(), false)).toBe(true);
+    rows[0].acceptedAt = new Date(2026, 11, 12, 23).toISOString();
+    expect(learnWindowReady(rows, "demo", clock(), true)).toBe(true);
+    rows[1] = { ...original, acceptanceKey: "onboarding-urgent.1" };
+    expect(learnWindowReady(rows, "demo", clock(), true)).toBe(false);
   });
   it("retries the same intent and never replays over a later completion", async () => {
     const { ledger, save, replaceIfCurrent } = setup([]);

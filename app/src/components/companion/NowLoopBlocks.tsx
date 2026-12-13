@@ -94,7 +94,7 @@ export function NowPracticeLead({ loop, name, whyText, headerNote, onAdapt, adap
 /** B-VOICE-02: the words a practice's "Talk it through" says first — its own
  *  "say" line, else what to do (page language, Hebrew forms by gender). */
 export function practiceWords(practice: Parameters<typeof practiceText>[0], lang: "en" | "he", gender?: string | null): string {
-  return practiceText(practice, "say", lang, gender) || practiceText(practice, "do", lang, gender);
+  return practiceText(practice, "say", lang, gender).trim() || practiceText(practice, "do", lang, gender);
 }
 
 /** No practice for the window: the thinnest shelf's Notice card leads. */

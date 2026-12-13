@@ -221,7 +221,7 @@ describe("LearnLibrary — both save shapes route through the shared bar", () =>
     expect(learn).toContain('t("learn.copied")');
     // In-context "add to today" CTA retained in the try-today section.
     expect(learn).toContain("disabled={today.saving}");
-    expect(learn).toContain("onClick={today.onAddToday}");
+    expect(learn).toContain("onClick={() => chooseToday(true)}");
   });
 
   it("why-lines moved into the shared slot with TrustLink ON (masterplan 3.1)", () => {

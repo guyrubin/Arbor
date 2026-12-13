@@ -290,7 +290,7 @@ describe("A2-01 — every event is emitted at its real trigger (source pins)", (
     ["first_keep / keep_record (committed record only)", "lib/conversationProposals.ts", /return false;\s*noteKept\("keep_record"\);[^\n]*\n\s*trackKeepThis\(/],
     ["talk_signup_kept", "lib/onboardingFirstRun.ts", /next\.status === "kept" && previous !== "kept" && this\.state\.mode === "talk"[\s\S]{0,120}trackTalkSignupKept\(this\.state\.opening\)/],
     ["plan_date_covered (owner take)", "hooks/useFamilyPlan.ts", /if \(ok && !wasCovered && isCovered\(next\)\) trackPlanDateCovered\("self"\)/],
-    ["plan_date_covered (week need take)", "components/week/WeekAtGlance.tsx", /if \(item\.action === "take" && before\.length > 0\) trackPlanDateCovered\("self"\)/],
+    ["plan_date_covered (week need take)", "components/week/useWeekDecision.ts", /if \(!changed\.length\) return;[\s\S]*?if \(action === "take" && !completed\.length\) trackPlanDateCovered\("self"\)/],
     ["plan_date_covered (co-parent yes)", "components/familyPlan/CoParentFamilyPlan.tsx", /trackPlanDateCovered\("co_parent"\)/],
     ["plan_date_covered (carer yes)", "components/sharing/CarerGate.tsx", /trackPlanDateCovered\("carer"\)/],
     ["second_adult_accept", "components/sharing/CoParentGate.tsx", /await coParentApi\.accept\(id\);[\s\S]{0,200}if \(firstAccept\) trackSecondAdultAccept\("co_parent"\)/],

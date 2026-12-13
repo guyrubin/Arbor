@@ -65,6 +65,27 @@ const deferred = () => {
 async function flush() { for (let i = 0; i < 10; i++) await Promise.resolve(); }
 
 describe("Tonight keeps the shared object's persistence promise intact", () => {
+  it.each(["did", "not_today"] as const)("waits for the %s dose, leaves a failed answer open and permits retry", async choice => {
+    const write = deferred();
+    const onPracticeAnswer = vi.fn().mockReturnValueOnce(write.promise).mockResolvedValue(true);
+    const practice = PRACTICES.find(p => p.shelf === "words")!;
+    const h = setup({ practice: { practice, milestone: null, shelf: "words", via: "chooser" }, onPracticeAnswer });
+    const tap = h.render().find(e => e.props["data-answer"] === choice)!.props.onClick;
+    tap(); tap(); h.render();
+    expect(onPracticeAnswer).toHaveBeenCalledExactlyOnceWith(choice);
+    expect(h.byId("tonight-skip").disabled).toBe(true);
+    expect(h.byId("tonight-how")).toBeUndefined();
+    expect(h.byType("receipt")).toBeUndefined();
+    write.reject(new Error("offline")); await flush();
+    const failed = h.render();
+    expect(failed.filter(e => e.props.role === "alert")).toHaveLength(1);
+    failed.find(e => e.props["data-answer"] === choice)!.props.onClick();
+    await flush(); h.render();
+    if (choice === "did") expect(h.byId("tonight-how")).toBeTruthy();
+    else expect(h.byType("receipt").testId).toBe("tonight-not-today");
+    h.unmount();
+  });
+
   it.each(["en", "he"] as const)("%s does not show Kept before acknowledgement and retains failed words for retry", async lang => {
     const write = deferred(), onQuote = vi.fn().mockReturnValueOnce(write.promise).mockResolvedValue(undefined);
     const h = setup({ onQuote }, lang);

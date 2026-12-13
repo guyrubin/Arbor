@@ -53,7 +53,7 @@ describe("confirmed conditional writes", () => {
     h.store.set("arbor.actionLoops.a", JSON.stringify([newRow]));
     render();
     expect(JSON.parse(h.store.get("arbor.actionLoops.a")!)).toEqual([newRow]);
-    await col.replaceIfCurrent(newRow, before);
+    await col.replaceIfCurrent(newRow, { ...newRow, time: "16:45" });
     h.store.delete("arbor.actionLoops.a");
     render();
     expect(h.store.has("arbor.actionLoops.a")).toBe(false);

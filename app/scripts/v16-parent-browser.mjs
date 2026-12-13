@@ -4,7 +4,7 @@
  * family and mock provider only. No account, external requests or model calls.
  *
  * From app/: npm run seed:demo -- --apply --target sandbox
- * MODEL_PROVIDER=mock MEMORY_ADAPTER=local ENABLE_LOCAL_MEMORY_ADAPTER=true REQUIRE_AUTH=false npm run dev
+ * DISABLE_HMR=true MODEL_PROVIDER=mock MEMORY_ADAPTER=local ENABLE_LOCAL_MEMORY_ADAPTER=true REQUIRE_AUTH=false npm run dev
  * BASE_URL=http://localhost:3000 node scripts/v16-parent-browser.mjs
  *
  * Optional OUT, CHROMIUM_EXECUTABLE_PATH. V16_CASES=today,week,atlas,mapping,handoff,reflow
@@ -168,6 +168,18 @@ try {
         return count();
       };
       const ledger = () => page.evaluate(id => localStorage.getItem('arbor.actionLoops.' + id), childId);
+      // Reject exactly the next write to the sandbox ledger. All chooser,
+      // comparison, retry and receipt logic continues through the application.
+      const rejectNextWrite = () => page.evaluate(id => {
+        const set = Storage.prototype.setItem;
+        Storage.prototype.setItem = function(key, value) {
+          if (key === 'arbor.actionLoops.' + id) {
+            Storage.prototype.setItem = set;
+            throw new DOMException('Synthetic storage rejection', 'QuotaExceededError');
+          }
+          return set.call(this, key, value);
+        };
+      }, childId);
       const card = byId('practice-card');
       const checkCard = async () => {
         assert.deepEqual(await card.evaluate(practiceLayout), { instruction: true, example: true, order: true, primary: true });
@@ -193,8 +205,32 @@ try {
         assert.equal(sends, calls);
         assert.equal(await page.evaluate(() => window.micAttempts), 0);
         assert.equal(await ledger(), original);
+        const tried = card.locator('[data-answer="did"]');
+        await rejectNextWrite();
+        await tried.click();
+        await visible(byId('practice-save-error'));
+        assert.equal(await tried.getAttribute('aria-pressed'), 'true');
+        assert.equal(await byId('practice-receipt').count(), 0);
+        assert.equal(await ledger(), original);
+        await shot('practice-retry');
         for (const answer of ['did', 'not_today']) {
-          await card.locator('[data-answer="' + answer + '"]').click();
+          // Hold a real sandbox write lock so the unacknowledged state can be
+          // tested without faking timers or reaching into component state.
+          await page.evaluate(id => new Promise(resolve => {
+            navigator.locks.request('arbor.actionLoops.' + id, () => new Promise(release => {
+              window.releasePracticeLock = release;
+              resolve();
+            }));
+          }), childId);
+          try {
+            await card.locator('[data-answer="' + answer + '"]').click();
+            await visible(byId('practice-saving'));
+            assert.equal(await card.locator('[data-answer]:enabled').count(), 0);
+            assert.equal(await byId('practice-receipt').count(), 0);
+            assert.equal(await page.evaluate(practiceOutcome), null);
+          } finally {
+            await page.evaluate(() => window.releasePracticeLock());
+          }
           await visible(byId('practice-receipt'));
           assert.equal(await page.evaluate(practiceOutcome), answer);
           await shot('receipt-' + answer);
@@ -367,18 +403,7 @@ try {
         await add.click();
         const replace = byId('atlas-replace-today');
         await visible(replace);
-        // Reject exactly the next write to the sandbox ledger. All chooser,
-        // comparison, retry and receipt logic continues through the application.
-        await page.evaluate(id => {
-          const set = Storage.prototype.setItem;
-          Storage.prototype.setItem = function(key, value) {
-            if (key === 'arbor.actionLoops.' + id) {
-              Storage.prototype.setItem = set;
-              throw new DOMException('Synthetic storage rejection', 'QuotaExceededError');
-            }
-            return set.call(this, key, value);
-          };
-        }, childId);
+        await rejectNextWrite();
         await replace.click();
         await visible(page.locator('[data-testid="atlas-save-status"].atl-note'));
         assert((await state.innerText()).length > 0);
@@ -419,12 +444,31 @@ try {
         }
         await conversation.locator('.companion-conversation-heading > button').last().click();
         await visible(byId('arbor-line'));
+        // Closing Ask focuses the launcher and may open its quick actions.
+        // Return to the topics before measuring or photographing their text.
+        await page.keyboard.press('Escape');
         assert.equal(sends, calls);
         await size(390, 664);
+        const topic = byId('atlas-node-area-talking');
+        const root = byId('knowledge-atlas');
+        await topic.focus();
+        await hidden(byId('line-results'));
+        // Arbor uses both rem and fixed-pixel type tokens. Scaling html alone
+        // does not exercise the latter, so double those tokens as well.
+        const topicSize = () => topic.locator('b').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+        const original = await topicSize();
+        await root.evaluate(el => {
+          for (const token of ['--fs-cap', '--fs-sm', '--fs-body', '--fs-lede', '--fs-h3', '--fs-h2']) {
+            const value = getComputedStyle(el).getPropertyValue(token).trim();
+            if (value.endsWith('px')) el.style.setProperty(token, parseFloat(value) * 2 + 'px');
+          }
+        });
         await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
         await ready();
+        assert(await topicSize() >= original * 2, 'topic label did not enlarge');
+        await topic.scrollIntoViewIfNeeded();
         await shot('large-text');
-        await checkFrame(byId('knowledge-atlas'));
+        await checkFrame(root);
       });
     } finally { await context.close(); }
   }

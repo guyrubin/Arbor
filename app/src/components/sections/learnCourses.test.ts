@@ -86,11 +86,16 @@ describe("B-PLAY-17 · the course reader carries the Learn reader's actions", ()
     for (const source of [reader, learn]) {
       expect(source).not.toContain("acceptTodayAction(");
       expect(source).not.toContain("todayTaken");
-      expect(source).toContain("onClick={today.onAddToday}");
       expect(source).toContain("disabled={today.saving}");
     }
     expect(reader).toContain('data-testid="course-add-today"');
-    expect(learn).toContain("onClick: today.onAddToday,");
+    expect(reader).toContain("onClick={today.onAddToday}");
+    expect(learn).toContain("onClick: () => chooseToday(false),");
+    expect(learn).toContain("onClick={() => chooseToday(true)}");
+    expect(learn).toContain("return today.onAddToday();");
+    expect(learn.match(/\{today\.status\}/g)).toHaveLength(1);
+    expect(learn).toContain("{!inlineReceipt && receipt}");
+    expect(learn).toContain("{inlineReceipt && receipt}");
     expect(learn).toContain("disabled: today.saving,");
   });
 

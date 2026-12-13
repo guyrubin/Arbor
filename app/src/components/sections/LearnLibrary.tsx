@@ -795,9 +795,16 @@ function LearnReader({
   onPulse: (v: 1 | -1) => void;
   t: (k: string, vars?: Record<string, string | number>) => string;
 }) {
+  const [inlineReceipt, setInlineReceipt] = useState(false);
   const today = useReaderToday("card", card.id, pick(he, card.tryToday), () => {
     track("learn_add_today", { card: card.id });
   });
+  // Both entry points share a request. Anchor one live receipt beside its opener.
+  const chooseToday = (inline: boolean) => {
+    setInlineReceipt(inline);
+    return today.onAddToday();
+  };
+  const receipt = <p role="status" aria-atomic="true" className="t-sm mt-2 empty:m-0">{today.status}</p>;
   const cat = learnCategoryById(card.category);
   const tone = PASTEL[cat.tone];
   const [copied, setCopied] = useState(false);
@@ -925,7 +932,7 @@ function LearnReader({
         actions={[
           {
             verb: "done",
-            onClick: today.onAddToday,
+            onClick: () => chooseToday(false),
             disabled: today.saving,
             label: today.label,
             icon: today.icon,
@@ -965,7 +972,7 @@ function LearnReader({
         ]}
       />
 
-      <p role="status" aria-atomic="true" className="t-sm empty:hidden">{today.status}</p>
+      {!inlineReceipt && receipt}
 
       {/* Key points */}
       <section aria-label={t("learn.keyPoints")}>
@@ -1024,7 +1031,7 @@ function LearnReader({
         {/* LL-A6 — one tap into the Today action loop, honest provenance */}
         <button
           type="button"
-          onClick={today.onAddToday}
+          onClick={() => chooseToday(true)}
           disabled={today.saving}
           aria-busy={today.saving}
           className="mt-3 inline-flex items-center gap-1.5 font-bold text-[13px] rounded-[14px] px-4 py-2.5 min-h-[44px] transition active:scale-[0.98] focus:outline-none focus-visible:ring-2 disabled:opacity-70"
@@ -1037,7 +1044,7 @@ function LearnReader({
           <Icon name={today.icon} size={16} fill={today.added ? 1 : 0} />
           {today.label}
         </button>
-        {today.status && <p className="t-sm mt-2">{today.status}</p>}
+        {inlineReceipt && receipt}
       </section>
 
       {/* LL-A11 — helpful pulse: counts only, tunes this device's ranking */}

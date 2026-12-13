@@ -43,7 +43,7 @@ export function AtlasHandoff(props: Props) {
 }
 
 function StepChoice({ card, lang, name, slash, compact, area, remember, now }: Props & { now: Date }) {
-  const { childProfile, actionLoop, actionLoopConfirmed, commitLearnAction, requestLearnRead } = useArbor();
+  const { childProfile, actionLoop, actionLoopConfirmed, learnSlotReady, commitLearnAction, requestLearnRead } = useArbor();
   const askAbout = useAskAbout();
   const copy = atlasCopy(lang).r5;
   const c = handoffCopy[lang];
@@ -54,7 +54,7 @@ function StepChoice({ card, lang, name, slash, compact, area, remember, now }: P
   const primary = useRef<HTMLButtonElement>(null);
   const keepButton = useRef<HTMLButtonElement>(null);
   const viewButton = useRef<HTMLButtonElement>(null);
-  const slot = learnSlot(actionLoop ?? [], actionLoopConfirmed, childProfile.id, now, card.id);
+  const slot = learnSlot(actionLoop ?? [], actionLoopConfirmed && learnSlotReady?.(now) !== false, childProfile.id, now, card.id);
   const current = slot.kind === "compare" ? slot.current : null;
   const pending = "request" in state ? state.request : null;
   const changed = pending && current !== pending.expected

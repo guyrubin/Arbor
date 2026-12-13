@@ -171,7 +171,7 @@ export function useNowLoop({ aiPracticeId, now, questionShelves }: {
   const sayText = pick ? practiceText(pick.practice, "say", lang, childProfile.gender).trim()
     || practiceText(pick.practice, "do", lang, childProfile.gender) : "";
   type Attempt = { scope: string; key: string; answer: PracticeAnswer; entry: ReturnType<typeof practiceDoseEntry> };
-  const requestKey = JSON.stringify([choiceScope, adaptationKey, selectedAdaptation]);
+  const requestKey = JSON.stringify([choiceScope, adaptationKey, selectedAdaptation, dose?.acceptedAt, dose?.outcome]);
   const [failed, setFailed] = useState<Attempt | null>(null);
   const retry = !dose && failed?.key === requestKey ? failed : null;
   const inFlight = useRef<Attempt | null>(null);

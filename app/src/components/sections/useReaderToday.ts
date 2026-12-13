@@ -18,14 +18,14 @@ type Attempt = {
 /** Neither reader offers a side-by-side comparison. Only Atlas may replace a
  * step. Both buttons in a read share a single request, including on retry. */
 export function useReaderToday(kind: "card" | "course", id: string, recommendation: string, onAttempt: () => void) {
-  const { childProfile, activeFamilyTopic, actionLoop, actionLoopConfirmed, commitLearnAction } = useArbor();
+  const { childProfile, activeFamilyTopic, actionLoop, actionLoopConfirmed, learnSlotReady, commitLearnAction } = useArbor();
   const { t, uiLang } = useLanguage();
   const copy = handoffCopy[uiLang];
   const now = useNowClock();
   const day = dayKey(now);
   const childId = childProfile.id;
   const cardId = kind === "course" ? "course." + id : id;
-  const slot = learnSlot(actionLoop, actionLoopConfirmed, childId, now, cardId);
+  const slot = learnSlot(actionLoop, actionLoopConfirmed && learnSlotReady?.(now) !== false, childId, now, cardId);
   const scope = useMemo(() => ({ active: true, busy: false }), [childId, activeFamilyTopic?.id, day, cardId]);
   useEffect(() => {
     scope.active = true;

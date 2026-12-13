@@ -495,7 +495,7 @@ export function MasterclassReader({ m, isDone: isDoneProp, onDone: onDoneProp, o
         <SpeakButton text={listenText} lang={uiLang} label={t("learn.listen")} size="md" className="touch-target" />
       </div>
       <p role="status" aria-atomic="true" data-testid={today.failed ? "course-add-today-failed" : "course-add-today-status"}
-        className="t-sm empty:hidden" style={{ color: "var(--arbor-ink-soft)" }}>{today.status}</p>
+        className="t-sm" style={{ color: "var(--arbor-ink-soft)" }}>{today.status}</p>
 
       <div className="space-y-5">
         {m.sections.map((s, i) => (
