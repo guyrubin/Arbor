@@ -201,8 +201,8 @@ try {
     await page.evaluate(() => window.remount());
     await items.first().waitFor();
     const L = cell.lang === 'he'
-      ? { filter: 'להציג תיעוד עבור', done: 'לסמן שהצעד נעשה', undo: 'לבטל את הסימון', day: 'היום' }
-      : { filter: 'Show records for', done: 'Mark this step done', undo: 'Undo', day: 'Today' };
+      ? { filter: 'להציג תיעוד עבור', done: /^סיימנו: \S/, undo: 'לבטל את הסימון', day: 'היום' }
+      : { filter: 'Show records for', done: /^Mark \S.* done$/, undo: 'Undo', day: 'Today' };
     // Text that does not fit its box (horizontal clip) in either slice.
     const clipped = () => page.evaluate(() => [...document.querySelectorAll('.ar-record-item, .ar-record-t, [data-testid="routine-run-current"], [data-testid="routine-run-current"] p, [data-testid="routine-run-current"] button')]
       .filter((e) => e.scrollWidth > e.clientWidth + 0.5).map((e) => `${e.className || e.dataset.testid}: ${e.scrollWidth}>${e.clientWidth}`));
@@ -228,7 +228,7 @@ try {
     assert.ok(dayText.startsWith(L.day), `${id} current-step label text`);
     assert.equal(await page.evaluate(() => { const s = document.querySelector('[data-testid="routine-run-current"]'); return document.getElementById(s.getAttribute('aria-labelledby') ?? '')?.textContent?.trim() ?? ''; }), dayText, `${id} aria-labelledby resolves`);
     assert.equal(await page.getByRole('region', { name: dayText, exact: true }).and(currentBlock).count(), 1, `${id} current step is a named region`);
-    const markDone = page.getByRole('button', { name: L.done, exact: true });
+    const markDone = page.getByRole('button', { name: L.done });
     assert.equal(await markDone.and(page.locator('[data-testid="routine-run-current-done"]')).count(), 1, `${id} Mark done named`);
     const switches = page.locator('[data-testid="routine-run-board"] ol').getByRole('switch');
     assert.equal(await switches.count(), await page.locator('[data-testid^="routine-run-step-"]').count(), `${id} list rows are switches`);

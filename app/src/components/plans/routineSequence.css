@@ -68,7 +68,7 @@
 .rs-now-undo { display: inline-flex; align-items: center; gap: 6px; min-block-size: var(--touch-min, 44px); margin-inline-start: auto; padding-inline: 12px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--arbor-on-accent) 14%, transparent); color: var(--arbor-on-accent); font: 600 var(--fs-sm, 13px) var(--font-sans) !important; cursor: pointer; }
 /* the host's quiet "why" door sits on the hero: light ink, the same 44 px floor */
 .rs-current :is([data-testid="routine-why-link"], [data-testid="routine-why-ask"]) { justify-self: start; color: var(--arbor-on-accent) !important; padding-inline: 2px !important; }
-.rs-current :is(button, a):focus-visible { outline: 3px solid var(--arbor-on-accent); outline-offset: 2px; }
+.rs-current :is(button, a):focus-visible { outline: 3px solid var(--arbor-on-accent, #fff); outline-offset: 2px; }
 .rs-insp::before { content: ""; position: absolute; inset-block: 10px; inset-inline-start: -1px; inline-size: 4px; border-radius: 4px; background: var(--arbor-clay); }
 
 /* the selected step's inspector */
