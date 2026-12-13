@@ -86,8 +86,7 @@ import { GAMES as MAKER_GAMES, pauseMakerClock, play as playMaker } from './kids
 const output = path.resolve(process.env.KIDS_STUDIO3_EVIDENCE_DIR || 'output/kids-studio3');
 await mkdir(output, { recursive: true });
 const partArg = process.argv.indexOf('--part');
-const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
-if (partArg < 0) PARTS.add(23);
+const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23]);
 /** KS3-H-1: the 390 x 844 phone the Play-line wrap was measured on, beside the release cells.
  *  Only parts that name these ids run on them. */
 const EXTRA_VIEWPORTS = [{ id: 'mobile390-en', w: 390, h: 844, lang: 'en' }, { id: 'mobile390-he', w: 390, h: 844, lang: 'he' },
@@ -1959,6 +1958,44 @@ const BOTTLES_TOY = {
   },
 };
 
+/** Short games use the real home, parent bar, game route and All games origin. */
+async function part21ValleyGames(cell, record) {
+  const { page, press } = cell;
+  await cell.go();
+  await atValley(page);
+  await press(page.locator(ALL_GAMES));
+  const games = ['hoop-hop', 'bloom-brook', 'star-stitch'];
+  if (cell.months < 60) {
+    await page.locator('#s3-all-games').waitFor();
+    assert.equal(await page.locator('[data-valley-game]').count(), 0);
+    return;
+  }
+  for (const id of games) {
+    await press(page.locator('[data-valley-game="' + id + '"]'));
+    await waitView(page, 'studio-game:' + id, id);
+    const game = page.locator('[data-valley-play="' + id + '"]');
+    await game.waitFor();
+    await expectBackTo(cell, 'allGames', id);
+    await minTarget(game.locator('button'), id);
+    await noOverflow(page, id);
+    await shot(cell, id);
+    await press(game.locator('[data-vg-hint]'));
+    if (id === 'hoop-hop') {
+      await press(game.locator('[data-vg-pad="0"]'));
+      await press(game.locator('[data-vg-bounce]'));
+    } else if (id === 'bloom-brook') {
+      await press(game.locator('[data-vg-turn="4"]'));
+    } else {
+      for (const star of [1, 2, 3, 4, 1]) await press(game.locator('[data-vg-star="' + star + '"]'));
+    }
+    await press(game.locator('[data-vg-next]'));
+    await game.locator('[data-vg-hint]').waitFor();
+    await barBack(cell);
+    await page.locator('#s3-all-games').waitFor();
+  }
+  record.games = games;
+}
+
 /** A ten-year-old's original games use only the ordinary Studio doors, portrait
  * resolution, origin stack and child audio switch. No live family or API. */
 async function horizonRound(cell, record) {
@@ -1995,6 +2032,8 @@ const browser = await chromium.launch({ headless: true,
 });
 const results = [], failures = [], started = Date.now();
 const runs = [
+  [21, 'valley-games', part21ValleyGames, {}, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
+  [21, 'valley-games-young', part21ValleyGames, { months: 38 }, ['mobile-en']],
   [23, 'horizon-arcade', horizonRound, { months: 120, realHero: true }, ['mobile-en', 'mobile-he', 'landscape-he', 'desktop-en']],
   [1, 'valley', part1Valley, {}],
   [2, 'rooms-74m', part2Rooms, { months: 74 }],
