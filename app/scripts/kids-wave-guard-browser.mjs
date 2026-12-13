@@ -41,6 +41,12 @@
  *      below the kid bar (up to their own height; never under W8's 8 %); on the phone cells every
  *      room's, the garage's and My creations' name takes one line (14 px or more) at every phone
  *      box, the bar keeps its height and its 48 px buttons.
+ *   L. W11 desk: on desktop and laptop screens (DEVICE_VIEWPORTS desktop 1280 x 800 and wide
+ *      1920 x 1080, and laptops 1280 x 720, 1366 x 768, 1440 x 900; the tablet cell is resized, EN
+ *      and HE) every room passes F's rules (nothing under the kid bar, no overlapping hit areas,
+ *      48 px, Play pill of a door near the top below the bar), the scroll arrows are clear of every
+ *      spot, and the Toybox shelf toys stand on the shelf as tall as fits below the bar (up to
+ *      their own height).
  *
  * Cells: the smallest phone box (DEVICE_VIEWPORTS `se`, read only) and ONE tablet box
  * (768 x 1024, defined here, not in the shared release config), EN and HE, reduced motion
@@ -63,7 +69,7 @@ import { DEVICE_VIEWPORTS } from './capture/release-config.mjs';
 const output = path.resolve(process.env.KIDS_WAVE_GUARD_EVIDENCE_DIR || 'output/kids-wave-guard');
 await mkdir(output, { recursive: true });
 const checkArg = process.argv.indexOf('--check');
-const CHECKS = new Set(checkArg > 0 ? process.argv[checkArg + 1].split(',') : ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K']);
+const CHECKS = new Set(checkArg > 0 ? process.argv[checkArg + 1].split(',') : ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L']);
 const cellArg = process.argv.indexOf('--cell');
 
 /** The smallest phone box of record (read from the shared config, never changed here) and one
@@ -941,6 +947,80 @@ async function checkShelfAndBarTitle(cell, record) {
   await cell.shot('kid-bar-toybox-title');
 }
 
+// ── L. Room spots on desktop and laptop screens (W11 desk) ────────────────────────────────
+/** Self-contained (W11 desk): the tablet cell resized to each desktop box (the release config's
+ *  desktop and wide, read here as plain sizes, and three common laptops), every room: F's rules,
+ *  the scroll arrows at the start, middle and end of the pan, and the Toybox shelf toys' fit. */
+async function checkDesktopRooms(cell, record) {
+  const { page } = cell;
+  const DESKTOP_BOXES = [[1280, 800], [1920, 1080], [1280, 720], [1366, 768], [1440, 900]];
+  const FOOT = 18.6, CLEAR = 80, FLOOR = 56, OWN = { jack: 16, crank: 15, lantern: 13 };
+  const bar = () => page.locator(KID_BAR).evaluate(element => element.getBoundingClientRect().bottom);
+  record.rooms = {};
+  for (const room of ROOMS) {
+    await page.setViewportSize({ width: DESKTOP_BOXES[3][0], height: DESKTOP_BOXES[3][1] });
+    await cell.go();
+    await page.locator(`[data-studio3-portal="${room}"]`).first().click();
+    await page.locator(`[data-studio3-room="${room}"]`).waitFor();
+    for (const [w, h] of DESKTOP_BOXES) {
+      await page.setViewportSize({ width: w, height: h });
+      await settle(page); await settle(page);
+      const where = `${cell.tag} ${room} at ${w}x${h}`;
+      const { barBottom, targets } = await plateTargets(page);
+      record.rooms[`${room} ${w}x${h}`] = targets.length;
+      for (const t of targets) {
+        assert.ok(t.y >= barBottom - 1, `${where}: "${t.name}" is clear of the kid bar (top ${t.y.toFixed(1)} < ${barBottom.toFixed(1)})`);
+        assert.ok(t.w >= MIN_TARGET - 0.5 && t.h >= MIN_TARGET - 0.5, `${where}: "${t.name}" is at least ${MIN_TARGET} px (${t.w.toFixed(1)} x ${t.h.toFixed(1)})`);
+      }
+      for (let i = 0; i < targets.length; i++) for (let j = i + 1; j < targets.length; j++) {
+        const a = targets[i], b = targets[j];
+        const overlapX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), overlapY = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+        assert.ok(overlapX <= 0.5 || overlapY <= 0.5, `${where}: "${a.name}" and "${b.name}" do not overlap (${overlapX.toFixed(1)} x ${overlapY.toFixed(1)})`);
+      }
+      if (room === 'toybox') {
+        const shelf = await page.evaluate(() => {
+          const plate = document.querySelector('.s3-room__plate').getBoundingClientRect();
+          const box = el => { if (!el) return null; const r = el.getBoundingClientRect(), img = (el.querySelector('img, svg') || el).getBoundingClientRect(); return { top: r.top - plate.top, h: r.height, foot: img.bottom - plate.top, art: img.height }; };
+          return { plateH: plate.height, jack: box(document.querySelector('[data-studio3-spot="jack"]')), crank: box(document.querySelector('[data-studio3-spot="crank"]')), lantern: box(document.querySelector('[data-lantern-entry]')) };
+        });
+        assert.ok(shelf.jack && shelf.crank, `${where}: the jack and the crank are on the shelf`);
+        for (const key of ['jack', 'crank', 'lantern']) {
+          const t = shelf[key];
+          if (!t) continue;
+          const foot = (FOOT / 100) * shelf.plateH, fit = Math.min((OWN[key] / 100) * shelf.plateH, foot - CLEAR);
+          record.rooms[`${key} ${w}x${h}`] = Math.round(t.h);
+          assert.ok(Math.abs(t.foot - foot) <= 1.5, `${where}: "${key}" stands on the shelf (foot ${t.foot.toFixed(1)}, shelf ${foot.toFixed(1)})`);
+          assert.ok(Math.abs(t.h - Math.max(fit, FLOOR)) <= 1.5, `${where}: "${key}" is as tall as fits below the bar (${t.h.toFixed(1)}, fit ${fit.toFixed(1)})`);
+        }
+      }
+      for (const at of [0, 0.5, 1]) {
+        await page.locator('.s3-room__scroll').evaluate((element, f) => {
+          const max = element.scrollWidth - element.clientWidth;
+          element.scrollTo({ left: (getComputedStyle(element).direction === 'rtl' ? -1 : 1) * max * f, behavior: 'instant' });
+        }, at);
+        await settle(page); await settle(page);
+        assert.deepEqual(await arrowsOver(page), [], `${where}: the scroll arrows are clear of every spot at ${at * 100}% of the pan`);
+      }
+      // A door near the top: its Play pill opens below the bar (a click, as with a mouse).
+      const high = await page.locator('.s3-room__plate [data-studio3-spot][aria-expanded]').evaluateAll((elements, barNow) => elements
+        .filter(element => element.getBoundingClientRect().top < barNow + 160).map(element => element.getAttribute('data-studio3-spot')), await bar());
+      for (const key of high) {
+        const spot = page.locator(`.s3-room__plate [data-studio3-spot="${key}"]`);
+        await spot.evaluate(element => { const box = element.getBoundingClientRect(); element.closest('.s3-room__scroll').scrollBy({ left: box.x + box.width / 2 - innerWidth / 2, behavior: 'instant' }); });
+        await spot.click();
+        const pill = page.locator(`[data-studio3-open="${key}"]`);
+        await pill.waitFor();
+        await settle(page);
+        const pillTop = await pill.evaluate(element => element.getBoundingClientRect().top), barNow = await bar();
+        assert.ok(pillTop >= barNow - 1, `${where}: the Play pill of "${key}" opens below the kid bar (top ${pillTop.toFixed(1)} < ${barNow.toFixed(1)})`);
+        await page.locator('.s3-room__plate [data-studio3-cast]').first().evaluate(element => element.click());
+        await page.locator(`[data-studio3-open="${key}"]`).waitFor({ state: 'detached' });
+      }
+    }
+    await cell.shot(`desktop-${room}`);
+  }
+}
+
 // ── Run ─────────────────────────────────────────────────────────────────────────────────
 const CHECK_RUNS = [
   ['A', 'Sound room targets', checkSound, () => true],
@@ -959,6 +1039,8 @@ const CHECK_RUNS = [
   ['J', 'Book picture on landscape tablets', checkTabletBookRepair, viewport => viewport.id.startsWith('tablet')],
   // W11 rooms: the shelf on the tablet cells, the bar's place name on the phone cells (EN and HE).
   ['K', 'Toybox shelf on tablets, place names on one line on phones', checkShelfAndBarTitle, () => true],
+  // W11 desk: the tablet cells resized to the desktop and laptop boxes (EN and HE).
+  ['L', 'Room spots on desktop and laptop screens', checkDesktopRooms, viewport => viewport.id.startsWith('tablet')],
 ];
 const browser = await chromium.launch();
 const results = [];

@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { COZY_START, cozyLine, cozyRoomCopy, cozyTimeLabel, readCozyRoom, toggleCozy, writeCozyRoom, type CozyChange, type CozyRoomState } from "./cozyRoomModel";
 import { STUDIO3_COZY } from "../../../../lib/studio3Art";
-import { studio3PhoneVars, studio3TabletVars } from "./studio3Rooms";
+import { studio3DesktopVars, studio3PhoneVars, studio3TabletVars } from "./studio3Rooms";
 import "./cozyRoom.css";
 
 /** The kept rug and bowl load only in Cozy World (their maker drawings are their own chunk). */
@@ -13,6 +13,8 @@ const COZY_LAMP = { ...STUDIO3_COZY.lamp, x: 57, y: 70.5, h: 13 } as const;
 const lampTablet = studio3TabletVars("cozy", "lamp", COZY_LAMP);
 /** W9: the lamp's phone places (studio3Rooms STUDIO3_PHONE_PLACES; read only by the phone queries). */
 const lampPhone = studio3PhoneVars("cozy", "lamp", COZY_LAMP);
+/** W11 desk: the lamp's desktop place (studio3Rooms STUDIO3_DESKTOP_PLACES; read only by the desktop query). */
+const lampDesk = studio3DesktopVars("cozy", "lamp", COZY_LAMP);
 /** The little lights (the board's nine), strung round the top of the round window. The board hangs
  *  them in a row along the top edge; in the 3.0 room the kid bar floats over that edge (and on a
  *  phone covers it), so the string follows the window frame, where every screen shows it. Plate
@@ -52,8 +54,8 @@ export function CozyRoomPlate({ childId, lang, room, onChange }: { childId: stri
     <span className="s3-cozy__lights" aria-hidden="true" data-cozy-lights={room.lights ? "on" : "off"}>
       {COZY_LIGHT_SPOTS.map((p, i) => <i key={i} style={{ left: `${p.x}%`, top: `${p.y}%` }} />)}
     </span>
-    <button type="button" className="s3-cozy__lamp" data-cozy-lamp={room.lamp ? "on" : "off"} aria-pressed={room.lamp} aria-label={copy.lamp} data-s3-tablet={lampTablet ? "" : undefined} data-s3-phone={lampPhone ? "" : undefined}
-      onClick={() => onChange("lamp")} style={{ left: `${COZY_LAMP.x}%`, top: `${COZY_LAMP.y}%`, height: `${COZY_LAMP.h}%`, aspectRatio: `${COZY_LAMP.aspect}`, ...lampTablet, ...lampPhone }}>
+    <button type="button" className="s3-cozy__lamp" data-cozy-lamp={room.lamp ? "on" : "off"} aria-pressed={room.lamp} aria-label={copy.lamp} data-s3-tablet={lampTablet ? "" : undefined} data-s3-phone={lampPhone ? "" : undefined} data-s3-desktop={lampDesk ? "" : undefined}
+      onClick={() => onChange("lamp")} style={{ left: `${COZY_LAMP.x}%`, top: `${COZY_LAMP.y}%`, height: `${COZY_LAMP.h}%`, aspectRatio: `${COZY_LAMP.aspect}`, ...lampTablet, ...lampPhone, ...lampDesk }}>
       <img src={COZY_LAMP.src} alt="" draggable={false} decoding="async" />
     </button>
   </>;

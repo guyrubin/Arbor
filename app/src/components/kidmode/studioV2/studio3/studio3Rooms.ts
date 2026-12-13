@@ -161,8 +161,8 @@ export function isStudio3Room(id: unknown): id is Studio3RoomId {
  *  and the spots' 56 px floors meet sooner on the sound and cozy plates (shorter: their tray sits
  *  below). On a tablet (STUDIO3_TABLET_MEDIA: 768 x 1024, 820 x 1180, 1024 x 768, 1180 x 820)
  *  these objects take a tablet place so no spot sits under the bar and no two hit areas overlap,
- *  each still on its object in the picture. Phones and desktop keep STUDIO3_ROOMS (and the cast
- *  and lantern places) exactly: the tablet place is only read through studio3.css's tablet query.
+ *  each still on its object in the picture. Phones and desktop never read the tablet place (W11:
+ *  desktop has its own, STUDIO3_DESKTOP_PLACES): it is only read through studio3.css's tablet query.
  *  Keys are spot keys, "cast:<who>" for the cast and "lantern" / "lamp" for those two objects. */
 export const STUDIO3_TABLET_MEDIA = "(min-width:700px) and (max-width:1199.98px) and (min-height:700px)";
 export type Studio3TabletPlace = Partial<{ x: number; y: number; h: number; w: number }>;
@@ -317,4 +317,77 @@ export function studio3PhonePillVars(room: Studio3RoomId, key: string, place: { 
     vars[`${prefix}y`] = p.d ? `calc(${p.y + 1}% + ${p.d}px)` : `${p.y + 1}%`;
   }
   return vars;
+}
+
+/** W11 desk (13 Dec 2026, desktop and laptop screens): a screen 1200 px wide or more
+ *  (STUDIO3_DESKTOP_MEDIA: DEVICE_VIEWPORTS desktop 1280 x 800 and wide 1920 x 1080, and laptops
+ *  such as 1280 x 720, 1366 x 768, 1440 x 900) kept STUDIO3_ROOMS exactly, so the kid bar covered
+ *  the Toybox shelf toys and the chimes, Bebe stood on the paper-boat door, Chock on the bush and
+ *  more hit areas overlapped (the same as tablets before W8: a desktop sees the whole picture at
+ *  720-1080 px tall). On desktop these objects take a desktop place, each still on its object:
+ *  the W8 tablet places, plus the W9 phone fields where a short laptop (700-760 px) needs them.
+ *  Fields as STUDIO3_PHONE_PLACES; `clear`: the object stands no higher than this far below the
+ *  plate's top and as tall as fits up to its own height (the shelf toys: their pre-W8 size where
+ *  the screen has it). Such an object's hit area reaches below its foot only as far as the spot's
+ *  56 px floor needs (a few px on a 700 px laptop, none from about 740 px tall up), so the floor
+ *  never lifts it under the bar. Only studio3.css's desktop query reads them (--s3-d*);
+ *  phones and tablets never match it and keep their places. */
+export const STUDIO3_DESKTOP_MEDIA = "(min-width:1200px)";
+/** The spots' own floor (studio3.css .s3-spot min-block-size). */
+export const STUDIO3_SPOT_FLOOR = 56;
+/** Below the bar (78.4 px on desktop) plus a small gap: the W11 tablet shelf's. */
+const DESK_SHELF_CLEAR = 80;
+export const STUDIO3_DESKTOP_PLACES: Readonly<Partial<Record<Studio3RoomId, Readonly<Record<string, Studio3PhonePlace>>>>> = {
+  // The shelf toys keep their foot on the shelf (18.6 %) and stand as tall as fits below the bar.
+  toybox: { jack: { clear: DESK_SHELF_CLEAR }, crank: { clear: DESK_SHELF_CLEAR }, lantern: { clear: DESK_SHELF_CLEAR } },
+  story: {
+    stage: { y: 65, h: 40 }, // the theatre from its roof (the flag's foot) to its base, above the toys
+    clay: { x: 12.75, w: 21.5 }, // ends at the felt book
+    boat: { x: 79.25, y: 78, w: 20.5, h: 11 }, // the pond and its paper boat, above the books
+    "cast:bebe": { x: 94 }, // Bebe stands just past the pond's edge
+  },
+  sound: {
+    chimes: { clear: BAR_CLEAR }, // hangs from the same point, as long as fits below the bar
+    "pad-amber": { y: 91.5, h: 8 }, "pad-blue": { y: 91.5, h: 8 }, "pad-violet": { y: 91.5, h: 8 }, // the cushions' lower half
+    speakerBox: { w: 11.4 }, // ends where the amber cushion starts
+    // The drum, Aya and the little drum stand a step further back, behind the cushions' lower half.
+    drum: { y: 75.5, h: 28 }, drumtoy: { y: 75.5 }, "cast:aya": { y: 75.5 },
+  },
+  trail: {
+    bush: { y: 60.5, h: 34.5 }, // the bush above Chock
+    crate: { x: 40.5, w: 8 }, // ends where the barrel starts
+    dome: { clear: BAR_CLEAR }, // the dome's top below the bar on a short laptop
+  },
+  cozy: {
+    lamp: { h: 12 }, // a little shorter: between the bottles and the blue cushion, under the window
+    bottles: { x: 49.7, w: 8.6 },
+    "cushion-blue": { x: 69.75, w: 19.5 },
+    "cushion-amber": { x: 30.2, w: 19.4 }, // ends at the teacup
+    throw: { y: 93, h: 19 }, // starts where the blue cushion ends
+    calm: { y: 91, h: 17 }, // starts where the amber cushion ends
+  },
+};
+/** One desktop place as the CSS values its query sets (left, top, height, width, padding below):
+ *  with `clear`, the hit area reaches below the foot by what the 56 px floor lacks, if anything. */
+export function studio3DesktopCss(place: { x: number; y: number; h: number; w?: number }, desk: Studio3PhonePlace | undefined) {
+  const p = { ...place, ...desk };
+  const h = p.clear === undefined ? `${p.h}%` : `min(${p.h}%, calc(${p.y}% - ${p.clear}px))`;
+  // The padding's percentages would read the plate's width: the room's scroller is a size
+  // container as tall as the plate, so its cqh is the plate's height in every property.
+  const d = p.clear === undefined ? "0px" : `max(0px, calc(${STUDIO3_SPOT_FLOOR}px - min(${p.h}cqh, calc(${p.y}cqh - ${p.clear}px))))`;
+  return {
+    x: `${p.x}%`,
+    y: p.clear === undefined ? `${p.y}%` : `calc(${p.y}% + ${d})`,
+    h: p.clear === undefined ? h : `calc(${h} + ${d})`,
+    w: p.w === undefined ? undefined : `${p.w}%`,
+    d,
+  };
+}
+/** The CSS custom properties that carry an object's desktop place (studio3.css reads --s3-d* only
+ *  in its desktop query), or nothing when the object keeps its place on desktop. */
+export function studio3DesktopVars(room: Studio3RoomId, key: string, place: { x: number; y: number; h: number; w?: number }): Record<string, string> | undefined {
+  const desk = STUDIO3_DESKTOP_PLACES[room]?.[key];
+  if (!desk) return undefined;
+  const css = studio3DesktopCss(place, desk);
+  return { "--s3-dx": css.x, "--s3-dy": css.y, "--s3-dh": css.h, "--s3-dd": css.d, ...(css.w === undefined ? {} : { "--s3-dw": css.w }) };
 }
