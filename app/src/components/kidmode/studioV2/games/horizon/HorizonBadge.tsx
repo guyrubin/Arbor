@@ -16,7 +16,9 @@ export function HorizonBadge({ id, pin }: { id: HorizonId; pin?: boolean }) {
         position: "absolute",
         inset: 0,
         pointerEvents: "none",
-        filter: pin ? "drop-shadow(0 5px 6px rgb(9 28 77 / 33%))" : undefined,
+        filter: pin
+          ? "drop-shadow(0 5px 6px color-mix(in srgb, var(--studio-graphite) 33%, transparent))"
+          : undefined,
       }}
     />
   );
