@@ -983,3 +983,26 @@ html[lang="he"] .ds .ds-said, html[lang="he"] .ds .knot q, html[lang="he"] .ds .
 @media (prefers-reduced-motion: no-preference) {
   .ds .mci .mcs, .ds .kchip, .ds [data-testid="segmented-answers"] button { transition: background-color .16s ease, color .16s ease, box-shadow .16s ease; }
 }
+
+/* ── v16 · DS gaps, Together (13 Dec 2026, DS-Spec / arbor2030.css). Additive only:
+   the four honest save words' colours (Not marked · Saving · Saved · Didn't save)
+   and their pill. Every --s-* ink holds 4.5:1 on its own wash. The type scale
+   and focus tokens sit with the v10 tokens above. No existing token changes. ── */
+:root,
+.arbor-app,
+.arbor-parent {
+  --s-none: #5b6784; --s-none-t: #eef1f6;   /* not marked yet */
+  --s-pend: #8a5a00; --s-pend-t: #fff4d6;   /* saving */
+  --s-ack:  #0a5a3c; --s-ack-t:  #e6f5ee;   /* saved */
+  --s-fail: #a12832; --s-fail-t: #fcebed;   /* didn't save */
+}
+/* The save-state pill (DS-Spec › status): one dot and one of the four words. */
+.arbor-status { display: inline-flex; align-items: center; gap: 6px; min-block-size: 24px; padding-inline: 10px; border-radius: 999px; font: 700 var(--fs-cap)/1.2 var(--font-sans); white-space: nowrap; color: var(--s-none); background: var(--s-none-t); }
+.arbor-status::before { content: ""; inline-size: 7px; block-size: 7px; border-radius: 50%; background: currentColor; flex: none; }
+.arbor-status[data-state="pend"] { color: var(--s-pend); background: var(--s-pend-t); }
+.arbor-status[data-state="ack"] { color: var(--s-ack); background: var(--s-ack-t); }
+.arbor-status[data-state="fail"] { color: var(--s-fail); background: var(--s-fail-t); }
+@media (prefers-reduced-motion: no-preference) {
+  .arbor-status[data-state="pend"]::before { animation: arbor-status-pulse 1.2s ease-in-out infinite; }
+}
+@keyframes arbor-status-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }

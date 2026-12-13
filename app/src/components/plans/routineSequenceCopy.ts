@@ -39,6 +39,12 @@ export type SequenceCopy = {
   noRead: string;
   stepsList: string;
   selectHint: string;
+  /** DS-Spec › status: the four save words, the same everywhere (AB-Routine-Phone › honest states). */
+  status: { none: string; pend: string; ack: string; fail: string };
+  /** The current-step hero once every step is marked today. */
+  allDone: (n: number) => string;
+  /** The hero's step segments, said once for a screen reader. */
+  segments: (done: number, n: number) => string;
 };
 
 const EN: SequenceCopy = {
@@ -77,6 +83,9 @@ const EN: SequenceCopy = {
   noRead: "No read is linked to this routine yet.",
   stepsList: "The routine's steps",
   selectHint: "Tap a step to see it here",
+  status: { none: "Not marked yet", pend: "Saving", ack: "Saved", fail: "Didn’t save" },
+  allDone: (n) => (n === 1 ? "The step is done today" : `All ${n} steps done today`),
+  segments: (done, n) => `${done} of ${n} steps marked today`,
 };
 
 const HE: SequenceCopy = {
@@ -115,6 +124,9 @@ const HE: SequenceCopy = {
   noRead: "עוד אין קריאה שמקושרת לשגרה הזו.",
   stepsList: "הצעדים של השגרה",
   selectHint: "הקישו על צעד כדי לראות אותו כאן",
+  status: { none: "עוד לא סומן", pend: "שומר", ack: "נשמר", fail: "לא נשמר" },
+  allDone: (n) => (n === 1 ? "הצעד נעשה היום" : `כל ${n} הצעדים נעשו היום`),
+  segments: (done, n) => `${done} מתוך ${n} צעדים סומנו היום`,
 };
 
 export const ROUTINE_SEQUENCE_COPY: Readonly<Record<"en" | "he", SequenceCopy>> = { en: EN, he: HE };
