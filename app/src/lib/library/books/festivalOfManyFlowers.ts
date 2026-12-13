@@ -38,6 +38,17 @@ import type { Book, BookLine, Page, PageOverlay } from "../types";
 export const FESTIVAL_BOOK_ID = "festival-of-many-flowers";
 const BOOK_ID = FESTIVAL_BOOK_ID;
 
+/** Only the book’s three picture designs may travel into the show. */
+export function festivalMotifFor(choiceId: string | null) {
+  switch (choiceId) {
+    case "a": return "flowers" as const;
+    case "b": return "rings" as const;
+    case "c": return "both" as const;
+    default: return undefined;
+  }
+}
+export type FestivalMotif = NonNullable<ReturnType<typeof festivalMotifFor>>;
+
 /** Same words for both Hebrew forms: the child is never gendered. */
 const line = (en: string, he: string): BookLine => ({ en, he: { m: he, f: he } });
 
@@ -96,6 +107,25 @@ const p1: Page = {
   ],
 };
 
+// The same felt cut-outs and placements make the reversible preview and the finished cloth.
+// Only the sewing page has taps, so trying a design cannot sew anything or skip that page.
+const FLOWER_SPOTS = [
+  { id: "flower-1", from: { x: 0.33, y: 0.9 }, to: { x: 0.38, y: 0.36 } },
+  { id: "flower-2", from: { x: 0.5, y: 0.92 }, to: { x: 0.62, y: 0.42 } },
+  { id: "flower-3", from: { x: 0.67, y: 0.9 }, to: { x: 0.47, y: 0.64 } },
+] as const;
+const flowers = FLOWER_SPOTS.map((s) => lay(`${s.id}-sewn`, BLOOM, s.to.x, s.to.y, 0.2));
+const rings = [lay("rings", RINGS, 0.5, 0.5, 0.66)];
+const both = [
+  lay("ring", RINGS, 0.5, 0.5, 0.34),
+  lay("flower-top", BLOOM, 0.5, 0.13, 0.17),
+  lay("flower-start", BLOOM, 0.33, 0.5, 0.17),
+  lay("flower-end", BLOOM, 0.67, 0.5, 0.17),
+  lay("flower-bottom", BLOOM, 0.5, 0.87, 0.17),
+];
+const preview = (choiceId: string, pieces: PageOverlay[]) =>
+  pieces.map((piece) => ({ ...piece, forChoices: [choiceId] }));
+
 // ── 2 idea: the decision ────────────────────────────────────────────────────
 const p2: Page = {
   id: "p2",
@@ -106,24 +136,20 @@ const p2: Page = {
     `GobGob found a round cloth in a hoop, clean and empty. What could we put on it?`,
     `גובגוב מצא בד עגול בתוך חישוק, נקי וריק. מה אפשר לשים עליו?`,
   ),
+  overlays: [...preview("a", flowers), ...preview("b", rings), ...preview("c", both)],
 };
 
 // ── 3 the three ideas (each one page; all rejoin at p4) ─────────────────────
 /** EASY: felt flowers, sewn on by three taps (the pack's one finite interaction; nothing can fail). */
-const FLOWER_SPOTS = [
-  { id: "flower-1", from: { x: 0.33, y: 0.9 }, to: { x: 0.38, y: 0.36 } },
-  { id: "flower-2", from: { x: 0.5, y: 0.92 }, to: { x: 0.62, y: 0.42 } },
-  { id: "flower-3", from: { x: 0.67, y: 0.9 }, to: { x: 0.47, y: 0.64 } },
-] as const;
 const p3a: Page = {
   id: "p3a",
   plateId: "PLcloth",
   phoneCrop: 0.5,
   hero: null,
   text: line(`Felt flowers! Bebe brought three of them to the cloth.`, `פרחי לבד! בבה הביא שלושה כאלה אל הבד.`),
-  overlays: FLOWER_SPOTS.flatMap((s) => [
+  overlays: FLOWER_SPOTS.flatMap((s, i) => [
     lay(`${s.id}-waiting`, BLOOM, s.from.x, s.from.y, 0.15, { showWhen: { item: s.id, done: false } }),
-    lay(`${s.id}-sewn`, BLOOM, s.to.x, s.to.y, 0.2, { showWhen: { item: s.id, done: true } }),
+    { ...flowers[i], showWhen: { item: s.id, done: true } },
   ]),
   repair: {
     promptLabel: { en: `Sew on the flowers`, he: `לתפור את הפרחים` },
@@ -141,7 +167,7 @@ const p3b: Page = {
     `Rings inside rings! GobGob laid them one inside the next, like ripples in a pond.`,
     `עיגולים בתוך עיגולים! גובגוב סידר אותם אחד בתוך השני, כמו אדוות בבריכה.`,
   ),
-  overlays: [lay("rings", RINGS, 0.5, 0.5, 0.66)],
+  overlays: rings,
 };
 /** THIRD: a bit of both. */
 const p3c: Page = {
@@ -153,14 +179,19 @@ const p3c: Page = {
     `A bit of both! Aya put one ring in the middle and flowers all around it.`,
     `קצת משניהם! איה שמה עיגול אחד באמצע, ופרחים מסביב.`,
   ),
-  overlays: [
-    lay("ring", RINGS, 0.5, 0.5, 0.34),
-    lay("flower-top", BLOOM, 0.5, 0.13, 0.17),
-    lay("flower-start", BLOOM, 0.33, 0.5, 0.17),
-    lay("flower-end", BLOOM, 0.67, 0.5, 0.17),
-    lay("flower-bottom", BLOOM, 0.5, 0.87, 0.17),
-  ],
+  overlays: both,
 };
+
+// A small arrangement for the puppet theatre, the stage and the final picture.
+// Keep the two outer flowers clear of the centre piece even at the narrowest crop.
+function garland(x: number, y: number, scale = 1): PageOverlay[] {
+  return [
+    lay("bloom-start", BLOOM, x - 0.11 * scale, y, 0.105 * scale, { forChoices: ["a", "c"] }),
+    lay("bloom-end", BLOOM, x + 0.11 * scale, y, 0.105 * scale, { forChoices: ["a", "c"] }),
+    lay("bloom-middle", BLOOM, x, y, 0.125 * scale, { forChoices: ["a"] }),
+    lay("ring-middle", RINGS, x, y, 0.146 * scale, { forChoices: ["b", "c"] }),
+  ];
+}
 
 // ── 4 the rejoin ────────────────────────────────────────────────────────────
 const p4: Page = {
@@ -175,6 +206,7 @@ const p4: Page = {
     c: line(`The ring sat in a little garden of flowers.`, `העיגול היה באמצע גינה קטנה של פרחים.`),
   },
   overlays: [
+    ...garland(0.5, 0.366, 0.74),
     stand("aya", AYA, 0.66, 0.71, 0.28),
     stand("gobgob", GOBGOB, 0.29, 0.97, 0.4),
     stand("bebe", BEBE, 0.47, 0.99, 0.56),
@@ -195,12 +227,15 @@ const p5: Page = {
     // The Valley Festival's own door in the Story room: the felt flag on the puppet stage's roof
     // (missions/festival/FestivalEntry FESTIVAL_FLAG_SPOT, in this plate's crop).
     stand("flag", FLAG, 0.5, 0.245, 0.15, { anchor: "feet", footX: 0.12, shadow: 0 }),
+    ...garland(0.5, 0.292, 0.84),
     stand("aya", AYA, 0.68, 0.71, 0.28),
     stand("gobgob", GOBGOB, 0.3, 0.97, 0.4),
   ],
 };
 
 // ── 6 the show ──────────────────────────────────────────────────────────────
+// Keep the full decoration inside the narrow page crop and above the footer.
+const decorations = garland(0.5, 0.79);
 const p6: Page = {
   id: "p6",
   plateId: "PLstage",
@@ -214,12 +249,11 @@ const p6: Page = {
     stand("aya", AYA, 0.33, 0.67, 0.3),
     stand("gobgob", GOBGOB, 0.5, 0.67, 0.3),
     stand("bebe", BEBE, 0.67, 0.68, 0.36),
-    stand("bloom-start", BLOOM, 0.29, 0.83, 0.08, { shadow: 0 }),
-    stand("bloom-end", BLOOM, 0.71, 0.83, 0.08, { shadow: 0 }),
+    ...decorations,
   ],
-  // The reveal: the felt flowers appear at the stage's edge after the show starts (silent timing;
+  // The reveal: the selected decorations appear at the stage's edge after the show starts (silent timing;
   // no narration file exists, so the cue is the silent one).
-  artStates: [{ id: "flowers", overlays: ["bloom-start", "bloom-end"], cue: { afterMs: 1400 }, silentAfterMs: 1400 }],
+  artStates: [{ id: "flowers", overlays: decorations.map((o) => o.id), cue: { afterMs: 1400 }, silentAfterMs: 1400 }],
 };
 
 // ── 7 the ending (a true END) ───────────────────────────────────────────────
@@ -237,6 +271,12 @@ const p7: Page = {
     b: line(`Up above, the rings shimmered like a pond.`, `למעלה, העיגולים נצצו כמו מים בבריכה.`),
     c: line(`Up above, the flowers circled their ring.`, `למעלה, הפרחים הקיפו את העיגול שלהם.`),
   },
+  // Above the audience, bring back the full circle of flowers from the mixed design.
+  overlays: [
+    ...garland(0.66, 0.181, 1.05),
+    lay("bloom-top", BLOOM, 0.66, 0.057, 0.086, { forChoices: ["c"] }),
+    lay("bloom-bottom", BLOOM, 0.66, 0.305, 0.086, { forChoices: ["c"] }),
+  ],
   closing: line(`Thank you for coming to the festival, {name}.`, `תודה שבאתם לחגיגה, {name}.`),
 };
 
@@ -262,7 +302,7 @@ export const festivalOfManyFlowers: Book = {
       { id: "b", type: "hard", label: { en: `Rings inside rings`, he: `עיגולים בתוך עיגולים` }, icon: "interests", branch: [p3b] },
       { id: "c", type: "third", label: { en: `A bit of both`, he: `קצת משניהם` }, icon: "auto_awesome", branch: [p3c] },
     ],
-    // The shipped felt props themselves (public, child-free): the pictures on the three cards.
+    // The card shows the actual design on the hoop. These shipped props are its fallback.
     choiceArt: { a: `${BOP}rover-bloom-open.webp`, b: `${BOP}rover-rug.webp`, c: `${BOP}item-band.webp` },
   },
   rejoinPageId: "p4",

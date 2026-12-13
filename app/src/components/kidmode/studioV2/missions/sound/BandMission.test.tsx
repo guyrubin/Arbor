@@ -86,7 +86,7 @@ describe("The Lost Tune", () => {
     expect(unlock).toHaveBeenCalled();
     t = draw();
     expect(clockOf(t)).toBe(0);
-    expect(played()).toEqual(["drum-tap"]);
+    expect(played()).toEqual(["drum-2"]);
     expect(lineOf(t)).toBe(bandCopy("en").back.beat);
   });
   it("every piece keeps to the one clock: a piece added mid-loop joins on its own steps, in time", () => {
@@ -94,13 +94,13 @@ describe("The Lost Tune", () => {
     t = tap(t, "data-band-layer", "beat"); t = draw();
     t = steps(3);                       // steps 1, 2, 3 (the beat knocks on 2)
     expect(clockOf(t)).toBe(3);
-    expect(played()).toEqual(["drum-tap", "drum-tap"]);
+    expect(played()).toEqual(["drum-2", "drum-2"]);
     play.mockClear();
     t = tap(t, "data-band-layer", "melody"); // joins at step 3 without restarting the clock
     t = steps(1);
     expect(clockOf(t)).toBe(4);
     // Step 4: the beat's knock and the valley melody's note, together on the same tick.
-    expect(played().sort()).toEqual(["chimes", "drum-tap"]);
+    expect(played().sort()).toEqual(["drum-2", "harp-e5-1"]);
     expect(find(t, "data-band-layer", "beat")?.props["data-hit"]).toBe(true);
     expect(find(t, "data-band-layer", "melody")?.props["data-hit"]).toBe(true);
     t = steps(4);

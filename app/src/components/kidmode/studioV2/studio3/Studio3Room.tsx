@@ -1,23 +1,28 @@
-import { isHorizon } from "../games/horizon/catalogue";
+import { isHorizon, type HorizonId } from "../games/horizon/catalogue";
 import { HorizonBadge } from "../games/horizon/HorizonBadge";
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Music, Play, Sparkle } from "lucide-react";
+import { AudioLines, BookOpen, Boxes, CarFront, Check, ChevronLeft, ChevronRight, CloudSun, Cog, Drum,
+  FlaskConical, Flower2, Footprints, Gem, LampDesk, Leaf, Music, Origami, Palette, PawPrint, Plane, Play, Puzzle,
+  Shapes, Snowflake, Sofa, Soup, Sparkle, Theater, UtensilsCrossed, Waves, Wind, type LucideIcon } from "lucide-react";
 import { useArbor } from "../../../../context/ArborContext";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { STUDIO3_CAST, STUDIO3_GLASS_SHELF, STUDIO3_ROOM_CAST, STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, studio3Host, type Studio3CastPlace, type Studio3RoomId } from "../../../../lib/studio3Art";
+import { studioArt } from "../../../../lib/kidThemeManifest";
 import { studio3CastCopy } from "./studio3CastCopy";
+import { roomAllowsActivity } from "./studioAccess";
+import { playRoomCue } from "../../audio/roomCue";
 import { kidMusicPlay, kidMusicStop } from "../../audio/kidMusic";
 import { createKidSoundBank, type KidSoundBank } from "../../audio/kidSoundBank";
-import { STUDIO3_SFX_BASE, studio3RoomSfx, studio3SpotSound } from "./studio3Sfx";
+import { STUDIO3_SFX_BASE, studio3RoomSfx, studio3SpotSfx, studio3SpotSound } from "./studio3Sfx";
 import { sneakFreezeFlagOn } from "../../kidWorlds";
 import { studioCopy } from "../studioCopy";
 import { studioActivity, type StudioActivityId } from "../studioCatalog";
 import { useKidSouvenirs } from "../../rewards/useKidSouvenirs";
-import { STUDIO3_DESKTOP_MEDIA, STUDIO3_LANDSCAPE_MEDIA, STUDIO3_PHONE_MEDIA, STUDIO3_TABLET_MEDIA, studio3DesktopVars, studio3PhonePillVars, studio3PhoneVars, studio3Spots, studio3TabletShelfVars, studio3TabletVars, type Studio3Spot } from "./studio3Rooms";
+import { STUDIO3_DESKTOP_MEDIA, STUDIO3_LANDSCAPE_MEDIA, STUDIO3_PHONE_MEDIA, STUDIO3_TABLET_MEDIA, studio3DesktopVars, studio3PhonePillVars, studio3PhoneVars, studio3CastClue, studio3Spots, studio3TabletShelfVars, studio3TabletVars, type Studio3Spot } from "./studio3Rooms";
 import { studio3Copy } from "./studio3Copy";
 import { storyStageCopy } from "./storyStageModel";
 import { useGameVoice } from "../../game/useGameVoice";
-import { HeroFigure } from "../../hero/HeroFigure";
+import { HeroFigure, prefersReducedMotion } from "../../hero/HeroFigure";
 import { useStudioHero } from "../useStudioHero";
 import { StudioPortrait } from "../StudioPortrait";
 import { onGamePiecePointerDown } from "../../game/gamePiece";
@@ -29,13 +34,13 @@ import { missionsFlagOn } from "../missions/missionsFlag";
 import { festivalFits } from "../missions/festival/festivalRules";
 import { FestivalFlag, FestivalOverlay } from "../missions/festival/FestivalEntry";
 import { MysteryTrailPanel, MysteryTrailSpots, useMysteryCardUp } from "../missions/mystery/MysteryTrail";
-import { clearValleyLaunch, valleyLaunchFor, type ValleyMissionId } from "../missions/discover/valleyMissions";
+import { clearValleyLaunch, festivalBookLaunchFor, valleyLaunchFor, type ValleyMissionId } from "../missions/discover/valleyMissions";
 import { ValleyNext } from "../missions/discover/ValleyNext";
 import { bottlePostFits } from "../missions/bottlepost/bottlePostRules";
 import { BottlePostDoor, BottlePostOverlay } from "../missions/bottlepost/BottlePostEntry";
 import { knownAgeMonthsOf } from "../../../../lib/age/forChild";
 import { BEAT_SPOT_ROW, beatTempoOffered, type BeatRow } from "./soundWorkshopModel";
-import { SoundWorkshop } from "./SoundWorkshop";
+import { BeatInstrument, SoundWorkshop } from "./SoundWorkshop";
 import { CozyRoomPlate, CozyRoomTray, useCozyRoom } from "./CozyRoom";
 import { BAND_SPOT, bandFits } from "../missions/sound/bandRules";
 import { bandCopy } from "../missions/sound/bandCopy";
@@ -43,6 +48,20 @@ import { BandEntry, BandOverlay } from "../missions/sound/BandEntry";
 import type { CozyChange } from "./cozyRoomModel";
 import "../studioBase.css";
 import "./studio3.css";
+import "./roomClues.css";
+import "./toyboxSneak.css";
+
+/** Each door has its own mark, even in silence. The Play triangle is reserved
+ *  for the follow-up action. */
+const ROOM_MARK: Record<string, LucideIcon> = {
+  blocks: Boxes, mouse: Wind, jack: LampDesk, crank: Cog, glassShelf: FlaskConical, tiptoe: Footprints, chaosGarage: CarFront,
+  stage: Theater, clay: Palette, boat: Origami, books: BookOpen,
+  drum: Drum, speakerBox: AudioLines,
+  bush: Leaf, crate: Puzzle, barrel: Shapes, canal: Waves, bridge: Footprints, path: PawPrint, dome: Snowflake,
+  window: CloudSun, throw: Flower2, shelf: Soup, calm: Sofa,
+};
+const ARCADE_MARK: Record<HorizonId, LucideIcon> = { skyshift: Plane, "flip-fever": UtensilsCrossed, "echo-heist": Gem };
+const roomScrollBehavior = (): ScrollBehavior => prefersReducedMotion() ? "instant" : "smooth";
 
 /** Valley Missions (missions/lantern): the Lantern Run, with the racer, loads only when opened. */
 const LanternRun = lazy(() => import("../missions/lantern/LanternRun"));
@@ -181,6 +200,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
   const lanternDesk = studio3DesktopVars(room, "lantern", LANTERN_SPOT);
   // Valley Missions: arriving from the valley guide's ask opens the room straight on its mission.
   const [launch] = useState(() => valleyLaunchFor(room));
+  const [bookLaunch, setBookLaunch] = useState(() => launch === "valley-festival" ? festivalBookLaunchFor(childProfile.id) : null);
   useEffect(() => { clearValleyLaunch(); }, []);
   const valleyNext = (current: ValleyMissionId) => valley ? <ValleyNext current={current} child={childProfile} lang={lang} rooms={valley.rooms} onOpenRoom={valley.openRoom} /> : null;
   const [mission, setMission] = useState(launch === "lantern-run");
@@ -224,6 +244,10 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
   const castHere = STUDIO3_ROOM_CAST[room];
   const [castHop, setCastHop] = useState<{ who: string; n: number } | null>(null);
   const castTaps = useRef<Record<string, number>>({});
+  const [hint, setHint] = useState<string | null>(null);
+  // A pad is playable immediately and in sequence. Keep its words on screen
+  // and available through Replay, without speaking over each played note.
+  const [instrumentQuiet, setInstrumentQuiet] = useState(false);
   const talk = (c: Studio3CastPlace) => {
     const lines = castCopy.rooms[room][c.who] ?? [];
     const tap = castTaps.current[c.who] ?? 0;
@@ -231,18 +255,23 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     setChosen(null);
     setCastHop({ who: c.who, n: (castHop?.n ?? 0) + 1 });
     setSaid((n) => n + 1);
-    if (lines.length) setLine(`${castCopy.names[c.who]}: ${lines[tap % lines.length]}`);
+    setInstrumentQuiet(false);
+    const clue = studio3CastClue(room, c.who, spots, tap);
+    setHint(clue?.spot?.key ?? null);
+    if (clue?.spot && !missionUp) reveal(clue.spot);
+    const line = clue && lines[clue.index];
+    setLine(line ? `${castCopy.names[c.who]}: ${line}` : doorOnly ? doorLine : copy.rooms[room].host);
   };
   // One voice at a time: while a mission card is up over the room (the Missing Sign's card, the
   // Festival's panel), its speaker talks and the room guide steps back (no bubble, no voice).
   const mysteryUp = useMysteryCardUp(room === "trail" ? childProfile : null, lang);
   const missionUp = mysteryUp || (festivalOn && festival) || bandUp || (bottlePostOn && bottlePost);
   // KS3-I B3: the guide is heard: the host line on arrival, then each new toy or activity line.
-  useGameVoice({ childId: childProfile.id, lang, text: line, cueKey: `${said}:${line}`, enabled: !missionUp });
+  const guideVoice = useGameVoice({ childId: childProfile.id, lang, text: line, cueKey: `${said}:${line}`, enabled: !missionUp && !instrumentQuiet && !mission });
   // ...and when the mission closes, the guide comes back with the room's arrival line.
   const wasUp = useRef(missionUp);
   useEffect(() => {
-    if (wasUp.current && !missionUp) { setLine(copy.rooms[room].host); setSaid((n) => n + 1); }
+    if (wasUp.current && !missionUp) { setInstrumentQuiet(false); setHint(null); setLine(copy.rooms[room].host); setSaid((n) => n + 1); }
     wasUp.current = missionUp;
   }, [missionUp]);
   const scroller = useRef<HTMLDivElement | null>(null);
@@ -289,7 +318,10 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     const el = scroller.current;
     if (!el) return;
     const max = el.scrollWidth - el.clientWidth;
-    el.scrollLeft = (lang === "he" ? -1 : 1) * max * (room === "toybox" ? 0.3 : 0.5);
+    // Keep the first paw prints in frame without displacing the Missing Sign door.
+    const left = room === "trail" && spots.some(s => s.key === "bridge") ? max * .47
+      : room === "toybox" ? max * .3 : max * .5;
+    el.scrollLeft = lang === "he" ? left - max : left;
     readEdges();
   }, [room, lang]);
   // B-KID-180: each object's own foley (file sound bank, one per mount; StrictMode-safe).
@@ -300,6 +332,9 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     void b.load();
     return () => { b.dispose(); if (bank.current === b) bank.current = null; };
   }, [lang, room]);
+  useEffect(() => {
+    if (mission || missionUp || beat.playing) bank.current?.stopNotes?.("room");
+  }, [mission, missionUp, beat.playing]);
   // B-KID-180: each room plays its own loop (the toybox shares the garage's workshop track).
   // The Lantern Run's racer has its own sound: the room's loop rests until the child is back.
   useEffect(() => {
@@ -338,9 +373,12 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     taps.current[s.key] = tap + 1;
     const sound = studio3SpotSound(room, s.key, tap);
     setSaid((n) => n + 1);
+    bank.current?.stopNotes?.("room");
     bank.current?.unlock();
-    // The soft tap itself comes from the one shared seam (onGamePiecePointerDown); the object adds its foley.
-    if (sound) bank.current?.play(sound.sfx, { rate: sound.rate, pitched: sound.pitched });
+    setHint(null);
+    setInstrumentQuiet(beatRoom && s.target.kind === "toy");
+    // Material buttons opt out of the generic pointer-down tap. A swipe stays quiet.
+    if (sound) bank.current?.play(sound.sfx, { rate: sound.rate, pitched: sound.pitched, gain: sound.gain });
     // Every touch shows itself (a ping over the object), so the room answers with Sound off too.
     setReact({ key: s.key, n: (react?.n ?? 0) + 1 });
     if (beatRoom && BEAT_SPOT_ROW[s.key]) setBeatSpot({ row: BEAT_SPOT_ROW[s.key], n: (beatSpot?.n ?? 0) + 1 });
@@ -382,9 +420,10 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     const left = Math.max(0, Math.min(max, target));
     // Where the window will rest once the smooth scroll lands (plate LTR px): the pill clamps to it.
     view.current = { start: left, width: el.clientWidth };
-    el.scrollTo?.({ left: lang === "he" ? -(max - left) : left, behavior: "smooth" });
+    el.scrollTo?.({ left: lang === "he" ? -(max - left) : left, behavior: roomScrollBehavior() });
   };
   const decorate = (what: CozyChange) => {
+    setHint(null);
     setChosen(null);
     setLine(cozy.change(what));
     setSaid((n) => n + 1);
@@ -392,9 +431,10 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
   const pan = (dir: 1 | -1) => {
     const el = scroller.current;
     if (!el) return;
-    el.scrollBy({ left: dir * (lang === "he" ? -1 : 1) * el.clientWidth * 0.6, behavior: "smooth" });
+    el.scrollBy({ left: dir * (lang === "he" ? -1 : 1) * el.clientWidth * 0.6, behavior: roomScrollBehavior() });
   };
   const chosenSpot = spots.find((s) => s.key === chosen) ?? null;
+  const tiptoeing = !missionUp && !quiet && spots.some((s) => s.key === (chosen ?? hint) && s.target.kind === "activity" && s.target.id === "sneak");
   // KS3-I B3: clamp the Play pill inside the visible room, clear of its edges and of the chosen
   // spot's ring (measured once drawn). A pill too wide for the room's free middle first tightens
   // (less padding, the "Play …" title may take two lines) and is measured again.
@@ -461,13 +501,14 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     };
     const next = { start: place(panStart.current), end: place(panEnd.current) };
     setPanTop((prev) => prev.start === next.start && prev.end === next.end ? prev : next);
-  }, [edge.start, edge.end, chosen, viewSize, scrolled, room, lang, spots.length, festivalOn, bandOn, bottlePostOn, !!lantern]);
+  }, [edge.start, edge.end, chosen, viewSize, scrolled, room, lang, spots.length, festivalOn, bandOn, bottlePostOn, !!lantern, missionUp, beat.playing]);
   const panStyle = (top: number | null | undefined) => top === undefined ? undefined : top === null ? { visibility: "hidden" as const } : { insetBlockStart: `${top}px` };
 
   // Valley Missions: the first tap on the lantern shows itself and Pep's ask; the second (or its
   // Play pill) opens the invite, which has its own "Not now".
   const touchLantern = () => {
     if (!lantern) return;
+    setHint(null);
     setReact({ key: "lantern", n: (react?.n ?? 0) + 1 });
     setSaid((n) => n + 1);
     if (chosen === "lantern") { setChosen(null); setMission(true); return; }
@@ -477,6 +518,8 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
   };
   // The Lost Tune: the first tap on the music box shows itself and the ask; the second opens it.
   const touchBand = () => {
+    setInstrumentQuiet(false);
+    setHint(null);
     setReact({ key: "band", n: (react?.n ?? 0) + 1 });
     setSaid((n) => n + 1);
     if (chosen === "band") { setChosen(null); setBand(true); return; }
@@ -489,7 +532,8 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
   </Suspense>;
 
   return <section className="studio-v2 s3-room" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-room={room} data-s3-beat={beatRoom ? "" : undefined}
-    data-s3-cozy={cozyRoom ? "" : undefined} data-s3-evening={cozyRoom && cozy.room.evening ? "" : undefined}
+    data-guiding={missionUp ? undefined : chosen ?? (!quiet ? hint : null) ?? undefined}
+    data-mission-up={missionUp ? "" : undefined} data-s3-cozy={cozyRoom ? "" : undefined} data-s3-evening={cozyRoom && cozy.room.evening ? "" : undefined}
     style={beatRoom ? { ["--s3-beat-ms" as string]: `${beat.stepMs}ms` } : undefined} onPointerDownCapture={onGamePiecePointerDown}>
     <div className="s3-room__scroll" ref={scroller} onScroll={onScroll}>
       {/* The picture never mirrors with the language; only the HUD does. */}
@@ -508,23 +552,31 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
         })}
         {spots.map((s, i) => {
           const title = titleOf(s);
+          const arcade = s.target.kind === "activity" && isHorizon(s.target.id) ? s.target.id : null;
+          const Mark = arcade ? ARCADE_MARK[arcade] : ROOM_MARK[s.key] ?? Sparkle;
+          const pad = beatRoom && s.key.startsWith("pad-") ? BEAT_SPOT_ROW[s.key] : undefined;
           const zone = !s.toy && !s.sprite;
           const sheet = s.sprite ? STUDIO3_SPRITES[s.sprite] : null;
           const kept = keptOf(s);
           const tablet = studio3TabletVars(room, s.key, s), phone = studio3PhoneVars(room, s.key, s), shelf = studio3TabletShelfVars(room, s.key, s), desk = studio3DesktopVars(room, s.key, s);
           return <button key={s.key} type="button" className="s3-spot" data-studio3-spot={s.key} data-zone={zone ? "" : undefined} data-s3-tablet={tablet ? "" : undefined} data-s3-tablet-shelf={shelf ? "" : undefined} data-s3-phone={phone ? "" : undefined} data-s3-desktop={desk ? "" : undefined} data-kept={s.target.kind === "activity" ? kept : undefined}
+            data-kid-material-sound={studio3SpotSfx(room, s.key) ? "" : undefined}
+            data-clue={!missionUp && !quiet && hint === s.key ? "" : undefined}
             data-react={react?.key === s.key ? s.reaction : undefined} aria-expanded={s.target.kind === "toy" ? undefined : chosen === s.key}
             aria-label={title ? [title, s.target.kind === "activity" ? copy.spotNames[s.key] : undefined, kept ? copy.kept : undefined].filter(Boolean).join(", ") : copy.spotNames[s.key] ?? copy.rooms[room].title} onClick={() => touch(s, i)}
             style={{ left: `${s.x}%`, top: `${s.y}%`, height: `${s.h}%`, width: zone ? `${s.w}%` : undefined, ...tablet, ...shelf, ...phone, ...desk }}>
-            {s.target.kind === "activity" && isHorizon(s.target.id) ? <HorizonBadge id={s.target.id} pin /> : s.toy && <img src={STUDIO3_TOYS[s.toy]} alt="" draggable={false} decoding="async" />}
+            {pad && <span className="s3-pad-mark" aria-hidden="true"><BeatInstrument row={pad} lit={react?.key === s.key} /></span>}
+            {s.key === "bridge" && !missionUp && <span className="s3-paw-path" aria-hidden="true"><PawPrint size={17} /><PawPrint size={20} /><PawPrint size={23} /></span>}
+            {s.key === "tiptoe" && <img className="s3-tiptoe" src={studioArt("studio.cover.sneak").src480} alt="" draggable={false} decoding="async" />}
+            {arcade ? <HorizonBadge id={arcade} pin /> : s.toy && <img src={STUDIO3_TOYS[s.toy]} alt="" draggable={false} decoding="async" />}
             {s.decor === "glassDiscs" && <span className="s3-glass" aria-hidden="true" data-studio3-glass="">
               {STUDIO3_GLASS_SHELF.discs.map((d, k) => <img key={d.tint} src={d.src} alt="" draggable={false} decoding="async" style={{ bottom: `${k * 15}%`, aspectRatio: `${STUDIO3_GLASS_SHELF.aspect}` }} />)}
             </span>}
             {sheet && <span className="s3-sprite-wrap" aria-hidden="true"><span className="s3-sprite" style={{ ["--s3-sheet" as string]: `url(${sheet.src})`, ["--s3-cell" as string]: sheet.aspect, animationDelay: `${i * -0.37}s` }} /></span>}
-            {react?.key === s.key && <span className="s3-ping" key={react.n} aria-hidden="true" data-studio3-ping={s.key}>{room === "sound" ? <Music size={18} /> : <Sparkle size={18} />}</span>}
+            {react?.key === s.key && <span className="s3-ping" key={react.n} aria-hidden="true" data-studio3-ping={s.key}>{pad ? <Music size={18} /> : <Mark size={18} />}</span>}
             {s.target.kind !== "toy" && chosen !== s.key && (kept
               ? <span className="s3-pin s3-pin--kept" aria-hidden="true" data-studio3-kept={s.key}><Check size={16} /><span dir={lang === "he" ? "rtl" : "ltr"}>{copy.kept}</span></span>
-              : <span className="s3-pin" aria-hidden="true" style={{ animationDelay: `${i * -0.4}s` }}><Play size={16} /></span>)}
+              : <span className="s3-pin" data-door-mark={s.key} aria-hidden="true"><Mark size={20} strokeWidth={2.25} /></span>)}
           </button>;
         })}
         {lantern && <button type="button" className="s3-spot lantern-entry" data-lantern-entry="" data-react={react?.key === "lantern" ? "wobble" : undefined} data-s3-tablet={studio3TabletVars(room, "lantern", LANTERN_SPOT) ? "" : undefined} data-s3-tablet-shelf={studio3TabletShelfVars(room, "lantern", LANTERN_SPOT) ? "" : undefined} data-s3-phone={lanternPhone ? "" : undefined} data-s3-desktop={lanternDesk ? "" : undefined}
@@ -568,21 +620,37 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     {!chosen && edge.end && <button type="button" ref={panEnd} className="s3-pan" data-side="end" style={panStyle(panTop.end)} aria-hidden={panTop.end === null ? true : undefined} tabIndex={panTop.end === null ? -1 : undefined} aria-label={lang === "he" ? copy.look.left : copy.look.right} onClick={() => pan(1)}><ChevronRight size={26} aria-hidden="true" /></button>}
     <div className="s3-host" data-cheer={cheer} data-studio3-host={host.crew} data-studio3-guide={guide}>
       {/* KS3-I B3: tapping the host says the line again (and brings the bubble back). */}
-      <button type="button" data-studio3-host-replay="" aria-label={HEAR_AGAIN[lang]} onClick={() => setSaid((n) => n + 1)}
+      <button type="button" data-studio3-host-replay="" aria-label={HEAR_AGAIN[lang]} onClick={() => {
+          setInstrumentQuiet(false);
+          const spot = chosenSpot ?? spots.find(s => s.key === hint);
+          if (spot && !missionUp) reveal(spot);
+          setSaid((n) => n + 1);
+        }}
         style={{ appearance: "none", background: "none", border: 0, padding: 0, margin: 0, cursor: "pointer", pointerEvents: "auto", display: "block", minInlineSize: "var(--kid-touch, 44px)", minBlockSize: "var(--kid-touch, 44px)" }}>
-        {guide === "sheet" && hero.sheet ? <span className="s3-host__hero"><span className="s3-host__figure"><HeroFigure sheet={hero.sheet} pose={cheer ? "cheer" : "idle"} height={300} x={130} y={320} /></span></span>
+        {guide === "sheet" && hero.sheet ? <span className="s3-host__hero"><span className="s3-host__figure"><HeroFigure sheet={hero.sheet} pose={cheer ? "cheer" : tiptoeing ? "tiptoe" : "idle"} height={300} x={130} y={320} /></span></span>
           : guide === "portrait" ? <span className="s3-host__hero s3-host__hero--portrait"><StudioPortrait className="studio-v2__hero-portrait" /></span>
           : <img src={cheer ? host.cheer : host.src480} alt="" draggable={false} decoding="async" style={{ display: "block" }} />}
       </button>
+      {!missionUp && !beat.playing && <button type="button" className="s3-room-cue" data-room-cue={room} data-kid-material-sound=""
+        aria-label={lang === "he" ? "לנגן את מנגינת החדר" : "Play the room tune"}
+        data-sounding={react?.key === "room-cue" ? "" : undefined}
+        onClick={() => {
+          guideVoice.cancel();
+          playRoomCue(room, bank.current);
+          setReact(prev => ({ key: "room-cue", n: (prev?.n ?? 0) + 1 }));
+        }}>
+        {react?.key === "room-cue" ? <AudioLines key={react.n} size={23} aria-hidden="true" /> : <Music size={21} aria-hidden="true" />}
+      </button>}
       <p className="s3-say" aria-live="polite" key={line} data-quiet={quiet || missionUp ? "" : undefined} data-studio3-stepped-back={missionUp ? "" : undefined}>{line}</p>
     </div>
     {beatRoom && !bandUp && <SoundWorkshop lang={lang} childId={childProfile.id} tempoOffered={beatTempoOffered(knownAgeMonthsOf(childProfile))} bank={bank} spotHit={beatSpot}
       onPlaying={(playing, stepMs) => setBeat((b) => b.playing === playing && b.stepMs === stepMs ? b : { playing, stepMs })} />}
     {cozyRoom && <CozyRoomTray lang={lang} room={cozy.room} onChange={decorate} />}
-    {festivalOn && festival && <FestivalOverlay key={childProfile.id} onClose={() => setFestival(false)} onMake={() => { setFestival(false); onActivity("stitch-garden"); }} next={valleyNext("valley-festival")} />}
+    {festivalOn && festival && <FestivalOverlay key={childProfile.id} makerOpen={!valley || roomAllowsActivity("stitch-garden", valley.rooms, childProfile)} bookMotif={bookLaunch?.childId === childProfile.id ? bookLaunch.motif : undefined}
+      onClose={() => { setBookLaunch(null); setFestival(false); }} onMake={() => { setBookLaunch(null); setFestival(false); onActivity("stitch-garden"); }} next={valleyNext("valley-festival")} />}
     {bandUp && <BandOverlay key={childProfile.id} lang={lang} childId={childProfile.id} bank={bank} onClose={() => setBand(false)} next={valleyNext("valley-band")} />}
     {room === "trail" && <MysteryTrailPanel child={childProfile} lang={lang} onActivity={onActivity} next={valleyNext("missing-sign")} />}
-    {bottlePostOn && bottlePost && <BottlePostOverlay key={childProfile.id} onClose={() => setBottlePost(false)} onMake={() => { setBottlePost(false); onActivity("bottle-lab"); }} next={valleyNext("bottle-post")} />}
+    {bottlePostOn && bottlePost && <BottlePostOverlay key={childProfile.id} makerOpen={!valley || roomAllowsActivity("bottle-lab", valley.rooms, childProfile)} onClose={() => setBottlePost(false)} onMake={() => { setBottlePost(false); onActivity("bottle-lab"); }} next={valleyNext("bottle-post")} />}
   </section>;
 }
 export { Studio3Room };

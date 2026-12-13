@@ -16,14 +16,14 @@ export const STAGE_PROP_CELL: Record<StagePropId, [number, number]> = {
 };
 
 /* ── KS-05 joins (A2-09): a moment from a book, and a scene from Story Theater ──────────────
- * "Play this moment" (the Paper Boat book) brings the book's own piece onto the stage: the boat,
- * cut from the shipped canal-pieces-v2 sheet (KS-10 assets: "canal-pieces boat"; same 3 x 2 grid,
- * the boat is its first cell). It joins the tray for as long as the moment is on this stage. */
+ * The Paper Boat moment carries the folded-paper prop into the tray and onto the stage. */
 export const STAGE_MOMENTS = ["boat"] as const;
 export type StageMomentProp = (typeof STAGE_MOMENTS)[number];
 /** Anything that can stand on the stage: a kit prop, or a book moment's piece. */
 export type StagePieceId = StagePropId | StageMomentProp;
-export const STAGE_MOMENT_CELL: Record<StageMomentProp, [number, number]> = { boat: [0, 0] };
+export const STAGE_RIDERS = ["bebe", "gobgob"] as const;
+export type StageRider = (typeof STAGE_RIDERS)[number];
+const isRider = (value: unknown): value is StageRider => STAGE_RIDERS.some((id) => id === value);
 export const isKitProp = (p: StagePieceId | null | undefined): p is StagePropId => !!p && (STAGE_PROPS as readonly string[]).includes(p);
 
 /** Story Theater (feelings-forest): each of its scenes stands on the stage as the kit prop its own
@@ -67,9 +67,11 @@ export interface StageState {
    *  left, as they left it, after a puppet, a story or the books; "moment": a book's "Play this
    *  moment" just put its piece on the stage; "scene": a Story Theater scene just came back;
    *  "book": a library book's "Play this moment" brought the child here, and the guide names it). */
-  last: "start" | "pick" | "place" | "undo" | "act" | "full" | "back" | "moment" | "scene" | "book";
+  last: "start" | "pick" | "place" | "undo" | "act" | "full" | "back" | "moment" | "scene" | "book" | "ride";
   /** KS-05 joins: the book moment on this stage (its piece joins the tray). */
   moment?: StageMomentProp | null;
+  /** A removable paper cut-out on the boat. It stays with the boat in this tab, even in the tray. */
+  rider?: StageRider | null;
   /** KS-05 joins: the Story Theater scene on this stage (its prop plays the scene when acting). */
   scene?: StageScene | null;
 }
@@ -80,6 +82,7 @@ export type StageAction =
   | { type: "pick"; prop: StagePieceId }
   | { type: "place"; spot: number }
   | { type: "undo" }
+  | { type: "ride"; rider: StageRider }
   | { type: "act" };
 
 export const isOnStage = (s: StageState, prop: StagePieceId): boolean => s.placed.includes(prop);
@@ -120,6 +123,9 @@ export function stageReduce(s: StageState, a: StageAction): StageState {
       placed[step.spot] = step.prev;
       return { ...s, placed, picked: null, history: s.history.slice(0, -1), acting: false, last: "undo" };
     }
+    case "ride":
+      if (s.moment !== "boat" || !isOnStage(s, "boat") || !isRider(a.rider)) return s;
+      return { ...s, rider: s.rider === a.rider ? null : a.rider, picked: null, acting: false, last: "ride" };
     case "act":
       return stageHasProps(s) ? { ...s, picked: null, acting: true, last: "act" } : s;
   }
@@ -173,6 +179,12 @@ export interface StoryStageCopy {
   tray: string;
   undo: string;
   act: string;
+  next: string;
+  replay: string;
+  toRoom: string;
+  who: string;
+  riders: Record<StageRider, string>;
+  aboard: Record<StageRider, string>;
   puppet: string;
   /** KS-05 joins: watch Story Theater from the stage, and go back to the book (My books). */
   watch: string;
@@ -206,6 +218,12 @@ const EN: StoryStageCopy = {
   tray: "Props",
   undo: "Undo",
   act: "Act it out!",
+  next: "Next",
+  replay: "Show again",
+  toRoom: "Story room",
+  who: "Who will sail along?",
+  riders: { bebe: "Bebe", gobgob: "GobGob" },
+  aboard: { bebe: "Bebe climbs aboard. What’s beyond the hills?", gobgob: "GobGob climbs aboard. What’s that splash?" },
   puppet: "Make a puppet",
   watch: "Watch a story",
   books: "Back to the books",
@@ -248,6 +266,12 @@ const HE: StoryStageCopy = {
   tray: "חפצים לבמה",
   undo: "ביטול",
   act: "מציגים!",
+  next: "המשך",
+  replay: "שוב",
+  toRoom: "חדר הסיפורים",
+  who: "מי יצטרף להפלגה?",
+  riders: { bebe: "בבה", gobgob: "גובגוב" },
+  aboard: { bebe: "בבה עולה לסירה. מה יש מעבר לגבעות?", gobgob: "גובגוב עולה לסירה. מה השפריץ במים?" },
   puppet: "מכינים בובה",
   watch: "צופים בסיפור",
   books: "חוזרים לספרים",
@@ -308,13 +332,14 @@ export function stageSpotOrder(lang: Lang): number[] {
  *  `bookTitle`: the title of the book whose "Play this moment" opened the stage (its arrival line). */
 export function stageLines(s: StageState, lang: Lang, bookTitle?: string | null): string[] {
   const c = storyStageCopy(lang);
-  if (s.acting) return [c.say.curtain, ...stageReadingOrder(s, lang).flatMap((p) => sceneOf(s, p) ? sceneLines(sceneOf(s, p)!, lang) : [c.propActs[p]])];
+  if (s.acting) return [c.say.curtain, ...stageBeats(s, lang).map((beat) => beat.text)];
   switch (s.last) {
     case "pick": return [s.picked ? c.say.pick : c.say.undo];
     case "place": return [c.say.place];
     case "full": return [c.say.full];
     case "back": return [stageHasProps(s) ? c.say.back : c.say.start];
     case "moment": return [s.moment && isOnStage(s, s.moment) ? c.say.moment : c.say.start];
+    case "ride": return [s.rider ? c.aboard[s.rider] : c.who];
     case "scene": return [s.scene && isOnStage(s, STAGE_SCENE_PROP[s.scene.story]) ? c.say.scene : c.say.start];
     case "book": return [bookTitle?.trim() ? c.bookOn(bookTitle.trim()) : stageHasProps(s) ? c.say.back : c.say.start];
     case "undo": return [stageHasProps(s) ? c.say.again : c.say.undo];
@@ -329,6 +354,17 @@ const sceneOf = (s: StageState, p: StagePieceId): StageScene | null => s.scene &
 export function sceneLines(scene: StageScene, lang: Lang): string[] {
   const story = FOREST_STORIES.find((f) => f.id === scene.story);
   return story ? [story.story[lang], story.responses[scene.action][lang]] : [];
+}
+
+/** One spotlight per line. A theatre scene holds the light for both sides of the exchange. */
+export function stageBeats(s: StageState, lang: Lang): { prop: StagePieceId; text: string }[] {
+  const copy = storyStageCopy(lang);
+  return stageReadingOrder(s, lang).flatMap((prop) => {
+    const scene = sceneOf(s, prop);
+    const lines = scene ? sceneLines(scene, lang)
+      : prop === "boat" && s.rider ? [copy.propActs.boat, copy.aboard[s.rider]] : [copy.propActs[prop]];
+    return lines.map((text) => ({ prop, text }));
+  });
 }
 
 /** The pieces on the stage, left to right. */
@@ -354,8 +390,9 @@ const isMoment = (p: unknown): p is StageMomentProp => typeof p === "string" && 
 export function decodeStageDraft(raw: string | null): StageState | null {
   if (!raw) return null;
   try {
-    const v = JSON.parse(raw) as { placed?: unknown; history?: unknown; moment?: unknown; scene?: unknown; arrive?: unknown };
+    const v = JSON.parse(raw) as { placed?: unknown; history?: unknown; moment?: unknown; rider?: unknown; scene?: unknown; arrive?: unknown };
     const moment = isMoment(v.moment) ? v.moment : null;
+    const rider = moment === "boat" && isRider(v.rider) ? v.rider : null;
     const scene = isStageScene(v.scene) ? { story: v.scene.story, action: v.scene.action } : null;
     // A moment's piece is only valid while its moment is on this stage.
     const piece = (p: unknown): p is StagePieceId => isProp(p) || (moment !== null && p === moment);
@@ -367,12 +404,12 @@ export function decodeStageDraft(raw: string | null): StageState | null {
       && ((h as { prev: unknown }).prev === null || piece((h as { prev: unknown }).prev))) : [];
     // An arrival (a book moment or a Story Theater scene) is greeted once, by its own line.
     const arrive = v.arrive === "moment" && moment ? "moment" : v.arrive === "scene" && scene ? "scene" : v.arrive === "book" ? "book" : null;
-    return { placed, picked: null, history, acting: false, last: arrive ?? (placed.some(Boolean) ? "back" : "start"), moment, scene };
+    return { placed, picked: null, history, acting: false, last: arrive ?? (placed.some(Boolean) ? "back" : "start"), moment, scene, ...(rider ? { rider } : {}) };
   } catch { return null; }
 }
 export function encodeStageDraft(s: StageState): string {
   const arrive = s.last === "moment" || s.last === "scene" || s.last === "book" ? s.last : undefined;
-  return JSON.stringify({ placed: s.placed, history: s.history, ...(s.moment ? { moment: s.moment } : {}), ...(s.scene ? { scene: s.scene } : {}), ...(arrive ? { arrive } : {}) });
+  return JSON.stringify({ placed: s.placed, history: s.history, ...(s.moment ? { moment: s.moment } : {}), ...(s.rider && s.moment === "boat" ? { rider: s.rider } : {}), ...(s.scene ? { scene: s.scene } : {}), ...(arrive ? { arrive } : {}) });
 }
 export function readStageDraft(childId: string): StageState | null {
   try { return decodeStageDraft(typeof sessionStorage === "undefined" ? null : sessionStorage.getItem(draftKey(childId))); } catch { return null; }

@@ -1,10 +1,10 @@
-import { HORIZON } from "../games/horizon/catalogue";
+import { HORIZON, isHorizon } from "../games/horizon/catalogue";
 /** Kids Studio 3.0: the five places of the valley and what each object in a room does.
  *  A room joins EXISTING activities (studioCatalog ids) into one picture; nothing here is a
  *  new game except Chaos Garage. Coordinates are percentages of the room plate
  *  (lib/studio3Art STUDIO3_ROOM_PLATES): x is the object's centre, y its foot line. */
-import type { AgedChild } from "../../../../lib/age/forChild";
-import type { Studio3RoomId, Studio3SpriteId, Studio3ToyId } from "../../../../lib/studio3Art";
+import { bandFor, type AgedChild } from "../../../../lib/age/forChild";
+import type { Studio3CastId, Studio3RoomId, Studio3SpriteId, Studio3ToyId } from "../../../../lib/studio3Art";
 import { studioActivityFits, type StudioActivityId, type StudioLanguage } from "../studioCatalog";
 
 export type Studio3Target =
@@ -114,6 +114,37 @@ export const STUDIO3_ROOMS: Record<Studio3RoomId, readonly Studio3Spot[]> = {
   ],
 };
 
+/** The five-year-old session has no Trail. Its single Sneak door is a little picture
+ * hanging in the Toybox window, above the sill (including the sideways phone layout).
+ * Keep the static room map canonical for the other bands and legacy callers. */
+const TOYBOX_SNEAK: Studio3Spot = {
+  key: "tiptoe", x: 37, y: 39, w: 10.5, h: 15, reaction: "wobble", target: { kind: "activity", id: "sneak" },
+};
+const sneakInToybox = (child?: AgedChild | null, now?: Date) => bandFor(child, now).id === "60m";
+
+/** Match a friend’s spoken lines (studio3CastCopy, in order) to the objects they
+ *  describe. Only doors actually in this sitting can be pointed out. An unlinked
+ *  line is just a chat. No suggestion ever counts as a first tap. */
+export const STUDIO3_CAST_CLUES: Record<Studio3RoomId, Partial<Record<Studio3CastId, readonly (string | null)[]>>> = {
+  toybox: { gobgob: ["blocks", "mouse", "chaosGarage"], pep: ["ball", null] },
+  story: { aya: ["stage", "books"], bebe: ["books", "boat"] },
+  sound: { gobgob: ["drum", "pad-blue"], aya: ["chimes", null] },
+  trail: { chock: ["bridge", "bush"], pep: ["bridge", "path"], bebe: ["crate", "magnifier"] },
+  cozy: { gobgob: ["cushion-blue", "calm"], aya: ["calm", "throw"] },
+};
+
+export function studio3CastClue(room: Studio3RoomId, who: Studio3CastId, spots: readonly Studio3Spot[], turn: number) {
+  const hints = STUDIO3_CAST_CLUES[room][who] ?? [];
+  const eligible = hints.flatMap((key, index) => {
+    const spot = spots.find((s) => s.key === key);
+    // An arcade badge can occupy the same space as the blocks or path. The old
+    // spoken line describes the object it replaced, not the available game.
+    if (spot?.target.kind === "activity" && isHorizon(spot.target.id)) return [];
+    return key === null || spot ? [{ index, spot }] : [];
+  });
+  return eligible.length ? eligible[turn % eligible.length] : null;
+}
+
 /** The Studio activities an object leads to: its own game, or the stage's Watch a story door. */
 export function studio3SpotActivities(s: Studio3Spot): StudioActivityId[] {
   return s.target.kind === "activity" ? [s.target.id] : s.target.kind === "storyStage" ? [s.target.watch] : [];
@@ -125,7 +156,10 @@ export function studio3Spots(room: Studio3RoomId, child: AgedChild | null | unde
   // These apertures already have phone and tablet coordinates. Use the arcade artwork
   // only when its own offer fits and the younger game does not. Leave all toys intact.
   const game = HORIZON.find(g => g.room === room && studioActivityFits(g.id, child, lang, now, options));
-  return STUDIO3_ROOMS[room].flatMap((spot): Studio3Spot[] => {
+  const relocate = (room === "toybox" || room === "trail") && sneakInToybox(child, now);
+  const layout = relocate && room === "toybox" ? [...STUDIO3_ROOMS[room], TOYBOX_SNEAK] : STUDIO3_ROOMS[room];
+  return layout.flatMap((spot): Studio3Spot[] => {
+    if (relocate && spot.target.kind === "activity" && spot.target.id === "sneak" && room === "trail") return [];
     if (spot.target.kind !== "activity" || studioActivityFits(spot.target.id, child, lang, now, options)) return [spot];
     return game && spot.key === game.anchor ? [{ ...spot, target: { kind: "activity", id: game.id } }] : [];
   });
@@ -154,7 +188,8 @@ export function studio3SheetSections(child: AgedChild | null | undefined, lang: 
 }
 
 /** The room a Studio activity lives in on the valley (Back from a game returns there). */
-export function studio3RoomForActivity(id: string): Studio3RoomId | null {
+export function studio3RoomForActivity(id: string, child?: AgedChild | null, now?: Date): Studio3RoomId | null {
+  if (id === "sneak" && sneakInToybox(child, now)) return "toybox";
   const arcade = HORIZON.find(game => game.id === id);
   if (arcade) return arcade.room;
   for (const room of STUDIO3_ROOM_ORDER) if (STUDIO3_ROOMS[room].some((s) => studio3SpotActivities(s).includes(id as StudioActivityId))) return room;

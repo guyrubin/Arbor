@@ -16,6 +16,7 @@
  * FIREWALL: no percentage, no level or band word, no catch or miss count, no
  * coloured verdict chip, no arrow or trend. Calm parent tokens, not kid toys.
  */
+import { FamilyIdeaReturn } from "./FamilyIdeaViews";
 import React, { useEffect } from "react";
 import { useArbor } from "../../context/ArborContext";
 import { useAuth } from "../../context/AuthContext";
@@ -32,6 +33,7 @@ export interface SneakHandBackViewProps {
   label: string;
   reachedLine: string;
   playRealLine: string;
+  familyPrompt?: React.ReactNode;
   keepLabel: string;
   shareLabel: string | null;
   closeLabel: string;
@@ -68,6 +70,8 @@ export function SneakHandBackView(p: SneakHandBackViewProps) {
         zIndex: 60,
         marginInline: "auto",
         maxInlineSize: 420,
+        maxBlockSize: "calc(100svh - 32px - env(safe-area-inset-bottom, 0px))",
+        overflowY: "auto",
         background: "var(--arbor-paper-elevated)",
         color: "var(--arbor-ink)",
         border: "1px solid var(--arbor-rule)",
@@ -83,7 +87,7 @@ export function SneakHandBackView(p: SneakHandBackViewProps) {
         <img data-hand-back-picture="" src={p.picture} alt={p.pictureAlt} style={{ display: "block", inlineSize: "100%", aspectRatio: "4 / 3", objectFit: "cover", borderRadius: 12 }} />
       )}
       <p dir="auto" data-hand-back-reached="" style={{ margin: 0, fontWeight: 700, fontSize: 16, lineHeight: 1.35 }}>{p.reachedLine}</p>
-      <p dir="auto" data-hand-back-real="" style={{ margin: 0, fontSize: 15, lineHeight: 1.45, color: "var(--arbor-ink-soft, var(--arbor-ink))" }}>{p.playRealLine}</p>
+      {p.familyPrompt ?? <p dir="auto" data-hand-back-real="" style={{ margin: 0, fontSize: 15, lineHeight: 1.45, color: "var(--arbor-ink-soft, var(--arbor-ink))" }}>{p.playRealLine}</p>}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "flex-end" }}>
         <button type="button" data-hand-back-close="" style={{ ...button, border: "none", background: "transparent" }} onClick={p.onClose}>{p.closeLabel}</button>
         {p.shareLabel && p.picture && (
@@ -100,7 +104,7 @@ export default function SneakHandBackCard() {
   const card = useSneakHandBack();
   const { addMoment, childProfile } = useArbor();
   const { user, firebaseEnabled, loading } = useAuth();
-  const { t } = useLanguage();
+  const { t, uiLang } = useLanguage();
   // Compare during render: an account switch with a colliding child id must
   // never paint the previous parent's name or device-local statue picture.
   const liveScope = firebaseEnabled
@@ -121,6 +125,7 @@ export default function SneakHandBackCard() {
       pictureAlt={card.name ? t("handBack.sneakFreeze.pictureAlt", { name: card.name }) : t("handBack.sneakFreeze.pictureAlt.noName")}
       label={t("handBack.sneakFreeze.label")}
       reachedLine={reachedLine}
+      familyPrompt={card.familyIdea ? <FamilyIdeaReturn idea={card.familyIdea} lang={uiLang === "he" ? "he" : "en"} /> : undefined}
       playRealLine={t(playRealKey(card.name, card.gender), { name: card.name })}
       keepLabel={t("elev.learnCare.kidExit.keep")}
       shareLabel={shareAllowed ? t("handBack.sneakFreeze.share") : null}

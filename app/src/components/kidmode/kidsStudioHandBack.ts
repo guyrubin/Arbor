@@ -13,12 +13,15 @@
  *
  * The pending card lives in memory only (no write, no network).
  */
+import type { FamilyIdeaId } from "./studioFamilyIdea";
 import { useSyncExternalStore } from "react";
 import type { StudioCreation } from "./studioV2/studioCreations";
 
 export interface KidsStudioHandBack {
   /** The exact account+child scope at exit; ephemeral, never written or shared. */
   scope: string;
+  /** Optional adult choice. Never part of saved or shared counts. */
+  familyIdea?: FamilyIdeaId;
   childId: string;
   /** First name ("" when unknown). */
   name: string;

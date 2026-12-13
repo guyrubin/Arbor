@@ -15,7 +15,7 @@ vi.mock("../../audio/kidMusic", () => ({ kidMusicPlay: () => undefined, kidMusic
 import StoryStage, { STORY_STAGE_BOAT, STORY_STAGE_WATCH } from "./StoryStage";
 import { STAGE_START, encodeStageDraft, stageReadingOrder, stageReduce, stageWithBook, stageWithMoment, stageWithScene, storyStageCopy, type StageState } from "./storyStageModel";
 import { FOREST_STORIES } from "../games/adventures/forestStories";
-import { STUDIO3_STAGE, studio3Host } from "../../../../lib/studio3Art";
+import { STUDIO3_CAST, STUDIO3_STAGE, studio3Host } from "../../../../lib/studio3Art";
 import { originWords } from "./studio3Origin";
 import { stagePropSpots } from "../games/makers/clayTheatre/clayTheatreRules";
 
@@ -117,7 +117,8 @@ describe("StoryStage render", () => {
       expect(fromRoom).not.toContain("data-stage-books");
       expect(fromRoom).not.toContain(storyStageCopy(lang).books);
       expect(fromRoom).toContain("data-stage-back");
-      expect(fromRoom).toContain(room);
+      expect(fromRoom).toContain(`aria-label="${room}"`);
+      expect(fromRoom).toContain(storyStageCopy(lang).toRoom);
       const fromBooks = render(STAGE_START, { fromBooks: true, back: room });
       expect(fromBooks).toContain("data-stage-books");
       expect(fromBooks).not.toContain("data-stage-back");
@@ -172,7 +173,17 @@ describe("StoryStage render", () => {
       const html = render(s);
       expect(html).toMatch(/data-stage-spot="middle"[^>]*>.*?data-stage-prop="boat"/);
       expect(html.match(/data-stage-tray="/g)).toHaveLength(7);
-      expect(html).toContain(`url(${STUDIO3_STAGE.moments})`);
+      expect(html).not.toContain(`url(${STUDIO3_STAGE.moments})`);
+      expect(html.match(/viewBox="0 0 80 60"/g)).toHaveLength(2);
+      const gradients = [...html.matchAll(/<linearGradient id="([^"]+)"/g)].map((match) => match[1]);
+      expect(new Set(gradients).size).toBe(8); // each boat has its own four gradients
+      expect(html).toContain(c.who);
+      expect(html).toContain('data-stage-rider="bebe"');
+      expect(html).toContain('data-stage-rider="gobgob"');
+      const withRider = render(stageReduce(s, { type: "ride", rider: "gobgob" }));
+      expect(withRider).toContain('data-stage-aboard="gobgob"');
+      expect(withRider).toContain(STUDIO3_CAST.gobgob.src360);
+      expect(withRider).toContain(c.aboard.gobgob);
       expect(html).toContain("data-stage-boat");
       expect(html).toContain(c.makeBoat);
       expect(html).toContain(c.say.moment);
@@ -214,7 +225,10 @@ describe("StoryStage render", () => {
       expect(html).toContain(storyStageCopy(lang).say.scene);
       const acting = render(stageReduce(s, { type: "act" }));
       expect(acting).toContain(picnic.story[lang].replace(/"/g, "&quot;"));
-      expect(acting).toContain(picnic.responses.help[lang].replace(/"/g, "&quot;"));
+      expect(acting).not.toContain(picnic.responses.help[lang].replace(/"/g, "&quot;"));
+      expect(acting).toContain('data-stage-next=""');
+      expect(acting).toContain(storyStageCopy(lang).next);
+      expect(acting).toContain('data-spotlight=""');
       // nothing on the stage grades the choice
       expect(acting).not.toMatch(/score|correct|wrong|נכון|טעות/i);
     }

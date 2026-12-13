@@ -13,6 +13,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { STUDIO3_ROOM_ORDER, studio3SheetSections, studio3Spots } from "../../studio3/studio3Rooms";
+import { valleyGamesFor } from "../../games/valley/valleyGames";
 import { openRooms, roomsForAge } from "../../../kidSession";
 import { studioActivity } from "../../studioCatalog";
 import { studio3Copy } from "../../studio3/studio3Copy";
@@ -45,14 +46,14 @@ function row(m: number | null, lang: "en" | "he", sneakEnabled = true) {
  *  of Cozy World's coloured cushions became toys (its makers open from the room's objects).
  *  A2-12: the bottles the Cozy plate draws on its table are a toy again (a sixth Cozy toy, no door). */
 const FULL = { toybox: { activities: 5, doors: 1, toys: 1 }, story: { activities: 2, doors: 2, toys: 3 }, sound: { activities: 2, doors: 0, toys: 7 }, trail: { activities: 7, doors: 0, toys: 3 }, cozy: { activities: 4, doors: 0, toys: 6 } } as const;
-const UNDER_SIX = { ...FULL, sound: "hidden", trail: "hidden" } as const;
+const UNDER_SIX = { ...FULL, toybox: { ...FULL.toybox, activities: 6, toys: 1 }, sound: "hidden", trail: "hidden" } as const;
 const NO_ACTIVITY = { toybox: { activities: 0, doors: 1, toys: 1 }, story: { activities: 0, doors: 2, toys: 3 }, sound: "hidden", trail: "hidden", cozy: "hidden" } as const;
 /** Exactly what each child is offered, per room (after the P0 fix). */
 const OLDER = { ...NO_ACTIVITY, toybox: { ...NO_ACTIVITY.toybox, activities: 1 }, story: { ...NO_ACTIVITY.story, activities: 1 }, trail: { ...FULL.trail, activities: 1 } };
 const EXPECTED: Record<string, unknown> = { 60: UNDER_SIX, 72: FULL, 96: FULL, 107: FULL, 108: OLDER, 120: OLDER, unknown: NO_ACTIVITY };
 /** All games sheet: room → tile count (activities + Chaos Garage). */
 const EXPECTED_SHEET: Record<string, Record<string, number>> = {
-  60: { toybox: 6, story: 3, cozy: 4 },
+  60: { toybox: 7, story: 3, cozy: 4 },
   72: { toybox: 6, story: 3, sound: 2, trail: 7, cozy: 4 }, 96: { toybox: 6, story: 3, sound: 2, trail: 7, cozy: 4 }, 107: { toybox: 6, story: 3, sound: 2, trail: 7, cozy: 4 },
   108: { toybox: 2, story: 1, trail: 1 }, 120: { toybox: 2, story: 1, trail: 1 }, unknown: { toybox: 1 },
 };
@@ -61,7 +62,11 @@ describe("P0 age/locale eligibility matrix (synthetic 60–120 months + unknown,
   for (const m of MONTHS) for (const lang of ["en", "he"] as const) {
     const key = m === null ? "unknown" : String(m);
     it(`${key} months, ${lang}: rooms, spots and All games match the honest counts`, () => {
-      const { rooms, sheet } = row(m, lang);
+      const { open, rooms, sheet } = row(m, lang);
+      const short = valleyGamesFor(child(m), open, NOW);
+      const choices = [...short.map(g => g.id), ...sheet.flatMap(s => s.tiles.map(t => t.kind === "activity" ? t.id : "chaos-garage"))];
+      expect(new Set(choices).size).toBe(choices.length);
+      expect(choices).toHaveLength(m === null ? 1 : m === 60 ? 17 : m >= 108 ? 4 : 25);
       expect(rooms).toEqual(EXPECTED[key]);
       expect(Object.fromEntries(sheet.map((s) => [s.room, s.tiles.length]))).toEqual(EXPECTED_SHEET[key]);
     });
@@ -80,7 +85,8 @@ describe("P0 age/locale eligibility matrix (synthetic 60–120 months + unknown,
   it("Hebrew offers exactly what English offers at every age (every room activity is bilingual)", () => {
     for (const m of MONTHS) expect(row(m, "he")).toEqual(row(m, "en"));
   });
-  it("the Sneak switch off takes only Sneak Freeze (the trail bridge) out, and only where it was offered", () => {
+  it("the Sneak switch disables both age-specific entrances without changing other activities", () => {
+    expect(row(60, "en", false).rooms.toybox).toEqual(FULL.toybox);
     for (const m of [72, 96, 107]) expect((row(m, "en", false).rooms.trail as { activities: number }).activities).toBe(6);
     for (const m of [108, 120, null]) expect(row(m, "en", false)).toEqual(row(m, "en"));
   });
@@ -99,9 +105,9 @@ describe("P0 age/locale eligibility matrix (synthetic 60–120 months + unknown,
     const offered = Object.fromEntries(MONTHS.map((m) => [m === null ? "unknown" : String(m), openRooms(child(m), null, "en", NOW).includes("cozy")]));
     expect(offered).toEqual({ 60: true, 72: true, 96: true, 107: true, 108: false, 120: false, unknown: false });
   });
-  it("a parent's narrowed choice of only empty places falls back to the places that have something", () => {
+  it("a restricted session never silently widens when none of the chosen rooms are available", () => {
     expect(openRooms(child(120), ["trail", "cozy"], "en", NOW)).toEqual(["trail"]);
-    expect(openRooms(child(120), ["sound", "cozy"], "en", NOW)).toEqual(["toybox", "story", "trail"]);
+    expect(openRooms(child(120), ["sound", "cozy"], "en", NOW)).toEqual([]);
     expect(openRooms(child(120), ["story"], "he", NOW)).toEqual(["story"]);
   });
   it("a room with only a door arrives pointing at it, in kid words, EN and HE", () => {

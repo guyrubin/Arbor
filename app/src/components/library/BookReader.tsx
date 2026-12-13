@@ -54,8 +54,8 @@ import {
   repairedItems,
   type BookFlowState,
 } from "../../lib/library/bookFlow";
-import { computeBookPageLayout, type Box, type LayoutContent, type Rect } from "../../lib/library/bookPageLayout";
-import { focusBackground, overlaySources, plateSources, type PlateTable } from "../../lib/library/bookPlates";
+import { computeBookPageLayout, overlayRect, type Box, type LayoutContent, type Rect } from "../../lib/library/bookPageLayout";
+import { focusBackground, overlaySources, plateSources, type BookPlate, type PlateTable } from "../../lib/library/bookPlates";
 import { bookPlatesFor } from "../../lib/library/books";
 import { bookChoices, decisionOf, narrationBookId } from "../../lib/library/bookShape";
 import { bookString } from "../../lib/library/bookStrings";
@@ -63,7 +63,7 @@ import { TURN_GLYPHS } from "../../lib/library/bookGlyphs";
 import { heGender, heroDisplayName, heroParts, labelFor, lineFor, pageParagraphs, paragraphChars, repairStateParagraphs } from "../../lib/library/bookText";
 import { choicePictureSources, heroPrint, heroSpriteUrl, resolveHeroSheet, resolvePose, sheetAnchorOf, type HeroSheet } from "../../lib/library/heroSheet";
 import { declaredAudio, DEV_NARRATION_ROOT, NARRATION_ROOT, narrationKey, narrationSetsPath, pageNarrationSrc, pickNarrationSet } from "../../lib/library/narration";
-import type { AnyBook, BookLang, BookReaderChild, Page } from "../../lib/library/types";
+import type { AnyBook, BookLang, BookReaderChild, Page, PageOverlay } from "../../lib/library/types";
 import "./bookReader.css";
 import { useBookProgress } from "./useBookProgress";
 import { useReaderFocus } from "./useReaderFocus";
@@ -94,7 +94,7 @@ export interface BookReaderProps {
   /** Optional private-save retry, fitted between the existing close/sound toys. */
   progressNotice?: ReactNode;
   /** KS-05 joins (A2-09): the END screen's "Play this moment" (kid mode, Story room open). */
-  playMoment?: { label: string; onPlay: () => void };
+  playMoment?: { label: string; onPlay: (choiceId: string | null) => void };
   /** Test seam: the stage size before it is measured. */
   initialBox?: Box;
   /** The child's hero sheet with its manifest read (loadHeroSheet); default =
@@ -143,6 +143,30 @@ function viewportBox(): Box {
 
 const px = (n: number) => `${Math.round(n * 10) / 10}px`;
 const rectStyle = (r: Rect): CSSProperties => ({ left: px(r.x), top: px(r.y), width: px(r.w), height: px(r.h) });
+
+/** On short screens the cards can fill the page. Put each design on its card
+ *  using the same uncropped pieces as the large preview, in both directions. */
+function CardPreview({ plate, pieces, width, height, children }: {
+  plate: BookPlate;
+  pieces: readonly PageOverlay[];
+  width: number;
+  height: number;
+  children: ReactNode;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <>{children}</>;
+  const w = height * plate.width / plate.height;
+  const frame = { x: (width - w) / 2, y: 0, w, h: height };
+  return (
+    <span className="bk-card-pic" aria-hidden="true" data-card-art="" data-card-preview="" style={{ position: "relative" }}>
+      <img src={plate.file} alt="" draggable={false} onError={() => setFailed(true)} />
+      {pieces.map((o) => (
+        <img key={o.id} src={o.file} alt="" draggable={false} onError={() => setFailed(true)}
+          style={{ position: "absolute", ...rectStyle(overlayRect(o, frame)), objectFit: "contain" }} />
+      ))}
+    </span>
+  );
+}
 
 /** A choice card's picture (fix round 2, ruling 2): the dedicated 4:3 files
  *  (the child's own first, then the book's scene picture); when none loads,
@@ -541,9 +565,14 @@ export function BookReader({
         .filter((it) => !done.has(it.id) && (!nextItem || it.id === nextItem))
         .map((it) => ({ id: it.id, x: it.x, y: it.y, done: false, label: it.label ? labelFor(it.label, lang) : bookString("repair.tap", lang) }))
     : [];
+  // The card is just a preview. Returning to the question hides it, even when
+  // an earlier choice is still committed. Keep the final design on the END frame.
+  const artChoice = decision ? (showCards ? state.selected : null) : state.choiceId;
   // On a print only the staged overlays draw (the rest are baked in).
   const stagedIds = stagedOverlayIds(artStates);
-  const overlays: BookPageOverlay[] = (story ? page.overlays ?? [] : [])
+  const overlays: BookPageOverlay[] = (page.overlays ?? [])
+    .filter((o) => story || (atEnd && o.forChoices))
+    .filter((o) => !o.forChoices || (artChoice !== null && o.forChoices.includes(artChoice)))
     .filter((o) => !print || stagedIds.has(o.id))
     .map((o) => ({
       ...o,
@@ -551,6 +580,9 @@ export function BookReader({
       hidden: overlayHiddenAt(artStates, stage, o.id) || (!!o.showWhen && done.has(o.showWhen.item) !== o.showWhen.done),
       hop: !!o.showWhen?.done && done.has(o.showWhen.item),
     }));
+
+  const pictured = overlays.some((o) => o.forChoices && !o.hidden) ? choices.find((c) => c.id === artChoice) : undefined;
+  const pictureLabel = pictured ? `${bookString("picture", lang)} — ${labelFor(pictured.label, lang)}` : bookString("picture", lang);
 
   // ── the turn ───────────────────────────────────────────────────────────────
   const turnClass = state.dir === 1 ? "fwd" : state.dir === -1 ? "back" : "none";
@@ -612,6 +644,29 @@ export function BookReader({
         const bg = focus && decisionPlate ? focusBackground(decisionPlate, focus, plan.picW, plan.picH) : null;
         const srcs = decisionPlate ? plateSources(decisionPlate, { dev }) : [];
         const selected = state.selected === c.id;
+        const pieces = page.overlays?.filter((o) => o.forChoices?.includes(c.id));
+        const cardPicture = (
+          <CardPicture
+            srcs={choicePictureSources(sheet, decisionOf(book)?.choiceArt, c.id)}
+            fallback={
+              bg ? (
+                <span
+                  className="bk-card-pic"
+                  aria-hidden="true"
+                  style={{
+                    backgroundImage: srcs.map((u) => `url("${u}")`).join(", "),
+                    backgroundSize: srcs.map(() => bg.size).join(", "),
+                    backgroundPosition: srcs.map(() => bg.position).join(", "),
+                  }}
+                />
+              ) : (
+                <span className="bk-card-pic bk-card-icon" aria-hidden="true">
+                  <Icon name={c.icon ?? "auto_stories"} size={Math.round(Math.min(plan.picH * 0.6, 72))} fill={1} />
+                </span>
+              )
+            }
+          />
+        );
         return (
           <button
             key={c.id}
@@ -624,26 +679,11 @@ export function BookReader({
             aria-pressed={selected}
             onClick={() => choose(c.id)}
           >
-            <CardPicture
-              srcs={choicePictureSources(sheet, decisionOf(book)?.choiceArt, c.id)}
-              fallback={
-                bg ? (
-                  <span
-                    className="bk-card-pic"
-                    aria-hidden="true"
-                    style={{
-                      backgroundImage: srcs.map((u) => `url("${u}")`).join(", "),
-                      backgroundSize: srcs.map(() => bg.size).join(", "),
-                      backgroundPosition: srcs.map(() => bg.position).join(", "),
-                    }}
-                  />
-                ) : (
-                  <span className="bk-card-pic bk-card-icon" aria-hidden="true">
-                    <Icon name={c.icon ?? "auto_stories"} size={Math.round(Math.min(plan.picH * 0.6, 72))} fill={1} />
-                  </span>
-                )
-              }
-            />
+            {decisionPlate && pieces?.length && !sheet?.choices?.[c.id] ? (
+              <CardPreview plate={decisionPlate} pieces={pieces} width={plan.picW} height={plan.picH}>
+                {cardPicture}
+              </CardPreview>
+            ) : cardPicture}
             <span className="bk-card-label">{labelFor(c.label, lang)}</span>
           </button>
         );
@@ -687,7 +727,7 @@ export function BookReader({
               items={items}
               onItem={tapItem}
               onArtTap={onCover ? hearCover : staged && !allShown ? () => advance(stage + 1) : undefined}
-              pictureLabel={onCover ? bookString("hearTitle", lang) : bookString("picture", lang)}
+              pictureLabel={onCover ? bookString("hearTitle", lang) : pictureLabel}
             />
             {coverFront ? (
               <>
@@ -734,7 +774,7 @@ export function BookReader({
                     setHoldUntil(0);
                     prompted.current = null;
                     dispatch({ type: "toCover" });
-                  }} onClose={onClose} goodnight={readMode === "bedtime"} playMoment={playMoment} />
+                  }} onClose={onClose} goodnight={readMode === "bedtime"} playMoment={playMoment && { label: playMoment.label, onPlay: () => playMoment.onPlay(state.choiceId) }} />
                 ) : onCover ? (
                   <div className="bk-cover-words" ref={wordsRef}>
                     <h1 className="bk-title" style={{ fontSize: px(layout.titlePx) }}>

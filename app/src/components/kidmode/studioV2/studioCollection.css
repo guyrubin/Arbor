@@ -1,0 +1,61 @@
+/* A compact gallery. Keep the whole caption, including longer Hebrew titles. */
+.studio-keepsakes--collection .studio-keepsakes__strip { block-size: clamp(72px, 15vw, 128px); }
+.studio-keepsakes--collection .studio-keepsakes__shelf[data-empty=true] {
+  flex-flow: row wrap;
+  align-items: baseline;
+  padding-block: 12px;
+}
+.studio-keepsakes--collection [data-empty=true] h2 { font-size: 17px; }
+.studio-keepsakes--collection .studio-keepsakes__shelf-empty { padding: 0; background: transparent; }
+.studio-keepsakes--collection .studio-keepsakes__item {
+  block-size: 100%;
+  justify-content: flex-start;
+  padding: 16px 10px;
+  border-radius: var(--k-r-sm);
+}
+.studio-keepsakes--collection button.studio-keepsakes__item { box-shadow: var(--k-d1); }
+.studio-keepsakes--collection .studio-keepsakes__book {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: min(100%, 84px);
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border: 2px solid var(--studio-surface);
+  border-start-start-radius: 5px;
+  border-end-start-radius: 5px;
+  border-start-end-radius: 12px;
+  border-end-end-radius: 12px;
+  background: var(--studio-teal-soft);
+  color: var(--studio-teal-ink);
+  box-shadow: var(--k-d2);
+}
+.studio-keepsakes--collection .studio-keepsakes__book > img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.studio-keepsakes--collection .studio-keepsakes__name {
+  margin-block: auto;
+  font-size: 16px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  line-height: 1.25;
+}
+.studio-keepsakes--collection [data-studio-unavailable] {
+  background: var(--studio-mist);
+  box-shadow: none;
+  color: var(--studio-text-soft);
+}
+.studio-keepsakes--collection [data-studio-unavailable] small { font-size: 14px; line-height: 1.25; }
+.studio-keepsakes--collection button:focus-visible {
+  outline: 3px solid var(--studio-teal-ink);
+  outline-offset: 3px;
+}
+@media (max-width: 360px) {
+  .studio-keepsakes--collection .studio-keepsakes__shelf { padding-inline: 10px; }
+  .studio-keepsakes--collection .studio-keepsakes__item { padding-inline: 6px; }
+}
