@@ -136,12 +136,14 @@ describe("The Play pill stays in reach (KS3-I B3)", () => {
   });
 });
 
-describe("P0 age eligibility (6 Dec 2026): a room with only a door points at it", () => {
-  for (const lang of ["en", "he"] as const) it(`from 9, Toybox points at Chaos Garage and Story Stage at the books (${lang})`, () => {
+describe("P0 age eligibility (6 Dec 2026): rooms with games use their host", () => {
+  for (const lang of ["en", "he"] as const) it(`from 9, the three arcade rooms have playable activities (${lang})`, () => {
     h.age = 9; h.lang = lang;
-    expect(said(draw("toybox"))).toBe(studio3Copy(lang).emptyRoom.garage);
+    expect(said(draw("toybox"))).toBe(studio3Copy(lang).rooms.toybox.host);
     h.slots = [];
-    expect(said(draw("story"))).toBe(studio3Copy(lang).emptyRoom.books);
+    expect(said(draw("story"))).toBe(studio3Copy(lang).rooms.story.host);
+    h.slots = [];
+    expect(said(draw("trail"))).toBe(studio3Copy(lang).rooms.trail.host);
     h.slots = []; h.age = 6;
     expect(said(draw("toybox"))).toBe(studio3Copy(lang).rooms.toybox.host);
   });

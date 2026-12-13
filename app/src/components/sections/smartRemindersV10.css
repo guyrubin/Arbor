@@ -72,7 +72,7 @@
 .ds .sr-switch { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 6px; border: 0; border-radius: 999px; background: transparent; cursor: pointer; color: var(--ink-soft); }
 .ds .sr-switch:hover { background: var(--tint-2); }
 .ds .sr-switch:active { box-shadow: inset 0 0 0 2px var(--ink); }
-.ds .sr-switch:focus-visible { outline: 2px solid var(--sapphire); outline-offset: 2px; }
+.ds .sr-switch:focus-visible { outline: 3px solid var(--focus, var(--sapphire)); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, transparent); }
 .ds .sr-switch-word { min-width: 2.4em; font-size: var(--fs-sm); font-weight: 600 !important; text-align: start; }
 .ds .sr-switch[aria-checked="true"] .sr-switch-word { color: var(--k-plan-i); }
 .ds .sr-contract { font-size: var(--fs-sm); line-height: 1.35; color: var(--ink-soft); }

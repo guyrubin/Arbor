@@ -1,3 +1,4 @@
+import { HORIZON } from "../games/horizon/catalogue";
 /** Kids Studio 3.0: the five places of the valley and what each object in a room does.
  *  A room joins EXISTING activities (studioCatalog ids) into one picture; nothing here is a
  *  new game except Chaos Garage. Coordinates are percentages of the room plate
@@ -121,14 +122,19 @@ export function studio3SpotActivities(s: Studio3Spot): StudioActivityId[] {
 /** The objects this child may use: an activity the catalogue would not offer (age, language,
  *  the Sneak switch) is left out of the picture, never shown locked. */
 export function studio3Spots(room: Studio3RoomId, child: AgedChild | null | undefined, lang: StudioLanguage, options: { sneakEnabled?: boolean } = {}, now?: Date): Studio3Spot[] {
-  return STUDIO3_ROOMS[room].filter((s) => s.target.kind !== "activity" || studioActivityFits(s.target.id, child, lang, now, options));
+  // These apertures already have phone and tablet coordinates. Use the arcade artwork
+  // only when its own offer fits and the younger game does not. Leave all toys intact.
+  const game = HORIZON.find(g => g.room === room && studioActivityFits(g.id, child, lang, now, options));
+  return STUDIO3_ROOMS[room].flatMap((spot): Studio3Spot[] => {
+    if (spot.target.kind !== "activity" || studioActivityFits(spot.target.id, child, lang, now, options)) return [spot];
+    return game && spot.key === game.anchor ? [{ ...spot, target: { kind: "activity", id: game.id } }] : [];
+  });
 }
 
 /** P0 age eligibility (6 Dec 2026): a room offers this child something to OPEN when it holds an
  *  activity the catalogue offers (the real gate: studio3Spots → studioActivityFits), Chaos Garage's
  *  door or the bookshelf. Toys alone are not an offer: a room of toys and nothing to open is a dead
- *  end for that child (e.g. the curated activity tags stop at 6–8 y, so from 108 months the Sound
- *  Workshop, Mystery Trail and Cozy World hold no activity). Nothing here widens or retags a gate. */
+ *  end for that child (the arcade introduces a trail offer for older children). */
 export function studio3RoomHasOffer(room: Studio3RoomId, child: AgedChild | null | undefined, lang: StudioLanguage, options: { sneakEnabled?: boolean } = {}, now?: Date): boolean {
   return studio3Spots(room, child, lang, options, now).some((s) => s.target.kind !== "toy");
 }
@@ -149,6 +155,8 @@ export function studio3SheetSections(child: AgedChild | null | undefined, lang: 
 
 /** The room a Studio activity lives in on the valley (Back from a game returns there). */
 export function studio3RoomForActivity(id: string): Studio3RoomId | null {
+  const arcade = HORIZON.find(game => game.id === id);
+  if (arcade) return arcade.room;
   for (const room of STUDIO3_ROOM_ORDER) if (STUDIO3_ROOMS[room].some((s) => studio3SpotActivities(s).includes(id as StudioActivityId))) return room;
   return null;
 }

@@ -13,6 +13,18 @@ const FILM = "/visuals/studio-v2/film";
  *  looping toy sprites. Provenance: docs/design/kids-studio-3-art.json (pack "rooms-v2"). */
 const K3V2 = "/visuals/studio-v2/kids3/rooms-v2";
 
+/** Arcade scene strips, top to bottom: Skyshift, Flip Fever and Echo Heist.
+ *  Art is shared across locales. The approved hero is rendered separately. */
+const ARCADE = "/visuals/studio-v2/horizon";
+export const STUDIO3_HORIZON = {
+  atlas: `${ARCADE}/valley.webp`,
+  badges: {
+    skyshift: `${ARCADE}/skyshift.svg`,
+    "flip-fever": `${ARCADE}/flip-fever.svg`,
+    "echo-heist": `${ARCADE}/echo-heist.svg`,
+  },
+} as const;
+
 export type Studio3RoomId = "toybox" | "story" | "sound" | "trail" | "cozy";
 
 export interface Studio3Plate { src800: string; srcLarge: string; largeWidth: number; /** width / height of the picture */ aspect: number }

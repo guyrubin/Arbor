@@ -13,7 +13,7 @@ export const en: Record<string, string> = {
   "elev.professions.audiology": "Audiologist",
   "elev.professions.pt": "Physiotherapist",
   "elev.professions.ot": "Occupational therapist",
-  "elev.professions.pediatrician": "Paediatrician",
+  "elev.professions.pediatrician": "Pediatrician",
   "elev.professions.dietitian": "Dietitian",
   "elev.professions.sleep_specialist": "Sleep specialist",
   "elev.professions.developmental_psychologist": "Developmental psychologist",
@@ -28,7 +28,7 @@ export const en: Record<string, string> = {
   "elev.professions.intake.ot": "Occupational therapist",
   "elev.professions.intake.pt": "Physio",
   "elev.professions.intake.psychology": "Psychologist",
-  "elev.professions.intake.pediatrician": "Paediatrician",
+  "elev.professions.intake.pediatrician": "Pediatrician",
 };
 
 export const he: Record<string, string> = {

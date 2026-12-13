@@ -466,4 +466,4 @@
 /* Focus (arbor2030 v16): 3px ring + 6px halo, scoped to Care's roots only. Uses the shared
    --focus / --focus-halo tokens (design/ds.css); the fallbacks are the same values. */
 .ds.c2 :is(a[href], button, input, select, textarea, summary, [role="switch"], [tabindex]):focus-visible,
-.c2-room-layer :is(button, a[href]):focus-visible { outline: 3px solid var(--focus, #2b7fff); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, #2b7fff47); }
+.c2-room-layer :is(button, a[href]):focus-visible { outline: 3px solid var(--focus, var(--sapphire)); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, transparent); }

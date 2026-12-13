@@ -161,7 +161,7 @@
 .ds-about .msw[data-on] i { background: var(--k-plan); }
 .ds-about .msw i::after { inset-inline-end: auto; inset-inline-start: 3px; transition: inset-inline-start .15s; }
 .ds-about .msw[data-on] i::after { inset-inline-start: 21px; }
-.ds-about .msw:focus-visible { outline: 2px solid var(--sapphire); outline-offset: 2px; border-radius: 10px; }
+.ds-about .msw:focus-visible { outline: 3px solid var(--focus, var(--sapphire)); outline-offset: 2px; border-radius: 10px; box-shadow: 0 0 0 6px var(--focus-halo, transparent); }
 .ds-about .about-child { gap: 10px; }
 .ds-about .about-child-btns { gap: 6px; }
 .ds-about .rhead { flex-wrap: wrap; }
@@ -199,7 +199,7 @@
 .ds-about .mci button.mcs { border: 0; text-align: start; font: inherit; cursor: pointer; }
 .ds-about .mci .mcm { display: flex; flex-direction: column; }
 .ds-about .mci .mcw { color: var(--sapphire-deep); font-weight: 600 !important; }
-.ds-about .mci .mcs:focus-visible { outline: 2px solid var(--sapphire); outline-offset: 2px; }
+.ds-about .mci .mcs:focus-visible { outline: 3px solid var(--focus, var(--sapphire)); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, transparent); }
 .ds-about .mci.m { display: flex; gap: 8px; overflow-x: auto; margin-inline: -14px; padding-inline: 14px; padding-block: 3px; scroll-snap-type: x mandatory; }
 .ds-about .mci.m .mcs { scroll-snap-align: start; }
 .ds-about .mcap .tleg { flex: none; }
