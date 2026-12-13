@@ -111,7 +111,7 @@ export function horizonSound() {
           break;
         case "gem":
         case "star":
-        case "gate":
+        case "gate-clear":
         case "berry":
           chime([392, 493.88, 587.33, 659.26, 784, 987.77][pitch] ?? 587);
           break;

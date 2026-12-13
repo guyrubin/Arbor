@@ -9,7 +9,7 @@ export type Cue =
   | "lift"
   | "rush"
   | "star"
-  | "gate"
+  | "gate-clear"
   | "miss"
   | "flip"
   | "puff"
@@ -116,7 +116,7 @@ export class SkyshiftRound extends Base {
         this.rush = 3;
       }
       this.award(
-        rush ? "rush" : star ? "star" : "gate",
+        rush ? "rush" : star ? "star" : "gate-clear",
         260,
         this.y,
         ((gold ? 250 : 100) + (star ? 50 : 0)) * (powered ? 2 : 1),
