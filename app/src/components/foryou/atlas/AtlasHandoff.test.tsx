@@ -64,6 +64,18 @@ describe("Atlas preview and the selected Learn step", () => {
     ]) expect(learnSlot([inactive], true, child.id, now, read.id).kind).toBe("empty");
   });
 
+  it.each(["en", "he"] as const)("replaces the preview with one confirmed step in %s", lang => {
+    h.rows = [row];
+    const html = render(lang);
+    expect(html).toContain(handoffCopy[lang].current);
+    expect(html).not.toContain(handoffCopy[lang].preview + " ·");
+    expect(html.match(/data-state="ack"/g)).toHaveLength(1);
+    expect(html).toContain("atlas-view-today");
+    expect(html).not.toContain("atlas-add-today");
+    h.confirmed = false;
+    expect(render(lang)).not.toContain('data-state="ack"');
+  });
+
   it("offers View Today for uncertain, duplicate and unsupported legacy steps", () => {
     h.confirmed = false;
     expect(render("en")).toContain("atlas-view-today");
