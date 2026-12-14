@@ -45,6 +45,7 @@ import { journeyCopy } from "../../program/journeyCopy";
 import { programJourney } from "../../../lib/programs/journey";
 import { programById } from "../../../content/programs";
 import { learnCardById } from "../../../learn/learnCards";
+import { askAboutDraft } from "./askAbout";
 import { SUB_AREA_NAME } from "../../../content/areaContent";
 
 const click = (testid: string) => {
@@ -76,12 +77,15 @@ describe.each(["en", "he"] as const)("Ask Arbor entries carry their object (%s)"
     expect(plain.prompt.length).toBeGreaterThan(0);
   });
 
-  it("Knowledge map R5: a read → learn chip with the read's own ask as the draft", () => {
+  it("Knowledge map R5: a read → learn chip with an editable topic-only draft", () => {
     h.hash = "view=atlas&d=emotion&f=emotion.regulation&c=tantrums-development&step=do";
     renderToStaticMarkup(<KnowledgeAtlas lang={lang} />);
     const seed = click("atlas-ask-read");
     expect(seed.about).toMatchObject({ kind: "learn", id: "tantrums-development" });
-    expect(seed.prompt).toBe(learnCardById("tantrums-development")!.ask[lang]);
+    const read = learnCardById("tantrums-development")!;
+    expect(seed.prompt).toBe(askAboutDraft({ kind: "learn", id: read.id }, read.title[lang], lang));
+    expect(seed.prompt).not.toContain("Sam");
+    expect(h.send).not.toHaveBeenCalled();
   });
 
   it("Records landscape: a selected sub-area → area + sub chip, the lane's draft kept", () => {

@@ -31,6 +31,51 @@ export function restorePracticePlan({ key, previous }) {
   else localStorage.setItem(key, previous);
 }
 
+// Measure the rendered text, including the hidden remainder of a line-clamped
+// paragraph. Scrolling the page is fine. Clipping content inside the card is not.
+export function practiceLayout(card) {
+  const find = id => card.querySelector(`[data-testid="practice-${id}"]`);
+  const instruction = find('do')?.closest('h2') ?? find('do') ?? find('title');
+  const example = find('say');
+  const start = find('try');
+  const answers = find('answers');
+  const full = el => {
+    if (!el?.innerText.trim() || !el.clientHeight || !el.clientWidth) return false;
+    const text = document.createRange();
+    text.selectNodeContents(el);
+    const r = text.getBoundingClientRect();
+    for (let box = el; card.contains(box); box = box.parentElement) {
+      const bounds = box.getBoundingClientRect();
+      const style = getComputedStyle(box);
+      if (style.visibility !== 'visible' || Number(style.opacity) === 0) return false;
+      if (style.overflowY !== 'visible' && (r.top < bounds.top - 1 || r.bottom > bounds.bottom + 1)) return false;
+      if (style.overflowX !== 'visible' && (r.left < bounds.left - 1 || r.right > bounds.right + 1)) return false;
+    }
+    return el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1;
+  };
+  const before = (a, b) => !!a && !!b && a.getBoundingClientRect().bottom <= b.getBoundingClientRect().top + 1
+    && !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  return {
+    instruction: full(instruction),
+    example: full(example) && card.querySelectorAll('[data-testid="practice-say"]').length === 1,
+    order: before(instruction, example) && before(example, start) && before(start, answers),
+    primary: !!start?.hasAttribute('data-primary-move') && card.querySelectorAll('[data-primary-move]').length === 1,
+  };
+}
+
+// Inspect only the active synthetic child's record for this local day. Do not
+// put ids, names or practice text in capture diagnostics.
+export function practiceOutcome() {
+  const child = localStorage.getItem('arbor.activeChildId');
+  const day = new Date();
+  const key = [day.getFullYear(), day.getMonth() + 1, day.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+  const rows = JSON.parse(localStorage.getItem(`arbor.actionLoops.${child}`) ?? '[]')
+    .filter(row => row.id === `practice.${child}.${key}`);
+  if (!rows.length) return null;
+  if (rows.length !== 1 || rows[0].source !== 'practice' || rows[0].status !== 'completed') return 'invalid';
+  return rows[0].outcome ?? 'did';
+}
+
 export async function collectPracticeStates({ page, fixture, load, screen, check, visible, byId }) {
   const practice = byId('practice-card');
   let practiceId, previousPlan;
@@ -41,6 +86,10 @@ export async function collectPracticeStates({ page, fixture, load, screen, check
     check(cell, 'PRACTICE_DATE_ONLY_NATIVE_TIMING', clock?.nativeTimingPreserved === true, clock);
   });
   const dependent = reached => { if (!reached) throw new Error('DEPENDENT_STATE_UNREACHED'); };
+  const layout = async cell => {
+    const observed = await practice.evaluate(practiceLayout);
+    check(cell, 'PRACTICE_FULL_INSTRUCTION_AND_EXAMPLE', Object.values(observed).every(Boolean), observed);
+  };
   try {
     const ready = await run('practice-compact', async cell => {
       previousPlan = await page.evaluate(preparePracticePlan, { childId: fixture.childId });
@@ -50,10 +99,21 @@ export async function collectPracticeStates({ page, fixture, load, screen, check
       check(cell, 'PRACTICE_ACTION_FIRST', await practice.getAttribute('data-presentation') === 'action-first');
       check(cell, 'PRACTICE_DETAILS_CLOSED', !await byId('practice-details').evaluate(el => el.open));
       await visible(cell, 'PRACTICE_OUTCOMES_VISIBLE', byId('practice-answers'));
+      await visible(cell, 'PRACTICE_TRY_VISIBLE', byId('practice-try'));
+      await layout(cell);
+      check(cell, 'PRACTICE_UNANSWERED', await page.evaluate(practiceOutcome) === null);
     });
     await run('practice-details', async cell => {
-      dependent(ready); await byId('practice-details').locator('summary').click();
+      dependent(ready);
+      await byId('practice-try').click();
+      await visible(cell, 'PRACTICE_GUIDE_VISIBLE', byId('practice-guide'));
+      check(cell, 'PRACTICE_PREVIEW_ONLY', await page.evaluate(practiceOutcome) === null && !await byId('composer-listening').isVisible());
+      await page.keyboard.press('Escape');
+      await byId('practice-guide').waitFor({ state: 'hidden' });
+      check(cell, 'PRACTICE_DISMISS_NO_SAVE', await page.evaluate(practiceOutcome) === null && !await byId('practice-receipt').isVisible());
+      await byId('practice-details').locator('summary').click();
       check(cell, 'PRACTICE_DETAILS_OPEN', await byId('practice-details').evaluate(el => el.open));
+      await layout(cell);
       await byId('practice-details').scrollIntoViewIfNeeded();
       check(cell, 'PRACTICE_ID_UNCHANGED', await practice.getAttribute('data-practice-id') === practiceId);
     });
@@ -61,12 +121,14 @@ export async function collectPracticeStates({ page, fixture, load, screen, check
       dependent(ready); await byId('practice-answers').locator('[data-answer="did"]').click();
       await visible(cell, 'PRACTICE_RECEIPT_VISIBLE', byId('practice-receipt'));
       await visible(cell, 'PRACTICE_UNDO_VISIBLE', byId('practice-undo'));
+      check(cell, 'PRACTICE_ONE_CONFIRMED_OUTCOME', await page.evaluate(practiceOutcome) === 'did');
       check(cell, 'PRACTICE_ANSWERS_REPLACED', await byId('practice-answers').count() === 0);
     });
     await run('practice-undo', async cell => {
       dependent(outcome); await byId('practice-undo').click();
       await visible(cell, 'PRACTICE_OUTCOMES_RESTORED', byId('practice-answers'));
       check(cell, 'PRACTICE_RECEIPT_REMOVED', await byId('practice-receipt').count() === 0);
+      check(cell, 'PRACTICE_UNDO_CLEARS_OUTCOME', await page.evaluate(practiceOutcome) === null);
       check(cell, 'PRACTICE_SAME_CARD', await practice.getAttribute('data-practice-id') === practiceId);
     });
   } finally {

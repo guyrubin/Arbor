@@ -123,3 +123,17 @@ describe("B-CAREPRO-38 · the embedded ledger: approve, correct and forget on Ab
     expect(src).not.toContain("approve-memory-fact");
   });
 });
+
+describe("V16 · Week opens only the active child's pending review", () => {
+  it("keeps the existing review controls and omits approved and other-child facts", () => {
+    harness.locale = "en";
+    harness.pending = [item("p", "pending", "Likes bath time"), { ...item("s", "pending", "Enjoys balloons"), childId: "c2" }];
+    harness.approved = [item("a", "approved", "Enjoys the moon story")];
+    const html = renderToStaticMarkup(<ChildMemory pendingOnly />);
+    expect(html).toContain('data-testid="memory-groups"');
+    expect(html).toContain("Likes bath time");
+    expect(html).not.toContain("Enjoys balloons");
+    expect(html).not.toContain("Enjoys the moon story");
+    expect(html).not.toContain("memory-approved");
+  });
+});

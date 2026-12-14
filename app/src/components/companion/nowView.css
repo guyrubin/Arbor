@@ -354,15 +354,67 @@
 
 .now-handback-art { position: relative; inline-size: 90px; aspect-ratio: 3 / 4; overflow: hidden; border: 1px solid var(--arbor-rule); border-radius: 8px; }
 
-/* SHELL-04 (A-System §6): Now's practice card reads kind/why-now · title · one fact · one filled action + one outline · source. */
-.now-page [data-presentation="action-first"] .practice-kicker-one { margin: 0; font-size: var(--fs-cap); font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--arbor-clay-deep, var(--arbor-ink-soft)); }
-.now-page[dir="rtl"] [data-presentation="action-first"] .practice-kicker-one, [dir="rtl"] .now-page [data-presentation="action-first"] .practice-kicker-one { letter-spacing: 0; font-size: var(--fs-sm); text-transform: none; }
-.now-page [data-presentation="action-first"] .practice-title-one { margin: 10px 0 0; font-family: var(--font-display); font-weight: 500; font-size: clamp(26px, 3.2vw, 38px); line-height: 1.08; letter-spacing: -.01em; text-wrap: balance; }
-.now-page [data-presentation="action-first"] [data-testid="practice-do"] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.now-page [data-presentation="action-first"] [data-testid="practice-answers"] > [data-answer="did"] { flex: 0 1 auto; min-inline-size: 160px; }
-.now-page [data-presentation="action-first"] [data-testid="practice-answers"] > [data-answer="not_today"] { flex: 0 1 auto; }
-.now-page .practice-thread-row { margin: 12px 0 0; display: flex; }
-.now-page .practice-thread { display: inline-flex; align-items: center; gap: 6px; min-block-size: 28px; padding: 0 10px; border-radius: 999px; background: var(--arbor-paper-deep); color: var(--arbor-ink-soft); font-size: var(--fs-cap); font-weight: 600; }
-.now-page .practice-details .now-loop-actions { margin-block-start: 8px; }
+/* Today’s single practice. The action is always the full heading, including
+   for a long name or 200% text. Only the supporting content is collapsible. */
+.now-page [data-presentation="action-first"] { container: practice / inline-size; overflow-wrap: anywhere; min-inline-size: 0; }
 .now-page .nh-sheet [data-presentation="action-first"] { box-shadow: none; background: transparent; padding: 0; border-radius: 0; overflow: visible; }
-.now-page [data-presentation="action-first"] [data-testid="practice-do"] { margin-block-start: 8px; }
+.now-page .practice-kicker-one { margin: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--arbor-clay-deep); }
+/* Keep surrounding labels at reading size and in sentence case. */
+.ds.now-page:has(.practice-kicker-one) :is(.nh-item-eyebrow, .nh-children-title) {
+  letter-spacing: 0; text-transform: none; font-size: var(--fs-sm);
+}
+.now-page .practice-instruction { max-inline-size: 45rem; scroll-margin-block: 6rem; }
+.now-page .practice-title-one { margin: 10px 0 0; font-family: var(--font-display); color: var(--arbor-ink); font-size: var(--fs-h3); font-weight: 500; text-wrap: pretty; }
+.now-page .practice-title-one [data-testid="practice-do"] { display: block; line-height: 1.24; }
+.now-page[dir="rtl"] .practice-title-one [data-testid="practice-do"] { letter-spacing: 0; font-style: normal; line-height: 1.32; }
+.now-page .practice-example { margin: 16px 0 0; padding-inline-start: 14px; border-inline-start: 3px solid var(--arbor-clay); }
+.now-page .practice-example > span { display: block; margin-block-end: 4px; }
+.now-page .practice-example > bdi { font-family: var(--font-display) !important; font-size: var(--t-say); font-style: normal; font-weight: 400; line-height: 1.28; }
+.now-page .practice-guide-hint, .now-page .practice-voice-note { margin: 12px 0 0; font-size: var(--t-sm); color: var(--arbor-muted); line-height: 1.5; }
+.now-page [data-guiding] .practice-instruction { padding: 16px; margin-block-start: 10px; background: var(--arbor-paper); border-radius: var(--r-lg); }
+.now-page [data-guiding] .practice-title-one { margin: 0; }
+.now-page .practice-controls { display: flex; flex-direction: column; align-items: flex-start; margin-block-start: 18px; gap: 4px; }
+.now-page .practice-controls .practice-start { min-block-size: 48px; padding: 12px 24px; max-inline-size: 100%; font-size: var(--t-base); text-align: center; border-radius: var(--r-pill); transition: background-color var(--t-tap) var(--ease-out); }
+.now-page .practice-outcomes { display: flex; flex-wrap: wrap; gap: 2px 8px; max-inline-size: 100%; }
+.now-page .practice-answer { min-block-size: 48px; min-inline-size: 44px; padding: 8px 12px; border-radius: var(--r-control); color: var(--arbor-clay-deep); font-size: var(--t-sm); font-weight: 600; }
+.now-page .practice-answer:hover, .now-page .practice-answer[aria-pressed="true"] { background: var(--arbor-paper-deep); }
+.now-page .practice-answer[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--arbor-clay); }
+.now-page .practice-controls > p { margin: 0; font-size: var(--t-sm); color: var(--arbor-ink-soft); }
+.now-page [data-presentation="action-first"] :is(button, a, summary, .practice-instruction):focus-visible { outline: 2px solid var(--arbor-clay); outline-offset: 2px; }
+.now-page .practice-thread-row { margin: 8px 0 0; display: flex; }
+.now-page .practice-thread { display: inline-flex; align-items: center; gap: 6px; min-block-size: 28px; padding: 2px 10px; border-radius: var(--r-control); background: var(--arbor-paper-deep); color: var(--arbor-ink-soft); font-size: var(--fs-cap); font-weight: 600; }
+.now-page .practice-details :is(.now-loop-actions, .now-plan-foot) { padding: 0; margin-block-start: 8px; }
+.now-page .practice-details .now-loop-actions { column-gap: 16px; }
+.now-page .practice-details .now-loop-actions button { min-block-size: 44px; }
+@container practice (max-width: 29rem) {
+  .now-page .practice-controls { align-items: stretch; }
+  .now-page .practice-outcomes { justify-content: center; }
+  .now-page .practice-answer { flex: 1 1 auto; padding-inline: 8px; }
+  .now-page .practice-example > bdi { font-size: var(--t-xl); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .now-page [data-guiding] .practice-instruction, .now-page [data-presentation="action-first"] [data-receipt] { animation: practice-appear var(--t-keep) var(--ease-out); }
+}
+@keyframes practice-appear { from { opacity: .7; } to { opacity: 1; } }
+
+/* The desktop card stays mounted as the conversation changes its available width. */
+.ds.now-page .nh-desk-grid[data-practice-layout] { grid-template-columns: minmax(0, 1fr); }
+.ds.now-page [data-practice-layout] .nh-desk-children { min-inline-size: 0; margin-block-start: 0; display: grid; gap: 18px; }
+.ds.now-page [data-practice-layout] .nh-head { display: flex; flex-direction: row-reverse; gap: 18px; align-items: center; justify-content: space-between; }
+.ds.now-page [data-practice-layout] .nh-hello { overflow-wrap: anywhere; min-inline-size: 0; font-size: clamp(2rem, 4cqi, var(--fs-h1)); }
+.ds.now-page [data-practice-layout] .nw-arc { flex: 0 0 210px; padding: 0; margin: 0; }
+/* The compact arc has room for the current time and the two ends.
+   The intermediate label would sit underneath the moving clock. */
+.ds.now-page [data-practice-layout] .nw-arc .g-hr { font-size: var(--fs-h3) !important; }
+.ds.now-page [data-practice-layout] .nw-arc .g-hr:not([data-arc-end]) { display: none; }
+.ds.now-page [data-practice-layout] .nw-rail { background: var(--arbor-paper-elevated); border-radius: var(--r-tile); padding: 18px; box-shadow: var(--arbor-shadow-card); }
+.ds.now-page [data-practice-layout] .nw-badge .fig.text > b { font-size: var(--fs-sm) !important; }
+.ds.now-page [data-practice-layout] .nw-rail .now-notice-head { flex-wrap: wrap; }
+.ds.now-page [data-practice-layout] .nw-rail .now-notice-title { flex: 1 1 10rem; }
+.ds.now-page [data-practice-layout] .now-notice { margin-block-start: 0; }
+@container now (min-width: 881px) {
+  .ds.now-page .nh-desk-grid[data-practice-layout="paired"] { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+}
+@container now (max-width: 560px) {
+  .ds.now-page [data-practice-layout] .nw-arc { display: none; }
+}

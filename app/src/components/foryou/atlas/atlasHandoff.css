@@ -1,0 +1,22 @@
+/* A light preview, with the live step and the parent's own words kept distinct. */
+.atl-handoff { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; width: 100%; overflow-wrap: anywhere }
+.atl-handoff .atl-btn { white-space: normal; overflow-wrap: anywhere; min-height: 44px }
+.atl-handoff .atl-small, .atl-handoff .atl-handoff-status { margin: 0 }
+.atl-handoff.compact .atl-btn { width: 100%; justify-content: flex-start }
+.atl-idea, .atl-existing, .atl-linked-practice, .atl-note-selected {
+  display: grid; gap: 8px; align-items: start; justify-items: start; padding: 16px;
+  min-width: 0; border-radius: 18px; background: var(--card); box-shadow: var(--shadow-card);
+}
+.atl-idea { border-inline-start: 4px solid var(--ti, var(--k-step)) }
+.atl-idea .atl-try { color: var(--ink); background: none; padding: 0; font-size: var(--fs-lede); line-height: 1.48; border-radius: 0 }
+.atl-idea .atl-eyebrow { color: var(--ti, var(--k-step-i)) }
+.atl-handoff.compact .atl-idea { padding: 0; box-shadow: none; background: transparent; border: 0 }
+.atl-handoff.compact .atl-try { font: inherit; line-height: 1.5 }
+.atl-existing, .atl-note-selected { background: var(--well); box-shadow: none }
+.atl-linked-practice { border: 1px solid var(--rule); box-shadow: none }
+.atl-handoff-status { color: var(--ink-soft); font-weight: 600; font-size: var(--fs-sm); line-height: 1.45 }
+.atl-handoff-status:empty { position: absolute; width: 1px; height: 1px; clip-path: inset(50%) }
+.atl-note-reader { display: grid; gap: 8px; justify-items: start }
+.atl-note-selected { width: 100%; box-sizing: border-box }
+.atl-note-selected .atl-p { white-space: pre-wrap }
+.atl[dir="rtl"] .atl-handoff .atl-try { font-style: normal }

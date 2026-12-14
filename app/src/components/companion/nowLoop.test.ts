@@ -37,9 +37,10 @@ describe("the loop is mounted where parents land", () => {
 
 describe("every loop seam has a live caller", () => {
   it("practice: the dose (Did it / Not today, Tonight's outcome and line)", () => {
-    expect(loop).toContain("recordPracticeDose(practiceDoseEntry(pick, answer, childProfile.id, sayText));");
+    expect(loop).toContain("entry: practiceDoseEntry(pick, answer, childProfile.id, sayText)");
+    expect(loop).toContain("await recordPracticeDose(attempt.entry);");
     expect(loop).toContain("recordPracticeDose(tonightOutcomeEntry(row, outcome));");
-    expect(loop).toContain("if (row) recordPracticeDose(row);");
+    expect(loop).toContain("if (row) await recordPracticeDose(row);");
   });
   it("notice: observations, undo and kept words (B-LOOP-04)", () => {
     expect(loop).toContain("const notices = useNoticeActions();");
@@ -69,7 +70,7 @@ describe("every loop seam has a live caller", () => {
     expect(loop).toContain("tonightParentProxyKind(activeProgram.program.measures?.parentProxy?.id)");
     expect(loop).toContain("pick?.programId && pick.programId === activeProgram.program.id");
     expect(loop).toContain("const row = tonightSelfCountEntry(dose ?? practiceDoseEntry(pick, \"did\", childProfile.id, sayText), n);");
-    expect(loop).toContain("if (row) recordPracticeDose(row);");
+    expect(loop).toContain("if (row) return recordPracticeDose(row);");
     expect(loop).toContain("recordRoutineTap(tonightNight, { date: nightKey, answer, now: new Date().toISOString(), programId: activeProgram.program.id })");
     expect(loop).toContain("void sleepLogs.upsert({ ...entry, id: nightKey });");
     expect(loop).toContain("    parentProxy,\n");

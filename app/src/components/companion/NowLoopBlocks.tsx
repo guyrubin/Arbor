@@ -20,16 +20,17 @@ type Loop = ReturnType<typeof useNowLoop>;
  * The milestone loop's blocks, drawn for Now (parity, 9 Oct 2026). Now's ONE
  * primary move is #/overview's contract move; each block carries it only while
  * it is the lead, through the components' own stamp props (one stamp on screen
- * at a time — PracticeCard on its answer group, then the first Notice row once
+ * at a time — PracticeCard on its silent guide, then the first Notice row once
  * the practice is answered, or Tonight's current step).
  */
 const MOVE = "choose-next-step";
 const stamp = { "data-primary-move": MOVE } as const;
 
-export function NowPracticeLead({ loop, name, whyText, headerNote, onAdapt, adaptLabel, choosing = false, extra }: {
+export function NowPracticeLead({ loop, name, whyText, headerNote, onAdapt, adaptLabel, choosing = false, extra, receiptMove }: {
   loop: Loop; name: string; whyText?: string | null; headerNote?: string | null;
   /** SHELL-04: more of the card's detail (Now passes "Picked because"); drawn inside the card's details. */
   extra?: React.ReactNode;
+  receiptMove?: boolean;
   onAdapt: () => void; adaptLabel: string;
   /** B-STATUS-01: the AI focus is still choosing today's practice (B-LOOP-13). */
   choosing?: boolean;
@@ -39,19 +40,19 @@ export function NowPracticeLead({ loop, name, whyText, headerNote, onAdapt, adap
   if (!loop.pick) return null;
   const pick = loop.pick;
   const copy = NOW_COPY[uiLang === "he" ? "he" : "en"];
-  // SHELL-04: the card shows one filled action and one outline; the rest sits in its details.
+  // The typed conversation and optional voice door are separate from the silent guide.
   const more = <>
     {/* B-VOICE-02: "Talk it through" starts the spoken conversation on this
         tap; Arbor says the practice's words first (text-to-speech, never the
         prompt), then listens. Adapting it in writing stays beside it. */}
+    <p className="practice-voice-note">{copy.practiceTalk}</p>
     <div className="now-loop-actions">
       <button type="button" className="companion-text-button" data-testid="now-practice-talk"
         onClick={() => startConversationVoice({ source: "practice", opening: practiceWords(pick.practice, uiLang === "he" ? "he" : "en", childProfile.gender) })}>
         {t("companion.input.talk")}<Icon name="graphic_eq" size={18} />
       </button>
-      <button type="button" className="companion-text-button now-loop-adapt" onClick={onAdapt}>{adaptLabel}<Icon name="chat_bubble" size={18} /></button>
+      <button type="button" className="companion-text-button now-loop-adapt" title={adaptLabel} onClick={onAdapt}>{copy.practiceType}<Icon name="chat_bubble" size={18} /></button>
     </div>
-    {extra}
   </>;
   return <>
     <PracticeCard
@@ -63,7 +64,13 @@ export function NowPracticeLead({ loop, name, whyText, headerNote, onAdapt, adap
       childName={name}
       gender={childProfile.gender}
       actionFirstDetailsLabel={NOW_COPY[uiLang === "he" ? "he" : "en"].practiceDetails}
-      answerLabels={{ did: copy.done, notToday: copy.haventTried }}
+      reason={extra}
+      guideOpen={loop.guideOpen}
+      onGuideChange={loop.setGuideOpen}
+      savingAnswer={loop.savingAnswer}
+      failedAnswer={loop.failedAnswer}
+      unconfirmed={loop.confirmed === false}
+      receiptMove={receiptMove}
       answered={loop.doseAnswer}
       onAnswer={loop.answerPractice}
       onUndo={loop.undoPractice}
@@ -80,14 +87,14 @@ export function NowPracticeLead({ loop, name, whyText, headerNote, onAdapt, adap
     />
     {/* B-STATUS-01: Arbor may still swap in its pick (B-LOOP-13) — ONE quiet
         line after 400 ms, gone once it answers or the dose is in. */}
-    <PendingLine active={choosing && !loop.doseAnswer} testId="now-practice-pending">{t("elev.loop.pending.practice")}</PendingLine>
+    <PendingLine active={choosing && !loop.doseAnswer && !loop.practiceHeld} testId="now-practice-pending">{t("elev.loop.pending.practice")}</PendingLine>
   </>;
 }
 
 /** B-VOICE-02: the words a practice's "Talk it through" says first — its own
  *  "say" line, else what to do (page language, Hebrew forms by gender). */
 export function practiceWords(practice: Parameters<typeof practiceText>[0], lang: "en" | "he", gender?: string | null): string {
-  return practiceText(practice, "say", lang, gender) || practiceText(practice, "do", lang, gender);
+  return practiceText(practice, "say", lang, gender).trim() || practiceText(practice, "do", lang, gender);
 }
 
 /** No practice for the window: the thinnest shelf's Notice card leads. */

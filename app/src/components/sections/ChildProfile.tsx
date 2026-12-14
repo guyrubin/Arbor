@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
 import ProfileEditDrawer from "../profile/ProfileEditDrawer";
@@ -7,6 +7,9 @@ import PhysicalGrowthCard from "./PhysicalGrowthCard";
 // B-CAREPRO-06: memory text renders through the same plain-words scrub the
 // Story queue uses — the parent never reads a fact in an assessment register.
 import { scrubMemoryProposals, toParentWords } from "../../server/parentWordsScrub";
+import { backToWeek } from "../week/weekNavigation";
+import { WEEK_COPY } from "../week/weekCopy";
+import { isolate } from "../../lib/bidi";
 import { useHashQuery, useHashRouteKey } from "../../hooks/useHashQuery";
 // v3 F-CHILD-3 — the eight areas and the ONE guided conversation.
 import { ASPECT_ICONS, asAspectId, aspectOfKept, aspectOfWords, buildAspects, isTold, toldSummary, type AspectId } from "../../lib/aboutAspects";
@@ -91,6 +94,11 @@ export default function ChildProfile() {
   // `?aspect=` reopens and the same one does not reopen after Close.
   const hashQuery = useHashQuery();
   const queryAspect = asAspectId(hashQuery.get("aspect"));
+  const reviewPending = hashQuery.get("section") === "pending";
+  const notesHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (reviewPending) notesHeading.current?.focus();
+  }, [reviewPending, childProfile.id]);
   // B-CAREPRO-38: #/memory and #/child-memory retired into this page (one home
   // for approve, correct and forget). Arriving on one — a typed or shared link,
   // or an in-app door that still names "memory" — opens the ledger in place.
@@ -318,6 +326,28 @@ export default function ChildProfile() {
       <ProfileEditDrawer open={editingProfile} onClose={() => setEditingProfile(false)} />
     </>
   );
+
+  // Week opens the existing About ledger with its complete, scrubbed queue.
+  // Don't mount the area cards too, or one proposal would have two controls.
+  if (reviewPending) {
+    const lang = uiLang === "he" ? "he" : "en";
+    const copy = WEEK_COPY[lang];
+    const left = nb.pending.filter(m => m.childId === childProfile.id && m.status === "pending").length;
+    return (
+      <DsRoot composition={composition} className="ds-about" data-testid="profile-about" aria-labelledby="about-title">
+        <section className="about-week-notes" data-testid="week-notes">
+          <button type="button" className="ds-link touch-target" onClick={backToWeek} data-testid="week-notes-back">
+            <Icon name="arrow_back" size={18} className="rtl:-scale-x-100" />{copy.back}
+          </button>
+          <h1 className="hero" id="about-title" tabIndex={-1} ref={notesHeading}>{copy.notesFor(isolate(first, lang))}</h1>
+          {!memoryReviewError && !left && <p role="status">{copy.clearNotes}</p>}
+          <React.Suspense fallback={<p role="status" className="small">{t("aria.loading")}</p>}>
+            <ChildMemoryLedger key={childProfile.id} pendingOnly />
+          </React.Suspense>
+        </section>
+      </DsRoot>
+    );
+  }
 
   return (
     <DsRoot composition={composition} className="ds-about" data-testid="profile-about" aria-labelledby="about-title">

@@ -54,7 +54,9 @@ const pick = (he: boolean, txt: { en: string; he: string }) => (he ? txt.he : tx
  *  (in its area, or on the card) is not asked twice (`hidePendingIds`).
  *  Approve, correct (Edit), forget, retention and the learning trail stay
  *  here; the coach's view and the parent's own description are About's. */
-export default function ChildMemory({ hidePendingIds, focusFactId, keepsakesOpen = false }: {
+export default function ChildMemory({ hidePendingIds, focusFactId, keepsakesOpen = false, pendingOnly = false }: {
+  /** Week links to the pending portion of this same ledger, without the approved record. */
+  pendingOnly?: boolean;
   /** Pending facts the host page already asks about — never asked twice on one page. */
   hidePendingIds?: ReadonlySet<string>;
   /** `#/memory?fact=` — scroll this row into view once the ledger has painted it. */
@@ -64,7 +66,7 @@ export default function ChildMemory({ hidePendingIds, focusFactId, keepsakesOpen
 } = {}) {
   // B-LOOP-10 — "Things {name} said": the quote keepsakes from Tonight.
   const quoteChild = useArbor().childProfile;
-  const quoteDocs = useChildCollection<KeepsakeDoc>(quoteChild.id, "keepsakes");
+  const quoteDocs = useChildCollection<KeepsakeDoc>(pendingOnly ? "" : quoteChild.id, "keepsakes");
   const keptQuotes = useMemo(() => quotesFromDocs(quoteDocs.items), [quoteDocs.items]);
   const { childProfile, approvedMemoryItems, pendingMemoryItems, handleMemoryDecision, isMemoryUpdating, memoryReviewError, memoryReviewErrorKind, retryMemoryReview, savedLearnIds, requestLearnRead } = useArbor();
   const { t, aiLang } = useLanguage();
@@ -76,8 +78,9 @@ export default function ChildMemory({ hidePendingIds, focusFactId, keepsakesOpen
   // MemoryRow displays the scrubbed wording.
   const pendingQueue = useMemo(() => {
     const kept = new Set(scrubMemoryProposals(pendingMemoryItems).map((p) => p.memoryId));
-    return pendingMemoryItems.filter((m) => kept.has(m.memoryId) && !hidePendingIds?.has(m.memoryId));
-  }, [pendingMemoryItems, hidePendingIds]);
+    return pendingMemoryItems.filter((m) => kept.has(m.memoryId) && !hidePendingIds?.has(m.memoryId)
+      && (!pendingOnly || (m.childId === childProfile.id && m.status === "pending")));
+  }, [pendingMemoryItems, hidePendingIds, pendingOnly, childProfile.id]);
   useEffect(() => {
     if (!focusFactId || typeof document === "undefined") return;
     let row: Element | null = null;
@@ -96,7 +99,7 @@ export default function ChildMemory({ hidePendingIds, focusFactId, keepsakesOpen
     .filter((c): c is LearnCard => c !== undefined);
 
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex flex-col gap-6 max-w-[920px]">
+    <motion.div initial={pendingOnly ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex flex-col gap-6 max-w-[920px]">
       {/* B-CAREPRO-38 (merged-tree finding): About owns the page header, but the ledger
           keeps its ONE approval promise and its door to how Arbor decides (GP-22: the
           memory queue is a trust-chain surface; whyLineTrustChain pins both). */}
@@ -181,6 +184,7 @@ export default function ChildMemory({ hidePendingIds, focusFactId, keepsakesOpen
         </div>
       )}
 
+      {!pendingOnly && <>
       <div data-module="memory-approved" {...demoted} style={{ display: "contents" }}>
       {!memoryReviewError && (
       <>
@@ -315,6 +319,7 @@ export default function ChildMemory({ hidePendingIds, focusFactId, keepsakesOpen
       <div data-module="memory-knows" data-module-demoted style={{ display: "contents" }}><ArborKnowsTile /></div>
         </div>
       </details>
+      </>}
     </motion.div>
   );
 }

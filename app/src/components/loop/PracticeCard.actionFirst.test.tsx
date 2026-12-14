@@ -34,14 +34,14 @@ const practice = PRACTICES.find(p => p.id === "pr-cdc-36m-9")!;
 beforeEach(() => { state.buttons = []; state.lang = "en"; });
 
 describe("Now's opt-in action-first practice", () => {
-  it.each(["en", "he"] as const)("puts the complete action and outcomes before optional words and history (%s)", lang => {
+  it.each(["en", "he"] as const)("keeps the complete action and example ahead of the silent guide, with personal history in details (%s)", lang => {
     state.lang = lang;
     const onAnswer = vi.fn();
     const html = renderToStaticMarkup(<PracticeCard practice={practice} milestone={null} shelf="hands" childName="Noa" gender="girl"
       onAnswer={onAnswer} quotes={[{ text: "A complete parent observation", date: "8 Oct" }]} whyText="The reason for this particular idea."
       stampMove="choose-next-step" actionFirstDetailsLabel={NOW_COPY[lang].practiceDetails} />);
     const at = (id: string) => html.indexOf(`data-testid="${id}"`);
-    const order = ["practice-title", "practice-do", "practice-answers", "practice-details", "practice-quotes", "practice-say", "practice-meta", "practice-why"].map(at);
+    const order = ["practice-title", "practice-do", "practice-say", "practice-try", "practice-answers", "practice-details", "practice-quotes", "practice-meta", "practice-why"].map(at);
     expect(order.every(index => index >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(html.match(/data-primary-move=/g)).toHaveLength(1);
@@ -53,6 +53,13 @@ describe("Now's opt-in action-first practice", () => {
     expect(html).not.toContain("var(--font-editorial)");
     expect(html).not.toContain(" italic");
     expect(html).not.toContain("truncate");
+    expect(html.match(/data-testid="practice-say"/g)).toHaveLength(1);
+    const copy = NOW_COPY[lang];
+    for (const text of [copy.practiceSay, copy.practiceTry, copy.practiceDid, copy.practiceSkip]) expect(html).toContain(text);
+    const start = state.buttons.find(b => b["data-testid"] === "practice-try")!;
+    expect(start["data-primary-move"]).toBe("choose-next-step");
+    start.onClick();
+    expect(onAnswer).not.toHaveBeenCalled();
     state.buttons.find(b => b["data-answer"] === "did")!.onClick();
     state.buttons.find(b => b["data-answer"] === "not_today")!.onClick();
     expect(onAnswer.mock.calls).toEqual([["did"], ["not_today"]]);
@@ -68,6 +75,37 @@ describe("Now's opt-in action-first practice", () => {
     if (answered === "did") expect(html).toContain('#/journal?shelf=hands');
     state.buttons.find(b => b["data-testid"] === "practice-undo")!.onClick();
     expect(onUndo).toHaveBeenCalledOnce();
+  });
+
+  it.each(["en", "he"] as const)("keeps a guide without an example silent and escapable (%s)", lang => {
+    state.lang = lang;
+    const onAnswer = vi.fn(), onGuideChange = vi.fn();
+    const html = renderToStaticMarkup(<PracticeCard practice={{ ...practice, say: { en: "", he: "  " } }}
+      milestone={null} shelf="hands" onAnswer={onAnswer} guideOpen onGuideChange={onGuideChange}
+      stampMove="choose-next-step" actionFirstDetailsLabel={NOW_COPY[lang].practiceDetails} />);
+    expect(html).not.toContain('data-testid="practice-say"');
+    expect(html).toContain('data-testid="practice-guide"');
+    expect(html.match(/data-primary-move=/g)).toHaveLength(1);
+    state.buttons.find(b => b["data-testid"] === "practice-close")!.onClick();
+    expect(onGuideChange).toHaveBeenCalledExactlyOnceWith(false);
+    expect(onAnswer).not.toHaveBeenCalled();
+  });
+
+  it.each(["did", "not_today"] as const)("keeps the %s choice visible until acknowledged and retries the same answer", answer => {
+    const onAnswer = vi.fn();
+    const props = { practice, milestone: null, shelf: practice.shelf, onAnswer, actionFirstDetailsLabel: NOW_COPY.en.practiceDetails };
+    const pending = renderToStaticMarkup(<PracticeCard {...props} savingAnswer={answer} />);
+    expect(pending).toContain(NOW_COPY.en.saving);
+    expect(pending).not.toContain('data-testid="practice-receipt"');
+    expect(state.buttons.filter(b => b["data-answer"] && b.disabled)).toHaveLength(2);
+    state.buttons = [];
+    const failed = renderToStaticMarkup(<PracticeCard {...props} failedAnswer={answer} />);
+    expect(failed).toContain('role="alert"');
+    expect(failed).not.toContain('data-testid="practice-receipt"');
+    const retry = state.buttons.find(b => b["data-answer"] === answer)!;
+    expect(retry["aria-pressed"]).toBe(true);
+    retry.onClick();
+    expect(onAnswer).toHaveBeenCalledExactlyOnceWith(answer);
   });
 
   it("leaves the shared default presentation unchanged", () => {

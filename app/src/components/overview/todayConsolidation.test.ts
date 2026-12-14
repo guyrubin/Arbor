@@ -47,7 +47,7 @@ describe("TODAY-2/CODEX-1 — one loop, not three stacked widgets", () => {
   it("Now renders ONE lead: the chosen step, Tonight, the practice, a Notice card, the program or the recommendation", () => {
     // Parity 9 Oct: the loop blocks pass the stamp through their own props (one
     // literal in NowLoopBlocks); an accepted step LEADS Now (no door line).
-    expect(overview).toContain('const lead = selectNowLead({');
+    expect(overview).toContain('const selectedLead = selectNowLead({');
     expect(overview).toContain('recordPending: record.saving || record.error');
     // v10.1: a running Challenge plan is drawn in "Waiting for you" (Tonight), never as the stage's lead.
     expect(overview).toContain('fallback: loop.pick ? "practice" : loop.slotNotice ? "notice" : program ? "program" : "recommendation"');
@@ -72,7 +72,8 @@ describe("TODAY-2/CODEX-1 — one loop, not three stacked widgets", () => {
     expect(count(overview, /acceptTodayAction\(/g)).toBe(1);
     expect(overview).toContain("if (!useAi || !aiStep || saving) return;");
     expect(overview).toContain('await acceptTodayAction(aiStep, "standard");');
-    expect(overview).toContain("recordPracticeDose(practiceDoseEntry(pick, answer, childProfile.id, sayText));");
+    expect(overview).toContain("entry: practiceDoseEntry(pick, answer, childProfile.id, sayText)");
+    expect(overview).toContain("await recordPracticeDose(attempt.entry);");
     // and the action card can no longer persist anything into actionLoops
     expect(loop).not.toMatch(/acceptTodayAction/);
   });
@@ -256,7 +257,7 @@ describe("B-TODAY-12 — one step card: the hard-moment offer folds into it as '
     expect(hero).toMatch(/role="note" data-testid="today-saythis-escalation"/);
     expect(hero).not.toMatch(/<details[\s\S]{0,200}today-saythis-escalation/);
     // B-LOOP-07: Today's say-line is the practice's own (one editorial sentence).
-    expect(overview).toContain('const sayText = pick ? practiceText(pick.practice, "say", lang, childProfile.gender) : "";');
+    expect(overview).toContain('const sayText = pick ? practiceText(pick.practice, "say", lang, childProfile.gender).trim()');
   });
 
   it("the SayThis controls reach 44 px (it now sits on Today's step)", () => {

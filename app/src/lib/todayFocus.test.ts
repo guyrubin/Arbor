@@ -132,7 +132,9 @@ describe("OverviewTab wiring (TODAY-1 + CODEX-2)", () => {
     expect(src).toMatch(/useNowLoop\(\{\s*now,/);
     const clock = todayFile("useNowClock.ts");
     expect(clock).toContain("return new Date();");
-    expect(clock).toContain("window.setInterval(refresh, 60_000)");
+    expect(clock).toContain("60_000 - (Date.now() % 60_000)");
+    expect(clock).toContain("timer = schedule();");
+    expect(clock).toContain("clearTimeout(timer);");
     expect(clock).toContain('window.addEventListener("focus", refresh)');
     expect(clock).toContain('document.addEventListener("visibilitychange", refresh)');
     expect(src).not.toContain('"elev.loop.today.identity"');

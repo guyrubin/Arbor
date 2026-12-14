@@ -60,9 +60,9 @@ describe("B-VOICE-02 · the practice lead's Talk it through", () => {
     });
   }
 
-  it("a practice without a say line speaks what to do instead", () => {
-    if (!withoutSay) return; // every practice carries a say line today
-    expect(practiceWords(withoutSay, "en", null)).toBe(practiceText(withoutSay, "do", "en", null));
+  it.each(["en", "he"] as const)("%s: a practice without a say line speaks what to do instead", lang => {
+    const empty = withoutSay ?? { ...withSay, say: { en: "", he: "  " } };
+    expect(practiceWords(empty, lang, null)).toBe(practiceText(empty, "do", lang, null));
   });
 
   it("Hebrew words resolve the child's gender forms (no slash forms are spoken)", () => {

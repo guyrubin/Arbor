@@ -1,33 +1,35 @@
-/**
- * Arbor 3.0 V15 Lane A — a question asked inside the Knowledge map jumps to
- * R3 (a concept family) or R4 (a read). Reads are ranked by the app's ONE
- * question-first search (lib/searchIndex `searchCatalog`: phrase match first,
- * then question-word overlap), then kept only when the read is in the live
- * map. Concept families match by name in either language. No new scoring.
- */
+/** Topics and groups match either language. Reads retain the app's question-first
+ * ranking, opening in the selected lens whenever the read belongs there. */
 import { normalizeSearchText, searchCatalog } from "../../../lib/searchIndex";
 import type { LearnCard } from "../../../learn/learnLibrary";
-import type { AtlasFamily, AtlasIndex, CardHome } from "./atlasIndex";
+import type { AtlasDomain, AtlasFamily, AtlasIndex, CardHome } from "./atlasIndex";
+import type { AtlasLens } from "./atlasCopy";
 
 export interface AtlasSearchResult {
+  domains: AtlasDomain[];
   families: AtlasFamily[];
   reads: { card: LearnCard; home: CardHome }[];
 }
 
-export function searchAtlas(index: AtlasIndex, query: string, limit = 6): AtlasSearchResult {
+export function searchAtlas(index: AtlasIndex, query: string, limit = 6, lens?: AtlasLens): AtlasSearchResult {
   const q = normalizeSearchText(query);
-  if (!q) return { families: [], reads: [] };
+  if (!q) return { domains: [], families: [], reads: [] };
+  const matches = ({ label }: AtlasDomain | AtlasFamily) =>
+    normalizeSearchText(label.en).includes(q) || normalizeSearchText(label.he).includes(q);
+  const topics = index.layers.flatMap((l) => l.domains)
+    .filter((d) => d.available)
+    .sort((a, b) => Number(b.layer === lens) - Number(a.layer === lens));
+  const domains = topics.filter(matches).slice(0, 4);
+  const families = topics.flatMap((d) => d.families).filter(matches).slice(0, 4);
   const reads: AtlasSearchResult["reads"] = [];
   for (const e of searchCatalog(query, 60)) {
     if (e.kind !== "learn") continue;
     const card = index.card(e.id.slice("learn:".length));
-    const home = card ? index.homes(card.id)[0] : undefined;
-    if (card && home) reads.push({ card, home });
+    if (!card) continue;
+    const homes = index.homes(card.id);
+    const home = homes.find((h) => index.domain(h.domainId)?.layer === lens) ?? homes[0];
+    if (home) reads.push({ card, home });
     if (reads.length >= limit) break;
   }
-  const families = index.layers
-    .flatMap((l) => l.domains.flatMap((d) => d.families))
-    .filter((f) => normalizeSearchText(f.label.en).includes(q) || normalizeSearchText(f.label.he).includes(q))
-    .slice(0, 4);
-  return { families, reads };
+  return { domains, families, reads };
 }

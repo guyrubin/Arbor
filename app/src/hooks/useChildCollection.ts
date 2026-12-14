@@ -10,6 +10,13 @@ import { transactRows, type TransactFn } from "../lib/rowTransact";
 
 type WithId = { id: string };
 
+export type RowChange<T> = { before: T | null; after: T | null };
+export interface ConditionalOptions<T> {
+  /** Additional rows that must move in the same transaction. */
+  also?: RowChange<T>[];
+  valid?: () => boolean;
+}
+
 /** A parent-facing receipt can require confirmation without changing legacy queued writes. */
 export interface ChildWriteOptions {
   awaitServer?: boolean;
@@ -66,6 +73,9 @@ export interface ChildCollection<T extends WithId> {
    * Sandbox: a fresh read of localStorage, where another tab writes too.
    */
   transact: <R>(id: string, fn: TransactFn<T, R>) => Promise<R>;
+  /** Compare the full observed version before replacing, creating or removing a row.
+   * Never queues a stale decision. A conflict resolves false; a failed write rejects. */
+  replaceIfCurrent: (before: T | null, after: T | null, options?: ConditionalOptions<T>) => Promise<boolean>;
 }
 
 export type CollectionOpts<T> = {
@@ -237,6 +247,11 @@ export function useChildCollection<T extends WithId>(
     }
 
     setLoadedScope(scope);
+    // Initialize a missing sandbox key only at load. A later render cannot
+    // recreate rows erased by another tab while this view was mounted.
+    try {
+      if (localStorage.getItem(lsKey) === null) persistLocal(opts?.sandboxSeed ?? []);
+    } catch { /* private browsing can disallow local storage */ }
     setItems(readLocal(opts?.sandboxSeed));
     setReceipt(++receiptRef.current);
     setLoaded(true);
@@ -248,7 +263,10 @@ export function useChildCollection<T extends WithId>(
   useEffect(() => {
     if (!remote && loaded) {
       try {
-        persistLocal(items);
+        // Writers already persist synchronously. A delayed effect may only
+        // apply the erase filter to the same snapshot, never a newer edit.
+        const raw = localStorage.getItem(lsKey);
+        if (raw !== null && sameLocalHistoryRows(items, raw) && sandboxRows) persistLocal(items);
       } catch {
         /* ignore */
       }
@@ -377,6 +395,55 @@ export function useChildCollection<T extends WithId>(
     [remote, uid, childId, name, scope, lsKey, readLocal]
   );
 
+  const replaceIfCurrent = useCallback(async (before: T | null, after: T | null, options?: ConditionalOptions<T>) => {
+    const changes = [{ before, after }, ...(options?.also ?? [])];
+    const ids = changes.map(change => {
+      const id = (change.before ?? change.after)?.id;
+      if (!id || id.includes("/") || (change.after && id !== change.after.id)) throw new Error("Invalid row change");
+      return id;
+    });
+    if (new Set(ids).size !== ids.length) throw new Error("Repeated row change");
+    const valid = () => scopeRef.current === scope && !!childId && (options?.valid?.() ?? true);
+    if (!valid()) return false;
+    const matches = (current: T | undefined, i: number) => {
+      const expected = changes[i].before;
+      return expected === null ? !current : !!current && sameLocalHistoryRows([current], JSON.stringify([expected]));
+    };
+    if (remote && db && uid) {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) throw new Error("Connection required");
+      const refs = ids.map(id => doc(db!, colPath(uid), id));
+      const changed = await runTransaction(db, async tx => {
+        const snapshots = await Promise.all(refs.map(ref => tx.get(ref)));
+        if (!valid() || !snapshots.every((snap, i) => matches(snap.exists() ? { ...snap.data(), id: ids[i] } as T : undefined, i))) return false;
+        changes.forEach(({ after }, i) => {
+          if (after) tx.set(refs[i], after as Record<string, unknown>);
+          else tx.delete(refs[i]);
+        });
+        return true;
+      });
+      if (scopeRef.current !== scope) throw new Error("The active child changed");
+      return changed;
+    }
+
+    // In the offline demo, one storage write commits all rows. Read inside
+    // the lock so two tabs cannot both accept the version they first saw.
+    const local = () => {
+      if (!valid()) return false;
+      const rows: T[] = JSON.parse(localStorage.getItem(lsKey) ?? "[]");
+      if (!Array.isArray(rows)) throw new Error("Invalid collection");
+      if (!ids.every((id, i) => matches(rows.find(row => row.id === id), i))) {
+        commitLocal(rows);
+        return false;
+      }
+      const next = rows.filter(row => !ids.includes(row.id));
+      for (const { after } of changes) if (after) next.unshift(after);
+      const kept = persistLocal(next);
+      commitLocal(kept);
+      return changes.every(({ after }) => !after || sameLocalHistoryRows(kept.filter(r => r.id === after.id), JSON.stringify([after])));
+    };
+    return typeof navigator !== "undefined" && navigator.locks ? navigator.locks.request(lsKey, local) : local();
+  }, [scope, childId, remote, uid, name, lsKey, commitLocal, persistLocal]);
+
   const ownerUid = remote ? uid : undefined; // A2-03: the account the rows belong to
-  return { items, loaded, error, remote, upsert, remove, replaceAll, transact, confirmed, isCurrent, ownerUid };
+  return { items, loaded, error, remote, upsert, remove, replaceAll, transact, replaceIfCurrent, confirmed, isCurrent, ownerUid };
 }

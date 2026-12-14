@@ -261,5 +261,17 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
   [household, colTransact]);
 
   const ready = col.loaded && (!enabled || !!current);
-  return { ...col, upsert: upsertHousehold, transact, items: merged.rows, loaded: ready, confirmed: col.confirmed && ready, homeLoaded: col.loaded, homeConfirmed: col.confirmed };
+  const replace = col.replaceIfCurrent;
+  const replaceIfCurrent = useCallback<ChildCollection<T>["replaceIfCurrent"]>((before, after, options) => {
+    if (!household) return replace(before, after, options);
+    // Week may only update an existing, migrated household row. Check the
+    // erase/departure filters again inside every Firestore retry, including Undo.
+    if (!before || !after || options?.also?.length || !ready || !col.confirmed || col.error) return Promise.resolve(false);
+    return replace(before, after, { valid: () => {
+      if (options?.valid?.() === false) return false;
+      const kept = uid ? householdRowForWrite<T>(uid, after, livingKids) : sandboxRowsWithoutErased([after])[0];
+      return !!kept && JSON.stringify(kept) === JSON.stringify(after);
+    } });
+  }, [household, ready, col.confirmed, col.error, uid, livingKids, replace]);
+  return { ...col, upsert: upsertHousehold, transact, replaceIfCurrent, items: merged.rows, loaded: ready, confirmed: col.confirmed && ready, homeLoaded: col.loaded, homeConfirmed: col.confirmed };
 }

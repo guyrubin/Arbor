@@ -1,17 +1,19 @@
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Icon from "../ui/Icon";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
 import { useArbor } from "../../context/ArborContext";
 import { useProfileOptional } from "../../context/ProfileContext";
 import { goToRoute } from "../../hooks/useHashQuery";
-import { track } from "../../lib/analytics";
-import { trackPlanDateCovered } from "../../lib/arborEvents";
+import { whenLabel } from "../familyPlan/format";
+import { familyPlanCopy } from "../familyPlan/familyPlanCopy";
+import { useWeekDecision, weekReceiptText } from "./useWeekDecision";
+import { openWeekDecision, weekReturnRange } from "./weekNavigation";
 import { isolate } from "../../lib/bidi";
 import { fmtDayTimeV10, fmtDayV10, fmtTimeV10 } from "../../lib/formatDate";
 import { appointmentRoleLabel } from "../../lib/appointmentLabel";
 import { COMPANION_PLACES, CARE_DOOR, CARE_SHORT } from "../../lib/companionPlaces";
-import { markDone, stateOf, takeIt, type FamilyPlanAdult, type FamilyPlanDate } from "../../lib/familyPlan/model";
+import type { FamilyPlanDate } from "../../lib/familyPlan/model";
 import type { ComingItem, NeedItem, PlaceId, PlaceTile, WeekRange } from "../../lib/week/weekAtGlance";
 import type { ActiveTab } from "../../lib/routes";
 import { useFamilyWeek, type FamilyWeek } from "./useFamilyWeek";
@@ -33,7 +35,6 @@ import "./week.css";
  */
 
 type Lang = "en" | "he";
-const plain = <T,>(row: T): T => JSON.parse(JSON.stringify(row)) as T;
 
 const NEED_ICON: Record<NeedItem["kind"], string> = {
   // polish 2 Dec (AB-Week-D render): the clash is the pickup's house, Arbor's notes the leaf of My child —
@@ -70,21 +71,78 @@ function adultName(uid: string, email: string | null, meUid: string, c: WeekCopy
   return local ? local.charAt(0).toLocaleUpperCase() + local.slice(1) : c.who.coParent;
 }
 
-interface Receipt { key: string; text: string; undo?: () => Promise<void>; failed?: boolean }
-
 export default function WeekAtGlance({ phone = false, week: injected }: { phone?: boolean; week?: FamilyWeek }) {
+  const { childProfile } = useArbor();
+  const [range, setRange] = useState<WeekRange>(() => weekReturnRange() ?? "week");
+  const live = useFamilyWeek({ range });
+  const fw = injected ?? live;
+  return <WeekPage key={JSON.stringify([fw.meUid, childProfile.id])} fw={fw} phone={phone} range={range} setRange={setRange} />;
+}
+
+function WeekPage({ fw, phone, range, setRange }: { fw: FamilyWeek; phone: boolean; range: WeekRange; setRange: (r: WeekRange) => void }) {
   const { uiLang, t } = useLanguage();
   const lang: Lang = uiLang === "he" ? "he" : "en";
   const c = WEEK_COPY[lang];
-  const [range, setRange] = useState<WeekRange>("week");
-  const live = useFamilyWeek({ range });
-  const fw = injected ?? live;
   const { model, children, meUid, now } = fw;
   const { childProfile } = useArbor();
   const profileCtx = useProfileOptional();
   const { user } = useAuth();
-  const [receipt, setReceipt] = useState<Receipt | null>(null);
-  const busy = useRef(false);
+  const page = useRef<HTMLDivElement>(null);
+  const pair = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const focusOnReturn = useRef(!!weekReturnRange());
+  const [narrow, setNarrow] = useState(false);
+  const stacked = phone || narrow;
+  const [selected, setSelected] = useState<string | null>(null);
+  const selectedNeed = model.needs.find(n => n.key === selected && n.kind === "change");
+  const ref = selectedNeed?.rows[0];
+  const date = ref && fw.planOf(ref.childId)?.items.find(d => d.id === ref.dateId);
+  const review = date?.pendingChange ? date : null;
+  const focusDecision = () => {
+    const target = page.current?.querySelector<HTMLElement>(".wk14-act") ?? page.current?.querySelector<HTMLElement>("#week-title");
+    target?.focus();
+  };
+  const settle = (done: boolean) => {
+    if (done) setSelected(null);
+    requestAnimationFrame(() => {
+      const control = page.current?.querySelector<HTMLElement>(".wk14-receipt button");
+      if (control) control.focus();
+      else focusDecision();
+    });
+  };
+  const { receipt, busy, undo, retry, act } = useWeekDecision(fw, { uid: meUid, role: "owner", email: user?.email ?? null }, settle);
+  useEffect(() => {
+    const node = pair.current;
+    if (!node || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => setNarrow(entry.contentRect.width < 704));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!focusOnReturn.current || (fw.planLoaded === false && !fw.planError)) return;
+    const id = requestAnimationFrame(() => {
+      focusOnReturn.current = false;
+      const { weekReturn: _range, ...rest } = window.history.state ?? {};
+      window.history.replaceState(rest, "");
+      focusDecision();
+    });
+    return () => cancelAnimationFrame(id);
+  }, [fw.planLoaded, fw.planError]);
+
+  const closeReview = () => {
+    if (busy) return;
+    setSelected(null);
+    if (opener.current?.isConnected) opener.current.focus();
+    else focusDecision();
+  };
+
+  useEffect(() => {
+    if (!selected) return;
+    if (!review && !busy) {
+      setSelected(null);
+      focusDecision();
+    }
+  }, [selected, review, busy]);
 
   const nameOf = useCallback((id: string) => isolate(children.find((p) => p.id === id)?.name.trim().split(/\s+/)[0] ?? "", lang), [children, lang]);
   const namesOf = useCallback((ids: readonly string[]) => {
@@ -98,59 +156,27 @@ export default function WeekAtGlance({ phone = false, week: injected }: { phone?
     goToRoute(route, params);
   };
 
-  /* Take it / Mark done: write each row the item stands for, keep the rows before for Undo. */
-  const act = async (item: NeedItem) => {
-    if (busy.current) return;
-    busy.current = true;
-    const me: FamilyPlanAdult = { uid: meUid, role: "owner", email: user?.email ?? null };
-    const nowIso = new Date().toISOString();
-    const before: { childId: string; row: FamilyPlanDate }[] = [];
-    try {
-      for (const r of item.rows) {
-        const col = fw.planOf(r.childId);
-        const row = col?.items.find((d) => d.id === r.dateId);
-        if (!col || !row) continue;
-        // Never take a date someone already has, never tick a date that is not mine and open.
-        if (item.action === "take" && stateOf(row) === "has") continue;
-        if (item.action === "done" && (row.status !== "open" || row.holder?.uid !== meUid)) continue;
-        before.push({ childId: r.childId, row });
-        await col.upsert(plain(item.action === "take" ? takeIt(row, me, nowIso) : markDone(row, meUid, nowIso)));
-      }
-      track(item.action === "take" ? "week_need_took" : "week_need_done", { rows: before.length });
-      // A2-01: taking an uncovered need covers its date(s): one meaningful step.
-      if (item.action === "take" && before.length > 0) trackPlanDateCovered("self");
-      setReceipt({
-        key: item.key,
-        text: item.action === "take" ? c.took(item.title) : c.ticked(item.title),
-        undo: async () => {
-          for (const b of before) await fw.planOf(b.childId)?.upsert(plain(b.row));
-          track("week_need_undo", { rows: before.length });
-          setReceipt({ key: item.key, text: c.undone });
-        },
-      });
-    } catch {
-      setReceipt({ key: item.key, text: c.failed, failed: true });
-    } finally {
-      busy.current = false;
-    }
-  };
-
-  const onNeed = (item: NeedItem) => {
-    const child = item.childIds[0];
+  const onNeed = (item: NeedItem, button: HTMLButtonElement) => {
+    if (busy) return;
     switch (item.action) {
       case "take":
       case "done":
-        void act(item);
+        act(item);
         return;
       case "plan":
-        openFor(child, "family-plan", { view: "weeks" });
+        if (item.kind === "change") {
+          if (selected === item.key) closeReview();
+          else {
+            opener.current = button;
+            setSelected(item.key);
+          }
+        } else if (item.rows[0]) openWeekDecision(range, item.rows[0].dateId);
         return;
       case "prepare":
-        openFor(child, "consult");
+        openFor(item.childIds[0], "consult");
         return;
       case "review":
-        openFor(child, "profile");
-        return;
+        if (item.childIds[0] === childProfile.id) openWeekDecision(range);
     }
   };
 
@@ -203,9 +229,16 @@ export default function WeekAtGlance({ phone = false, week: injected }: { phone?
   }, [model, c, nameOf, t, lang, now, children.length]);
 
   const firstOpen = model.needs[0]?.key;
+  const detail = selectedNeed && review && (
+    <ChangeDetail key={selectedNeed.key} item={review} lang={lang} c={c} meUid={meUid} busy={busy}
+      onClose={closeReview} onApply={note => act(selectedNeed, note)} />
+  );
+  const pending = fw.planError ? c.unavailable : fw.planLoaded === false ? c.loading : "";
+  const receiptError = receipt && !receipt.saving && (receipt.stale > 0 || receipt.writes.length > 0);
 
   return (
-    <div className="wk14" data-testid="week-glance" data-composition={phone ? "phone" : "desk"}>
+    <div ref={page} className="wk14" data-testid="week-glance" data-composition={phone ? "phone" : "desk"}
+      onKeyDown={e => { if (selected && e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeReview(); } }}>
       <header className="wk14-head">
         <div className="wk14-headtext">
           <span className="wk14-headrow">
@@ -215,7 +248,7 @@ export default function WeekAtGlance({ phone = false, week: injected }: { phone?
                 only the span. */}
             <span className="kicker wk14-eyebrow" data-testid="week-eyebrow">{phone ? span : c.eyebrow(span)}</span>
           </span>
-          <h1 id="week-title" className="hero wk14-title" data-testid="week-title">{c.title[range][0]} <i>{c.title[range][1]}</i></h1>
+          <h1 tabIndex={-1} id="week-title" className="hero wk14-title" data-testid="week-title">{c.title[range][0]} <i>{c.title[range][1]}</i></h1>
         </div>
         <div className="wk14-range" role="group" aria-label={c.rangeAria}>
           {(["week", "month"] as const).map((r) => (
@@ -226,49 +259,49 @@ export default function WeekAtGlance({ phone = false, week: injected }: { phone?
         </div>
       </header>
 
-      <p className="wk14-brief" data-testid="week-brief">
-        <Icon name="auto_awesome" size={20} className="wk14-brief-icon" />
-        <span className="wk14-brief-text">{brief}</span>
-        <span className="wk14-brief-label">{c.briefLabel}</span>
-      </p>
-
-      <div className="wk14-pair">
+      <div ref={pair} className="wk14-pair" data-stacked={stacked}>
         <section className="wk14-card" aria-labelledby="week-needs-title" data-testid="week-needs">
           <div className="wk14-cardhead">
             <h2 id="week-needs-title" className="kicker wk14-hd wk14-hd-needs"><i aria-hidden="true" />{c.needsTitle}</h2>
-            <span className="wk14-count" data-testid="week-needs-count">{model.needs.length ? c.openN(model.needs.length) : c.allClear}</span>
+            <span className="wk14-count" data-testid="week-needs-count">{model.needs.length ? c.openN(model.needs.length) : !pending && c.allClear}</span>
           </div>
-          {receipt && (
-            <p className="wk14-receipt" role="status" data-testid="week-receipt">
-              <Icon name={receipt.failed ? "error" : "check_circle"} size={18} />
-              <bdi className="wk14-receipt-text">{receipt.text}</bdi>
-              {receipt.undo && (
-                <button type="button" className="ds-link wk14-undo" data-testid="week-undo" onClick={() => { const u = receipt.undo; setReceipt(null); void u?.().catch(() => setReceipt({ key: receipt.key, text: c.failed, failed: true })); }}>
-                  {c.undo}
-                </button>
-              )}
-            </p>
-          )}
+          <div role="status" aria-atomic="true" className="wk14-status">
+            {receipt && (
+              <div className="wk14-receipt" data-testid="week-receipt" data-saving={receipt.saving}>
+                {!receipt.saving && <Icon name={receiptError ? "error" : "check_circle"} size={18} />}
+                <bdi className="wk14-receipt-text">{weekReceiptText(receipt, c)}</bdi>
+                {retry && <button type="button" className="ds-link wk14-undo" data-testid="week-retry" onClick={retry}>{c.retry}</button>}
+                {undo && <button type="button" className="ds-link wk14-undo" data-testid="week-undo" onClick={undo}>{c.undo}</button>}
+              </div>
+            )}
+          </div>
           {model.needs.length === 0 ? (
-            <p className="wk14-empty" data-testid="week-needs-empty">{c.needsEmpty}</p>
+            <p className="wk14-empty" data-testid="week-needs-empty">{pending || c.needsEmpty}</p>
           ) : (
             <ul className="wk14-rows">
-              {model.needs.map((n) => (
-                <li key={n.key} className="wk14-q" data-testid="week-need" data-kind={n.kind}>
+              {model.needs.map((n, i) => (
+                <li key={n.key} className="wk14-q" data-testid="week-need" data-kind={n.kind} data-selected={n.key === selected}>
                   <span className={`wk14-ic${n.kind === "nobody" || n.kind === "clash" ? " warn" : ""}`} aria-hidden="true"><Icon name={NEED_ICON[n.kind]} size={18} /></span>
-                  <span className="wk14-qtext">
+                  <span id={`week-need-${i}`} className="wk14-qtext">
                     <bdi className="wk14-qt">{needTitle(n)}</bdi>
                     <span className="wk14-qs">{needSub(n)}</span>
                   </span>
-                  <button type="button" data-testid="week-need-act" data-action={n.action} className={`btn sm ${n.key === firstOpen ? "primary" : "ghost"} wk14-act`} onClick={() => onNeed(n)}>
-                    {c.act[n.action]}
+                  <button type="button" data-testid="week-need-act" data-action={n.action}
+                    aria-describedby={`week-need-${i}`} aria-disabled={busy || undefined}
+                    aria-expanded={n.kind === "change" ? selected === n.key : undefined}
+                    aria-controls={n.key === selected && detail ? "week-change" : undefined}
+                    className={`btn sm ${!detail && n.key === firstOpen ? "primary" : "ghost"} wk14-act`}
+                    onClick={e => onNeed(n, e.currentTarget)}>
+                    {n.kind === "change" ? c.reviewChange : n.kind === "notes" ? c.reviewNotes(n.count ?? 0) : c.act[n.action]}
                   </button>
+                  {stacked && n.key === selected && detail}
                 </li>
               ))}
             </ul>
           )}
         </section>
 
+        {!stacked && detail ? detail : (
         <section className="wk14-card" aria-labelledby="week-coming-title" data-testid="week-coming">
           <div className="wk14-cardhead">
             <h2 id="week-coming-title" className="kicker wk14-hd wk14-hd-coming"><i aria-hidden="true" />{c.comingTitle}</h2>
@@ -277,7 +310,7 @@ export default function WeekAtGlance({ phone = false, week: injected }: { phone?
             </button>
           </div>
           {model.coming.length === 0 ? (
-            <p className="wk14-empty" data-testid="week-coming-empty">{c.comingEmpty}</p>
+            <p className="wk14-empty" data-testid="week-coming-empty">{pending || c.comingEmpty}</p>
           ) : (
             <ul className="wk14-rows">
               {model.coming.map((x) => (
@@ -303,7 +336,14 @@ export default function WeekAtGlance({ phone = false, week: injected }: { phone?
             )}
           </p>
         </section>
+        )}
       </div>
+
+      <p className="wk14-brief" data-testid="week-brief">
+        <Icon name="auto_awesome" size={20} className="wk14-brief-icon" />
+        <span className="wk14-brief-text">{pending || brief}</span>
+        <span className="wk14-brief-label">{c.briefLabel}</span>
+      </p>
 
       <section className="wk14-places" aria-labelledby="week-places-title" data-testid="week-places">
         <div className="wk14-placeshead">
@@ -336,7 +376,8 @@ function Tile({ p, lang, c, range, fw, nameOf, onOpen }: { p: PlaceTile; lang: L
   const name = placeName(p.id, lang);
   const max = Math.max(1, ...p.bars);
   const warn = p.id === "family" && (p.open ?? 0) > 0;
-  const unit = p.id === "family" ? c.unit.family : c.unit[p.id][range];
+  const unknown = p.id === "care" && fw.practicesConfirmed === false;
+  const unit = p.id === "family" ? c.unit.family : p.id === "care" && p.n === 1 ? c.practiceOne[range] : c.unit[p.id][range];
   // polish 2 Dec (AB-Week-D): the family tile reads "6/9 dates covered" — adults' dates, never a child's.
   const n = p.id === "family" && (p.of ?? 0) > 0 ? `${p.n}/${p.of}` : String(p.n);
   let line = "";
@@ -357,7 +398,7 @@ function Tile({ p, lang, c, range, fw, nameOf, onOpen }: { p: PlaceTile; lang: L
       go = warn ? c.go.familyOpen(p.open ?? 0) : c.go.family;
       break;
     case "care":
-      line = model.visit ? c.line.careVisit(appointmentRoleLabel(model.visit.appointment, t), fmtDayTimeV10(model.visit.at, lang, now)) : c.line.careNone;
+      line = model.visit ? c.line.careVisit(appointmentRoleLabel(model.visit.appointment, t), fmtDayTimeV10(model.visit.at, lang, now)) : c.practiceScope;
       go = model.visit ? c.go.carePrepare : c.go.care;
       break;
     case "foryou":
@@ -368,12 +409,56 @@ function Tile({ p, lang, c, range, fw, nameOf, onOpen }: { p: PlaceTile; lang: L
   return (
     <button type="button" className={`wk14-tile t-${p.id}${warn ? " warn" : ""}`} data-testid="week-place" data-place={p.id} onClick={onOpen}>
       <span className="wk14-tile-top"><span className="wk14-tile-ic" aria-hidden="true"><Icon name={placeIcon(p.id)} size={19} /></span><b>{name}</b></span>
+      {unknown ? <span className="wk14-tile-u">{c.practiceUnknown}</span> : <>
       <span className="wk14-tile-big"><bdi className="wk14-tile-n" dir="ltr">{n}</bdi><span className="wk14-tile-u">{unit}</span></span>
       <span className="wk14-bars" role="img" aria-label={c.barsAria(name, p.bars.join(", "))}>
-        {p.bars.map((v, i) => <i key={i} className={i === p.bars.length - 1 ? "now" : undefined} style={{ blockSize: `${Math.max(8, (v / max) * 100)}%` }} />)}
+        {p.bars.map((v, i) => <i key={i} className={i === p.bars.length - 1 ? "now" : undefined} style={{ blockSize: `${v ? Math.max(8, (v / max) * 100) : 0}%` }} />)}
       </span>
+      </>}
       <bdi className="wk14-tile-line">{line}</bdi>
       <span className="wk14-tile-go">{go}<Icon name="chevron_right" size={15} className="rtl:-scale-x-100" /></span>
     </button>
+  );
+}
+
+/** One proposal, shown beside the queue on desktop or directly after its opener.
+ * An ordinary dismissal never changes the date or sends a request. */
+function ChangeDetail({ item, lang, c, meUid, busy, onClose, onApply }: {
+  item: FamilyPlanDate; lang: Lang; c: WeekCopy; meUid: string; busy: boolean;
+  onClose: () => void; onApply: (note: string) => void;
+}) {
+  const proposed = item.pendingChange!;
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    const node = heading.current;
+    if (!node) return;
+    node.focus({ preventScroll: true });
+    const panel = node.parentElement;
+    if (panel && (panel.getBoundingClientRect().bottom > window.innerHeight - 144 || panel.getBoundingClientRect().top < 76)) {
+      panel.scrollIntoView({ block: "start" });
+    }
+  }, []);
+  const request = item.request;
+  const other = item.holder?.uid && item.holder.uid !== meUid
+    ? item.holder
+    : request?.toUid && request.toUid !== meUid && (request.status === "asked" || request.status === "accepted")
+      ? { uid: request.toUid, email: request.toEmail ?? null } : null;
+  const consequence = other ? c.consequence.reask(isolate(adultName(other.uid, other.email, meUid, c), lang))
+    : item.holder?.uid === meUid ? c.consequence.mine : c.consequence.open;
+  const note = other ? familyPlanCopy[lang].notePrefill(proposed.title ?? item.title, whenLabel(proposed, lang)) : "";
+  return (
+    <section id="week-change" className="wk14-card wk14-change" aria-labelledby="week-change-title" data-testid="week-change-detail">
+      <h2 id="week-change-title" ref={heading} tabIndex={-1}>{c.reviewChange} · <bdi>{item.title}</bdi></h2>
+      <dl>
+        <div><dt>{c.current}</dt><dd><bdi>{whenLabel(item, lang)}</bdi></dd></div>
+        <div><dt>{c.proposed}</dt><dd>{proposed.title && <bdi>{proposed.title} · </bdi>}<bdi>{whenLabel(proposed, lang)}</bdi></dd></div>
+      </dl>
+      {proposed.sourceLine && <q dir="auto" className="ds-said">{proposed.sourceLine}</q>}
+      <p>{consequence}</p>
+      <div className="wk14-change-actions">
+        <button type="button" className="btn primary wk14-act" data-testid="week-apply-change" aria-disabled={busy || undefined} onClick={() => !busy && onApply(note)}>{other ? c.applyAsk : c.apply}</button>
+        <button type="button" className="ds-link wk14-link" data-testid="week-close-change" aria-disabled={busy || undefined} onClick={onClose}>{c.close}</button>
+      </div>
+    </section>
   );
 }

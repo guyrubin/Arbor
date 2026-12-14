@@ -18,6 +18,7 @@
  * Counts, never a grade: nothing here is a share of a whole about a child, a
  * trend verdict or a colour that grades. Synthetic data only in tests.
  */
+import type { ActionLoopEntry } from "../../actionLoop/model";
 import type { Appointment } from "../careTrack";
 import { appointmentStartMs, appointmentStatus, isPrepareDue } from "../careTrack";
 import { addDays, bySoonest, dayKey, isCovered, isDay, parseDay, startMs, stateOf, type FamilyPlanDate } from "../familyPlan/model";
@@ -171,7 +172,11 @@ interface Merged {
 
 // Critic (2 Dec): twins merge only when they stand the same way (state and holder), so one
 // action never rewrites a sibling's date that another adult already holds.
-const twinKey = (d: FamilyPlanDate) => `${d.date}|${d.time ?? ""}|${d.title.trim().toLocaleLowerCase()}|${stateOf(d)}|${d.holder?.uid ?? ""}`;
+// A proposal or unanswered request belongs to exactly one stored date. Two
+// pickups with the same current time can have entirely different proposals.
+const twinKey = (d: FamilyPlanDate) => d.pendingChange || d.request?.status === "asked"
+  ? `id:${d.id}`
+  : JSON.stringify([d.date, d.time, d.title.trim().toLocaleLowerCase(), d.kind, d.status, stateOf(d), d.holder?.uid]);
 
 /** Every child's dates, a date kept for several children read once (the first child's row leads). */
 export function mergeDates(children: readonly WeekChildInput[]): Merged[] {
@@ -196,6 +201,13 @@ export function mergeDates(children: readonly WeekChildInput[]): Merged[] {
 
 /** A2-03: a household date with an explicit empty childIds is the family's, not any one child's. */
 const familyOnly = (d: FamilyPlanDate): { family?: true } => (Array.isArray(d.childIds) && d.childIds.length === 0 ? { family: true } : {});
+
+/** Daily answers and tried area practices share the practice ledger. An open
+ * plan, a Learn step, a skipped day or a removed answer is not a practice. */
+export function practiceTimes(rows: readonly ActionLoopEntry[]): string[] {
+  return rows.filter(r => r.source === "practice" && r.status === "completed" &&
+    !!r.shelf && !!r.practiceId && r.outcome !== "not_today").map(r => r.acceptedAt);
+}
 
 /* ── week buckets ───────────────────────────────────────────────────────── */
 
@@ -276,7 +288,7 @@ export function familyWeek(input: { children: readonly WeekChildInput[]; now: Da
   if (visit) needs.push({ key: `visit:${visit.appointment.id}`, kind: "visit", action: "prepare", childIds: [visit.childId], title: "", at: visit.at, timed: true, rows: [], appointment: visit.appointment });
 
   for (const c of children) {
-    if (c.notesToCheck > 0) needs.push({ key: `notes:${c.id}`, kind: "notes", action: "review", childIds: [c.id], title: "", at: null, timed: false, rows: [], count: c.notesToCheck });
+    if (c.active && c.notesToCheck > 0) needs.push({ key: `notes:${c.id}`, kind: "notes", action: "review", childIds: [c.id], title: "", at: null, timed: false, rows: [], count: c.notesToCheck });
   }
   // Soonest first; notes (no date) last.
   needs.sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity));
@@ -343,7 +355,7 @@ export function familyWeek(input: { children: readonly WeekChildInput[]; now: Da
     for (const p of c.practiceAts) {
       const ms = Date.parse(p);
       const i = bucketOf(ms, starts, nowMs);
-      if (i >= 0) practiceDays[i].add(dayKey(new Date(ms)));
+      if (i >= 0) practiceDays[i].add(`${c.id}:${dayKey(new Date(ms))}`);
     }
     for (const r of c.routines) {
       for (const [key, run] of Object.entries(r.runs)) {

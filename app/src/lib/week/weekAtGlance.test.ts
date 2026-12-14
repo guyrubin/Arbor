@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { barWeekStarts, familyWeek, mergeDates, rangeSum, type WeekChildInput } from "./weekAtGlance";
-import { createDate, takeIt, askAdult, markDone, type FamilyPlanAdult, type FamilyPlanDate } from "../familyPlan/model";
+import type { ActionLoopEntry } from "../../actionLoop/model";
+import { practiceTimes, barWeekStarts, familyWeek, mergeDates, rangeSum, type WeekChildInput } from "./weekAtGlance";
+import { createDate, holdChange, takeIt, askAdult, markDone, type FamilyPlanAdult, type FamilyPlanDate } from "../familyPlan/model";
 import type { Appointment } from "../careTrack";
 
 /* H14 — Now › Week: the family's week at a glance. Invented, synthetic family only. */
@@ -149,5 +150,50 @@ describe("A2-03 · a family date (it names no child) is not put on a child's nam
     expect(need("Dylan's form").family).toBeUndefined();
     expect(need("Dylan's form").childIds).toEqual(["c1"]);
     expect(m.coming.find((x) => x.title === "Bins out")!.family).toBe(true);
+  });
+});
+
+describe("V16 · Week decision and practice counts", () => {
+  const view = (children: WeekChildInput[]) => familyWeek({ children, now: NOW, weekStartMs: WEEK_START, meUid: ME.uid });
+  it("counts one notes group for the active child, behind the dated change, and updates 2 → 1 → 0", () => {
+    const current = date("Pickup", "2026-11-19", "15:00");
+    const proposal = holdChange(current, { date: current.date, time: "16:30" }, ISO);
+    const queue = (plan: FamilyPlanDate[], notes: number) => view([
+      child({ id: "c1", name: "Noa", active: true, plan, notesToCheck: notes }),
+      child({ id: "c2", name: "Ray", notesToCheck: 5 }),
+    ]).needs;
+    expect(queue([proposal], 3).map(n => n.kind)).toEqual(["change", "notes"]);
+    expect(queue([], 3)).toMatchObject([{ kind: "notes", childIds: ["c1"], count: 3 }]);
+    expect(queue([], 0)).toEqual([]);
+  });
+
+  it("does not collapse a held change into a similarly titled date", () => {
+    const old = date("Pickup", "2026-11-19", "15:00");
+    const changed = holdChange({ ...old, id: "other" }, { date: old.date, time: "16:30" }, ISO);
+    const m = view([child({ id: "c1", name: "Noa", plan: [old, changed] })]);
+    expect(m.needs.find(n => n.kind === "change")?.rows).toEqual([{ childId: "c1", dateId: "other" }]);
+    expect(m.needs.find(n => n.action === "take")?.rows).toEqual([{ childId: "c1", dateId: old.id }]);
+  });
+
+  it("counts one confirmed practice per child per local day and removes that contribution after Undo", () => {
+    const did: ActionLoopEntry = {
+      id: "practice.c1.2026-11-17", source: "practice", status: "completed", recommendation: "Take turns",
+      shelf: "words", practiceId: "roll", capacity: "tiny", acceptedAt: new Date(2026, 10, 17, 0, 5).toISOString(),
+    };
+    const excluded: ActionLoopEntry[] = [
+      { ...did, outcome: "not_today", acceptedAt: new Date(2026, 10, 18, 8).toISOString() },
+      { ...did, source: "learn-read", status: "accepted" },
+      { ...did, source: "learn-read", status: "completed" },
+      { ...did, status: "accepted" },
+      { ...did, status: "superseded" },
+      { ...did, practiceId: undefined, activityId: "play" },
+    ];
+    const count = (rows: ActionLoopEntry[], sibling: ActionLoopEntry[] = []) => view([
+      child({ id: "c1", name: "Noa", active: true, practiceAts: practiceTimes(rows) }),
+      child({ id: "c2", name: "Ray", practiceAts: practiceTimes(sibling) }),
+    ]).places.find(p => p.id === "care")?.n;
+    expect(count([did, ...excluded])).toBe(1);
+    expect(count([did, { ...did, acceptedAt: new Date(2026, 10, 17, 23, 55).toISOString() }], [did])).toBe(2);
+    expect(count(excluded)).toBe(0);
   });
 });

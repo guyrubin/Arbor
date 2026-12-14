@@ -169,7 +169,7 @@ describe("Pause Arbor — the wires stay the ones that already exist", () => {
 
   it("Now keeps its practice and recommendation pins, and the pause card is the recommendation lead only", () => {
     const now = read("src/components/companion/NowView.tsx");
-    expect(now).toContain('{lead === "practice" && <PracticeFocus now={now} journal={loop.journal} onFocus={setFocus} onPending={setFocusPending} />}');
+    expect(now).toContain('{lead === "practice" && !fromAtlas && loop.pick?.via !== "today" && <PracticeFocus now={now} journal={loop.journal} onFocus={setFocus} onPending={setFocusPending} />}');
     expect(now).toContain(": <NowRecommendation name={name} onTalkOpen={talk} journal={loop.journal} />}");
     expect(now.indexOf("<NowRecommendation")).toBeLessThan(now.indexOf("<NowWhatChangedLines"));
     expect(now).toContain('data-testid="now-pause"');

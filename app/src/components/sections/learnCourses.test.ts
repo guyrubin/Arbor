@@ -80,12 +80,23 @@ describe("B-PLAY-17 · the course reader carries the Learn reader's actions", ()
     expect(master).not.toMatch(/\bfunction Reader\(/);
   });
 
-  it("Add to today → ONE learn-read action-loop row, never twice", () => {
-    expect(reader).toContain('acceptTodayAction(tryTonight, "tiny", "learn-read");');
-    expect(reader).toMatch(/const todayTaken = actionLoop\.some\(\(a\) => a\.source === "learn-read" && a\.recommendation === tryTonight\);/);
-    expect(reader).toMatch(/const addToday = \(\) => \{\s*if \(todayTaken\) return;/);
+  it("both readers use the conditional Today save, with a separate namespace for courses", () => {
+    expect(reader).toContain('useReaderToday("course", m.id, tryTonight,');
+    expect(learn).toContain('useReaderToday("card", card.id, pick(he, card.tryToday),');
+    for (const source of [reader, learn]) {
+      expect(source).not.toContain("acceptTodayAction(");
+      expect(source).not.toContain("todayTaken");
+      expect(source).toContain("disabled={today.saving}");
+    }
     expect(reader).toContain('data-testid="course-add-today"');
-    expect(reader).toContain("disabled={todayTaken}");
+    expect(reader).toContain("onClick={today.onAddToday}");
+    expect(learn).toContain("onClick: () => chooseToday(false),");
+    expect(learn).toContain("onClick={() => chooseToday(true)}");
+    expect(learn).toContain("return today.onAddToday();");
+    expect(learn.match(/\{today\.status\}/g)).toHaveLength(1);
+    expect(learn).toContain("{!inlineReceipt && receipt}");
+    expect(learn).toContain("{inlineReceipt && receipt}");
+    expect(learn).toContain("disabled: today.saving,");
   });
 
   it("Ask seeds the composer (prefill only) and Listen is the shared SpeakButton", () => {

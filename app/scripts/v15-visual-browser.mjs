@@ -64,7 +64,7 @@ const CASES = [
   // ── Atlas R1–R5 (Lane A · atlas) ──────────────────────────────────────────────────────────
   { id: 'atlas-r1', title: 'Knowledge Atlas R1 — whole system and the person', pattern: 'figure', criteria: ['KN-01', 'KN-02', 'VS-01', 'VS-02', 'VS-04', 'VS-05'],
     steps: ATLAS_ENTRY, root: [...ATLAS_ROOT('R1'), '[data-v15-pattern="atlas"]'], probe: ['[data-testid="foryou-week"]', 'main'],
-    params: { overview: ['[data-testid="atlas-overview"]', '[data-atlas-overview]'], figure: '[data-testid="atlas-figure"] svg', figureBox: '[data-testid="atlas-figure"]', shotAt: '[data-testid="atlas-person"]',
+    params: { overview: ['[data-testid="atlas-overview"]', '[data-atlas-overview]'], figure: '[data-testid="atlas-figure"] svg', figureBox: '[data-testid="atlas-figure"]',
       lenses: { en: ['body|state', 'emotion|regulation', 'cognition|learning|thinking', 'self|identity', 'relationship|context'],
         he: ['גוף|מצב', 'רגש|ויסות', 'חשיב|למיד|קוגני|תפיס', 'עצמי|זהות', 'קשר|יחס|הקשר'] } },
     ref: { desktop: { file: 'Arbor_V14_Atlas.png' }, mobile: { file: 'Arbor_V14_Mobile_Art_atlas.png' } } },
@@ -149,6 +149,7 @@ import { mkdir, writeFile, copyFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { atlasOpening, atlasOpeningFailures } from './capture/atlas-opening.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -455,9 +456,9 @@ function judge(c, cell, f, lang) {
         if (!fig.exposed) fail.push(`the person is drawn (${fig.w}×${fig.h}px) but not exposed as role="img" with an accessible name${fig.ariaHidden ? ' (svg is aria-hidden)' : ''}`);
         if (fig.h < minH) fail.push(`human figure ${fig.h}px tall (< ${minH})`);
         if (fig.x < 0 || fig.x + fig.w > cell.w + 1) fail.push(`human figure outside the viewport horizontally (${fig.x}..${fig.x + fig.w})`);
-        if (f.overviewBox && fig.y < f.overviewBox.y) fail.push('human figure is above the atlas overview (want directly beneath it)');
       }
       if (!f.overviewBox) fail.push(`atlas overview not found (${specText(c.params.overview)})`);
+      fail.push(...atlasOpeningFailures(f.opening, cell.w === 390 && cell.h >= 844));
       break;
     }
     case 'landscape': needItems(3, 'landscape'); break;
@@ -683,7 +684,7 @@ try {
           rec.status = 'missing';
           rec.reasons.push(`NOT IMPLEMENTED — ${why} (at ${cell.id}, hash ${at})`);
           if (probe?.genericStacks?.length) rec.reasons.push(`GENERIC_CARD_SUBSTITUTE on the current page: ${probe.genericStacks[0].n} identical stacked cards (${probe.genericStacks[0].sig}) where the ${c.pattern} pattern belongs`);
-          if (c.pattern === 'figure') rec.reasons.push('MISSING PERSON: no human figure beneath an atlas overview');
+          if (c.pattern === 'figure') rec.reasons.push('MISSING PERSON: no human figure in the Myself overview');
           if (/^atlas-r[2-5]$|^landscape$/.test(c.id)) rec.reasons.push('MISSING R2 DOMAIN WORKSPACE / pattern not rendered');
         }
         cr.screenshot = path.relative(OUT, shot); cr.ok = false; rec.cells.push(cr);
@@ -692,10 +693,11 @@ try {
         continue;
       }
       const root = rootHit.locator;
-      await root.scrollIntoViewIfNeeded().catch(() => {});
+      if (c.pattern !== 'figure') await root.scrollIntoViewIfNeeded().catch(() => {});
       await page.waitForTimeout(cell.reduced ? 300 : 900);
       const f = await root.evaluate(inspect, { lang: cell.lang, itemsSel: c.params?.items, inspectorSel: c.params?.inspector, crumbsSel: c.params?.crumbs, figureSel: c.params?.figure, edgeLabelSel: c.params?.edgeLabel });
       if (c.pattern === 'figure') {
+        f.opening = cr.opening = await root.evaluate(atlasOpening);
         const ov = await firstVisible(page, c.params.overview, cell.lang, 500);
         f.overviewBox = ov ? await ov.locator.evaluate((e) => { const r = e.getBoundingClientRect(); return { y: Math.round(r.top + scrollY), h: Math.round(r.height) }; }) : null;
         f.figureLinks = await relabelFigureLinks(page, root, c.params?.figureBox);
