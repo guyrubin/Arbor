@@ -9,7 +9,7 @@
  *   - a "closed" usage report does not refund the reservation
  *   - a provider mint failure releases the slice (server fact, not client say-so)
  */
-import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from "vitest";
 import express from "express";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
@@ -32,11 +32,16 @@ import { createReferralStore } from "../server/referral.js";
 import { createConsultStore } from "../server/consultRequests.js";
 import { createAdminMetricsStore } from "../server/adminMetrics.js";
 import { createWaitlistStore } from "../server/waitlist.js";
-import { MemoryLiveBudgetStore, LIVE_RESTING } from "../server/liveBudget.js";
-import type { ModelProvider } from "../ai/modelRouter.js";
+import { MemoryLiveBudgetStore, LIVE_RESTING, type LiveBudgetStore } from "../server/liveBudget.js";
+import { MockModelProvider } from "../ai/mockProvider.js";
+import { MonthlyFamilyBudget, LocalMonthlyLedger, type MonthlyPolicy } from "../server/monthlyFamilyBudget.js";
 
 const FAMILY_OF: Record<string, string> = { "parent-a": "fam-1", "parent-b": "fam-1", "parent-c": "fam-2" };
 const budget = new MemoryLiveBudgetStore();
+let activeBudget: LiveBudgetStore = budget;
+const provider = new MockModelProvider();
+// Keep the server's spoken-length fixture deterministic for the daily cases.
+provider.streamText = async function* () { provider.calls++; yield "Try one calm word. "; yield "Then wait a beat."; };
 let server: Server;
 let base = "";
 const priorPaid = process.env.LIVE_PAID_MINUTES_PER_DAY;
@@ -56,15 +61,18 @@ beforeAll(async () => {
   app.use(express.json());
   app.use((req, _res, next) => { (req as any).user = { uid: String(req.headers["x-test-uid"] || "parent-a") }; next(); });
   app.use("/api", createApiRouter({
-    config, modelProvider: {
-      generateJson: async () => ({}),
-      // The fallback loop's model: two short sentences (49 characters).
-      streamText: async function* () { yield "Try one calm word. "; yield "Then wait a beat."; },
-    } as unknown as ModelProvider,
+    config, modelProvider: provider,
     memoryStore, shareStore: new LocalShareStore(), consentStore: new LocalConsentStore(), framework: loadFramework(),
     entitlementStore, referralStore: createReferralStore(config, entitlementStore), counters: createCounterStore(config),
     consultStore: createConsultStore(config), adminMetrics: createAdminMetricsStore(config), waitlistStore: createWaitlistStore(config),
-    liveBudgetStore: budget,
+    liveBudgetStore: {
+      reserve: input => activeBudget.reserve(input),
+      reserveTurn: input => activeBudget.reserveTurn(input),
+      settleTurn: (...args) => activeBudget.settleTurn(...args),
+      observe: (...args) => activeBudget.observe(...args),
+      cancel: (...args) => activeBudget.cancel(...args),
+      peek: (...args) => activeBudget.peek(...args),
+    },
   }));
   server = await new Promise<Server>((resolve) => { const s = app.listen(0, "127.0.0.1", () => resolve(s)); });
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -76,6 +84,7 @@ afterAll(async () => {
 });
 beforeEach(() => {
   budget.days.clear();
+  provider.calls = 0;
   sdk.create.mockClear();
   sdk.create.mockImplementation(async () => ({ name: "ephemeral-token-name" }));
 });
@@ -152,9 +161,9 @@ describe("B-AIOPS-02 — the family allowance at the mint route", () => {
   });
 });
 
-const voice = async (uid: string, message: string, init: RequestInit = {}) => {
+const voice = async (uid: string, message: string, language = "en") => {
   const res = await fetch(`${base}/api/voice`, { method: "POST", headers: { "Content-Type": "application/json", "x-test-uid": uid },
-    body: JSON.stringify({ message, childProfile: { id: "child-1", name: "Synthetic" }, language: "en" }), ...init });
+    body: JSON.stringify({ message, childProfile: { id: "child-1", name: "Synthetic" }, language }) });
   return { status: res.status, headers: res.headers, text: await res.text() };
 };
 const settled = () => new Promise((resolve) => setTimeout(resolve, 50));
@@ -322,5 +331,101 @@ describe("round 3/4 — renewal at the mint route", () => {
     } finally {
       process.env.LIVE_RESERVATION_MINUTES = "5";
     }
+  });
+});
+
+describe("B-AIOPS-02 — injected monthly policy at the real HTTP boundary (synthetic prices)", () => {
+  let monthly: MonthlyFamilyBudget;
+  let policy: MonthlyPolicy | null;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.UTC(2032, 0, 15, 10));
+    policy = { plan: "plus", ceilingMicros: 50, liveMicrosPerMinute: 10, fallbackMaxMicros: 20, fallbackMaxMs: 30_000 };
+    monthly = new MonthlyFamilyBudget(new LocalMonthlyLedger(() => Date.now()), () => policy);
+    activeBudget = monthly;
+  });
+  afterEach(() => { activeBudget = budget; vi.useRealTimers(); });
+
+  it("uses server identity and a shared ceiling even after close, while another household can mint", async () => {
+    const first = await mint("parent-a");
+    expect(first.status).toBe(200);
+    expect(first.body.budget).toMatchObject({ allowanceMs: 60 * 60_000, remainingMs: 0 });
+    expect(first.headers.get("X-Live-Quota-Remaining")).toBe("0");
+    expect((await report("parent-a", first.body.usageSessionId, "closed")).status).toBe(200);
+    const blocked = await mint("parent-b", { familyId: "fam-2", plan: "family", ceilingMicros: 1_000_000 });
+    expect(blocked.status).toBe(429);
+    expect(blocked.body).toMatchObject({ code: LIVE_RESTING, retryable: false, resetAt: "2032-02-01T00:00:00.000Z" });
+    expect(blocked.headers.get("Retry-After")).toBeNull();
+    expect(blocked.headers.get("X-Live-Quota-Reset")).toBe(blocked.body.resetAt);
+    expect(blocked.headers.get("X-Live-Quota-Remaining")).toBe("0");
+    expect((await voice("parent-b", "Help me with bedtime.")).status).toBe(429);
+    expect(provider.calls).toBe(0);
+    expect(sdk.create).toHaveBeenCalledTimes(1);
+    expect((await mint("parent-c")).status).toBe(200);
+  });
+
+  it("two parents racing a mint and a fallback call fund only one provider operation", async () => {
+    policy!.fallbackMaxMicros = 50;
+    const [live, fallback] = await Promise.all([
+      mint("parent-a"), voice("parent-b", "Could we try a shorter routine?"),
+    ]);
+    expect([live.status, fallback.status].sort()).toEqual([200, 429]);
+    expect(sdk.create.mock.calls.length + provider.calls).toBe(1);
+    expect(await monthly.peek("fam-1", "plus")).toMatchObject({ committedMicros: 50, remainingMicros: 0 });
+  });
+
+  it("the fallback path spends from the same ceiling before a mint and a server settlement does not refund money", async () => {
+    expect((await voice("parent-a", "Help with the morning routine.")).status).toBe(200);
+    await settled();
+    expect(provider.calls).toBe(1);
+    expect(await monthly.peek("fam-1", "plus")).toMatchObject({ committedMicros: 20, remainingMicros: 30 });
+    expect((await mint("parent-b")).status).toBe(429);
+    expect(sdk.create).not.toHaveBeenCalled();
+  });
+
+  it.each(["en", "he"])("exhaustion across days keeps %s typed chat and crisis resources open", async language => {
+    policy!.ceilingMicros = 10_000;
+    for (let i = 0; i < 11; i++) {
+      expect((await monthly.reserve({ familyId: "fam-1", uid: "parent-a", plan: "plus" })).ok).toBe(true);
+    }
+    expect((await mint("parent-b", { language })).status).toBe(200);
+    vi.setSystemTime(Date.UTC(2032, 0, 16, 10));
+    const blocked = await mint("parent-a");
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get("X-Live-Quota-Limit")).toBe("3600");
+    expect(blocked.headers.get("X-Live-Quota-Remaining")).toBe("0");
+    const message = language === "he" ? "מה יכול לעזור כשקשה להירדם?" : "What helps at bedtime?";
+    const fallback = await voice("parent-b", message, language);
+    expect(fallback.status).toBe(429);
+    expect(JSON.parse(fallback.text)).toMatchObject({ code: LIVE_RESTING, retryable: false });
+    const crisis = await voice("parent-b", language === "he" ? "אני רוצה לפגוע בעצמי" : "I want to kill myself", language);
+    expect(crisis.status).toBe(200);
+    expect(crisis.text).toContain("resourcesMarkdown");
+    expect(provider.calls).toBe(0);
+    const typed = await fetch(base + "/api/chat", {
+      method: "POST", headers: { "Content-Type": "application/json", "x-test-uid": "parent-b" },
+      body: JSON.stringify({ language, message, childProfile: { id: "fixture", name: "Synthetic" } }),
+    });
+    expect(typed.status).toBe(200);
+    expect(await typed.json()).toHaveProperty("contract.todayPlan");
+    expect(provider.calls).toBeGreaterThan(0);
+    expect(sdk.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("an ambiguous SDK timeout leaves a hold, so retry cannot mint twice", async () => {
+    sdk.create.mockRejectedValueOnce(new Error("synthetic timeout"));
+    expect((await mint("parent-a")).body.available).toBe(false);
+    expect((await mint("parent-b")).status).toBe(429);
+    expect(sdk.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("missing pricing fails closed on both paths without a model call", async () => {
+    policy = null;
+    expect(await mint("parent-a")).toMatchObject({ status: 503, body: { code: "live_budget_unavailable" } });
+    const unavailable = await voice("parent-a", "Help with bedtime.");
+    expect(unavailable.status).toBe(503);
+    expect(JSON.parse(unavailable.text).code).toBe("voice_budget_unavailable");
+    expect(provider.calls).toBe(0);
+    expect(sdk.create).not.toHaveBeenCalled();
   });
 });
