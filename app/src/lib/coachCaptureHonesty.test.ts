@@ -75,7 +75,10 @@ describe("COACH-4 — CoachTab is one composer + one flowing thread", () => {
 
   it("fresh Ask reserves no tall empty transcript while answer flow remains unbounded", () => {
     expect(code).not.toMatch(/(?:min-)?h-\[min\(70dvh/);
-    expect(code).not.toContain("overflow-y-auto");
+    // Only the urgent directory can scroll inside the composer. The transcript
+    // still flows with the page, including when that directory is open.
+    expect(count(code, "overflow-y-auto")).toBe(1);
+    expect(code).toMatch(/\{visible && voiceCrisis && !voiceReviewOpen && \(\s*<div className="arbor-line-crisis mt-2 max-h-\[38dvh\] overflow-y-auto">\s*<UrgentSupport testId="voice-crisis-support"/);
     expect(code).toContain('data-module="coach-thread" className={`${cardCls} flex min-w-0 flex-col overflow-hidden`}');
     expect(code).toContain("{chatMessages.map((msg, idx) => (");
   });
