@@ -184,7 +184,7 @@ export class MonthlyFamilyBudget implements LiveBudgetStore {
   // A browser close and a mint timeout cannot prove a token was never issued.
   // Keep the full hold even on cancellation. No client event can grant credit.
   async observe(..._args: Parameters<LiveBudgetStore["observe"]>) {}
-  async cancel(..._args: Parameters<LiveBudgetStore["cancel"]>) {}
+  async cancel(_familyId: string, _day: string, _id: string) {}
 
   settleTurn(familyId: string, day: string, id: string, chargedMs: number) {
     return this.ledger.transact(familyId, day, (holds, now) => {
