@@ -4,7 +4,7 @@
    phone screen. The picture never mirrors (a physical `left`). */
 .studio-v2.s3-stage{max-inline-size:none;border-radius:0}
 .s3-stage{position:relative;inline-size:100%;block-size:calc(100svh - var(--s3-bar-h,76px));min-block-size:520px;display:flex;flex-direction:column;overflow:hidden;background:var(--studio-pearl)}
-.s3-stage__view{position:relative;flex:1;min-block-size:0;overflow:hidden;overflow:clip;container-type:size;background:linear-gradient(to bottom,var(--studio-pearl),var(--studio-mist))}
+.s3-stage__view{position:relative;flex:1;min-block-size:220px;overflow:hidden;overflow:clip;container-type:size;background:linear-gradient(to bottom,var(--studio-pearl),var(--studio-mist))}
 /* --s3-pw: the plate's width. A plate taller than the view is centred; a shorter one (a tall phone,
    where the width cap keeps the three spots on screen) stands on the tray, so the stage floor never
    floats over an empty band; the blurred fill takes the space above it, under the floating bar. */
@@ -52,28 +52,56 @@
 /* The Story room's host (one place, one host): the same cut-out the room shows. */
 .s3-stage__host{flex:none;display:block;inline-size:56px;block-size:64px}
 .s3-stage__host>img{display:block;inline-size:100%;block-size:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 4px 4px var(--studio-shade))}
-/* Read or watch, and back to the book: frosted pills standing on the picture's foot. */
-.s3-stage__more{position:absolute;inset-inline:10px;inset-block-end:10px;z-index:3;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;pointer-events:none}
-.s3-stage__pill{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;min-block-size:48px;padding:0 14px;border:0;border-radius:999px;background:var(--studio-frost);box-shadow:var(--studio-lift);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-weight:800;font-size:15px;color:inherit;cursor:pointer}
-.s3-stage__pill:focus-visible{outline:3px solid var(--studio-teal-ink);outline-offset:2px}
-.s3-stage__props{justify-content:center}
-.s3-stage__props .s3-part{padding:4px}
+/* Keep the set free of navigation, even if Hebrew or a book name wraps. */
+.s3-stage__tray{position:relative;max-block-size:calc(100% - 220px);overflow-y:auto;overscroll-behavior:contain}
+.s3-stage__tray>*{flex-shrink:0}
+.s3-stage__more{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:4px;padding-block-start:5px;border-block-start:1px solid var(--studio-line)}
+.s3-stage__more>button{display:flex;align-items:center;justify-content:center;gap:6px;min-block-size:52px;padding:4px;border:0;border-radius:16px;background:var(--studio-pearl);font-weight:800;font-size:15px;line-height:1.15;text-wrap:balance}
+.s3-stage__more>button>svg{flex:none;color:var(--studio-teal-ink)}
+.s3-stage__props{justify-content:safe center;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:inline proximity;padding-block:4px}
+.s3-stage__props .s3-part{padding:4px;flex-shrink:0;scroll-snap-align:center}
+.s3-stage .s3-part:focus-visible,.s3-stage__more>button:focus-visible{outline-offset:-3px}
 .s3-stage__props .s3-part>.s3-stage__prop{inline-size:56px;block-size:56px}
 .s3-stage__props .s3-part[data-out]{display:none}
-.s3-stage__go{flex-wrap:wrap}
 .s3-stage__go>button{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .s3-stage__go>button:disabled{opacity:.45}
 .s3-stage__go .studio-v2__action-button{flex:1 1 160px;max-inline-size:260px}
-@media (max-width:640px){
-  .s3-stage__props .s3-part>.s3-stage__prop{inline-size:48px;block-size:48px}
+.s3-stage__passengers{display:flex;justify-content:center;align-items:center;gap:8px;padding:4px 8px;border-radius:22px;background:linear-gradient(120deg,var(--studio-teal-soft),var(--studio-pearl))}
+.s3-stage__passengers>span{padding-inline:6px;font-size:15px;font-weight:800;text-wrap:balance}
+.s3-stage__passengers>.s3-part{flex-shrink:0;inline-size:58px;block-size:52px;padding:3px}
+.s3-stage__passengers img{block-size:45px}
+.s3-stage__paper{position:relative}
+.s3-stage__paper>svg{position:absolute;inset-inline:0;bottom:0;inline-size:100%;block-size:auto}
+.s3-stage__paper>.s3-stage__rider{position:absolute;left:25%;bottom:25%;translate:-50% 0;block-size:68%;inline-size:auto;max-block-size:none;filter:drop-shadow(0 1px 1px var(--studio-shade))}
+.s3-stage__water{position:absolute;pointer-events:none;left:29%;right:29%;top:61.5%;height:7%;border-radius:50%;
+  background:repeating-radial-gradient(ellipse at 50% 75%,transparent 0 11%,color-mix(in srgb,var(--mk-white) 48%,transparent) 12% 13%,transparent 14% 20%),
+    linear-gradient(var(--mk-sky-pale),var(--mk-sea));box-shadow:0 3px 4px var(--studio-shade)}
+.s3-stage__spot[data-spotlight]::before{content:"";position:absolute;inset:-38% -11% -8%;pointer-events:none;border-radius:48%;
+  background:radial-gradient(ellipse at 50% 73%,color-mix(in srgb,var(--studio-surface) 72%,transparent),transparent 68%)}
+.s3-stage__spot[data-spotlight] .s3-stage__ring{box-shadow:0 0 0 3px var(--studio-signal)}
+.s3-stage__actor[data-acting=true]:has(.s3-stage__paper){animation:s3-sail 2.6s ease-in-out 1}
+@keyframes s3-sail{0%,100%{transform:none}40%{transform:translate(-9%,-6%) rotate(-7deg)}75%{transform:translate(8%,1%) rotate(5deg)}}
+@media (max-width:640px), (max-height:520px){
+  .s3-stage__tray{gap:6px;padding:8px 8px max(8px,env(safe-area-inset-bottom))}
+  .s3-stage__props{gap:5px}
+  .s3-stage__props .s3-part{inline-size:clamp(48px,calc((100vw - 41px) / 6),64px);block-size:54px}
+  .s3-stage__props .s3-part>.s3-stage__prop{inline-size:42px;block-size:42px}
   .s3-stage__guide .s3-say{font-size:15px;padding:8px 12px}
   .s3-stage__go>button{padding-inline:12px}
+  .s3-stage__more>button{flex-direction:column;gap:3px;font-size:14px;min-block-size:62px}
 }
 /* Under five (the kid bar's cut, KS3-I A10): 72 px targets (KS-00 --k-hit-young). */
-.s3-stage[data-young=true] .s3-stage__props .s3-part{inline-size:80px;block-size:72px}
-.s3-stage[data-young=true] .s3-stage__go>button{min-block-size:72px}
-.s3-stage[data-young=true] .s3-stage__pill{min-block-size:72px;padding-inline:18px}
-@media (max-width:420px){.s3-stage[data-young=true] .s3-stage__props .s3-part{inline-size:72px}}
+.s3-stage[data-young=true] .s3-part{inline-size:72px;block-size:72px}
+.s3-stage[data-young=true] .s3-stage__go>button,.s3-stage[data-young=true] .s3-stage__more>button{min-block-size:72px}
+.s3-stage[data-young=true] .s3-stage__spot{min-inline-size:72px}
+/* Short landscape phones keep the scene and controls side by side. */
+@media (min-width:641px) and (max-height:520px){
+  .s3-stage{min-block-size:275px;flex-direction:row}
+  .s3-stage__tray{max-inline-size:min(46%,390px);max-block-size:100%;border-radius:0}
+  .s3-stage__tray .s3-tray__cap{display:none}
+  .s3-stage__tray .s3-stage__props .s3-part{inline-size:52px}
+  .s3-stage[data-young=true] .s3-stage__props .s3-part{inline-size:72px}
+}
 
 @media (prefers-reduced-motion: reduce){
   /* No pulse, curtain or wobble: the show is the props on the stage and the host's line. */

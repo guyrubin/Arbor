@@ -17,11 +17,14 @@ import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
 import { storyLanguage } from "../../lib/heroJourneys";
-import { resolveBookAssets, stockBookAssets, type LibraryBookEntry, type ResolvedBookAssets } from "../../lib/bookAssets";
+import { fillSharedNarration, resolveBookAssets, stockBookAssets, type LibraryBookEntry, type ResolvedBookAssets } from "../../lib/bookAssets";
 import { heGender } from "../../lib/library/bookText";
 import { storyName } from "../../lib/storyName";
 import { KidStageFallback } from "./KidStageFallback";
 import { useChildLibraryBooks } from "./useChildLibraryBooks";
+import { END, initialBookFlow } from "../../lib/library/bookFlow";
+import { readingInvitation } from "../../lib/library/readingInvitations";
+import { libraryBookArtUrls, libraryBookNarrationUrls, precacheKidArt } from "../../lib/kidOfflineArt";
 import { bookEdition } from "../../lib/library/bookBookmarks";
 import { heroSheetOwnerKey, subscribeHeroSheetOwner } from "../../lib/heroSheetStore";
 import { useBookBookmark } from "../library/useBookBookmark";
@@ -41,7 +44,7 @@ import type { BookLabel } from "../../lib/library/types";
  *  of "Play this moment" (The Festival of Many Flowers → the Valley Festival). The reader never
  *  shows it at bedtime (the goodnight ending only closes); the caller passes it only where the
  *  mission is open to this child. */
-export default function KidBookReaderView({ bookId, onClose, together = false, onPlayMoment, mission }: { bookId: string; onClose: () => void; together?: boolean; onPlayMoment?: (title: BookLabel) => void; mission?: { label: string; onGo: () => void } }) {
+export default function KidBookReaderView({ bookId, onClose, together = false, onPlayMoment, mission }: { bookId: string; onClose: () => void; together?: boolean; onPlayMoment?: (title: BookLabel) => void; mission?: { label: string; onGo: (choiceId: string | null) => void } }) {
   const { childProfile } = useArbor();
   const { uiLang, aiLang } = useLanguage();
   const { user, firebaseEnabled } = useAuth();
@@ -52,11 +55,18 @@ export default function KidBookReaderView({ bookId, onClose, together = false, o
   const edition = useMemo(() => entry ? bookEdition(entry.book, entry.doc) : "", [entry]);
   const recordOwner = firebaseEnabled ? user?.uid ?? "signed-out" : "local-sandbox";
   useReaderOpener(`button[data-kid-library-book=${JSON.stringify(bookId)}]`);
-  if (!entry || owner !== recordOwner || owner === "signed-out") return <KidStageFallback />;
-  return <OwnedBookReader key={JSON.stringify([owner, childProfile.id, bookId, edition])} entry={entry} edition={edition} owner={owner} lang={lang} onClose={onClose} together={together} onPlayMoment={onPlayMoment} mission={mission} />;
+  if (!entry || owner !== recordOwner || owner === "signed-out") {
+    return <div className="arbor-play" style={{ position: "fixed", inset: 0, zIndex: 80 }}>
+      <KidStageFallback />
+      <button type="button" onClick={onClose} data-book-close="" style={{ position: "absolute", insetInlineEnd: 16, top: "calc(env(safe-area-inset-top) + 12px)", minHeight: 48, minWidth: 80, borderRadius: 24, background: "var(--arbor-paper-elevated)", color: "var(--arbor-ink)" }}>
+        {lang === "he" ? "חזרה" : "Back"}
+      </button>
+    </div>;
+  }
+  return <OwnedBookReader key={JSON.stringify([owner, childProfile.id, bookId, edition, lang, childProfile.gender])} entry={entry} edition={edition} owner={owner} lang={lang} onClose={onClose} together={together} onPlayMoment={onPlayMoment} mission={mission} />;
 }
 
-function OwnedBookReader({ entry, edition, owner, lang, onClose: close, together, onPlayMoment, mission }: { entry: LibraryBookEntry; edition: string; owner: string; lang: "en" | "he"; onClose: () => void; together: boolean; onPlayMoment?: (title: BookLabel) => void; mission?: { label: string; onGo: () => void } }) {
+function OwnedBookReader({ entry, edition, owner, lang, onClose: close, together, onPlayMoment, mission }: { entry: LibraryBookEntry; edition: string; owner: string; lang: "en" | "he"; onClose: () => void; together: boolean; onPlayMoment?: (title: BookLabel) => void; mission?: { label: string; onGo: (choiceId: string | null) => void } }) {
   const { childProfile } = useArbor();
   // One close per opening: Escape is heard here (Kid Mode's capture lock) and, where no lock
   // stops it, by the reader's own key handler too.
@@ -74,6 +84,8 @@ function OwnedBookReader({ entry, edition, owner, lang, onClose: close, together
   // grown-up's door asked for it, else bedtime by the parent's time, else alone.
   const [readMode] = useState<ReadMode>(() => readModeFor({ together, bedtimeFrom: childProfile.bedtimeFrom, now: new Date() }));
   const progress = useBookBookmark(childProfile.id, entry.book, edition, owner);
+  const reading = useMemo(() => readingInvitation(entry.book, progress.initialState, readMode), [entry.book, progress.initialState, readMode]);
+  const start = progress.initialState?.at === END ? initialBookFlow() : progress.initialState;
   const souvenirs = useKidSouvenirs(childProfile.id);
   // B-BOOK-51: one open event per opening, one finish per true ending (the
   // reader fires onComplete only through lib/bookReads trueEndingGate: at most
@@ -102,10 +114,19 @@ function OwnedBookReader({ entry, edition, owner, lang, onClose: close, together
     let got: ResolvedBookAssets | null = null;
     setResolved(null);
     setUnavailable(false);
-    // A stock book has no private files: nothing to fetch, the words read with silent timing.
+    // Render immediately. A cue sheet may arrive later without restarting the reader.
     if (entry.stock) {
-      setResolved(stockBookAssets(entry.book.id));
-      return () => { live = false; };
+      const stock = stockBookAssets(entry.book.id, folder);
+      setResolved(stock);
+      const cues: ResolvedBookAssets["narration"]["cues"] = {};
+      void fillSharedNarration(entry.book.id, folder, {}, cues).then(() => {
+        if (live && progressRef.current.current() && Object.keys(cues).length)
+          setResolved({ ...stock, narration: { ...stock.narration, cues } });
+      });
+      const warm = setTimeout(() => {
+        if (live && progressRef.current.current()) precacheKidArt([...libraryBookArtUrls(entry.book), ...libraryBookNarrationUrls(entry.book, lang)]);
+      }, 800);
+      return () => { live = false; clearTimeout(warm); };
     }
     // K2: a file that arrives late (a passing failure, retried) re-renders the page with it
     resolveBookAssets(childProfile.id, doc, folder, { narration, isCurrent: () => live && progressRef.current.current(), onLate: (next) => { if (live && progressRef.current.current()) setResolved(next); } })
@@ -119,7 +140,7 @@ function OwnedBookReader({ entry, edition, owner, lang, onClose: close, together
       live = false;
       got?.revoke();
     };
-  }, [childProfile.id, doc, narration, folder, entry.stock, entry.book.id]);
+  }, [childProfile.id, doc, narration, folder, entry.stock, entry.book, lang]);
   // A book that cannot open goes back home rather than showing a broken page.
   useEffect(() => {
     if (unavailable) onClose();
@@ -131,8 +152,8 @@ function OwnedBookReader({ entry, edition, owner, lang, onClose: close, together
   );
   return (
     <div ref={rootRef} className="arbor-play" data-kid-library-book={entry.book.id} style={{ position: "fixed", inset: 0, zIndex: 80 }}>
-      {resolved && progress.initialState ? (
-        <BookReader book={entry.book} lang={lang} child={child} onClose={onClose} dev={false} readMode={readMode} sheet={resolved.sheet} assets={resolved.narration} voiceSet={entry.doc.setId} initialState={progress.initialState} onProgress={progress.save} playMoment={mission ? { label: mission.label, onPlay: mission.onGo } : onPlayMoment ? { label: storyStageCopy(lang).playMoment, onPlay: () => onPlayMoment(entry.book.title) } : undefined} onComplete={() => {
+      {resolved && start ? (
+        <BookReader book={reading} lang={lang} child={child} onClose={onClose} dev={false} readMode={readMode} sheet={resolved.sheet} assets={resolved.narration} voiceSet={entry.doc.setId} initialState={start} onProgress={progress.save} playMoment={mission ? { label: mission.label, onPlay: mission.onGo } : onPlayMoment ? { label: storyStageCopy(lang).playMoment, onPlay: () => onPlayMoment(entry.book.title) } : undefined} onComplete={() => {
           if (progress.current() && souvenirs.loaded && souvenirs.isCurrent()) void souvenirs.awardOnce("book", entry.book.id).catch(() => undefined);
           if (progress.current()) {
             trackBookFinished(bookEvent);

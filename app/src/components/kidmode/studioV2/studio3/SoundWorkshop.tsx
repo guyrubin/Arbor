@@ -1,17 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
 import { Play, Shuffle, Square } from "lucide-react";
 import { useKidReadAloudMuted } from "../../audio/kidAudio";
+import { runBeatClock } from "../../audio/beatClock";
 import type { KidSoundBank } from "../../audio/kidSoundBank";
-import { studio3BeatSound } from "./studio3Sfx";
+import { ROOM_CUE_PART, studio3BeatSound } from "./studio3Sfx";
 import {
-  BEAT_ROWS, BEAT_START, BEAT_STEPS, BEAT_STEP_MS, BEAT_STOPPED, BEAT_TEMPOS, beatHits, beatStepMs, nextBeatStep, pendingStrums, remixBeat, soundWorkshopCopy, toggleBeat,
+  BEAT_ROWS, BEAT_START, BEAT_STEPS, BEAT_STEP_MS, BEAT_STOPPED, BEAT_TEMPOS, beatHits, beatStepMs, remixBeat, soundWorkshopCopy, toggleBeat,
   type BeatGrid, type BeatRow, type BeatTempo,
 } from "./soundWorkshopModel";
 import "./soundWorkshop.css";
-
-/** Two notes on the same clip in one step: the star harp follows the chimes by this much (a harp
- *  strum), past the sound bank's 60 ms de-dupe of one clip. */
-export const BEAT_STRUM_MS = 70;
 
 /** One crew instrument, cut from the shipped orbit-instruments-v2 sheet (top row at rest, bottom
  *  row lit). No new art. */
@@ -53,46 +50,42 @@ export default function SoundWorkshop({ lang, childId, tempoOffered, bank, spotH
   const playing = step !== BEAT_STOPPED;
   const stepMs = beatStepMs(tempo, tempoOffered);
   const mixes = useRef(0);
-  const [strums] = useState(pendingStrums);
-
-  const sound = (rows: readonly BeatRow[]) => {
-    const b = bank.current;
-    if (!b) return;
-    let chimes = false;
-    // The star harp last, so it strums after the chimes when both are on this step.
-    for (const row of [...rows.filter((r) => r !== "star"), ...rows.filter((r) => r === "star")]) {
-      const s = studio3BeatSound(row);
-      if (s.sfx === "chimes" && chimes) {
-        strums.later(() => bank.current?.play(s.sfx, { rate: s.rate, pitched: true }), BEAT_STRUM_MS);
-        continue;
-      }
-      if (s.sfx === "chimes") chimes = true;
-      b.play(s.sfx, { rate: s.rate, pitched: true });
-    }
+  const takes = useRef({ star: 0, chimes: 0, drum: 0 });
+  const hit = (row: BeatRow, at?: number) => {
+    const voice = studio3BeatSound(row, takes.current[row]++);
+    bank.current?.play(voice.sfx, { rate: voice.rate, gain: voice.gain, pitched: true, part: row, at });
   };
 
-  // The playhead: one step per tick; each step plays its hits (silent with Sound off: the bank).
   useEffect(() => {
     if (!playing) return;
-    const id = setInterval(() => {
-      const next = nextBeatStep(stepRef.current);
-      stepRef.current = next;
-      setStep(next);
-      setTick((n) => n + 1);
-      sound(beatHits(gridRef.current, next));
-    }, stepMs);
-    return () => clearInterval(id);
+    const first = stepRef.current;
+    return runBeatClock({
+      bank: bank.current, stepMs,
+      play: (n, at) => {
+        for (const row of beatHits(gridRef.current, (first + n) % BEAT_STEPS)) hit(row, at);
+      },
+      draw: (n) => {
+        setStep((first + n) % BEAT_STEPS);
+        setTick((t) => t + 1);
+      },
+    });
   }, [playing, stepMs]);
-  useEffect(() => () => { strums.clear(); onPlaying(false, stepMs); }, []);
+  useEffect(() => () => { onPlaying(false, stepMs); }, []);
 
   const togglePlay = () => {
-    bank.current?.unlock();
-    // The room hears it in the same render (its loop rests, the visitor hops).
-    if (playing) { strums.clear(); setStep(BEAT_STOPPED); onPlaying(false, stepMs); return; }
-    onPlaying(true, stepMs);
-    setStep(0);
-    setTick((n) => n + 1);
-    sound(beatHits(grid, 0));
+    bank.current?.stopNotes?.();
+    if (!playing) bank.current?.unlock();
+    onPlaying(!playing, stepMs);
+    setStep(playing ? BEAT_STOPPED : 0);
+  };
+
+  const toggle = (row: BeatRow, r: number, s: number) => {
+    if (!playing && !grid[r][s]) {
+      bank.current?.stopNotes?.(ROOM_CUE_PART);
+      bank.current?.unlock();
+      hit(row);
+    }
+    setGrid((g) => toggleBeat(g, r, s));
   };
 
   // The tray's height leaves the room above it (the plate, the guide and the arrows stand clear).
@@ -133,8 +126,8 @@ export default function SoundWorkshop({ lang, childId, tempoOffered, bank, spotH
           <BeatInstrument row={row} />
           {Array.from({ length: BEAT_STEPS }, (_, s) => {
             const on = !!grid[r][s];
-            return <button key={s} type="button" className="s3-beat__pad" data-beat-pad={`${row}:${s}`} data-on={on || undefined} data-col={step === s || undefined}
-              aria-pressed={on} aria-label={copy.pad(copy.names[row], s + 1)} onClick={() => setGrid((g) => toggleBeat(g, r, s))} />;
+            return <button key={s} type="button" className="s3-beat__pad" data-kid-material-sound="" data-beat-pad={`${row}:${s}`} data-on={on || undefined} data-col={step === s || undefined}
+              aria-pressed={on} aria-label={copy.pad(copy.names[row], s + 1)} onClick={() => toggle(row, r, s)} />;
           })}
         </div>)}
       </div>

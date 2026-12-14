@@ -275,7 +275,7 @@ describe("M2 R2 — the cover reads as a cover", () => {
 
 describe("M2 R2 — the reader's own controls clear the touch floor", () => {
   it("Immersive is 44 wide as well as 44 tall at 390", () => {
-    const imm = tab.split("<button").slice(1).find((chunk) => chunk.includes("immersiveTriggerRef"))!;
+    const imm = tab.split("<button").slice(1).find((chunk) => chunk.includes("ref={immersiveTriggerRef}"))!;
     expect(imm).toContain("min-h-[44px]");
     expect(imm).toContain('minWidth: "var(--touch-min)"');
     expect(imm).toContain("justify-center");

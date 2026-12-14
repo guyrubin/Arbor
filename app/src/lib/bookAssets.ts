@@ -24,7 +24,7 @@
 import { fetchBookAssetResult, openBookAssetReadScope } from "./bookAssetStore";
 import type { BookAssetsDoc } from "./library/bookAssetPaths";
 import { readCues, type CueTimes } from "./library/bookArtStates";
-import { getLibraryBook, isStockLibraryBook, LIBRARY_BOOKS, STOCK_LIBRARY_BOOK_IDS } from "./library/books";
+import { personalBook, publishedBook, isStockLibraryBook, STOCK_EDITIONS, STOCK_LIBRARY_BOOK_IDS } from "./library/books";
 import { missingBookPoses } from "./library/bookPoses";
 import type { HeroSheet } from "./library/heroSheet";
 import { cueFileOf, sharedNarrationUrls } from "./library/narrationFiles";
@@ -62,23 +62,32 @@ export function stockBookDoc(bookId: string): BookAssetsDoc {
 }
 
 /** The stock books this child may open: each registered stock book whose canonical age bands hold
- *  the child's band. A child with no known age gets none (never a guess). Stock books carry no
- *  9–12 band, so a 9–10-year-old is never offered one. Pure; no storage, no network. */
+ *  the child's band. A child with no known age gets none (never a guess). Pure; no storage, no network. */
 export function stockLibraryBookEntries(child: AgedChild | null | undefined, now?: Date): LibraryBookEntry[] {
-  if (knownAgeMonthsOf(child, now) === null) return [];
+  const age = knownAgeMonthsOf(child, now);
+  if (age === null) return [];
   const band = bandFor(child, now);
   const out: LibraryBookEntry[] = [];
   for (const id of STOCK_LIBRARY_BOOK_IDS) {
-    const book = Object.prototype.hasOwnProperty.call(LIBRARY_BOOKS, id) ? LIBRARY_BOOKS[id] : undefined;
+    const { from, until } = STOCK_EDITIONS[id];
+    if (age < from || age >= until) continue;
+    const book = publishedBook(id);
     if (book && isStockLibraryBook(book) && fits(book.ageBands, band)) out.push({ book, doc: stockBookDoc(id), stock: true });
   }
   return out;
 }
 
-/** The empty assets of a stock book (no sheet, no voice files): the reader shows its words with
- *  silent timing, as for any book whose narration is not recorded. */
-export function stockBookAssets(bookId: string): ResolvedBookAssets {
-  return { sheet: { id: `stock:${bookId}`, poses: {}, anchors: {}, prints: {}, choices: {} }, narration: { files: {}, cues: {} }, revoke: () => {} };
+/** Resolve only the requested folder from the name-free public manifest. Files
+ * are keyed by the requested form even when two forms share a recording. */
+export function stockBookAssets(bookId: string, folder?: "en" | "he-m" | "he-f"): ResolvedBookAssets {
+  const book = publishedBook(bookId);
+  const files: Record<string, string> = {};
+  if (book && folder && isStockLibraryBook(book)) {
+    for (const [file, url] of Object.entries(sharedNarrationUrls(book, folder))) {
+      if (file.endsWith(".mp3")) files[`${folder}/${file}`] = url;
+    }
+  }
+  return { sheet: { id: `stock:${bookId}`, poses: {}, anchors: {}, prints: {}, choices: {} }, narration: { files, cues: {} }, revoke: () => {} };
 }
 
 /** The poses a bookAssets doc really has files for. */
@@ -95,7 +104,7 @@ export function libraryBookEntries(docs: readonly BookAssetsDoc[], planDocs: rea
   const out: LibraryBookEntry[] = [];
   for (const doc of docs) {
     // the plan sheet and a pattern's narration-only doc are never books to open
-    const book = doc?.bookId && doc.bookId !== PLAN_SHEET_BOOK_ID && !isPlanNarrationDoc(doc) ? getLibraryBook(doc.bookId) : undefined;
+    const book = doc?.bookId && doc.bookId !== PLAN_SHEET_BOOK_ID && !isPlanNarrationDoc(doc) ? personalBook(doc.bookId) : undefined;
     const poses = book ? sheetPoses(doc) : null;
     if (book && poses && missingBookPoses(book, poses).length === 0) out.push({ book, doc });
   }
@@ -256,7 +265,7 @@ export async function fillSharedNarration(
   files: Record<string, string>,
   cues: Record<string, CueTimes>,
 ): Promise<void> {
-  const book = getLibraryBook(bookId);
+  const book = publishedBook(bookId);
   if (!book) return;
   const shared = sharedNarrationUrls(book, folder);
   const sidecars: [string, string][] = [];

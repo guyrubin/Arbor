@@ -1,10 +1,25 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { ArrowLeft, ArrowRight, Pause, Play, RotateCcw, Users, Star } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Pause,
+  Play,
+  RotateCcw,
+  Users,
+  Star,
+  Camera,
+  ChevronsUp,
+  CookingPot,
+  Gem,
+  Zap,
+  Trophy,
+} from "lucide-react";
 import { useArbor } from "../../../../../context/ArborContext";
 import { useLanguage } from "../../../../../context/LanguageContext";
 import { STUDIO3_CAST, STUDIO3_HORIZON } from "../../../../../lib/studio3Art";
 import { HeroAvatar } from "../../../../ui/HeroAvatar";
 import { HeroFigure, prefersReducedMotion } from "../../../hero/HeroFigure";
+import type { HeroPoseId } from "../../../hero/heroSheet";
 import { avatarFallbackSheet } from "../../../hero/useHeroSheet";
 import { useStudioHero } from "../../useStudioHero";
 import { useStudioGameBack } from "../../studioGameBack";
@@ -22,6 +37,35 @@ const arrows: Record<string, Point> = {
   ArrowUp: { x: 0, y: -1 },
   ArrowDown: { x: 0, y: 1 },
 };
+function readout(game: Round, he: boolean) {
+  const info = status(game, he);
+  const pose: HeroPoseId =
+    game.id === "skyshift"
+      ? game.hurt > 0
+        ? "oops"
+        : game.held
+          ? "hold-up"
+          : "dash"
+      : game.id === "flip-fever"
+        ? game.splash > 0
+          ? "cheer"
+          : game.ball
+            ? "hold-up"
+            : "idle"
+        : game.pop > 0
+          ? "cheer"
+          : game.target || game.direction.x || game.direction.y
+            ? "dash"
+            : "idle";
+  return {
+    ...info,
+    pose,
+    power:
+      game.id === "skyshift" ? !!game.rush : game.id === "echo-heist" ? game.dashLeft > 0 : !!game.ball?.puff,
+    dashWait: game.id === "echo-heist" ? Math.ceil(game.recharge) : 0,
+    aiming: game.id === "flip-fever" && game.manualAim !== null,
+  };
+}
 function status(g: Round, he: boolean) {
   const line = (en: string, heb: string) => (he ? heb : en);
   const gentle = g.pace === "gentle";
@@ -31,43 +75,74 @@ function status(g: Round, he: boolean) {
       prompt: g.rush
         ? line("Rush ×2", "טורבו ×2") + " · " + g.rush
         : (g.shields === null ? "" : line("Shields ", "מגנים ") + (g.shields - g.hits) + " · ") +
-          line("Stars ", "כוכבים ") + g.streak + "/3",
-      action: line("Hold to climb", "לחיצה לעלייה"),
-      hint: gentle ? line("Follow the arrow. Fly through the stars!", "עוקבים אחרי החץ ועפים דרך הכוכבים!") : line(
-        "Let go to dive. Three stars double the next three gates.",
-        "משחררים כדי לצלול. שלושה כוכבים מכפילים את הניקוד בשלושת השערים הבאים.",
-      ),
+          line("Stars ", "כוכבים ") +
+          g.streak +
+          "/3",
+      action: g.held ? line("Release to dive", "לשחרר לצלילה") : line("Hold to climb", "לחיצה לעלייה"),
+      hint: gentle
+        ? line("Aim for the star. Let go to dive.", "מכוונים לכוכב. משחררים כדי לצלול.")
+        : line(
+            "Let go to dive. Three stars double the next three gates.",
+            "משחררים כדי לצלול. שלושה כוכבים מכפילים את הניקוד בשלושת השערים הבאים.",
+          ),
       result:
         line("Gates cleared", "שערים שעברנו") +
         " " +
         (g.passed - g.hits) +
-        "/" + g.gates.length + "  ·  " +
+        "/" +
+        g.gates.length +
+        "  ·  " +
         line("Gold", "זהב") +
         " " +
         g.gold +
-        "/" + g.gates.filter(gate => gate.fork).length,
+        "/" +
+        g.gates.filter((gate) => gate.fork).length,
     };
   if (g.id === "flip-fever")
     return {
       counter: line("Toss ", "הקפצה ") + Math.min(g.tosses, g.shot + 1) + "/" + g.tosses,
-      prompt: (orders[g.shot] ? line("Hat", "כובע") : line("Plate", "צלחת")) + " · " + g.combo + "/3",
+      prompt:
+        (orders[Math.min(g.shot, g.tosses - 1)] ? line("Hat", "כובע") : line("Plate", "צלחת")) +
+        " · " +
+        g.combo +
+        "/3",
       action:
-        g.wait > 0
-          ? line("Next…", "הבא…")
+        g.manualAim !== null
+          ? line("Release to flip", "לשחרר להקפצה")
+          : g.wait > 0
+            ? line("Next…", "הבא…")
+            : g.ball
+              ? g.ball.puff
+                ? line("In flight", "באוויר")
+                : gentle
+                  ? line("Aim assist", "עזרה בכיוון")
+                  : line("Puff right", "נשיפה ימינה")
+              : line("Flip", "הקפצה"),
+      hint:
+        g.manualAim !== null
+          ? line("Slide the arrow into the ring, then let go.", "מחליקים את החץ לטבעת ומשחררים.")
           : g.ball
             ? g.ball.puff
-              ? line("In flight", "באוויר")
-              : gentle ? line("Aim assist", "עזרה בכיוון") : line("Puff right", "נשיפה ימינה")
-            : line("Flip", "הקפצה"),
-      hint: gentle ? line("Tap when the arrow reaches the ring. Tap again to help it land.", "מקישים כשהחץ מגיע לטבעת. עוד הקשה עוזרת לנחות.") : line(
-        "Aim for the yellow ring. A second tap pushes right. Three correct orders add 150.",
-        "מכוונים לטבעת הצהובה. הקשה נוספת דוחפת ימינה. שלוש הזמנות ברצף מוסיפות 150.",
-      ),
+              ? line("Watch where it lands!", "איפה זה ינחת?")
+              : gentle
+                ? line("Tap again to guide it home!", "עוד הקשה תעזור לנחות!")
+                : line("Tap once more to blow it right.", "עוד הקשה תעיף אותו ימינה.")
+            : gentle
+              ? line(
+                  "Tap when the arrow reaches the ring. Tap again to help it land.",
+                  "מקישים כשהחץ מגיע לטבעת. עוד הקשה עוזרת לנחות.",
+                )
+              : line(
+                  "Aim for the yellow ring. A second tap pushes right. Three correct orders add 150.",
+                  "מכוונים לטבעת הצהובה. הקשה נוספת דוחפת ימינה. שלוש הזמנות ברצף מוסיפות 150.",
+                ),
       result:
         line("Orders", "הזמנות") +
         " " +
         g.served +
-        "/" + g.tosses + "  ·  " +
+        "/" +
+        g.tosses +
+        "  ·  " +
         line("Trick shots", "פעלולים") +
         " " +
         g.bonus,
@@ -75,11 +150,16 @@ function status(g: Round, he: boolean) {
   return {
     counter: Math.max(0, Math.ceil(g.seconds - g.time)) + line(" sec", " שניות"),
     prompt: line("Gems ", "יהלומים ") + g.carried + "/5 · " + value(g.carried),
-    action: line("To the bank", "לכספת"),
-    hint: gentle ? line("Collect a gem, then follow the dots home. Your shadow is friendly!", "אוספים יהלום ועוקבים אחרי הנקודות הביתה. הצל שלנו חבר!") : line(
-      "Tap or drag. Bank all five for 1,500. Avoid the shadows that copy your path.",
-      "מקישים או גוררים. חמישה יהלומים יחד שווים 1,500 בכספת. נזהרים מהצללים שחוזרים על המסלול.",
-    ),
+    action: g.carried ? line("Bank ", "לשמור ") + value(g.carried) : line("To the bank", "לכספת"),
+    hint: gentle
+      ? line(
+          "Collect a gem, then follow the dots home. Your shadow is friendly!",
+          "אוספים יהלום ועוקבים אחרי הנקודות הביתה. הצל שלנו חבר!",
+        )
+      : line(
+          "Bank five for 1,500. Double-tap to dash past shadows.",
+          "חמישה יהלומים שווים 1,500. מקישים פעמיים כדי לזנק מעבר לצללים.",
+        ),
     result:
       line("Gems saved", "יהלומים בכספת") +
       " " +
@@ -98,9 +178,28 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
     copy = horizonCopy[he ? "he" : "en"][id],
     back = useStudioGameBack();
   const l = (en: string, heb: string) => (he ? heb : en);
-  const instruction = pace === "gentle" && id === "flip-fever"
-    ? l("Tap to flip. Tap again to help it land.", "מקישים כדי להקפיץ. עוד הקשה עוזרת לנחות.")
-    : copy.instruction;
+  const instruction =
+    id === "flip-fever"
+      ? l(
+          "Tap to flip, or drag across the counter and release to aim.",
+          "מקישים להקפצה, או גוררים על הדלפק ומשחררים כדי לכוון.",
+        )
+      : id === "echo-heist"
+        ? l(
+            "Tap a gem, then the gold circle. Double-tap to dash.",
+            "מקישים על יהלום ואז על העיגול הזהוב. הקשה כפולה לזינוק.",
+          )
+        : copy.instruction;
+  const [chase, setChase] = useState(() => !prefersReducedMotion());
+  const viewRef = useRef(chase);
+  const track = useRef<HTMLDivElement>(null);
+  const keys =
+    id === "skyshift"
+      ? l("Space to climb, C for camera.", "רווח לעלייה, C למצלמה.")
+      : id === "flip-fever"
+        ? l("Space to flip or puff.", "רווח להקפצה או לנשיפה.")
+        : l("Arrows to steer, Shift to dash, Space to bank.", "חצים לתנועה, Shift לזינוק, רווח לכספת.");
+  const ActionIcon = id === "skyshift" ? ChevronsUp : id === "flip-fever" ? CookingPot : Gem;
   const hero = useStudioHero();
   const sheet = useMemo(
     () => hero.sheet ?? (hero.url ? avatarFallbackSheet(hero.url) : null),
@@ -109,9 +208,15 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
   const canvas = useRef<HTMLCanvasElement>(null),
     stage = useRef<HTMLDivElement>(null);
   const [session, setSession] = useState({ key: 0, mark: null as number | null });
-  const [ui, setUi] = useState(() => ({ ...status(newRound(id, undefined, pace), he), phase: "ready" as Phase, points: 0 }));
+  const [ui, setUi] = useState(() => ({
+    ...readout(newRound(id, undefined, pace), he),
+    phase: "ready" as Phase,
+    points: 0,
+  }));
   const controls = useRef<{
     pause: () => void;
+    dash: () => void;
+    camera: (value: boolean) => void;
     resume: () => void;
     act: (point?: Point) => void;
     release: () => void;
@@ -119,11 +224,24 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
   } | null>(null);
   const [width, setWidth] = useState(72);
   const phase = ui.phase;
-  const targets = pace === "gentle"
-    ? id === "skyshift" ? [100, 450, 900] : id === "flip-fever" ? [100, 400, 800] : [100, 400, 1000]
-    : pace === "classic"
-    ? id === "skyshift" ? [250, 950, 1800] : id === "flip-fever" ? [200, 600, 1100] : [300, 900, 2200]
-    : id === "skyshift" ? [400, 1400, 2700] : id === "flip-fever" ? [300, 750, 1300] : [500, 1800, 3600];
+  const targets =
+    pace === "gentle"
+      ? id === "skyshift"
+        ? [100, 450, 900]
+        : id === "flip-fever"
+          ? [100, 400, 800]
+          : [100, 400, 1000]
+      : pace === "classic"
+        ? id === "skyshift"
+          ? [250, 950, 1800]
+          : id === "flip-fever"
+            ? [200, 600, 1100]
+            : [300, 900, 2200]
+        : id === "skyshift"
+          ? [400, 1400, 2700]
+          : id === "flip-fever"
+            ? [300, 750, 1300]
+            : [500, 1800, 3600];
   const next = targets.find((goal) => ui.points < goal);
   const delta = ui.points - (session.mark ?? 0);
   useLayoutEffect(() => {
@@ -139,10 +257,15 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
     const low = prefersReducedMotion();
     const art = { atlas: new Image(), pep: new Image(), chock: new Image() };
     const paint = createPainter(c, art, actors, he, low);
-    const game = newRound(id, (s) => {
-      paint.signal(s);
-      sound.play(s);
-    }, pace);
+    paint.view(viewRef.current);
+    const game = newRound(
+      id,
+      (s) => {
+        paint.signal(s);
+        if (!previewPace) sound.play(s);
+      },
+      pace,
+    );
     let active: Phase = "ready",
       previous = "",
       last = 0,
@@ -151,12 +274,32 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
       disposed = false,
       dirty = true;
     const heldKeys = new Set<string>();
+    let aimed: { x: number; y: number; id: number } | undefined;
+    let lastTap: (Point & { at: number }) | undefined;
+    let finishTime = 0,
+      lastIdlePaint = 0;
+    function camera(value: boolean) {
+      paint.view(value);
+      dirty = true;
+    }
+    function dash() {
+      if (game.id !== "echo-heist" || game.done || active === "paused") return;
+      if (game.quickDash()) {
+        if (active === "ready") {
+          active = "play";
+          last = 0;
+        }
+        refresh();
+      }
+    }
     const resize = () => {
       const factor = Math.min(2, window.devicePixelRatio || 1);
       const w = Math.min(1920, Math.max(640, Math.round(el.clientWidth * factor)));
-      if (el.width !== w) {
+      const h = Math.round(w * Math.max(9 / 16, el.clientHeight / Math.max(1, el.clientWidth)));
+      if (el.width !== w || el.height !== h) {
         el.width = w;
-        el.height = Math.round((w * 9) / 16);
+        el.height = h;
+        if (game.done) paint.draw(game, 0, false);
       }
       setWidth(Math.max(24, Math.round(el.clientWidth * 0.083)));
       dirty = true;
@@ -165,15 +308,34 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
     const observer = new ResizeObserver(resize);
     observer.observe(el);
     function refresh() {
-      const data = status(game, he);
-      const key = [active, game.points, data.counter, data.prompt, data.action].join("|");
+      const data = readout(game, he);
+      const key = [
+        active,
+        game.points,
+        data.counter,
+        data.prompt,
+        data.action,
+        data.pose,
+        data.dashWait,
+        data.power,
+        data.aiming,
+      ].join("|");
       if (previous !== key) {
         previous = key;
         setUi({ ...data, phase: active, points: game.points });
       }
     }
     function pause() {
-      if (active !== "play") return;
+      aimed = undefined;
+      lastTap = undefined;
+      if (active !== "play") {
+        if (active === "ready") {
+          game.clear();
+          dirty = true;
+          refresh();
+        }
+        return;
+      }
       active = "paused";
       heldKeys.clear();
       game.clear();
@@ -206,7 +368,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
       game.release();
       if (game.id === "echo-heist") game.direction = { x: 0, y: 0 };
     }
-    controls.current = { pause, resume, act, release, direction };
+    controls.current = { pause, resume, act, release, direction, camera, dash };
     const frame = (now: number) => {
       if (disposed) return;
       if (active === "play" && el.closest("[inert]")) pause();
@@ -223,16 +385,32 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
           game.clear();
         }
         dirty = true;
-      } else if (active === "ready" && game.id === "flip-fever") {
-        game.elapsed += dt;
+      } else if (active === "ready") {
+        if (game.id === "flip-fever") game.elapsed += dt;
+        // Keep the moving aim responsive. Idle scenery can use a slower clock.
+        dirty = dirty || game.id === "flip-fever" || (!low && now - lastIdlePaint >= 1000 / 25);
+      } else if (active === "result" && finishTime < 1.1) {
+        finishTime += dt;
         dirty = true;
       }
       if (dirty) {
-        paint.draw(game, dt);
+        const elapsed =
+          active === "ready" && lastIdlePaint ? Math.min(0.09, (now - lastIdlePaint) / 1000) : dt;
+        paint.draw(game, active === "paused" ? 0 : elapsed, active === "ready");
+        lastIdlePaint = now;
+        const fraction =
+          game.id === "skyshift"
+            ? game.run / (game.gates.at(-1)!.x - 210)
+            : game.id === "flip-fever"
+              ? (game.shot + (game.wait > 0 ? 1 : game.ball ? Math.min(1, game.ball.age / 1.36) : 0)) /
+                game.tosses
+              : 1 - game.time / game.seconds;
+        if (track.current)
+          track.current.style.transform = "scaleX(" + Math.max(0, Math.min(1, fraction)) + ")";
         dirty = false;
         refresh();
       }
-      if (!game.done) raf = requestAnimationFrame(frame);
+      if (!game.done || finishTime < 1.1) raf = requestAnimationFrame(frame);
     };
     function load(img: HTMLImageElement, src: string) {
       img.onload = () => {
@@ -240,7 +418,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
       };
       img.src = src;
     }
-    load(art.atlas, STUDIO3_HORIZON.atlas);
+    load(art.atlas, STUDIO3_HORIZON.stage[id]);
     if (id === "flip-fever") {
       load(art.pep, STUDIO3_CAST.pep.src360);
       load(art.chock, STUDIO3_CAST.chock.src360);
@@ -250,21 +428,63 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
     };
     const point = (e: PointerEvent) => {
       const bounds = el.getBoundingClientRect();
-      return {
-        x: Math.min(893, Math.max(67, ((e.clientX - bounds.left) * 960) / bounds.width)),
-        y: Math.min(461, Math.max(102, ((e.clientY - bounds.top) * 540) / bounds.height)),
-      };
+      return paint.pointer(
+        id,
+        (e.clientX - bounds.left) / bounds.width,
+        (e.clientY - bounds.top) / bounds.height,
+      );
     };
     function down(e: PointerEvent) {
       if (!e.isPrimary || e.button !== 0 || game.done || active === "paused") return;
       e.preventDefault();
       el.focus({ preventScroll: true });
       el.setPointerCapture(e.pointerId);
-      act(point(e));
+      const p = point(e);
+      if (game.id === "flip-fever" && !game.ball && game.wait <= 0) {
+        aimed = { x: e.clientX, y: e.clientY, id: e.pointerId };
+        return;
+      }
+      if (game.id === "echo-heist") {
+        const at = e.timeStamp;
+        if (
+          lastTap &&
+          at - lastTap.at < 330 &&
+          Math.hypot(lastTap.x - p.x, lastTap.y - p.y) < 120 &&
+          game.dash(p)
+        ) {
+          lastTap = undefined;
+          refresh();
+          return;
+        }
+        lastTap = { ...p, at };
+      }
+      act(p);
     }
     function move(e: PointerEvent) {
-      if (game.id === "echo-heist" && active === "play" && el.hasPointerCapture(e.pointerId))
-        game.target = point(e);
+      if (!el.hasPointerCapture(e.pointerId) || active === "paused" || game.done) return;
+      if (game.id === "flip-fever" && aimed?.id === e.pointerId) {
+        if (game.manualAim === null && Math.hypot(e.clientX - aimed.x, e.clientY - aimed.y) < 6) return;
+        game.aim(point(e).x);
+        dirty = true;
+        refresh();
+      }
+      if (game.id === "echo-heist" && active === "play") game.target = point(e);
+    }
+    function up(e: PointerEvent) {
+      if (aimed?.id === e.pointerId) {
+        move(e);
+        aimed = undefined;
+        act();
+      }
+    }
+    function cancel(e: PointerEvent) {
+      if (aimed?.id === e.pointerId) {
+        aimed = undefined;
+        game.clear();
+        dirty = true;
+        refresh();
+      }
+      release();
     }
     function key(e: KeyboardEvent) {
       if (
@@ -282,6 +502,16 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
         return;
       }
       if (active === "paused") return;
+      if (id === "skyshift" && e.code === "KeyC" && e.type === "keydown" && !e.repeat) {
+        viewRef.current = !viewRef.current;
+        setChase(viewRef.current);
+        camera(viewRef.current);
+        return;
+      }
+      if (id === "echo-heist" && (e.code === "ShiftLeft" || e.code === "ShiftRight")) {
+        if (e.type === "keydown" && !e.repeat) dash();
+        return;
+      }
       if (id === "echo-heist" && Object.hasOwn(arrows, e.code)) {
         e.preventDefault();
         if (e.type === "keydown") heldKeys.add(e.code);
@@ -298,7 +528,8 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
     }
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointermove", move);
-    el.addEventListener("lostpointercapture", release);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("lostpointercapture", cancel);
     window.addEventListener("keydown", key);
     window.addEventListener("keyup", key);
     window.addEventListener("blur", pause);
@@ -314,7 +545,8 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
       for (const image of Object.values(art)) image.onload = null;
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
-      el.removeEventListener("lostpointercapture", release);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("lostpointercapture", cancel);
       window.removeEventListener("keydown", key);
       window.removeEventListener("keyup", key);
       window.removeEventListener("blur", pause);
@@ -328,30 +560,48 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
   return (
     <section
       className="hzn"
-      style={{ "--hzn-scene": `url("${STUDIO3_HORIZON.atlas}")` } as CSSProperties}
+      style={{ "--hzn-scene": `url("${STUDIO3_HORIZON.stage[id]}")` } as CSSProperties}
       data-horizon={id}
       data-phase={phase}
       data-pace={pace}
+      data-power={ui.power || undefined}
+      data-view={id === "skyshift" ? (chase ? "chase" : "side") : undefined}
+      data-preview={previewPace ? "" : undefined}
+      data-aiming={ui.aiming || undefined}
       dir={he ? "rtl" : "ltr"}
     >
       <div className="hzn__score" aria-hidden="true">
-        <b>{ui.points}</b>
+        <b key={ui.points}>{ui.points}</b>
         <div>
           <div className="hzn__stars">
             {targets.map((goal) => (
-              <Star key={goal} fill={ui.points >= goal ? "currentColor" : "none"} />
+              <Star
+                key={goal}
+                data-earned={ui.points >= goal || undefined}
+                fill={ui.points >= goal ? "currentColor" : "none"}
+              />
             ))}
           </div>
           <span>{next ? l("Next star at ", "הכוכב הבא ב־") + next : l("All stars!", "כל הכוכבים!")}</span>
         </div>
       </div>
       <div className="hzn__arena">
+        <div className="hzn__hud" dir={he ? "rtl" : "ltr"}>
+          <span>{ui.counter}</span>
+          <span>{ui.prompt}</span>
+          <b data-horizon-points="" key={ui.points}>
+            {ui.points}
+          </b>
+        </div>
+        <div className="hzn__progress" aria-hidden="true">
+          <div ref={track} />
+        </div>
         <div ref={stage} className="hzn__stage" dir="ltr">
           <canvas
             ref={canvas}
             tabIndex={play ? 0 : -1}
             role="application"
-            aria-label={copy.title + ". " + instruction}
+            aria-label={copy.title + ". " + instruction + " " + keys + " " + l("P to pause.", "P להשהיה.")}
           />
           {Array.from({ length: id === "echo-heist" ? 4 : 1 }, (_, i) => (
             <div
@@ -368,7 +618,8 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
               {sheet ? (
                 <HeroFigure
                   sheet={sheet}
-                  pose={phase === "result" ? "cheer" : id === "flip-fever" ? "hold-up" : "dash"}
+                  pose={phase === "result" ? "cheer" : i ? "dash" : ui.pose}
+                  kick={i ? 0 : ui.points}
                   x={width / 2}
                   y={width}
                   height={width}
@@ -384,16 +635,11 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
               )}
             </div>
           ))}
-          <div className="hzn__hud" dir={he ? "rtl" : "ltr"}>
-            <span>{ui.counter}</span>
-            <span>{ui.prompt}</span>
-            <b data-horizon-points="">{ui.points}</b>
-          </div>
         </div>
       </div>
       {play ? (
         <div className="hzn__panel">
-          <p>{phase === "ready" ? instruction : ui.hint}</p>
+          <p>{phase === "ready" && !ui.aiming ? instruction : ui.hint}</p>
           {session.mark !== null && (
             <strong>
               {l("Beat", "שיא לשבירה")} {session.mark}
@@ -408,6 +654,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
                   canvas.current?.focus({ preventScroll: true });
                 }}
               >
+                <ActionIcon aria-hidden="true" />
                 {ui.action}
               </button>
             ) : (
@@ -428,7 +675,40 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
                   }
                 }}
               >
+                <ActionIcon aria-hidden="true" />
                 {ui.action}
+              </button>
+            )}
+            {id === "skyshift" && (
+              <button
+                type="button"
+                className="hzn__camera"
+                data-camera-switch=""
+                aria-pressed={chase}
+                aria-label={l("Chase camera", "מצלמת מעקב")}
+                onClick={() => {
+                  viewRef.current = !viewRef.current;
+                  setChase(viewRef.current);
+                  controls.current?.camera(viewRef.current);
+                  canvas.current?.focus({ preventScroll: true });
+                }}
+              >
+                <Camera aria-hidden="true" />
+                <span>{chase ? l("Side", "מהצד") : l("Chase", "מעקב")}</span>
+              </button>
+            )}
+            {id === "echo-heist" && (
+              <button
+                type="button"
+                data-horizon-dash=""
+                disabled={!!ui.dashWait}
+                onClick={() => {
+                  controls.current?.dash();
+                  canvas.current?.focus({ preventScroll: true });
+                }}
+              >
+                <Zap aria-hidden="true" />
+                {ui.dashWait ? ui.dashWait + l("s", " ש׳") : l("Dash", "זינוק")}
               </button>
             )}
             {phase === "play" && (
@@ -443,13 +723,17 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
           {phase === "result" ? (
             <>
               <strong>
-                {ui.points} {l("points", "נקודות")}
+                <Trophy aria-hidden="true" size={22} /> {ui.points} {l("points", "נקודות")}
                 <span
                   className="hzn__stars"
                   aria-label={targets.filter((goal) => ui.points >= goal).length + "/3"}
                 >
                   {targets.map((goal) => (
-                    <Star key={goal} fill={ui.points >= goal ? "currentColor" : "none"} />
+                    <Star
+                      key={goal}
+                      data-earned={ui.points >= goal || undefined}
+                      fill={ui.points >= goal ? "currentColor" : "none"}
+                    />
                   ))}
                 </span>
               </strong>

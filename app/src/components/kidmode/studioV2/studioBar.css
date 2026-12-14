@@ -37,6 +37,8 @@
   .arbor-play>.studio-v2-bar>button:not([data-kid-back]){min-inline-size:48px!important}
   .arbor-play>.studio-v2-bar .kid-sun{inline-size:34px;block-size:34px}
   .arbor-play>.studio-v2-bar .kid-sun svg{inline-size:30px;block-size:30px}
+  /* Reserve the caption inside a solid header. The next surface paints above its lower edge. */
+  .arbor-play>.studio-v2-bar:not([data-kid-bar-float]){padding-block-end:12px!important}
   .arbor-play>.studio-v2-bar>div:has(>[data-kid-exit-caption]){flex:none}
   .arbor-play>.studio-v2-bar>div>[data-kid-exit-caption]{position:absolute;inset-block-start:calc(100% + 2px);inset-inline-end:0}
   .arbor-play>.studio-v2-bar>div>button:has(>[data-kid-exit-leaf]){inline-size:48px!important;block-size:48px!important}

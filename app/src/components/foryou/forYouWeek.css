@@ -13,8 +13,8 @@
 .ds .fyw-ai{margin:0;font-family:var(--font-sans) !important;display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-cap);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--k-step)}
 .ds .fyw-hd{margin:0;font-family:var(--font-sans) !important;display:flex;align-items:center;gap:8px;font-size:var(--fs-cap);font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink)}
 .ds .fyw-hd i{display:block;width:3px;height:12px;border-radius:2px;background:var(--k-step)}
-.ds .fyw-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:0;font:600 var(--fs-sm) var(--font-sans);cursor:pointer;white-space:nowrap;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--rule-strong)}
-.ds .fyw-btn.pri{background:var(--k-step);color:var(--card);box-shadow:none}
+/* base: the shared For You pill (design/ds.css, the For You pill); Week labels stay on one line */
+.ds .fyw-btn{white-space:nowrap}
 .ds .fyw-btn.missed{background:var(--well);box-shadow:inset 0 0 0 1.5px var(--rule-strong);color:var(--ink-soft)}
 .ds .fyw-btn:disabled{opacity:.55;cursor:default}
 .ds .fyw-q{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:999px;border:0;font:600 var(--fs-sm) var(--font-sans);cursor:pointer;background:var(--k-step-w);color:var(--k-step-i)}

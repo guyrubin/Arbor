@@ -1,0 +1,258 @@
+/* One invitation, one set of room cards and one fixed dock. The actor has a measured
+   space of its own so a longer invitation or a late plan cannot move the artwork. */
+.studio-v2.s3-home {
+  --s3-rail-h: 86px;
+  --home-gap: clamp(9px, 1.4vw, 18px);
+  min-block-size: 0;
+  row-gap: 10px;
+}
+.s3-home .s3-home__main {
+  position: relative;
+  inline-size: min(100%, 1380px);
+  justify-self: center;
+  grid-template-columns: minmax(240px, 29%) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--home-gap);
+  overflow: visible;
+}
+.s3-home .s3-home__stage {
+  display: grid;
+  grid-template: 156px minmax(0, 1fr) / minmax(0, 1fr);
+  align-items: end;
+  justify-items: center;
+  gap: 6px;
+}
+.s3-home .s3-home__actor {
+  display: grid;
+  place-items: center;
+  place-self: stretch;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+.s3-home .s3-home__bubble {
+  margin: 0;
+  padding: 14px 18px 18px;
+  gap: 12px;
+  border-radius: 24px;
+  max-inline-size: min(336px, 100%);
+}
+.s3-home .s3-home__bubble > button {
+  min-block-size: 48px;
+  max-inline-size: 100%;
+  padding: 6px 18px;
+  gap: 6px;
+  font-size: clamp(15px, 1.5vw, 18px);
+  white-space: normal;
+  line-height: 1.15;
+}
+.s3-home .s3-home__bubble > button > svg { flex: none; }
+.s3-home__another {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  inset-inline-end: 2%;
+  inset-block-end: 6%;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: 50%;
+  color: var(--studio-teal-ink);
+  background: var(--studio-surface);
+  box-shadow: var(--k-d2);
+}
+
+/* Three equal doors, or a centred second pair for children with five rooms. */
+.s3-home[data-s3-places] .s3-home__places {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: var(--home-gap);
+  place-self: center;
+  inline-size: 100%;
+  block-size: min(100%, 640px);
+}
+.s3-home[data-s3-places] .s3-place {
+  grid-column: span 2;
+  min-block-size: 0;
+  padding: clamp(5px, .7vw, 10px);
+  border-radius: clamp(17px, 2vw, 28px);
+  text-align: center;
+}
+.s3-home[data-s3-places="5"] .s3-place:nth-child(4) { grid-column: 2 / span 2; }
+.s3-home:is([data-s3-places="2"], [data-s3-places="4"]) .s3-place { grid-column: span 3; }
+.s3-home[data-s3-places="1"] .s3-place { grid-column: 2 / span 4; }
+.s3-home:is([data-s3-places="1"], [data-s3-places="2"], [data-s3-places="3"]) .s3-home__places {
+  block-size: min(100%, 25vw, 355px);
+}
+.s3-home .s3-place__art {
+  flex: 1 1 0;
+  min-block-size: 0;
+  border-radius: clamp(12px, 1.4vw, 20px);
+  aspect-ratio: auto;
+}
+.s3-home .s3-place__text { flex: none; padding: 8px 2px 3px; text-wrap: balance; }
+.s3-home[data-s3-places] .s3-place__text strong {
+  font-size: clamp(16px, 1.6vw, 22px);
+  line-height: 1.35;
+}
+.s3-home[data-s3-places="0"] .s3-home__stage { grid-column: 1 / -1; }
+
+/* Keep an invitation distinct from resuming a saved work. A running plan opens
+   in the guide or in the rail after asking for another suggestion, never both. */
+.s3-home .s3-rail { justify-self: center; inline-size: min(100%, 660px); }
+.s3-home .s3-rail--plan { flex-direction: row; align-items: center; }
+.s3-home .s3-rail--plan .s3-rail__actions { flex-shrink: 0; }
+.s3-home .s3-rail--continue .s3-rail__quest {
+  padding: 4px 8px;
+  min-block-size: 0;
+  border-radius: 16px;
+  gap: 10px;
+  white-space: normal;
+}
+.s3-home .s3-rail--continue .studio-v2__action-button {
+  background: var(--studio-action);
+  box-shadow: none;
+}
+.s3-home .s3-rail--continue .studio-v2__action-button small { color: inherit; }
+.s3-home .s3-rail--continue .s3-rail__go { color: var(--studio-ink); }
+
+.s3-home .s3-dock {
+  inline-size: min(100%, 900px);
+  justify-self: center;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding: 8px;
+  gap: 8px;
+  border-radius: 26px;
+}
+.s3-home .s3-dock__mini {
+  min-inline-size: 0;
+  padding: 0 2px;
+  block-size: 58px;
+  box-shadow: var(--k-d1);
+  border-radius: 18px;
+}
+.s3-home .s3-dock__mini > svg { color: var(--studio-teal-ink); }
+.s3-home .s3-dock__mini[aria-expanded="true"] {
+  background: var(--studio-teal-soft);
+  box-shadow: inset 0 0 0 2px var(--studio-teal-ink);
+}
+.s3-home[data-s3-sheet] .s3-home__main { grid-row: main-start / rail-end; }
+.s3-home[data-s3-sheet] .s3-home__main > .s3-sheet { inset: 0; }
+.s3-home .s3-sheet { scroll-padding-block-start: 78px; }
+.s3-home .s3-sheet__head, .s3-home .s3-sheet__room { flex: none; }
+
+@media (max-width: 760px), (orientation: portrait) {
+  .studio-v2.s3-home {
+    --s3-rail-h: 84px;
+    row-gap: 9px;
+    padding: 12px 12px max(12px, env(safe-area-inset-bottom));
+  }
+  .s3-home .s3-home__main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) min(60%, 76vw);
+  }
+  .s3-home:is([data-s3-places="1"], [data-s3-places="2"], [data-s3-places="3"]) .s3-home__main {
+    grid-template-rows: minmax(0, 1fr) min(48%, 46vw);
+  }
+  .s3-home[data-s3-places="0"] .s3-home__main { grid-template-rows: minmax(0, 1fr); }
+  .s3-home[data-s3-places] .s3-home__places { block-size: 100%; }
+  .s3-home .s3-home__stage {
+    grid-template: minmax(0, 1fr) / minmax(0, 43%) minmax(0, 1fr);
+    align-items: center;
+    gap: 6px;
+  }
+  .s3-home .s3-home__bubble {
+    order: 2;
+    justify-self: start;
+    align-self: center;
+    padding: 11px 12px 15px;
+    gap: 9px;
+    overflow: visible;
+    max-block-size: none;
+  }
+  .s3-home .s3-home__bubble::after {
+    inset-block: 50% auto;
+    inset-inline-start: -6px;
+    translate: 0 -50%;
+  }
+  .s3-home .s3-home__bubble > button { padding: 6px 12px; }
+}
+@media (max-width: 900px), (max-height: 620px), (orientation: portrait) and (max-width: 1000px) {
+  .s3-home .s3-place__text small { display: none; }
+  .s3-home .s3-place__text { padding: 5px 0 1px; min-block-size: 2.45em; justify-content: center; }
+  .s3-home[data-s3-places] .s3-place__text strong { font-size: clamp(14px, 3.8vw, 17px); }
+}
+@media (max-width: 640px), (max-height: 520px) {
+  .s3-home .s3-dock { padding: 5px; gap: 4px; border-radius: 20px; }
+  .s3-home .s3-dock__mini {
+    flex-direction: column;
+    gap: 3px;
+    padding: 0;
+    border-radius: 15px;
+    block-size: 56px;
+    font-size: clamp(12px, 3.55vw, 15px);
+  }
+  .s3-home .s3-dock__mini > svg { inline-size: 22px; block-size: 22px; }
+  .s3-home .s3-rail__quest { gap: 8px; }
+  .s3-home .s3-rail__go, .s3-home .s3-rail__actions > button { gap: 4px; padding-inline: 8px; font-size: 14px; }
+  .s3-home .s3-rail__thumb { inline-size: 44px; block-size: 44px; }
+  .s3-home .s3-rail__quest strong { font-size: 15px; }
+  .s3-home .s3-rail--plan:has([data-kid-plan-open]) { flex-direction: column; align-items: stretch; padding-block: 5px; gap: 5px; }
+  .s3-home .s3-home__another { inline-size: 29px; block-size: 29px; }
+  .s3-home .s3-place__cue { inset-block-start: 8px; inset-inline-end: 8px; inline-size: 26px; block-size: 26px; }
+  .s3-home .s3-place__cue > svg { inline-size: 16px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .studio-v2.s3-home { --s3-rail-h: 62px; row-gap: 6px; }
+  .s3-home .s3-home__main {
+    grid-template-columns: minmax(238px, 35%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .s3-home .s3-home__stage { grid-template: minmax(0, 1fr) / minmax(0, 43%) minmax(0, 1fr); }
+  .s3-home .s3-home__bubble { align-self: center; padding: 8px 9px 13px; gap: 6px; }
+  .s3-home .s3-home__bubble > button { padding: 4px 8px; font-size: 14px; min-block-size: 44px; }
+  .s3-home .s3-dock__mini { block-size: 52px; }
+  .s3-home .s3-rail--plan:has([data-kid-plan-open]) { flex-direction: row; align-items: center; }
+  .s3-home[data-s3-sheet] .s3-home__main { grid-row: main; }
+}
+
+/* The picture and the title identify each tile without a second symbol overlay. */
+.s3-home .s3-tile .studio-activity-picture__symbol { display: none; }
+.s3-home .s3-home__figure .studio-v2__hero-portrait {
+  position: absolute;
+  inset-block-end: 20px;
+  block-size: 260px;
+  display: grid;
+  place-items: center;
+  border: 7px solid var(--studio-surface);
+  border-radius: 50%;
+  background: var(--studio-mist);
+  overflow: hidden;
+  box-shadow: var(--k-d2);
+}
+.s3-home .s3-home__figure .studio-v2__hero-portrait img { object-fit: cover; object-position: center; }
+@media (max-width: 480px) and (max-height: 720px) {
+  .s3-home .s3-home__bubble { gap: 6px; padding: 8px 10px 12px; }
+  .s3-home .s3-home__bubble > p { font-size: 14px; line-height: 1.18; }
+  .s3-home .s3-home__bubble > button { padding: 4px 10px; min-block-size: 44px; }
+  .s3-home .s3-home__main { grid-template-rows: minmax(0, 1fr) min(57%, 76vw); }
+}
+@media (max-width: 399px), (orientation: landscape) and (max-height: 520px) {
+  .s3-home [data-studio-open-quest] .s3-rail__thumb { display: none; }
+}
+
+/* Each maker draws its own scene in a lazy chunk. Keep its distinct symbol visible
+   during the first download without shifting the title or the hit target. */
+.s3-home .s3-tile .studio-maker-cover:empty {
+  background: radial-gradient(ellipse at center, var(--studio-surface), var(--studio-teal-soft));
+}
+.s3-home .s3-tile .studio-maker-cover:empty ~ .studio-activity-picture__symbol {
+  display: grid;
+  place-items: center;
+  inset: 0;
+  margin: auto;
+  border-radius: 50%;
+  color: var(--studio-teal-ink);
+  box-shadow: var(--k-d1);
+  transform: scale(1.35);
+}

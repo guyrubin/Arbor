@@ -57,6 +57,17 @@ describe("art states (v3 cues)", () => {
     expect(timerDelay([{ id: "x", overlays: [], cue: { afterMs: 2000 }, silentAfterMs: 3000 }], 0, false)).toBe(2000);
   });
 
+  it("waits for the reader between states, even on a silent, skipped or finished clip", () => {
+    const states = [S[0], { ...S[1], waitForTap: true }, S[2]];
+    expect(timerDelay(states, 1, true)).toBeNull();
+    expect(timerDelay(states, 1, false)).toBeNull();
+    expect(cueMs(states[1], 10000, { boom: 1 })).toBeNull();
+    expect(audioStage(states, 0, clock(10000, 10000, true), { boom: 1 })).toBe(1);
+    expect(audioStage(states, 1, clock(10000, 10000, true), {})).toBe(1);
+    expect(nextIntent(true, false, false)).toBe("reveal");
+    expect(audioStage(states, 2, clock(10000, 10000, true), {})).toBe(3);
+  });
+
   it("the flight plate and pose come at stage 1; the dust shows only in its state; the quiet plate last", () => {
     expect([0, 1, 2, 3].map((n) => statePlateAt(S, n))).toEqual([null, "PL7-flight", "PL7-flight", "PL7-quiet"]);
     expect([0, 1, 3].map((n) => statePoseAt(S, n))).toEqual([null, "sling-release", "sling-release"]);

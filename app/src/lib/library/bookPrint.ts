@@ -17,7 +17,7 @@
 import { deliverPrintableHtml, slugForFile } from "../reportExport";
 import { isolate } from "../i18n";
 import { fmtDayV10 } from "../formatDate";
-import { getPlate, LIBRARY_BOOKS } from "./books";
+import { getPlate, LIBRARY_BOOKS, publishedBook } from "./books";
 import { fillHero, heGender, labelFor, lineFor } from "./bookText";
 import { plateReviewed } from "./platePolicy";
 import type { Book, BookLang, BookReaderChild } from "./types";
@@ -64,13 +64,13 @@ const esc = (v: string) => v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 
 /** The shelf books that may be printed: real library books (never fixtures or plans). */
 export function printableBooks(): Book[] {
-  return Object.values(LIBRARY_BOOKS);
+  return Object.values(LIBRARY_BOOKS).filter(book => publishedBook(book.id) && !book.credits);
 }
 
 /** The whole printable document, or null for an unknown book. */
 export function renderBookPrintHtml({ bookId, child, lang, now, origin }: BookPrintInput): string | null {
   const book = Object.prototype.hasOwnProperty.call(LIBRARY_BOOKS, bookId) ? LIBRARY_BOOKS[bookId] : undefined;
-  if (!book) return null;
+  if (!book || book.credits || !publishedBook(book.id)) return null;
   const c = BOOK_PRINT_COPY[lang];
   const first = child.name?.trim().split(/\s+/)[0] || (lang === "he" ? "הילד" : "your child");
   // The copy isolates the name for its own paragraph (EN: LTR, HE: RTL).

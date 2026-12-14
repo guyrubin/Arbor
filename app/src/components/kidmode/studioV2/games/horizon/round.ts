@@ -19,6 +19,7 @@ export type Cue =
   | "gem"
   | "bank"
   | "drop"
+  | "dash"
   | "finish";
 export type Signal = Point & { cue: Cue; points: number; pitch: number };
 export type Emit = (signal: Signal) => void;
@@ -164,6 +165,7 @@ export class FlipRound extends Base {
   wait = 0;
   elapsed = 0;
   ball: Toss | null = null;
+  trail: Point[] = [];
   splash = 0;
   landed = 0;
   berries() {
@@ -183,7 +185,18 @@ export class FlipRound extends Base {
       (this.shot < 2 ? 0 : (this.shot < 5 ? 53 : 84) * Math.sin(this.time * (this.shot < 5 ? 1.67 : 2.08)))
     );
   }
+  // A tap uses the moving sight. Dragging takes over the same trajectory,
+  // so berries, stack height and the second tap still use the same physics.
+  manualAim: number | null = null;
+  aim(x: number) {
+    if (!this.done && !this.ball && this.wait <= 0) this.manualAim = clamp(x, 355, 884);
+  }
+  clear() {
+    super.clear();
+    this.manualAim = null;
+  }
   aimX() {
+    if (this.manualAim !== null) return this.manualAim;
     if (this.pace === "gentle") {
       const centre = orders[this.shot] ? 794 : 518;
       return centre + 90 * Math.sin(this.elapsed * 1.32);
@@ -211,6 +224,7 @@ export class FlipRound extends Base {
       }
       this.award("puff", b.x, b.y);
     } else {
+      this.trail = [];
       this.ball = {
         x: panX,
         y: panY,
@@ -220,6 +234,7 @@ export class FlipRound extends Base {
         puff: false,
         puffAt: 0,
       };
+      this.manualAim = null;
       this.award("flip", panX, panY);
     }
   }
@@ -240,6 +255,10 @@ export class FlipRound extends Base {
     this.elapsed += step;
     const b = this.ball;
     if (!b) return;
+    if (!this.trail.length || b.x-this.trail.at(-1)!.x>5) {
+      this.trail.push({x:b.x,y:b.y});
+      if (this.trail.length>15) this.trail.shift();
+    }
     b.age += step;
     b.y += b.vy * step + 0.5 * gravity * step * step;
     b.vy += gravity * step;
@@ -333,6 +352,30 @@ export class EchoRound extends Base {
   history: Skate[] = [];
   copies: Skate[] = [];
   direction = { x: 0, y: 0 };
+  dashLeft = 0;
+  recharge = 0;
+  readonly cooldown = this.pace === "gentle" ? 2 : 3.5;
+  dash(point?: Point) {
+    if (this.done || this.recharge > 0) return false;
+    const steering = this.direction.x || this.direction.y;
+    const goal = point ?? (steering ? null : this.target);
+    if (!steering && (!goal || Math.hypot(goal.x - this.x, goal.y - this.y) < 10)) return false;
+    if (point) this.direction = { x: 0, y: 0 };
+    this.target = goal;
+    this.recharge = this.cooldown;
+    this.dashLeft = .29;
+    this.safe = Math.max(this.safe, .42);
+    this.award("dash", this.x, this.y);
+    return true;
+  }
+  // With no heading, the Dash button finds the nearest gem, or the bank
+  // if carrying one. A double tap on the floor always picks its own heading.
+  quickDash() {
+    if (this.target || this.direction.x || this.direction.y) return this.dash();
+    const distance = (p: Point) => Math.hypot(p.x - this.x, p.y - this.y);
+    const closest = this.diamonds.filter(d => !d.off && !d.blocked).sort((a,b) => distance(a) - distance(b))[0];
+    return this.dash(this.carried || !closest ? { x: 480, y: 277 } : closest);
+  }
   gems() {
     return maps[this.banks % maps.length].map(([x, y]) => ({
       x,
@@ -353,7 +396,9 @@ export class EchoRound extends Base {
     if (this.done) return;
     this.time += step;
     let { x: dx, y: dy } = this.direction,
-      speed = 284 * step;
+      speed = (this.dashLeft > 0 ? 895 : 284) * step;
+    this.dashLeft = Math.max(0, this.dashLeft - step);
+    this.recharge = Math.max(0, this.recharge - step);
     if (dx || dy) this.target = null;
     else if (this.target) {
       dx = this.target.x - this.x;

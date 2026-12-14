@@ -17,6 +17,8 @@ import React, { useState } from "react";
 import type { HeroPackId } from "../../types";
 import { kidArtSrcSet, sharedKidArt, storyCoverArt, storySceneArt, storySceneHasCast, type KidArt, type KidThemeId, type StudioArtKey } from "../../lib/kidThemeManifest";
 import { storyBookArt } from "../../lib/storyPlateArt";
+import { BookReturn } from "./BookReturn";
+import { StoryProp } from "./StoryProp";
 import "./kidBookCover.css";
 
 /** Legacy pack colours remain available to catalogue callers. The shared
@@ -48,6 +50,9 @@ export interface KidBookCoverProps {
   onOpen: () => void;
   /** "row" = fixed width for the home shelf; "grid" = fills its column. */
   layout: "row" | "grid";
+  /** My books aligns its titles below the illustrations, including scenes. */
+  shelfCaption?: boolean;
+  lang?: "en" | "he";
   /** B-KID-122: a cover in the first row loads eagerly (no blank card for
    *  seconds on first paint); the rest stay lazy. */
   eager?: boolean;
@@ -123,7 +128,7 @@ export function KidBookTitleCard({ title, pack, hero, heroSize = 44, titleSize =
       {standing && <span className="kid-book-cover__ground" />}
       {standing && <img src={figure!} alt="" draggable={false} decoding="async" loading="lazy" data-kid-book-own-figure="" className="kid-book-cover__figure" />}
       <span className="kid-book-cover__spine" />
-      {art ? (
+      {title && (art ? (
         <span data-kid-book-title-plate="" style={{ position: "absolute", ...(standing ? { insetBlockStart: 8 } : { insetBlockEnd: 8 }), insetInlineStart: 16, insetInlineEnd: 8, padding: "8px 10px", background: "var(--studio-frost)", border: "1px solid var(--studio-surface)", borderRadius: 12, boxShadow: "0 6px 16px var(--studio-shade)", backdropFilter: "blur(6px)" }}>
           <span data-kid-book-card-title="" style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 3, overflow: "hidden", textAlign: "center", fontFamily: "var(--studio-font)", fontWeight: 800, fontSize: titleSize, lineHeight: 1.15, color: "var(--studio-graphite)" }}>
             {title}
@@ -135,7 +140,7 @@ export function KidBookTitleCard({ title, pack, hero, heroSize = 44, titleSize =
             {title}
           </span>
         </span>
-      )}
+      ))}
       {hero && !standing && (
         <span data-kid-book-own-hero="" style={{ position: "absolute", ...(art ? { insetBlockStart: inset + 4, insetInlineStart: 16 + inset } : { insetBlockEnd: inset, insetInlineEnd: inset }), inlineSize: heroSize, blockSize: heroSize, display: "grid", placeItems: "center", overflow: "hidden", borderRadius: 999, background: "var(--studio-surface)", border: "1px solid var(--studio-line)" }}>
           {hero}
@@ -153,7 +158,7 @@ export function isKidCoverLoaded(currentArtSrc: string | null, loadedArtSrc: str
   return currentArtSrc !== null && currentArtSrc === loadedArtSrc;
 }
 
-export function KidBookCover({ storyId, title, pack, theme, read, readLabel, onOpen, layout, eager = false, hero, plate, figure }: KidBookCoverProps) {
+export function KidBookCover({ storyId, title, pack, theme, read, readLabel, onOpen, layout, eager = false, hero, plate, figure, shelfCaption = false, lang = "en" }: KidBookCoverProps) {
   const art = storyCoverArt(theme, storyId);
   const portraitSlot = storyBookArt(theme, storyId)?.cover.heroSlot;
   // B-KID-122: until the picture has loaded the slot shows the book's own
@@ -161,7 +166,7 @@ export function KidBookCover({ storyId, title, pack, theme, read, readLabel, onO
   // it (no fade under reduced motion). The slot's 3:4 box never changes size.
   const [loadedArt, setLoadedArt] = useState<string | null>(null);
   const loaded = isKidCoverLoaded(art?.src480 ?? null, loadedArt);
-  const titledCard = !art && layout === "grid";
+  const titledCard = !art && layout === "grid" && !shelfCaption;
   return (
     <button
       type="button"
@@ -182,13 +187,13 @@ export function KidBookCover({ storyId, title, pack, theme, read, readLabel, onO
         gap: 6,
         flexShrink: 0,
         inlineSize: layout === "row" ? KID_BOOK_ROW_WIDTH : "100%",
-        minBlockSize: 44,
+        minBlockSize: 48,
       }}
     >
       <span className="kid-book-cover__object" style={{ position: "relative", display: "block", overflow: "hidden", inlineSize: "100%", aspectRatio: KID_BOOK_ASPECT, background: "var(--studio-pearl)" }}>
         {art ? (
           <>
-          <KidBookTitleCard title={title} pack={pack} />
+          <KidBookTitleCard title={shelfCaption ? "" : title} pack={pack} />
           <img
             src={art.src480}
             srcSet={kidArtSrcSet(art)}
@@ -210,8 +215,9 @@ export function KidBookCover({ storyId, title, pack, theme, read, readLabel, onO
           {portraitSlot && hero && <span data-kid-book-own-hero="" style={{ position: "absolute", left: `${portraitSlot.centerX * 100}%`, bottom: `${(1 - portraitSlot.bottom) * 100}%`, transform: "translateX(-50%)", inlineSize: layout === "row" ? 34 : 44, blockSize: layout === "row" ? 34 : 44, display: "grid", placeItems: "center", overflow: "hidden", borderRadius: 999, background: "var(--studio-surface)", border: "1px solid var(--studio-line)" }}>{hero}</span>}
           </>
         ) : (
-          <KidBookTitleCard title={title} pack={pack} hero={hero} heroSize={layout === "row" ? 34 : 44} titleSize={layout === "row" ? 13 : 16} theme={theme} plate={plate} storyId={storyId} figure={figure} />
+          <KidBookTitleCard title={shelfCaption ? "" : title} pack={pack} hero={hero} heroSize={layout === "row" ? 34 : 44} titleSize={layout === "row" ? 13 : 16} theme={theme} plate={plate} storyId={storyId} figure={figure} />
         )}
+        {shelfCaption && <StoryProp id={storyId} />}
         {read && (
           <span
             role="img"
@@ -229,6 +235,7 @@ export function KidBookCover({ storyId, title, pack, theme, read, readLabel, onO
           kept for the button's accessible name only (visually hidden), never shown twice. */}
       <span data-kid-book-caption={titledCard ? "named" : undefined} style={titledCard ? VISUALLY_HIDDEN : { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden", fontFamily: "var(--studio-font)", fontWeight: 800, fontSize: "var(--kid-t-label)", lineHeight: 1.2, color: "var(--studio-graphite)" }}>
         {title}
+        {shelfCaption && read && <BookReturn id={storyId} lang={lang} read />}
       </span>
     </button>
   );

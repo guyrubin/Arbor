@@ -47,8 +47,8 @@ export function missingBookFiles(assets: PortableBookAssets | undefined): Missin
 /** The catalogue title of a book id, or undefined (a plan book, an old id). */
 async function catalogueTitles(): Promise<(bookId: string, lang: "en" | "he") => string | undefined> {
   try {
-    const { getLibraryBook } = await import("./library/books");
-    return (bookId, lang) => getLibraryBook(bookId)?.title?.[lang];
+    const { publishedBook } = await import("./library/books");
+    return (bookId, lang) => publishedBook(bookId)?.title?.[lang];
   } catch {
     return () => undefined;
   }

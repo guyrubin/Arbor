@@ -54,6 +54,6 @@ export const questChoiceText: Record<"en" | "he", Record<QuestChoice, string>> =
 };
 /** The creations page's own lines. Its name is studioCopy(lang).collection (one key, KS3-I A4). */
 export const studioCollectionText = {
-  en: { home: "My sky", empty: "A place for things you make and stories you read.", book: "A story keepsake", unknown: "A keepsake to remember", loading: "Opening your collection…", firstTitle: "Your first keepsake is waiting.", firstSteps: ["Visit a room in the valley", "Make something, or finish a story", "It stays here for you"], firstMake: "Let’s make something", firstHome: "Go to my sky" },
-  he: { home: "השמיים שלי", empty: "מקום לדברים שיצרנו ולסיפורים שקראנו.", book: "מזכרת מסיפור", unknown: "מזכרת ששומרים", loading: "פותחים את האוסף…", firstTitle: "המזכרת הראשונה שלי מחכה.", firstSteps: ["מבקרים בחדר בעמק", "יוצרים משהו, או מסיימים סיפור", "וזה נשמר כאן, בשמיים שלי"], firstMake: "בואו ניצור משהו", firstHome: "לשמיים שלי" },
+  en: { home: "My sky", empty: "A place for things you make and stories you read.", book: "A story keepsake", unknown: "A keepsake to remember", loading: "Opening your collection…", firstTitle: "Your first keepsake is waiting.", firstSteps: ["Choose a story or a craft", "Finish the story or keep your work", "Find it here once it’s saved"], firstMake: "Let’s make something", firstHome: "Go to my sky" },
+  he: { home: "השמיים שלי", empty: "מקום לדברים שיצרנו ולסיפורים שקראנו.", book: "מזכרת מסיפור", unknown: "מזכרת ששומרים", loading: "פותחים את האוסף…", firstTitle: "המזכרת הראשונה שלי מחכה.", firstSteps: ["בוחרים סיפור או יצירה", "מסיימים את הסיפור או שומרים את היצירה", "אחרי השמירה, המזכרת מחכה כאן"], firstMake: "בואו ניצור משהו", firstHome: "לשמיים שלי" },
 };

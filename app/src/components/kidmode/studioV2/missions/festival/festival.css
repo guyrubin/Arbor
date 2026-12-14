@@ -67,3 +67,12 @@
 @media (prefers-reduced-motion:reduce){
   .fest,.fest *,.fest-flag img,.s3-room .fest-flag{animation:none!important;transition:none!important}
 }
+
+/* The book's three designs share one temporary hoop from preview through replay. */
+.fest-book-hoop{position:relative;display:block;inline-size:100%;aspect-ratio:1;border-radius:50%;background:url("/visuals/studio-v2/bop/scene-table-480.webp") center / 111% no-repeat;pointer-events:none}
+.fest-book-hoop img{position:absolute;display:block;inline-size:auto;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 1px var(--studio-shade))}
+.fest .fest__go .fest-book-hoop{inline-size:40px}
+.fest-book-picks{display:flex;align-items:center;gap:var(--studio-space-2);flex-basis:100%;justify-content:center}
+.fest .fest-book-pick{display:block;inline-size:56px;aspect-ratio:1;padding:2px;cursor:pointer;background:var(--studio-surface);border:2px solid var(--studio-line);border-radius:50%}
+.fest .fest-book-pick[aria-pressed=true]{border-color:var(--studio-action);box-shadow:0 0 0 2px var(--studio-action)}
+.fest .fest-book-pick:focus-visible{outline:3px solid var(--studio-teal-ink);outline-offset:4px}

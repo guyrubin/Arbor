@@ -15,6 +15,7 @@
  *  Memory is session-local and in memory only (this page, this child): which missions reached
  *  their real finish, and a turn that moves the rotation on. No storage, no network, no record,
  *  no count shown. A reload forgets it. */
+import type { FestivalMotif } from "../../../../../lib/library/books/festivalOfManyFlowers";
 import type { AgedChild } from "../../../../../lib/age/forChild";
 import type { Studio3RoomId } from "../../../../../lib/studio3Art";
 import type { StudioLanguage } from "../../studioCatalog";
@@ -85,7 +86,15 @@ function advanceTurn(childId: string): void { turnBy.set(childId, valleyTurn(chi
 // ── The hand-off into a room (the room opens straight on its mission) ──────────────────────
 /** A launch waits this long for its room to mount, then is forgotten (ms). */
 export const VALLEY_LAUNCH_MS = 10_000;
-let pending: { id: ValleyMissionId; at: number } | null = null;
+interface FestivalBookLaunch { childId: string; motif: FestivalMotif }
+let pending: { id: ValleyMissionId; at: number; book?: FestivalBookLaunch } | null = null;
+
+/** Keep the book picture in the same one-shot envelope as the launch. The room may
+ * read it only for the same child, before the launch is consumed or expires. */
+export function festivalBookLaunchFor(childId: string, now = Date.now()): FestivalBookLaunch | null {
+  if (valleyLaunchFor("story", now) !== "valley-festival" || pending?.book?.childId !== childId) return null;
+  return pending.book;
+}
 
 /** The mission the room should open on arrival, or null. A read with no side effect (render-safe). */
 export function valleyLaunchFor(room: Studio3RoomId, now = Date.now()): ValleyMissionId | null {
@@ -98,10 +107,10 @@ export function clearValleyLaunch(): void { pending = null; }
 /** Open a mission: its room, opened straight on the mission's invite (which keeps its own
  *  "Not now"). The Missing Sign's invite is its trip's first stage; a trip already under way is
  *  kept as it is. `from` is the mission whose ending offered this one: a finished trail trip ends. */
-export function launchValleyMission(id: ValleyMissionId, childId: string, openRoom: (room: Studio3RoomId) => void, from?: ValleyMissionId, now = Date.now()): void {
+export function launchValleyMission(id: ValleyMissionId, childId: string, openRoom: (room: Studio3RoomId) => void, from?: ValleyMissionId, now = Date.now(), motif?: FestivalMotif): void {
   if (from === "missing-sign") mysteryWrite(null);
-  if (id === "missing-sign") { if (!mysteryRead(childId, now)) mysteryWrite(mysteryStart(childId, now)); }
-  else pending = { id, at: now };
+  pending = id === "missing-sign" ? null : { id, at: now, book: id === "valley-festival" && motif ? { childId, motif } : undefined };
+  if (id === "missing-sign" && !mysteryRead(childId, now)) mysteryWrite(mysteryStart(childId, now));
   advanceTurn(childId);
   openRoom(VALLEY_MISSION_ROOM[id]);
 }

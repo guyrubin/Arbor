@@ -36,7 +36,7 @@ import { getApps, initializeApp, applicationDefault } from "firebase-admin/app";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import type { ArborConfig } from "../config/env.js";
 import { BOOK_ASSET_ID, bookAssetObject, childBookAssetPrefix, isBookAssetRel, type BookAssetsDoc } from "../lib/library/bookAssetPaths.js";
-import { getLibraryBook } from "../lib/library/books/index.js";
+import { personalBook } from "../lib/library/books/index.js";
 import { missingBookPoses } from "../lib/library/bookPoses.js";
 import { bookSheetChoiceRel, bookSheetId, bookSheetPoseRel, isAvatarHash, isHeroBookSheetId, readSpriteAnchor, sheetFileIn, sheetImageMaxBytes, type SheetImageExt } from "../lib/library/bookSheet.js";
 import { HERO_BOOK_POSE_SETS, heroAvatarHash } from "../lib/heroSheetContract.js";
@@ -154,7 +154,7 @@ export function createBookSheetRouter(deps: BookSheetDeps): express.Router {
   const gate = async (req: express.Request, res: Response, askedHash: unknown): Promise<{ owner: string; childId: string; bookId: string; avatarHash: string } | null> => {
     const { childId, bookId } = req.params as { childId: string; bookId: string };
     const ids = BOOK_ASSET_ID.test(childId) && BOOK_ASSET_ID.test(bookId);
-    const book = ids ? getLibraryBook(bookId) : undefined;
+    const book = ids ? personalBook(bookId) : undefined;
     // B-BOOK-75 follow-up: the child's shared PLAN sheet has no library book; its pose set is the twelve shared plan poses.
     const planSheet = ids && bookId === PLAN_SHEET_BOOK_ID;
     if (!planSheet && (!book || !Object.prototype.hasOwnProperty.call(HERO_BOOK_POSE_SETS, bookId))) {
@@ -206,7 +206,7 @@ export function createBookSheetRouter(deps: BookSheetDeps): express.Router {
       if (!m || !isBookAssetRel(rel)) return refuse(res, 400, "book_sheet_bad_path", "Bad book sheet path");
       const g = await gate(req, res, m[1]);
       if (!g) return;
-      const book = getLibraryBook(g.bookId);
+      const book = personalBook(g.bookId);
       const sheetId = bookSheetId(g.avatarHash);
       const ext = m[3] as SheetImageExt;
       const isChoice = rel === bookSheetChoiceRel(sheetId, m[2], ext);
@@ -249,7 +249,7 @@ export function createBookSheetRouter(deps: BookSheetDeps): express.Router {
     const body = (req.body ?? {}) as { avatarHash?: unknown; dryRun?: unknown };
     const g = await gate(req, res, body.avatarHash);
     if (!g) return;
-    const book = getLibraryBook(g.bookId);
+    const book = personalBook(g.bookId);
     const sheetId = bookSheetId(g.avatarHash);
     try {
       const bucket = await deps.getBucket();

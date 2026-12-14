@@ -12,6 +12,8 @@ export const READER_FOCUS_ORDER: readonly string[] = [
   "[data-book-open]",
   "[data-book-choose]",
   "[data-choice-card]",
+  "[data-book-item]",
+  "[data-wait-for-tap]",
   "[data-book-next]",
   "[data-book-read-again]",
   "section[data-book-text]",

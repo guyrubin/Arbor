@@ -19,6 +19,8 @@ import type { HeroSceneRender } from "../../types";
 import { kidsStoriesText } from "../../lib/i18nElevation/kidsStories";
 import { ArborMascot } from "../ui/ArborMascot";
 import { setKidStage } from "../kidmode/kidChrome";
+import { StoryPropPlay } from "../kidmode/StoryProp";
+import { kidArtSrcSet, storySceneArt } from "../../lib/kidThemeManifest";
 import { StoryArtwork } from "./StoryArtwork";
 import type { StoryPlateArt } from "../../lib/storyPlateArt";
 import "./legacyBook.css";
@@ -269,6 +271,8 @@ export function HeroScenePlayer({
   );
 
   if (layout === "book") {
+    const scenePlate = storyId ? storySceneArt(storyId) : null;
+    const guideOutside = !heroAvatarUrl && !cameoUrl && !fallbackArtHasHero;
     // B-BOOK-83 uses the complete reviewed per-beat set when available.
     // Other books retain their static cover / seeded illustration. Neither
     // page turns nor retries enter the image pipeline (B-BOOK-28).
@@ -277,24 +281,32 @@ export function HeroScenePlayer({
         <span className="sr-only">{kidsStoriesText("journey.beat", aiLang, { current: beatNumber, total: beatTotal })}</span>
         <div className={KID_BOOK_ART_CLASS} data-kid-book-art="" style={{ background: "var(--arbor-paper-deep)" }}>
           {authoredArt ? (
-            <StoryArtwork art={authoredArt} lang={bookLang} heroUrl={heroAvatarUrl ?? cameoUrl} heroName={heroName} decision={decision} />
+            <StoryArtwork art={authoredArt} lang={bookLang} heroUrl={heroAvatarUrl ?? cameoUrl} heroName={heroName} decision={decision} guideOutside={guideOutside} />
           ) : sceneArt ? (
             <img src={sceneArt} alt={kidsStoriesText("journey.pageAlt", aiLang, { number: beatNumber, title: scene.title })} className="absolute inset-0 h-full w-full object-cover" onError={() => { setResolvedArt(undefined); setArtError(true); }} />
           ) : fallbackArtUrl ? (
             <img src={fallbackArtUrl} alt="" aria-hidden="true" className={`absolute inset-0 h-full w-full object-cover ${BEAT_SCALE_CLASS[(beatNumber - 1) % BEAT_SCALE_CLASS.length]}`} style={{ objectPosition: BEAT_FOCUS[(beatNumber - 1) % BEAT_FOCUS.length], transformOrigin: BEAT_FOCUS[(beatNumber - 1) % BEAT_FOCUS.length] }} />
+          ) : scenePlate && !scenePlate.hasHero ? (
+            <img src={scenePlate.src480} srcSet={kidArtSrcSet(scenePlate)} sizes="(min-width: 640px) 120vh, 185vw"
+              alt="" draggable={false} decoding="async" className={`absolute inset-0 h-full w-full object-cover ${BEAT_SCALE_CLASS[(beatNumber - 1) % BEAT_SCALE_CLASS.length]}`}
+              style={{ objectPosition: scenePlate.objectPosition, transformOrigin: BEAT_FOCUS[(beatNumber - 1) % BEAT_FOCUS.length] }} />
           ) : (
             <StoryIllustration seed={seed} className="absolute inset-0 h-full w-full" />
           )}
-          {!authoredArt && !sceneArt && !(fallbackArtUrl && fallbackArtHasHero) && cameo}
+          {!authoredArt && !sceneArt && !(fallbackArtUrl && fallbackArtHasHero) && !guideOutside && cameo}
+          {storyId && !decision && <StoryPropPlay id={storyId} beat={scene.beatId} lang={bookLang} childId={childId} />}
           {!authoredArt && sceneArt && <ProvenanceBadge lang={uiLang === "he" ? "he" : "en"} className="absolute bottom-2 end-2" />}
         </div>
         <div className={KID_BOOK_SIDE_CLASS}>
+        {guideOutside && <span className="legacy-book-guide" data-kid-book-portrait="mascot">
+          <ArborMascot size={48} mood="wave" animate={false} />
+        </span>}
         {/* Stable authored words; reduced motion keeps the swap still. */}
         <motion.p
           key={narration}
           initial={reducedMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ duration: 0.35 }}
+          transition={{ duration: 0.18 }}
           lang={bookLang}
           dir={langDir(bookLang)}
           data-kid-book-text=""

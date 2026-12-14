@@ -1,8 +1,7 @@
 @import "../kidmode/studioV2/studioTokens.css";
 
-/* B-KID-172: the existing legacy manuscripts share one tactile Studio book.
-   No story, illustration, crop, approved identity or reading state changes.
-   The surrounding reader is the only scroller; the paper never clips words. */
+/* Shared Studio paper for legacy books. The surrounding reader is the
+   only scroller and the paper never clips words. */
 .arbor-play [data-kid-book-reader] {
   color: var(--studio-graphite);
   font-family: var(--studio-font);
@@ -44,7 +43,7 @@
   text-wrap: pretty;
 }
 .arbor-play [data-kid-book-reader] [data-kid-book-choice-panel]:empty { display: none; }
-.arbor-play [data-kid-book-reader] [data-kid-book-fallback-title] { display: none; }
+.arbor-play [data-kid-book-reader] [data-kid-book-title] { text-wrap: balance; overflow-wrap: anywhere; }
 .arbor-play [data-kid-book-reader] [data-kid-book-portrait],
 .arbor-play [data-kid-book-reader] .story-artwork-portrait {
   outline: none !important;
@@ -113,17 +112,6 @@
   .arbor-play [data-kid-book-reader] [data-kid-decision] { grid-template-columns: auto minmax(0, 30rem); }
 }
 @media (min-width: 640px) and (max-height: 520px) {
-  /* A short cover is too small for both a large portrait and the title.
-     Keep the same portrait on its paper leaf; name the book on the facing
-     leaf instead. Shelf tiles, portrait phones and authored covers keep
-     their existing composition. No image or layout direction is mirrored. */
-  .arbor-play [data-kid-book-reader] [data-kid-book-cover] [data-kid-book-card-title] { display: none !important; }
-  .arbor-play [data-kid-book-reader] [data-kid-book-cover] [data-kid-book-title-plate] { display: none !important; }
-  .arbor-play [data-kid-book-reader] [data-kid-book-cover] [data-kid-book-fallback-title] { display: block; }
-  .arbor-play [data-kid-book-reader] [data-kid-book-cover] [data-kid-book-titlecard] > [data-kid-book-own-hero] {
-    inset: 50% auto auto 50% !important;
-    transform: translate(-50%, -50%) scale(.5);
-  }
   .arbor-play [data-kid-book-reader] [data-kid-book-page] {
     grid-template-columns: auto minmax(0, 32rem);
     padding-block: 8px;
@@ -153,4 +141,64 @@
 @media (prefers-reduced-motion: reduce) {
   .arbor-play [data-kid-book-reader] button { transition: none; }
   .arbor-play [data-kid-book-reader] button:active { transform: none; }
+}
+
+/* The shared guide lives on the paper. An approved portrait keeps the same
+   contact point in both directions. This leaves room for the story object. */
+.arbor-play [data-kid-book-reader] .legacy-book-guide {
+  position: static;
+  margin: 8px 20px -8px;
+  align-self: flex-start;
+  box-shadow: none !important;
+  border: none !important;
+}
+.arbor-play [data-kid-book-reader] [data-kid-book-portrait="approved"] {
+  inset-inline-start: auto !important;
+  right: 6%;
+  bottom: 6%;
+  max-inline-size: 41%;
+  block-size: 34%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.arbor-play [data-kid-book-reader] [data-kid-book-portrait="approved"] img {
+  inline-size: 100%;
+  border-radius: 50%;
+}
+.arbor-play [data-kid-book-reader] .legacy-book-replay {
+  inline-size: 48px;
+  min-block-size: 48px;
+  display: grid;
+  place-items: center;
+  align-self: center;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid var(--studio-line);
+  background: var(--studio-teal-soft);
+  color: var(--studio-teal-ink);
+}
+.arbor-play [data-kid-book-reader] [data-kid-book-nav] { flex-wrap: wrap; }
+.arbor-play [data-kid-book-reader] [data-kid-book-next] { min-inline-size: 5em; }
+.arbor-play [data-kid-book-reader] [data-testid="decision-choice"] {
+  min-block-size: 48px;
+  align-items: center;
+}
+.arbor-play [data-kid-book-reader] [data-testid="decision-choice"] > span:last-child {
+  font-size: 17px;
+  line-height: 1.3;
+  font-weight: 800;
+}
+.arbor-play [data-kid-book-reader] [data-kid-question] > p {
+  font: 800 17px/1.3 var(--studio-font);
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--studio-teal-ink) !important;
+}
+@media (min-width: 640px) {
+  /* Portrait tablets should still leave a readable facing page. */
+  .arbor-play [data-kid-book-reader] [data-kid-book-art] {
+    max-inline-size: calc(53vw - 32px);
+    max-block-size: calc(71vw - 43px);
+  }
 }

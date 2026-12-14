@@ -19,7 +19,7 @@ export function horizonSound() {
     live.clear();
   };
   const detach = onKidHush(stop);
-  function play({ cue, pitch }: Signal) {
+  function play({ cue, pitch, x }: Signal) {
     if (!kidAudioAllowed()) return;
     const ac = kidAudioContext();
     if (!ac) return;
@@ -40,13 +40,21 @@ export function horizonSound() {
         gain.gain.exponentialRampToValueAtTime(peak, start + 0.012);
         gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
         output.connect(gain);
-        gain.connect(ac!.destination);
+        // Spatial attacks follow the event across the stage. Old audio
+        // implementations keep the original centred mix.
+        const pan = ac!.createStereoPanner?.();
+        if (pan) {
+          pan.pan.value = Math.max(-0.62, Math.min(0.62, (x - 480) / 760));
+          gain.connect(pan);
+          pan.connect(ac!.destination);
+        } else gain.connect(ac!.destination);
         live.add(src);
         src.onended = () => {
           live.delete(src);
           src.disconnect();
           output.disconnect();
           gain.disconnect();
+          pan?.disconnect();
         };
         src.start(start);
         src.stop(start + length + 0.01);
@@ -87,6 +95,11 @@ export function horizonSound() {
             lastLift = now;
           }
           break;
+        case "dash":
+          air(1100, 0.23);
+          note(155, 0, 0.24, 0.046, 620, "triangle");
+          note(740, 0.07, 0.29, 0.025, 988);
+          break;
         case "puff":
           air(890, 0.29);
           note(215, 0, 0.22, 0.038, 488);
@@ -110,6 +123,9 @@ export function horizonSound() {
           note(165, 0.062, 0.28, 0.044, 110);
           break;
         case "gem":
+          chime([392, 523.25, 659.26, 784, 987.77, 1174.66][pitch] ?? 784);
+          note(196, 0, 0.12, 0.028, 146);
+          break;
         case "star":
         case "gate-clear":
         case "berry":

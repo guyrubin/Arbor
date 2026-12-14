@@ -37,7 +37,7 @@ export const horizonCopy = {
   en: {
     skyshift: {
       title: "Skyshift",
-      description: "Fly through the gold gates with your hero.",
+      description: "Fly through the rings with your hero.",
       instruction: "Tap for lift. Hold to climb and let go to dive.",
     },
     "flip-fever": {
@@ -47,14 +47,14 @@ export const horizonCopy = {
     },
     "echo-heist": {
       title: "Echo Heist",
-      description: "Take the gems home before your shadow catches up.",
+      description: "Skate past your shadow and bring the gems home.",
       instruction: "Tap a spot to skate there. Bring the gems to the gold circle.",
     },
   },
   he: {
     skyshift: {
       title: "טיסה בשחקים",
-      description: "טסים עם הדמות שלנו דרך שערי הזהב.",
+      description: "טסים עם הדמות שלנו דרך הטבעות.",
       instruction: "מקישים כדי לעלות. לחיצה ארוכה מטפסת, שחרור מוביל לצלילה.",
     },
     "flip-fever": {
@@ -64,7 +64,7 @@ export const horizonCopy = {
     },
     "echo-heist": {
       title: "מרדף הצללים",
-      description: "מחזירים את היהלומים לפני שהצל משיג אותנו.",
+      description: "גולשים לצד הצל ומחזירים את היהלומים הביתה.",
       instruction: "מקישים על יעד כדי לגלוש אליו. מחזירים את היהלומים לעיגול הזהב.",
     },
   },

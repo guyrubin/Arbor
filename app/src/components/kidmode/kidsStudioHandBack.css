@@ -1,6 +1,7 @@
 /* KS-09 KS-11 — the parent hand-back card: the quiet (parent) register, tokens only, logical
    properties only. One filled button (Keep in Moments). Counts are plain numbers, never coloured. */
-.ks-handback { position: fixed; z-index: 60; inset-inline: 16px; inset-block-end: calc(16px + env(safe-area-inset-bottom, 0px)); margin-inline: auto; max-inline-size: 440px; max-block-size: calc(100svh - 32px); overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: var(--r-lg, 20px); background: var(--arbor-paper-elevated); color: var(--arbor-ink); border: 1px solid var(--arbor-rule); box-shadow: var(--shadow-md, var(--shadow-xs)); }
+.ks-handback { position: fixed; z-index: 60; inset-inline: 16px; inset-block-end: calc(16px + env(safe-area-inset-bottom, 0px)); margin-inline: auto; max-inline-size: 440px; max-block-size: calc(100svh - 32px - env(safe-area-inset-bottom, 0px)); overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: var(--r-lg, 20px); background: var(--arbor-paper-elevated); color: var(--arbor-ink); border: 1px solid var(--arbor-rule); box-shadow: var(--shadow-md, var(--shadow-xs)); }
+.ks-handback > * { flex-shrink: 0; }
 .ks-handback__eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--arbor-muted); }
 .ks-handback__title { margin: 0; font-family: var(--font-display); font-size: 28px; font-weight: 500; line-height: 1.12; color: var(--arbor-ink); }
 .ks-handback__title i { font-style: italic; }

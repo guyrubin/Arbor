@@ -40,7 +40,9 @@ describe("Chaos Garage objects (G1)", () => {
         const tag = html.match(new RegExp(`<button[^>]*data-studio3-garage-spot="${s.key}"[^>]*>`))?.[0] ?? "";
         expect(tag, `${lang}/${s.key}`).toContain(`aria-label="${copy.spotNames[s.key]}"`);
         expect(tag).toContain("data-zone");
+        expect(tag.includes("data-kid-material-sound")).toBe(Boolean(GARAGE_SPOT_SFX[s.key]));
       }
+      expect(html).toMatch(/<button[^>]*data-kid-material-sound[^>]*data-studio3-wind/);
       // The objects sit inside the LTR picture (the picture never mirrors), not the HUD.
       expect(html).toMatch(/<div class="s3-garage__plate" dir="ltr">(?:(?!<\/div><\/div>).)*s3-garage__map/);
     }
