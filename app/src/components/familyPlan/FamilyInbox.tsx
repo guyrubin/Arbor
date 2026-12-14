@@ -4,7 +4,7 @@ import type { Composition } from "../../design/useComposition";
 import type { FamilyPlanApi } from "../../hooks/useFamilyPlan";
 import { track } from "../../lib/analytics";
 import { itemKindLabel } from "../../lib/familyPlan/kindLabel";
-import { addDays, dayKey, isSharedMessageId, isVoiceMessageId, parseDay, type FamilyPlanDate } from "../../lib/familyPlan/model";
+import { addDays, dayKey, isEmailMessageId, isSharedMessageId, isVoiceMessageId, parseDay, type FamilyPlanDate } from "../../lib/familyPlan/model";
 import { REMINDER_HOUR, fortnightState } from "../../lib/familyPlan/week";
 import { Icon } from "../ui/Icon";
 import type { FamilyPlanCopy } from "./familyPlanCopy";
@@ -73,7 +73,7 @@ export function landsStart(landing: readonly string[], now: Date): string {
 /** A draft item still in pencil (the pending read), for the "Where it lands" strip. */
 export interface DraftDay { id: string; title: string; date: string; time?: string }
 
-const viaOf = (g: MessageGroup): "pasted" | "shared" | "hand" | "voice" => (g.byHand ? "hand" : isVoiceMessageId(g.id) ? "voice" : isSharedMessageId(g.id) ? "shared" : "pasted");
+const viaOf = (g: MessageGroup): "pasted" | "shared" | "hand" | "voice" | "email" => (g.byHand ? "hand" : isEmailMessageId(g.id) ? "email" : isVoiceMessageId(g.id) ? "voice" : isSharedMessageId(g.id) ? "shared" : "pasted");
 
 /** The lines a kept message's items came from, numbered as Arbor read them (the full message is never stored). */
 function keptLines(g: MessageGroup): { n: number; line: string; items: number[] }[] {
@@ -242,9 +242,9 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
             return (
               <li key={g.id}>
                 <button type="button" className="fi-src" aria-pressed={!pending && selected?.id === g.id} onClick={() => setPicked(g.id)} data-testid="family-inbox-source">
-                  <span className="ic" aria-hidden="true"><Icon name={via === "voice" ? "mic" : via === "hand" ? "edit" : via === "shared" ? "share" : "description"} size={18} /></span>
+                  <span className="ic" aria-hidden="true"><Icon name={via === "email" ? "mail" : via === "voice" ? "mic" : via === "hand" ? "edit" : via === "shared" ? "share" : "description"} size={18} /></span>
                   <span style={{ minWidth: 0 }}>
-                    <b>{via === "voice" ? c.mediumVoice : via === "hand" ? c.inboxByHand : via === "shared" ? c.mediumShared : c.mediumPasted}</b>
+                    <b>{via === "email" ? c.mediumEmail : via === "voice" ? c.mediumVoice : via === "hand" ? c.inboxByHand : via === "shared" ? c.mediumShared : c.mediumPasted}</b>
                     {via !== "hand" && <span className="s">{momentLabel(g.createdAt, lang)}</span>}
                     <span className="o">{outcome(g)}</span>
                   </span>

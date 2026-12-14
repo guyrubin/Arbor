@@ -29,7 +29,9 @@ import { goToRoute, useHashQuery } from "../../hooks/useHashQuery";
 import { backToWeek } from "../week/weekNavigation";
 import { WEEK_COPY } from "../week/weekCopy";
 import { useVisitPlanSync } from "../care/r2/useVisitPlanSync";
-import { KEEP_PLAN_EVENT, takeAdmittedPlan, type KeepInbound } from "../../lib/keepInbound";
+import { isKidModeActive, subscribeKidMode } from "../../lib/kidModeGate";
+import { subscribePhoneSettings } from "../../lib/phoneSettings";
+import { KEEP_PLAN_EVENT, keepSwitchOn, takeAdmittedPlan, type KeepInbound } from "../../lib/keepInbound";
 import "./familyPlan.css";
 
 /**
@@ -82,9 +84,10 @@ export default function FamilyPlanView() {
   // A2-03: the household's children; each date names its own (dateChildren), never the child in view.
   const profile = useProfileOptional();
   const profiles = profile?.profiles;
-  // H05: never start a voice note from a cached or incomplete household.
+  // H05/H26: no AI request from a cached or incomplete household.
+  const kidMode = React.useSyncExternalStore(subscribeKidMode, isKidModeActive, () => false);
   // A2-13 accepts a selected name and up to 25 siblings, each at most 80 characters.
-  const voiceCurrent = profile && !profile.loading && !profile.loadError && !profile.profilesProvisional
+  const currentOwner = !kidMode && profile && !profile.loading && !profile.loadError && !profile.profilesProvisional
     && plan.me.role === "owner" && !!plan.me.uid && (!firebaseEnabled ||
       (plan.me.uid !== "local-sandbox" && plan.collection?.ownerUid === plan.me.uid))
     && plan.collection?.confirmed && !plan.collection.error
@@ -104,19 +107,31 @@ export default function FamilyPlanView() {
   // The board already owns its own ?date= selection.
   const weekDate = view === "weeks" && query.get("from") === "week" ? query.get("date") : null;
   // H26 / H30: words shared from a chat app (or said to the voice assistant) open the review
-  // once KeepInboundGate admits them; Arbor reads them and nothing joins until kept.
-  const [inbound, setInbound] = useState<KeepInbound | null>(null);
+  // once the parent gate admits them. The parent edits the text before requesting dates.
+  const [received, setInbound] = useState<(KeepInbound & { owner: string }) | null>(null);
+  const inbound = received?.owner === plan.me.uid ? received : null;
+  const shareAllowed = React.useSyncExternalStore(subscribePhoneSettings,
+    () => !inbound || keepSwitchOn(inbound, plan.me.uid), () => false);
+  const intakeCurrent = currentOwner && shareAllowed ? () => currentOwner() && !isKidModeActive()
+    && (!inbound || keepSwitchOn(inbound, plan.me.uid)) : undefined;
   useEffect(() => {
     const take = () => {
-      const item = takeAdmittedPlan();
+      const item = takeAdmittedPlan(Date.now(), undefined, plan.me.uid);
       if (!item) return;
-      setInbound(item);
+      setInbound({ ...item, owner: plan.me.uid });
       setSheet({ at: "message" });
     };
     take();
     window.addEventListener(KEEP_PLAN_EVENT, take);
     return () => window.removeEventListener(KEEP_PLAN_EVENT, take);
-  }, []);
+  }, [plan.me.uid, kidMode]);
+  useEffect(() => {
+    if (kidMode || !shareAllowed || (received && received.owner !== plan.me.uid)) {
+      setInbound(null);
+      setDraft([]);
+      setSheet(s => s?.at === "message" ? null : s);
+    }
+  }, [kidMode, shareAllowed, plan.me.uid, received]);
 
   const byId = (id: string) => plan.all.find((d) => d.id === id) ?? null;
   const openDate = (id: string) => setSheet({ at: "date", id });
@@ -155,8 +170,8 @@ export default function FamilyPlanView() {
   ) : null;
 
   const review = (inline: boolean) => (
-    <ReviewSheet key={JSON.stringify([plan.me.uid, childProfile.id, inbound?.at])}
-      voiceCurrent={voiceCurrent} open={sheet?.at === "message"} inline={inline} onDraft={setDraft} onClose={close} plan={plan} childName={childProfile.name} otherChildNames={kids.filter((k) => k.id !== childProfile.id && k.name).map((k) => k.name as string)} lang={lang} c={c} onSafety={() => setActiveTab("safety")} inbound={inbound ? { text: inbound.text, via: inbound.via, at: inbound.at } : null} />
+    <ReviewSheet key={JSON.stringify([plan.me.uid, childProfile.id, kids, inbound?.at])}
+      intakeCurrent={intakeCurrent} open={sheet?.at === "message"} inline={inline} onDraft={setDraft} onClose={close} plan={plan} childName={childProfile.name} otherChildNames={kids.filter((k) => k.id !== childProfile.id && k.name).map((k) => k.name as string)} lang={lang} c={c} onSafety={() => setActiveTab("safety")} inbound={inbound ? { text: inbound.text, via: inbound.via, at: inbound.at } : null} />
   );
   const pending = inlineReview && sheet?.at === "message" ? review(true) : null;
 

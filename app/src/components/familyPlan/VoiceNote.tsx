@@ -16,8 +16,9 @@ export const voiceCopy = {
     empty: "No words came through. Try again or type your message.",
     review: "Check names, dates and times. Remove private details before you send the text. Each date you keep includes its source line in the family plan.",
     long: "Use up to 4,000 characters in 60 lines or fewer, with at most 400 characters per line.",
-    choose: "Choose what to keep. The family plan will include the source line shown with each date.",
-    edit: "Edit voice note",
+    choose: "Choose what to keep. A co-parent with access to all children can also see the source line you keep with each date.",
+    edit: "Edit voice note", editText: "Edit message", email: "Paste an email", emailText: "Email text to review",
+    scope: "Arbor needs to verify the family plan before finding dates. Check your connection or add a date by hand.",
   },
   he: {
     intro: "דברו בקולכם במקום שקט. אמרו מועד אחד, למשל ״טיול כיתתי ביום שישי בתשע בבוקר״.",
@@ -29,8 +30,9 @@ export const voiceCopy = {
     empty: "לא נקלטו מילים. אפשר לנסות שוב או להקליד את ההודעה.",
     review: "בדקו שמות, תאריכים ושעות. מחקו פרטים אישיים לפני השליחה. כל תאריך שתשמרו יופיע בתוכנית המשפחתית עם שורת המקור שלו.",
     long: "אפשר להזין עד 4,000 תווים ב־60 שורות לכל היותר, ועד 400 תווים בשורה.",
-    choose: "בחרו מה לשמור. התוכנית המשפחתית תכלול את שורת המקור המוצגת לצד כל תאריך.",
-    edit: "עריכת ההודעה הקולית",
+    choose: "בחרו מה לשמור. הורה נוסף עם גישה לכל הילדים יוכל לראות גם את שורת המקור שנשמרת עם כל תאריך.",
+    edit: "עריכת ההודעה הקולית", editText: "עריכת ההודעה", email: "הדבקת מייל", emailText: "תוכן המייל לבדיקה",
+    scope: "נדרש אימות התוכנית המשפחתית לפני מציאת תאריכים. בדקו את החיבור או הוסיפו תאריך ידנית.",
   },
 };
 

@@ -20,6 +20,8 @@
  * Other product-domain links opened inside the native app (`/`, `/app`, with
  * their query and hash) load the same address in the app's webview.
  */
+import { getPhoneSetting, phoneSettingsAccount } from "./phoneSettings";
+export { getPhoneSetting } from "./phoneSettings";
 import { isNativePlatform } from "./runtime";
 import { isKidModeActive } from "./kidModeGate";
 
@@ -86,8 +88,8 @@ function keepPathRoute(path: string): { to: KeepRoute; via: KeepVia } | null {
 
 /**
  * Parse one inbound address. Returns the keep item, or null for anything that
- * is not a keep link (or carries no words). `via=` in the query may only say
- * "share" or "voice"; anything else is ignored.
+ * is not a keep link (or carries no words). Only the path selects the
+ * source. A query parameter must never select a different device switch.
  */
 export function parseKeepUrl(raw: string, now: number = Date.now()): KeepInbound | null {
   let u: URL;
@@ -95,24 +97,23 @@ export function parseKeepUrl(raw: string, now: number = Date.now()): KeepInbound
   let route: { to: KeepRoute; via: KeepVia } | null = null;
   if (u.protocol === "arbor:") {
     // arbor://keep/voice → host "keep", path "/voice" (WHATWG parses non-special schemes this way).
-    if (u.hostname.toLowerCase() !== "keep") return null;
+    if (u.username || u.password || u.port || u.hostname.toLowerCase() !== "keep") return null;
     route = routeOf(u.pathname.replace(/^\/+|\/+$/g, "").toLowerCase());
-  } else if (u.protocol === "https:" || u.protocol === "http:") {
+  } else if (u.protocol === "https:" && !u.username && !u.password && !u.port && APP_LINK_HOSTS.includes(u.hostname)) {
     route = keepPathRoute(u.pathname);
   }
   if (!route) return null;
   const q = u.searchParams;
   const text = joinShared({ title: q.get("title"), text: q.get("text"), url: q.get("url") });
   if (!text) return null;
-  const via = q.get("via") === "voice" ? "voice" : q.get("via") === "share" ? "share" : route.via;
-  return { to: route.to, via, text, at: now };
+  return { ...route, text, at: now };
 }
 
 /** A product-domain link (not a keep link) that the native app should open at the same address. */
 export function appLinkTarget(raw: string): string | null {
   let u: URL;
   try { u = new URL(raw); } catch { return null; }
-  if (u.protocol !== "https:" || !APP_LINK_HOSTS.includes(u.hostname.toLowerCase())) return null;
+  if (u.protocol !== "https:" || u.username || u.password || u.port || !APP_LINK_HOSTS.includes(u.hostname.toLowerCase())) return null;
   const path = u.pathname.replace(/\/+$/, "") || "/";
   if (path !== "/" && path !== "/app") return null;
   return `/${u.search}${u.hash}`;
@@ -126,47 +127,67 @@ const session = (s?: SessionLike | null): SessionLike | null => {
   try { return typeof sessionStorage === "undefined" ? null : sessionStorage; } catch { return null; }
 };
 
+// Only the pending words can survive a reload. Admission is a one-use,
+// in-memory decision for the current parent. Never trust a stored admission.
+type Held = Omit<KeepInbound, "admitted"> & { owner?: string };
+let memo: Held | null = null;
+let admitted: Held | null = null;
+
+function putHeld(item: Held, storage?: SessionLike | null) {
+  memo = item;
+  const s = session(storage);
+  try {
+    s?.removeItem(KEEP_INBOUND_KEY);
+    s?.setItem(KEEP_INBOUND_KEY, JSON.stringify(item));
+  } catch { /* private mode: keep only in memory */ }
+}
+
 /** Hold one item (a newer share replaces an older one) and tell the gate. */
 export function holdKeepInbound(item: KeepInbound, storage?: SessionLike | null): void {
-  const s = session(storage);
-  try { s?.setItem(KEEP_INBOUND_KEY, JSON.stringify(item)); } catch { /* private mode: the event still carries it */ }
-  memo = item;
+  const { to, via, text, at } = item;
+  admitted = null;
+  putHeld({ to, via, text, at, owner: phoneSettingsAccount() ?? undefined }, storage);
   try { window.dispatchEvent(new CustomEvent(KEEP_INBOUND_EVENT)); } catch { /* SSR / tests */ }
 }
 
-let memo: KeepInbound | null = null;
-
-/** The held item, if any and still fresh (it stays held until taken). */
-export function peekKeepInbound(now: number = Date.now(), storage?: SessionLike | null): KeepInbound | null {
-  const s = session(storage);
-  let item: KeepInbound | null = memo;
-  try {
-    const raw = s?.getItem(KEEP_INBOUND_KEY);
-    if (raw) item = JSON.parse(raw) as KeepInbound;
-  } catch { /* unreadable → the memo */ }
-  if (!item || typeof item.text !== "string" || (item.to !== "plan" && item.to !== "moment")) return null;
-  if (!(now - item.at < KEEP_INBOUND_TTL_MS)) { clearKeepInbound(storage); return null; }
+/** Pin a cold launch to the first signed-in parent, even while Kid Mode is open. */
+export function peekKeepInbound(now: number = Date.now(), storage?: SessionLike | null, uid = phoneSettingsAccount()): KeepInbound | null {
+  let item = memo;
+  if (!item) {
+    try {
+      const raw = session(storage)?.getItem(KEEP_INBOUND_KEY);
+      if (raw) item = JSON.parse(raw) as Held;
+    } catch { /* no readable item */ }
+  }
+  if (!item) return null;
+  if ((item.owner != null && uid !== item.owner) || !Number.isFinite(item.at) || item.at > now ||
+      now - item.at >= KEEP_INBOUND_TTL_MS || (item.to !== "plan" && item.to !== "moment") ||
+      (item.via !== "share" && item.via !== "voice") || (item.to === "moment" && item.via !== "voice") ||
+      !cleanKeepText(item.text)) {
+    clearKeepInbound(storage);
+    return null;
+  }
+  const { to, via, at } = item;
   const text = cleanKeepText(item.text);
-  return text ? { to: item.to, via: item.via === "voice" ? "voice" : "share", text, at: item.at, ...(item.admitted === true ? { admitted: true } : {}) } : null;
+  if (uid && !item.owner) putHeld({ to, via, at, text, owner: uid }, storage);
+  return { to, via, text, at, ...(item === admitted ? { admitted: true } : {}) };
 }
 
-/** The gate admits the held family-plan item: FamilyPlanView may now take it. */
-export function admitKeepInbound(now: number = Date.now(), storage?: SessionLike | null): boolean {
-  const item = peekKeepInbound(now, storage);
-  if (!item || item.to !== "plan") return false;
-  const next = { ...item, admitted: true };
-  memo = next;
-  try { session(storage)?.setItem(KEEP_INBOUND_KEY, JSON.stringify(next)); } catch { /* memo carries it */ }
+/** Admission never survives a user switch, a reload, or a disabled sharing switch. */
+export function admitKeepInbound(now: number = Date.now(), storage?: SessionLike | null, uid = phoneSettingsAccount()): boolean {
+  const item = peekKeepInbound(now, storage, uid);
+  if (!item || item.to !== "plan" || isKidModeActive() || !keepSwitchOn(item, uid)) return false;
+  admitted = memo = { to: item.to, via: item.via, at: item.at, text: item.text, owner: uid ?? undefined };
+  try { session(storage)?.removeItem(KEEP_INBOUND_KEY); } catch { /* memo carries it */ }
   try { window.dispatchEvent(new CustomEvent(KEEP_PLAN_EVENT)); } catch { /* SSR / tests */ }
   return true;
 }
 
-/** FamilyPlanView: take the admitted family-plan item, or null. */
-export function takeAdmittedPlan(now: number = Date.now(), storage?: SessionLike | null): KeepInbound | null {
-  const item = peekKeepInbound(now, storage);
-  if (!item || item.to !== "plan" || !item.admitted) return null;
+export function takeAdmittedPlan(now: number = Date.now(), storage?: SessionLike | null, uid = phoneSettingsAccount()): KeepInbound | null {
+  const item = peekKeepInbound(now, storage, uid);
+  if (!item || item.to !== "plan" || !item.admitted || isKidModeActive()) return null;
   clearKeepInbound(storage);
-  return item;
+  return keepSwitchOn(item, uid) ? item : null;
 }
 
 /** Take the held item for one route (it is removed), or null. */
@@ -178,28 +199,11 @@ export function takeKeepInbound(to: KeepRoute, now: number = Date.now(), storage
 }
 
 export function clearKeepInbound(storage?: SessionLike | null): void {
-  memo = null;
+  memo = admitted = null;
   try { session(storage)?.removeItem(KEEP_INBOUND_KEY); } catch { /* ignore */ }
 }
 
 /* ── The H32 switches this module reads ──────────────────────────────────── */
-
-/**
- * H32 shim: `getPhoneSetting` with the same name and shape as
- * lib/phoneSettings.ts (the settings stream owns the store and the switches in
- * Settings › On your phone). It reads `arbor.phone` → uid slot (`_` before
- * sign-in) → { share: { on }, voiceAssistant: { on } }; both default ON.
- * INTEGRATOR: replace this with `import { getPhoneSetting } from "./phoneSettings"`.
- */
-export function getPhoneSetting(key: "share" | "voiceAssistant", uid?: string | null): { on: boolean } {
-  try {
-    const all = JSON.parse(localStorage.getItem("arbor.phone") ?? "{}") as Record<string, Record<string, { on?: unknown }> | undefined>;
-    const v = all?.[uid || "_"]?.[key]?.on;
-    return { on: typeof v === "boolean" ? v : true };
-  } catch {
-    return { on: true };
-  }
-}
 
 /** Is this way in switched on for this account on this device? */
 export const keepSwitchOn = (item: Pick<KeepInbound, "via">, uid?: string | null): boolean =>
@@ -221,7 +225,8 @@ export function keepDecision(item: KeepInbound | null, ctx: { kidMode: boolean; 
 /** The launch URL and the retained appUrlOpen event report the same open; a repeat
  *  within this window is that echo. The same words shared again later still count. */
 const ECHO_MS = 10_000;
-const seen = new Map<string, number>();
+// Do not retain a list of prior shared URLs (which include the words).
+let echo: { raw: string; at: number } | undefined;
 
 /** Handle one inbound URL (native appUrlOpen / launch URL). Returns what it did. */
 export function handleInboundUrl(raw: string, deps: { now?: number; navigate?: (path: string) => void } = {}): "keep" | "link" | "ignored" {
@@ -229,12 +234,13 @@ export function handleInboundUrl(raw: string, deps: { now?: number; navigate?: (
   if (!raw) return "ignored";
   // Critic (2 Dec): no product-domain link navigates while Kid Mode is open; a keep waits in the gate.
   const kidMode = isKidModeActive();
-  const last = seen.get(raw);
-  if (last !== undefined && now - last < ECHO_MS) return "ignored";
-  seen.set(raw, now);
+  if (echo?.raw === raw && now - echo.at < ECHO_MS) return "ignored";
   const item = parseKeepUrl(raw, now);
-  if (item) { holdKeepInbound(item); return "keep"; }
   const target = appLinkTarget(raw);
+  if (!item && !target) return "ignored";
+  const current = echo = { raw, at: now };
+  setTimeout(() => { if (echo === current) echo = undefined; }, ECHO_MS);
+  if (item) { holdKeepInbound(item); return "keep"; }
   if (target) {
     if (kidMode) return "ignored";
     const here = `${window.location.pathname}${window.location.search}${window.location.hash}`;
@@ -258,7 +264,9 @@ export function installKeepInbound(): void {
   // (`/#/keep?text=…`) so the shared words never reach the network: read both forms.
   const inHash = /^#\/keep(\/|\?|$)/i.test(here.hash);
   if (inHash || /^\/keep(\/|$)/i.test(here.pathname)) {
-    const item = parseKeepUrl(inHash ? `${here.origin}${here.hash.slice(1)}` : here.href);
+    // A web launch is already on this installation's origin (including localhost).
+    const path = inHash ? here.hash.slice(1) : here.pathname + here.search;
+    const item = parseKeepUrl("https://" + APP_LINK_HOSTS[0] + path);
     if (item) holdKeepInbound(item);
     try { window.history.replaceState({}, "", `/${item ? (item.to === "plan" ? "#/family-plan?view=inbox" : "") : ""}`); } catch { /* ignore */ }
   }

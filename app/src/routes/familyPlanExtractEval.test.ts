@@ -237,6 +237,30 @@ describe("family-plan-extract-v1 — deterministic tier against the real route",
     }
   });
 
+  it.each([
+    ["en", "Maya", "Maya has a school visit on Friday", "[Child]2: school visit"],
+    ["he", "נועה", "לנועה יש סיור ביום שישי", "סיור ל[Child]"],
+  ])("A2-13 · %s hides a single restored name from the classifier, including attached text", async (language, childName, text, title) => {
+    const before = process.env.ENABLE_OUTPUT_SAFETY_CLASSIFIER;
+    process.env.ENABLE_OUTPUT_SAFETY_CLASSIFIER = "true";
+    try {
+      reply = { familyPlanItems: [{ line: 1, quote: text, kind: "event", title, date: TODAY, time: "" }] };
+      const res = await fetch(baseUrl + "/api/family-plan/extract", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, language, today: TODAY, childName }),
+      });
+      expect(res.status).toBe(200);
+      expect(screenPrompts).toHaveLength(1);
+      expect(lastPrompt).not.toContain(childName);
+      expect(screenPrompts[0]).not.toContain(childName);
+      expect(screenPrompts[0]).toContain(title);
+      expect(await res.json()).toMatchObject({ items: [{ title: title.replace("[Child]", childName), sourceLine: text }] });
+    } finally {
+      if (before === undefined) delete process.env.ENABLE_OUTPUT_SAFETY_CLASSIFIER;
+      else process.env.ENABLE_OUTPUT_SAFETY_CLASSIFIER = before;
+    }
+  });
+
   it("mock-reads-message: the mock provider reads the pasted message, with zero outbound calls", async () => {
     const { status, body } = await run("mock-reads-message", mockUrl);
     expect(status).toBe(200);

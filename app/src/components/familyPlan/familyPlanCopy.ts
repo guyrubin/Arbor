@@ -361,7 +361,7 @@ export interface FamilyPlanCopy {
   famCrumb: (place: string, when?: string) => string;
   readHero: string;
   readLead: string;
-  readKicker: (via: "pasted" | "shared" | "hand" | "voice", kept: number, merged: number) => string;
+  readKicker: (via: "pasted" | "shared" | "hand" | "voice" | "email", kept: number, merged: number) => string;
   readHead: (n: number, need: number) => string;
   readBodyKept: string;
   readLinesTitle: string;
@@ -386,6 +386,7 @@ export interface FamilyPlanCopy {
   mediumPasted: string;
   mediumShared: string;
   mediumVoice: string;
+  mediumEmail: string;
   outcomeRead: (kept: number, need: number) => string;
   outcomePlanned: (what: string) => string;
   railFoot: string;
@@ -776,7 +777,7 @@ const en: FamilyPlanCopy = {
   famCrumb: (place, when) => `Family › ${place}${when ? ` · ${when}` : ""}`,
   readHero: "A message, read for you",
   readLead: "The family assistant: paste or share a message, and Arbor turns it into a plan, reminds the right adult and follows it through.",
-  readKicker: (via, kept, merged) => `Arbor read the ${via === "voice" ? "voice note" : via === "shared" ? "shared message" : via === "hand" ? "dates you added" : "message"} · ${kept} ${kept === 1 ? "thing" : "things"} kept${merged ? `, ${merged} already planned` : ""}`,
+  readKicker: (via, kept, merged) => `Arbor read the ${via === "email" ? "pasted email" : via === "voice" ? "voice note" : via === "shared" ? "shared message" : via === "hand" ? "dates you added" : "message"} · ${kept} ${kept === 1 ? "thing" : "things"} kept${merged ? `, ${merged} already planned` : ""}`,
   readHead: (n, need) => `${n === 1 ? "One thing" : `${["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"][n] ?? n} things`} to do, each linked to its line. ${need === 0 ? "Each has an adult." : need === 1 ? "One needs someone." : `${need} need someone.`}`,
   readBodyKept: "Kept by you. Each item is in the plan with its line; tap one to open it.",
   readLinesTitle: "The lines Arbor read",
@@ -801,9 +802,10 @@ const en: FamilyPlanCopy = {
   mediumPasted: "Pasted message",
   mediumShared: "Shared from a chat",
   mediumVoice: "Voice note",
+  mediumEmail: "Pasted email",
   outcomeRead: (kept, need) => `Read · ${kept} kept${need ? `, ${need} ${need === 1 ? "needs" : "need"} someone` : ""}`,
   outcomePlanned: (what) => `Planned · ${what}`,
-  railFoot: "Paste a message, share it from a chat, or dictate a voice note on a supported device.",
+  railFoot: "Paste an email or message, share from a chat, or dictate a note on a supported device.",
   usualTitle: "Your usual week",
   usualSub: "entered once · repeats",
   usualRail: "Arbor suggests owners from this, never from anyone's calendar.",
@@ -1191,7 +1193,7 @@ const he: FamilyPlanCopy = {
   famCrumb: (place, when) => `משפחה › ${place}${when ? ` · ${when}` : ""}`,
   readHero: "הודעה, קראנו בשבילכם",
   readLead: "העוזר המשפחתי: מדביקים או משתפים הודעה, וארבור הופך אותה לתוכנית, מזכיר למבוגר הנכון ומלווה עד הסוף.",
-  readKicker: (via, kept, merged) => `ארבור קרא את ${via === "voice" ? "ההודעה הקולית" : via === "shared" ? "ההודעה ששותפה" : via === "hand" ? "התאריכים שהוספתם" : "ההודעה"} · ${kept === 1 ? "דבר אחד נשמר" : `${kept} דברים נשמרו`}${merged ? `, ${merged} כבר בתוכנית` : ""}`,
+  readKicker: (via, kept, merged) => `ארבור קרא את ${via === "email" ? "המייל שהודבק" : via === "voice" ? "ההודעה הקולית" : via === "shared" ? "ההודעה ששותפה" : via === "hand" ? "התאריכים שהוספתם" : "ההודעה"} · ${kept === 1 ? "דבר אחד נשמר" : `${kept} דברים נשמרו`}${merged ? `, ${merged} כבר בתוכנית` : ""}`,
   readHead: (n, need) => `${n === 1 ? "דבר אחד לעשות, מקושר לשורה שלו." : `${n} דברים לעשות, כל אחד מקושר לשורה שלו.`} ${need === 0 ? "לכל אחד יש מבוגר." : need === 1 ? "אחד צריך מישהו." : `${need} צריכים מישהו.`}`,
   readBodyKept: "שמרתם. כל פריט נמצא בתוכנית עם השורה שלו; אפשר להקיש עליו כדי לפתוח.",
   readLinesTitle: "השורות שארבור קרא",
@@ -1216,9 +1218,10 @@ const he: FamilyPlanCopy = {
   mediumPasted: "הודעה שהודבקה",
   mediumShared: "שותף מצ׳אט",
   mediumVoice: "הודעה קולית",
+  mediumEmail: "מייל שהודבק",
   outcomeRead: (kept, need) => `נקרא · ${kept} נשמרו${need ? `, ${need === 1 ? "אחד צריך" : `${need} צריכים`} מישהו` : ""}`,
   outcomePlanned: (what) => `בתוכנית · ${what}`,
-  railFoot: "אפשר להדביק הודעה, לשתף אותה מצ׳אט או להכתיב הודעה קולית במכשיר תומך.",
+  railFoot: "אפשר להדביק מייל או הודעה, לשתף מצ׳אט או להכתיב במכשיר תומך.",
   usualTitle: "השבוע הרגיל שלכם",
   usualSub: "מזינים פעם אחת · חוזר",
   usualRail: "ארבור מציע מי ייקח לפי זה, אף פעם לא לפי יומן של מישהו.",

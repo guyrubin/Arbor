@@ -46,7 +46,7 @@ function App() {
       : <output data-testid="saved">{plan.all.length}</output>;
   }
   if (mode === "manual") return <AddDateSheet {...props} />;
-  return <ReviewSheet {...props} inline inbound={{text:items.map(x=>x.sourceLine).join("\\n"),at:1,via:"share"}} onSafety={()=>{}}/>;
+  return <ReviewSheet {...props} intakeCurrent={()=>true} inline inbound={{text:items.map(x=>x.sourceLine).join("\\n"),at:1,via:"share"}} onSafety={()=>{}}/>;
 }
 createRoot(document.getElementById("root")).render(<App/>);
 `;
@@ -85,7 +85,7 @@ const bundle = await build({
     b.onLoad({filter:/.*/,namespace:"fixture"},a=>({contents:mocks[a.path],loader:"tsx"}));
   }}],
 });
-const browser = await chromium.launch();
+const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try {
   for (const {id,lang,w,h} of RELEASE_VIEWPORTS) {
     const page = await browser.newPage({viewport:{width:w,height:h}});
@@ -112,6 +112,15 @@ try {
       await page.evaluate(t=>{window.test=t;},{lang,mode,seed,items});
       await page.addScriptTag({url:"https://arbor.test/fixture.js"});
       await page.waitForFunction(()=>!!window.plan);
+      if (["import","ended","quota"].includes(mode)) {
+        await page.getByRole("button",{name:he?"מציאת התאריכים":"Find the dates",exact:true}).click();
+        if (mode === "import") {
+          const row = page.getByTestId("family-review-row").first();
+          await row.waitFor();
+          const select = row.getByRole("checkbox");
+          if (await select.count()) await select.click(); // a change replaces the checkbox with its comparison
+        }
+      }
     };
     const byId = code=>page.getByTestId("family-review-"+code);
     const done = page.locator(".fp-actions button.primary.grow:not(.sm)");
