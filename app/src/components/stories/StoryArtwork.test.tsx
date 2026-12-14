@@ -9,6 +9,7 @@ vi.mock("react", async original => {
     return [state.slots[index], (next: unknown) => { state.slots[index] = typeof next === "function" ? (next as (value: unknown) => unknown)(state.slots[index]) : next; }];
   } };
 });
+import { KidBookTitleCard } from "../kidmode/KidBookCover";
 import { StoryScene } from "./StoryScene";
 import { storySceneArt } from "../../lib/kidThemeManifest";
 import { StoryArtwork } from "./StoryArtwork";
@@ -95,5 +96,24 @@ describe("H23 shared scene recovery", () => {
     const { tree } = scene(false);
     expect(tree.some(n => n.props["data-scene-fallback"])).toBe(false);
     expect(tree.find(n => n.type === "img")?.props.style.opacity).toBe(1);
+  });
+});
+
+describe("B-KID-143 legacy cover identity", () => {
+  it("a damaged pose exposes the same supplied portrait and accepts a different revision", () => {
+    const cover = (figure: string) => {
+      state.at = 0;
+      return nodes(KidBookTitleCard({
+        storyId: "jonah-and-the-great-fish", theme: "film3d", title: "Waves", pack: "courage",
+        hero: <img alt="" src={HERO} />, figure,
+      }));
+    };
+    const damaged = "data:image/png;base64,AA==";
+    const first = cover(damaged).find(n => n.props.src === damaged)!;
+    first.props.onError();
+    expect(cover(damaged).filter(n => n.type === "img").map(n => n.props.src)).toEqual([HERO]);
+    const next = cover(OTHER).filter(n => n.type === "img");
+    expect(next.map(n => n.props.src)).toEqual([OTHER]);
+    expect(next[0].key).not.toBe(first.key);
   });
 });

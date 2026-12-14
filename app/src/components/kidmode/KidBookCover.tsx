@@ -121,13 +121,18 @@ export function KidBookTitleCard({ title, pack, hero, heroSize = 44, titleSize =
   /** The child's OWN hero, full figure (a sprite URL from their approved sheet), standing in the scene. */ figure?: string | null }) {
   const scene = theme && storyId ? storySceneArt(storyId) : null;
   const art: KidArt | null = scene ?? kidBookFallbackArt(theme, plate);
-  const standing = !!(art && figure) && !(scene && storyId && storySceneHasCast(storyId));
+  // Only this pose failed. Reveal the caller's own portrait (or leave
+  // the complete title card) and allow a new image revision immediately.
+  const [failedFigure, setFailedFigure] = useState<string | null>(null);
+  const standing = !!(art && figure) && figure !== failedFigure && !(scene && storyId && storySceneHasCast(storyId));
   const inset = Math.round(heroSize * 0.09);
   return (
     <span aria-hidden="true" data-kid-studio="" data-kid-book-titlecard="" data-kid-book-fallback-art={art ? "" : undefined} data-kid-book-scene={scene ? storyId : undefined} data-pack={pack} data-kid-book-plate={art && !scene ? plate : undefined} style={{ position: "absolute", inset: 0, display: "block", background: "var(--studio-pearl)" }}>
       {scene ? <StoryScene cover art={scene} sizes={sceneSizes} /> : art && <img src={art.src480} srcSet={kidArtSrcSet(art)} sizes="(max-width: 639px) 50vw, 360px" alt="" draggable={false} decoding="async" loading="lazy" data-kid-book-fallback-img="" style={{ position: "absolute", inset: 0, inlineSize: "100%", blockSize: "100%", objectFit: "cover", objectPosition: plateCrop(plate, art) }} />}
       {standing && <span className="kid-book-cover__ground" />}
-      {standing && <img src={figure!} alt="" draggable={false} decoding="async" loading="lazy" data-kid-book-own-figure="" className="kid-book-cover__figure" />}
+      {standing && <img key={figure} src={figure!} alt="" draggable={false} decoding="async" loading="lazy"
+        referrerPolicy="no-referrer" onError={() => setFailedFigure(figure!)}
+        data-kid-book-own-figure="" className="kid-book-cover__figure" />}
       <span className="kid-book-cover__spine" />
       {title && (art ? (
         <span data-kid-book-title-plate="" style={{ position: "absolute", ...(standing ? { insetBlockStart: 8 } : { insetBlockEnd: 8 }), insetInlineStart: 16, insetInlineEnd: 8, padding: "8px 10px", background: "var(--studio-frost)", border: "1px solid var(--studio-surface)", borderRadius: 12, boxShadow: "0 6px 16px var(--studio-shade)", backdropFilter: "blur(6px)" }}>

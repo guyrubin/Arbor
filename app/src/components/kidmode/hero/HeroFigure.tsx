@@ -18,7 +18,8 @@
  * Decorative (aria-hidden): the game says what the hero does.
  * Motion is transform/opacity only (Web Animations, no new runtime).
  */
-import React, { useLayoutEffect, useMemo, useRef } from "react";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ArborMascot } from "../../ui/ArborMascot";
 import { heroAvatarHash } from "../../../lib/heroSheetContract";
 import { HERO_POSES, carryPoint, poseFactor, referenceSprite, resolvePose, type HeroPoseId, type HeroSheet } from "./heroSheet";
 
@@ -74,11 +75,23 @@ export function heroSpriteKeys(sheet: HeroSheet): Partial<Record<HeroPoseId, str
   }));
 }
 
+/** Missing bytes follow the same rules as missing poses. Limit failures to
+ * the exact drawing. Never replace a failed pose with another sheet. */
+export function playableHeroSheet(sheet: HeroSheet, keys: ReturnType<typeof heroSpriteKeys>, failed: ReturnType<typeof heroSpriteKeys>): HeroSheet {
+  const lost = HERO_POSES.filter(p => keys[p] && keys[p] === failed[p]);
+  if (!lost.length) return sheet;
+  const poses = { ...sheet.poses };
+  for (const p of lost) delete poses[p];
+  return { ...sheet, poses };
+}
+
 export function HeroFigure({ pose, height, sheet, x, y, kick = 0, lift = 0, wobble = false, zIndex, travel, carry }: HeroFigureProps) {
   const imageKeys = useMemo(() => heroSpriteKeys(sheet), [sheet]);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const breatheRef = useRef<HTMLDivElement | null>(null);
-  const shown = resolvePose(sheet, pose)?.pose ?? "idle";
+  const [failed, setFailed] = useState<ReturnType<typeof heroSpriteKeys>>({});
+  const playable = useMemo(() => playableHeroSheet(sheet, imageKeys, failed), [sheet, imageKeys, failed]);
+  const shown = resolvePose(playable, pose)?.pose ?? "idle";
   const lastShown = useRef(shown);
   const lastKick = useRef(kick);
 
@@ -115,7 +128,7 @@ export function HeroFigure({ pose, height, sheet, x, y, kick = 0, lift = 0, wobb
     return undefined;
   }, [shown, wobble]);
 
-  const shownSprite = sheet.poses[shown];
+  const shownSprite = playable.poses[shown];
   const held = carry && pose === "hold-up" && shownSprite
     ? (() => { const at = carryPoint(shownSprite, poseFactor(sheet, shownSprite, height), carry.size); return { ...carry, x: at.x, y: at.y }; })()
     : null;
@@ -150,13 +163,17 @@ export function HeroFigure({ pose, height, sheet, x, y, kick = 0, lift = 0, wobb
       <div style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, transform: liftClamped ? `translateY(${-liftClamped}px)` : undefined }}>
       <div ref={bodyRef} style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, transformOrigin: "0 0" }}>
         <div ref={breatheRef} style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, transformOrigin: "0 0" }}>
+          {!shownSprite && <div data-hero-guide="" style={{ position: "absolute", left: -height / 2, top: -height }}>
+            <ArborMascot size={height} mood="wave" animate={false} />
+          </div>}
           {HERO_POSES.map((p) => {
-            const sprite = sheet.poses[p];
+            const sprite = playable.poses[p];
             if (!sprite) return null;
             const k = poseFactor(sheet, sprite, height);
             return (
               <img
                 key={imageKeys[p]}
+                onError={() => setFailed(previous => ({ ...previous, [p]: imageKeys[p] }))}
                 src={sprite.url}
                 alt=""
                 draggable={false}
