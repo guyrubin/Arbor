@@ -56,6 +56,9 @@ export type AiDisclosureKey = keyof typeof AI_DISCLOSURE_KEYS;
 export const AI_MENTIONS: Readonly<Record<string, string>> = {
   "elev.plan.plus.2": "plan feature label",
   "elev.plan.pw.bodySchoolNotes": "paywall feature copy",
+  "elev.plusMoment.row.plus.newStory": "plan comparison feature label for generating a new story",
+  "pw.body.trialEnding": "trial reminder distinguishes generating a story from playing a saved one",
+  "pw.body.trialEnded": "paywall feature copy for new stories",
   "elev.safety.guard.gdpr.body": "safety policy statement",
   "trust.avatar.stores.1": "training claim (never used to train AI)",
   "trust.avatar.consent.claim": "training claim (never used to train AI)",
