@@ -519,3 +519,8 @@
 /* v16 focus ring (arbor2030.css: 3 px ring + 6 px halo), scoped to the Family place's root only
    (it replaces the 2 px sapphire ring here); the shared --focus / --focus-halo tokens, same values as fallbacks. */
 .ds.fp button:focus-visible, .ds.fp a:focus-visible, .ds.fp input:focus-visible, .ds.fp select:focus-visible, .ds.fp textarea:focus-visible, .ds.fp summary:focus-visible, .ds.fp [tabindex]:focus-visible { outline: 3px solid var(--focus, var(--sapphire)); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, transparent); }
+
+/* H05 · parent voice capture, with a stationary status and live draft. */
+.ds .fp-voice { padding: 14px; gap: 12px; border-radius: 16px; background: var(--tint-2); overflow-wrap: anywhere; }
+.ds .fp-voice [role="status"] { color: var(--sapphire-deep); font-weight: 600; }
+.ds .fp-voice [dir="auto"] { max-height: 6em; overflow-y: auto; }

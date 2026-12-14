@@ -7,6 +7,7 @@ import { useComposition } from "../../design/useComposition";
 import { DsRoot } from "../../design/primitives";
 import { useFamilyPlan } from "../../hooks/useFamilyPlan";
 import { track } from "../../lib/analytics";
+import { firebaseEnabled } from "../../lib/firebase";
 import { defaultIcsEgressDeps, saveIcsFile } from "../../lib/careTrack";
 import { familyPlanToIcs } from "../../lib/familyPlan/ics";
 import type { FamilyPlanDate } from "../../lib/familyPlan/model";
@@ -79,7 +80,17 @@ export default function FamilyPlanView() {
   const desk = composition === "desk";
   const plan = useFamilyPlan(childProfile.id);
   // A2-03: the household's children; each date names its own (dateChildren), never the child in view.
-  const profiles = useProfileOptional()?.profiles;
+  const profile = useProfileOptional();
+  const profiles = profile?.profiles;
+  // H05: never start a voice note from a cached or incomplete household.
+  // A2-13 accepts a selected name and up to 25 siblings, each at most 80 characters.
+  const voiceCurrent = profile && !profile.loading && !profile.loadError && !profile.profilesProvisional
+    && plan.me.role === "owner" && !!plan.me.uid && (!firebaseEnabled ||
+      (plan.me.uid !== "local-sandbox" && plan.collection?.ownerUid === plan.me.uid))
+    && plan.collection?.confirmed && !plan.collection.error
+    && profile.profiles.length <= 26 && profile.profiles.every(p => p.name?.trim() && p.name.length <= 80)
+    && profile.profiles.some(p => p.id === childProfile.id && p.name === childProfile.name)
+    ? profile.isCurrentSession : undefined;
   const kids: PlanKid[] = profiles?.length ? profiles.map((p) => ({ id: p.id, name: p.name })) : [{ id: childProfile.id, name: childProfile.name }];
   // H20 (Arbor 2.0 R2): Care visits join the plan as dates with who takes the child.
   useVisitPlanSync(childProfile.id, plan);
@@ -144,7 +155,8 @@ export default function FamilyPlanView() {
   ) : null;
 
   const review = (inline: boolean) => (
-    <ReviewSheet open={sheet?.at === "message"} inline={inline} onDraft={setDraft} onClose={close} plan={plan} childName={childProfile.name} otherChildNames={kids.filter((k) => k.id !== childProfile.id && k.name).map((k) => k.name as string)} lang={lang} c={c} onSafety={() => setActiveTab("safety")} inbound={inbound ? { text: inbound.text, via: inbound.via, at: inbound.at } : null} />
+    <ReviewSheet key={JSON.stringify([plan.me.uid, childProfile.id, inbound?.at])}
+      voiceCurrent={voiceCurrent} open={sheet?.at === "message"} inline={inline} onDraft={setDraft} onClose={close} plan={plan} childName={childProfile.name} otherChildNames={kids.filter((k) => k.id !== childProfile.id && k.name).map((k) => k.name as string)} lang={lang} c={c} onSafety={() => setActiveTab("safety")} inbound={inbound ? { text: inbound.text, via: inbound.via, at: inbound.at } : null} />
   );
   const pending = inlineReview && sheet?.at === "message" ? review(true) : null;
 

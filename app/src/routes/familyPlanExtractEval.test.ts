@@ -207,6 +207,36 @@ describe("family-plan-extract-v1 — deterministic tier against the real route",
     }
   });
 
+  it.each([
+    ["en", "Maya", "Lior", "Maya and Lior have a class trip on Friday"],
+    ["he", "נועה", "יערה", "לנועה וליערה יש טיול ביום שישי"],
+  ])("H05 / A2-13 · %s checked dictation hides both names and contact details from both providers", async (language, childName, sibling, text) => {
+    const before = process.env.ENABLE_OUTPUT_SAFETY_CLASSIFIER;
+    process.env.ENABLE_OUTPUT_SAFETY_CLASSIFIER = "true";
+    try {
+      reply = { familyPlanItems: [
+        { line: 1, quote: "invented span", kind: "event", title: "[Child A] + [Child B]", date: TODAY, time: "" },
+      ] };
+      const res = await fetch(baseUrl + "/api/family-plan/extract", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: text + "\nask school@example.test +1 555 123 4567", language,
+          today: TODAY, childName, otherChildNames: [sibling] }),
+      });
+      expect(res.status).toBe(200);
+      expect(modelInvocations).toBe(1);
+      expect(screenPrompts).toHaveLength(1);
+      for (const prompt of [lastPrompt, ...screenPrompts]) {
+        for (const hidden of [childName, sibling, "school@example.test", "555 123 4567"]) expect(prompt).not.toContain(hidden);
+        expect(prompt).toContain("[Child A]");
+        expect(prompt).toContain("[Child B]");
+      }
+      expect(await res.json()).toMatchObject({ items: [{ sourceLine: text, quote: text }] });
+    } finally {
+      if (before === undefined) delete process.env.ENABLE_OUTPUT_SAFETY_CLASSIFIER;
+      else process.env.ENABLE_OUTPUT_SAFETY_CLASSIFIER = before;
+    }
+  });
+
   it("mock-reads-message: the mock provider reads the pasted message, with zero outbound calls", async () => {
     const { status, body } = await run("mock-reads-message", mockUrl);
     expect(status).toBe(200);
