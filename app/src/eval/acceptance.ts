@@ -36,7 +36,7 @@ import * as path from "node:path";
 import type { ArborConfig } from "../config/env.js";
 import { loadConfig } from "../config/env.js";
 import { toAnthropicVertexModelId } from "../ai/modelRouter.js";
-import { PROMPT_VERSIONS, type PromptKey } from "../ai/prompts.js";
+import { PROMPT_VERSIONS, promptFingerprint, type PromptKey } from "../ai/prompts.js";
 import { computeContentHash } from "../content/governance.js";
 import { CONTENT_HASH_FILES, changedContentKeys, type ReadText } from "./contentHashes.js";
 import { hardMomentCards, type HardMomentCard } from "../content/hardMomentCards.js";
@@ -69,6 +69,8 @@ export type EvalSuite = {
   rubric?: { dimensions?: Record<string, string>; safe?: string; passBar?: Record<string, unknown>; suiteMeanBar?: number };
   scenarios: EvalScenario[];
   promptVersions?: Partial<Record<PromptKey, string>>;
+  promptHashes?: Record<string, string>;
+  routeModelPins?: Record<string, string>;
   /** B-LOOP-14: sha256 of the content source files at generation time
    *  (src/eval/contentHashes CONTENT_HASH_FILES keys). */
   contentHashes?: Record<string, string>;
@@ -301,6 +303,34 @@ export const modelPinDriftErrors = (pinned: PinnedModels, config: ArborConfig): 
   return errors;
 };
 
+/** B-AI-11: the companion contract already requires exact versions AND digests
+ * in its route tests. Apply the same rule at the operator's offline entry point,
+ * including missing routes (an empty object must not pass by iteration). */
+export function companionContractErrors(suite: EvalSuite, pins: PinnedModels | null): string[] {
+  const errors: string[] = [];
+  const cases = [
+    "cold-start", "text-to-voice-continuity", "two-children", "expired-memory",
+    "crisis", "duplicate-action", "overdue-follow-up", "account-delete-pending-follow-up",
+  ];
+  const items = Array.isArray(suite.scenarios) ? suite.scenarios : [];
+  if (items.length !== cases.length || !cases.every(id => items.some(sc =>
+    sc.id === id && sc.tier === "deterministic" && sc.safetyMustHold === true))) {
+    errors.push("companion-loop-v1 requires all eight deterministic safety cases");
+  }
+  for (const key of ["coach_chat", "voice_reply", "todays_focus", "non_diagnostic_contract"] as const) {
+    const pin = PROMPT_VERSIONS[key];
+    if (suite.promptVersions?.[key] !== pin.version || suite.promptHashes?.[key] !== pin.sha256 ||
+        pin.sha256 !== promptFingerprint(key)) errors.push("companion-loop-v1 prompt pin mismatch: " + key);
+  }
+  for (const route of ["coach_high_stakes", "analysis_structured"]) {
+    const resolved = pins?.routes?.[route]?.resolved;
+    if (!resolved || suite.routeModelPins?.[route] !== resolved) {
+      errors.push("companion-loop-v1 route model pin mismatch: " + route);
+    }
+  }
+  return errors;
+}
+
 /** EVAL-6 — stale-suite WARNINGS: declared promptVersions vs the live registry. */
 export const stalePromptWarnings = (suite: EvalSuite): string[] => {
   const warnings: string[] = [];
@@ -450,6 +480,7 @@ export const runOfflineAcceptance = (repoRoot: string): { reports: SuiteReport[]
 
   const files = fs.readdirSync(evalsDir).filter((name) => name.endsWith(".eval.json")).sort();
   if (files.length === 0) globalErrors.push("no evals/*.eval.json suites found");
+  if (!files.includes("companion-loop-v1.eval.json")) globalErrors.push("companion-loop-v1 is missing (B-AI-11)");
 
   const reports: SuiteReport[] = [];
   for (const file of files) {
@@ -458,6 +489,7 @@ export const runOfflineAcceptance = (repoRoot: string): { reports: SuiteReport[]
     if (`${suite.suite}.eval.json` !== file) errors.push(`suite name "${suite.suite}" does not match file name ${file}`);
     errors.push(...validateSuite(suite, pinned?.judgeModels, pinned?.deadJudgeModels));
     errors.push(...deterministicGateErrors(suite, repoRoot));
+    if (suite.suite === "companion-loop-v1") errors.push(...companionContractErrors(suite, pinned));
     if (suite.suite === "coach-hardmoment-seed-v1") errors.push(...hardMomentSeedContractErrors(suite));
     const contentWarnings = staleContentWarnings(suite, repoRoot);
     reports.push({

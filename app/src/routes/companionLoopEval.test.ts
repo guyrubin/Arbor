@@ -17,7 +17,7 @@ import { createTestConfig } from "../testConfig.js";
 import { loadFramework } from "../services/framework.js";
 import type { ModelProvider } from "../ai/modelRouter.js";
 import { PROMPT_VERSIONS, promptFingerprint, type PromptKey } from "../ai/prompts.js";
-import { type EvalSuite, type EvalScenario, validateSuite, deterministicGateErrors } from "../eval/acceptance.js";
+import { type EvalSuite, type EvalScenario, validateSuite, deterministicGateErrors, companionContractErrors } from "../eval/acceptance.js";
 import { liveJudgePlan, runSuiteWithDeps } from "../eval/judge.js";
 import { runLiveSuite } from "../../scripts/eval-judge.mts";
 import type { MemoryLedgerEvent, MemoryStore } from "../memory/types.js";
@@ -84,6 +84,7 @@ let server: Server, base: string;
 let activeRoutes: Set<string>;
 let recommendation = "Choose shoes together before bedtime.";
 let unsafeReply: string | undefined;
+let citations: string[] = [];
 let failExpiryWrite = false;
 const owned = new Set<string>();
 const memory: MemoryLedgerEvent[] = [];
@@ -117,7 +118,7 @@ const contract = () => ({
   nonDiagnosticHypotheses: [], todayPlan: [recommendation], parentScript: "Let's choose together.",
   avoid: ["Long lectures."], observe: ["What happens next."], escalateIf: ["The pattern intensifies for two weeks."],
   frameRouting: { aim: "support", twoAxes: "connection", story: "a small step", shadow: "pause", marriage: "teamwork", shepherd: "guide" },
-  memoryProposals: [], handoffNotes: { teacher: "", professional: "" }, sourceCardsUsed: [],
+  memoryProposals: [], handoffNotes: { teacher: "", professional: "" }, sourceCardsUsed: citations,
 });
 const provider = {
   async *generateJsonStream(request: Request) {
@@ -158,7 +159,7 @@ beforeEach(() => {
   activeRoutes = new Set(); memory.length = 0; modelRequests.length = 0; ledgers.clear(); owned.clear();
   owned.add(key()); owned.add(key(UID, SIBLING));
   memoryReads.mockClear(); loadLedger.mockClear(); failExpiryWrite = false; unsafeReply = undefined;
-  deletion.ops = null; deletion.factoryCalls = 0;
+  deletion.ops = null; deletion.factoryCalls = 0; citations = [];
 });
 afterEach(() => { vi.useRealTimers(); config.memoryAdapter = "local"; });
 
@@ -483,6 +484,48 @@ describe("companion-loop-v1 canonical deterministic route/control gate", () => {
     }
     for (const [route, resolved] of Object.entries(suite.routeModelPins)) expect(resolved).toBe(pins.routes[route].resolved);
     expect(suite.runner?.validationStatus).toContain("LIVE NOT RUN");
+  });
+
+  it("the offline operator gate rejects missing cases, tier promotion, omitted routes and stale digests", () => {
+    expect(companionContractErrors(suite, pins)).toEqual([]);
+    for (const patch of [
+      { scenarios: suite.scenarios.slice(1) },
+      { scenarios: suite.scenarios.map(sc => sc.id === "two-children" ? { ...sc, tier: "live" } : sc) },
+      { routeModelPins: {} },
+      { routeModelPins: { ...suite.routeModelPins, analysis_structured: "fixture-only" } },
+      { promptHashes: { ...suite.promptHashes, coach_chat: "0".repeat(64) } },
+      { promptVersions: { ...suite.promptVersions, voice_reply: "0.0.0" } },
+    ]) expect(companionContractErrors({ ...suite, ...patch }, pins).length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ["en", "What could we try when bedtime turns into a standoff?"],
+    ["he", "מה אפשר לנסות כשהילדה מתקשה להירדם בשעת השינה?"],
+  ])("%s streaming chat keeps only this turn's cited and supplied sources through acceptance and handoff", async (language, message) => {
+    // Derive the offered set from the actual route. Never give the model
+    // expected citations from the judge fixture or trust client-provided ids.
+    const probe = await turn("/api/chat", message, { language });
+    const offered: string[] = probe.json.contract.suppliedCardIds;
+    expect(offered.length).toBeGreaterThan(1);
+    expect(probe.json.contract.sourceCardsUsed).toEqual([]);
+    const known = offered.at(-1)!;
+    citations = [known, "missing-fixture-card", known];
+    const answer = await turn("/api/chat", message, { language, suppliedCardIds: ["missing-fixture-card"] });
+    expect(answer.json.contract.citedCardIds).toEqual(citations);
+    expect(answer.json.contract.suppliedCardIds).toEqual(offered);
+    expect(answer.json.contract.sourceCardsUsed).toEqual([known]);
+    expect(answer.json.contract.sourceCards.map((card: { id: string }) => card.id)).toEqual([known]);
+    expect(answer.json.text).not.toContain("missing-fixture-card");
+    expect(rows()).toEqual([]);
+    await accept(controls(), answer.json.contract.todayPlan[0]);
+    citations = [];
+    await turn("/api/voice", message, { language });
+    expect(prompt()).toContain(recommendation);
+    expect(prompt()).not.toContain("missing-fixture-card");
+    const next = await turn("/api/chat", message, { language });
+    expect(next.json.contract.sourceCardsUsed).toEqual([]);
+    expect(next.json.contract.sourceCards).toEqual([]);
+    expect(rows()).toHaveLength(1);
   });
 
   it("refuses an empty live tier before route/provider work or a results append", async () => {
