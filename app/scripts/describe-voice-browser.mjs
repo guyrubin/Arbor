@@ -138,7 +138,7 @@ async function productionCss() {
 }
 
 /** In-page instruments: every media playback, the device voice and the recognizer. */
-const instruments = ({ lang }) => {
+export const instruments = ({ lang }) => {
   try { localStorage.setItem('arbor.uiLang', lang); localStorage.setItem('arbor.aiLang', lang); } catch { /* fresh context */ }
   const media = { elements: 0, events: [] };
   window.__media = media;

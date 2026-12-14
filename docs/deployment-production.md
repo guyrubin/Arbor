@@ -52,10 +52,33 @@ sets `ENFORCE_ENTITLEMENTS=true` and `FREE_COACH_MESSAGES_PER_DAY=10` explicitly
 
 ## 2. Deploy the API (Cloud Run)
 
-Normal releases use the `Arbor Deploy` workflow from `main`. It builds a zero-traffic
-candidate, requires the app shell and `/api/health` to identify the exact full
-GitHub commit, then promotes that recorded revision explicitly. A later deployment
-cannot silently substitute a different latest revision at promotion time.
+Normal releases use the `Arbor Deploy` workflow from `main`. Both push and manual
+dispatch call the local Arbor CI and Arbor capture workflows at that commit.
+The complete quality job and the four release cells must succeed before the
+deploy job can authenticate. Branch and PR checks still run independently.
+
+The zero-traffic tag must serve the shell, report the expected full SHA and
+pass checkout checks. Chromium then drives the candidate image's bundled app
+through a Family message review, a spoken Describe question, interruption and
+typed reply, Kids Studio entry, room and parent exit. Its profiles, APIs and
+speech are synthetic. It does not use Hosting credentials. To rehearse from
+`app/` with a built, loopback mock server reporting the checked-out SHA, run
+`node scripts/candidate-journeys.mjs http://127.0.0.1:4871 "$(git rev-parse HEAD)"`.
+
+The production job builds Hosting and runs the existing production-account
+smoke **once** against that recorded candidate revision before indexes or
+traffic move. It uses production Auth, storage, billable models and voice.
+Only authorize the job with the current release and synthetic spend approved.
+Check that the production environment has a reviewer before relying on a pause.
+An absent or changed tag, failed question, lost voice context or incomplete
+erasure blocks promotion. Investigate uncertain cleanup before any rerun.
+The synthetic account must be created by that run. Never supply a family
+identity or commit accounts, transcripts, tokens or downloaded exports.
+
+After promotion check the public timestamp, API and worker against the same
+build. Inspect both non-blocking browser results too. Record signed-in iPhone
+and native Hebrew acceptance separately. A synthetic desktop or touch browser
+cannot certify device audio, production authorization or household isolation.
 
 For a diagnostic manual candidate build, use a clean checkout of the intended
 commit and supply both its short tag and full 40-character SHA below. `_REVISION`
@@ -126,6 +149,12 @@ firebase deploy --only hosting,firestore --project <PROD_PROJECT_ID>
 - Firestore shows `/users/{uid}/children/...` after first sign-in.
 
 ## 5. Rollback
+
+Before promotion record the currently serving revision, Hosting release and
+worker. A failed preflight leaves traffic on the existing revision. If a
+post-promotion check fails, restore the recorded API revision and, if changed,
+the corresponding Hosting release. Recheck the previous timestamp, worker,
+API and affected journey. Account writes and rules need separate review.
 
 ```bash
 gcloud run services update-traffic arbor-api --to-revisions <PREV_REVISION>=100 \

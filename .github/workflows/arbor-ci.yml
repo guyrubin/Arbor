@@ -1,8 +1,10 @@
 name: Arbor CI
 on:
+  # main calls this exact workflow from Arbor Deploy before any cloud action.
+  workflow_call:
   pull_request:
   push:
-    branches: [main, 'claude/**', 'codex/**']
+    branches: ['claude/**', 'codex/**']
 jobs:
   app-quality-gates:
     runs-on: ubuntu-latest

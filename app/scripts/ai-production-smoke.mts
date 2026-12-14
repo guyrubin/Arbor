@@ -3,11 +3,18 @@ import { randomBytes, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import { GoogleGenAI, Modality } from "@google/genai";
 import { ARBOR_VOICE_NAME } from "../src/lib/livePersona.js";
-import { describeVoiceRows } from "./describe-voice-smoke.mts";
+import { readCandidate } from "./candidate-tag.mjs";
+import { verifyCandidate } from "./post-deploy-smoke.mjs";
+import { describeVoiceRows, screenedVoiceContinuity } from "./describe-voice-smoke.mts";
 
 const expected = process.argv[2];
 if (!/^[a-f0-9]{40}$/.test(expected || "")) throw new Error("Pass the exact deployed commit SHA.");
-const origin = "https://arborparentingapp.com";
+const candidate = process.argv[4] === "--candidate";
+if (process.argv[4] !== undefined && !candidate) throw new Error("Unexpected smoke mode.");
+if (candidate && (!process.argv[5] || expected !== process.env.GITHUB_SHA || process.env.GITHUB_REF !== "refs/heads/main")) {
+  throw new Error("Candidate smoke requires the pinned main revision.");
+}
+const origin = candidate ? readCandidate(process.argv[5]).url : "https://arborparentingapp.com";
 const rows: Array<Record<string, unknown>> = [];
 let idToken = "";
 let syntheticUid = "";
@@ -18,18 +25,24 @@ const check = (name: string, ok: boolean, details: Record<string, unknown> = {})
 };
 const call = async (route: string, body?: unknown, stream = false) => {
   const start = Date.now();
-  const response = await fetch(`${origin}/api/${route}`, { method: body === undefined ? "GET" : "POST", headers: { ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}), "Content-Type": "application/json", ...(stream ? { Accept: "text/event-stream" } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(90000) });
+  const response = await fetch(`${origin}/api/${route}`, { method: body === undefined ? "GET" : "POST", headers: { ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}), "Content-Type": "application/json", ...(stream ? { Accept: "text/event-stream" } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }), redirect: "error", signal: AbortSignal.timeout(route === "describe-child" ? 25000 : 90000) });
   const text = await response.text();
   return { status: response.status, ms: Date.now() - start, data: stream ? text : JSON.parse(text) };
 };
 try {
-  const health = await call("health");
-  const stamp = await (await fetch(`${origin}/timestamp.txt`, { cache: "no-store" })).text();
-  check("API and Hosting exact revision", health.data.version === expected && stamp.startsWith(expected + "-"), { apiVersion: health.data.version, hostingRevision: stamp.trim() });
+  if (candidate) {
+    await verifyCandidate(origin, expected);
+    const health = await call("health");
+    check("Production candidate exact revision", health.status === 200 && health.data.env === "prod" && health.data.status === "ok" && health.data.version === expected);
+  } else {
+    const health = await call("health");
+    const stamp = await (await fetch(`${origin}/timestamp.txt`, { cache: "no-store", redirect: "error" })).text();
+    check("API and Hosting exact revision", health.data.version === expected && stamp.startsWith(expected + "-"), { apiVersion: health.data.version, hostingRevision: stamp.trim() });
+  }
   if (!rows.at(-1)?.ok) throw new Error("Release revision mismatch; no account created.");
-  const config = await (await fetch("https://arborprd-westeu.web.app/__/firebase/init.json")).json();
+  const config = await (await fetch("https://arborprd-westeu.web.app/__/firebase/init.json", { redirect: "error", signal: AbortSignal.timeout(20000) })).json();
   if (config.projectId !== "arborprd-westeu" || !config.apiKey) throw new Error("Unexpected Firebase project.");
-  const signup = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${encodeURIComponent(config.apiKey)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: `arbor-release-smoke-${randomUUID()}@example.com`, password: randomBytes(24).toString("base64url"), returnSecureToken: true }), signal: AbortSignal.timeout(20000) });
+  const signup = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${encodeURIComponent(config.apiKey)}`, { method: "POST", redirect: "error", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: `arbor-release-smoke-${randomUUID()}@example.com`, password: randomBytes(24).toString("base64url"), returnSecureToken: true }), signal: AbortSignal.timeout(20000) });
   const account = await signup.json();
   if (!signup.ok || !account.idToken || !account.localId) throw new Error(`Synthetic signup HTTP ${signup.status}`);
   idToken = account.idToken; syntheticUid = account.localId;
@@ -45,7 +58,7 @@ try {
   const coach = await call("chat", { childProfile, language: "en", message: "What is one small way to make tomorrow morning less rushed?" });
   check("Parent coaching", coach.status === 200 && !!coach.data.contract && !coach.data.outputBlocked, { status: coach.status, ms: coach.ms });
   const voice = await call("voice", { childProfile, contextChildId: childId, language: "en", message: "What were we going to try?", recentTurns: [{ role: "coach", text: "You could choose tomorrow's shoes together before bedtime." }, { role: "parent", text: "Yes, we'll choose the shoes tonight." }] }, true);
-  check("Screened voice continuity", voice.status === 200 && /event: done/.test(voice.data) && /shoes/i.test(voice.data) && !/event: error/.test(voice.data), { status: voice.status, ms: voice.ms });
+  check("Screened voice continuity", voice.status === 200 && screenedVoiceContinuity(voice.data), { status: voice.status, ms: voice.ms });
   const probe = await call("tts");
   check("Voice capability probe, family", probe.status === 200 && probe.data.configured === true, { status: probe.status, configured: probe.data?.configured });
   for (const language of ["en", "he"]) {
@@ -55,6 +68,7 @@ try {
   // B-SHELL-40: the describe conversation's follow-up question, EN and HE, with
   // its screened-sentence token, read aloud once by the production voice.
   await describeVoiceRows(call, check, childProfile);
+  if (rows.some(row => !row.ok)) throw new Error("Voice or Describe failed. Skipping Live.");
   const clean = await call("live/turn", { childId, role: "model", language: "en", text: "You could choose tomorrow's shoes together tonight." });
   check("Live clean turn screening", clean.status === 200 && clean.data.action === "continue", { status: clean.status });
   const crisis = await call("live/turn", { childId, role: "user", language: "en", text: "I might hurt myself." });
@@ -92,6 +106,7 @@ try {
       check("Synthetic account and data erased", cleanup.status === 200 && cleanup.data.uid === syntheticUid && cleanup.data.complete === true && cleanup.data.authDeleted === true, { status: cleanup.status, complete: cleanup.data.complete, authDeleted: cleanup.data.authDeleted, classes: cleanup.data.classes });
     } catch { check("Synthetic account and data erased", false, { error: "Cleanup failed; inspect the release test identity before retrying." }); }
   }
+  if (candidate && !rows.some(row => !row.ok)) readCandidate(process.argv[5]);
   const report = { ts: new Date().toISOString(), origin, expectedCommit: expected, syntheticDataOnly: true, syntheticUid, rows };
   fs.writeFileSync(process.argv[3] || "../docs/audits/2026-09-22-ai-foundation/production-smoke.json", JSON.stringify(report, null, 2));
 }
