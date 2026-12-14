@@ -27,7 +27,10 @@ describe("H03 · the crisis store", () => {
 describe("H03 · every existing crisis stop raises it", () => {
   it("CoachTab's proposals 409 and voice crisis stop, and the capture sheet's 409", () => {
     const coach = read("components/tabs/CoachTab.tsx");
-    expect(coach).toMatch(/if \(error instanceof EscalationRequiredError\) raiseLineCrisis\(\{ childId: childProfile\.id, requestLang: getAiLanguage\(\) \}\);\s*if \(error instanceof EscalationRequiredError\) setProposalCrisis\(true\);/);
+    const proposals = coach.slice(coach.indexOf("const deriveConversationProposals"), coach.indexOf("// AI-V8: probe"));
+    expect(proposals).toContain("const requestLang = getAiLanguage();");
+    expect(proposals).toContain("transcript, childProfile, language: requestLang,");
+    expect(proposals).toMatch(/if \(error instanceof EscalationRequiredError\) \{[^}]*if \(attempt.isCurrent\(\)\) stopVoice\(false\);\s*raiseLineCrisis\(\{ childId: childProfile\.id, requestLang \}\);\s*setProposalCrisis\(true\);/);
     expect(coach.slice(coach.indexOf("onCrisis: (v) =>"), coach.indexOf("onBlocked:", coach.indexOf("onCrisis: (v) =>")))).toContain("raiseLineCrisis(");
     const quick = read("components/overview/QuickLogModal.tsx");
     const branch = quick.slice(quick.indexOf("if (err instanceof EscalationRequiredError) {"), quick.indexOf("resetDraft();", quick.indexOf("if (err instanceof EscalationRequiredError) {")));
@@ -55,7 +58,7 @@ const between = (src: string, from: string, to: string) => {
   return i < 0 ? "" : src.slice(i, src.indexOf(to, i + from.length));
 };
 const SITES: Array<{ name: string; file: string; from: string; to: string; call: RegExp }> = [
-  { name: "/voice fallback loop: handleVoiceDone's escalation hook (CoachTab)", file: "components/tabs/CoachTab.tsx", from: "handleVoiceDone(data, {", to: "});", call: /onEscalation: \(\) => raiseLineCrisis\(\{ childId: childProfile\.id, requestLang: getAiLanguage\(\) \}\)/ },
+  { name: "/voice fallback loop: handleVoiceDone's escalation hook (CoachTab)", file: "components/tabs/CoachTab.tsx", from: "handleVoiceDone(data, {", to: "});", call: /onEscalation: \(\) => raiseLineCrisis\(\{ childId: childProfile\.id, requestLang \}\)/ },
   { name: "handleVoiceDone calls the hook in its escalation branch", file: "lib/voiceSafetyEvents.ts", from: "if (typeof data.escalation === \"string\" && data.escalation) {", to: "if (data.outputBlocked", call: /hooks\.onEscalation\?\.\(\);/ },
   { name: "/chat in-band crisis answer (ArborContext)", file: "context/ArborContext.tsx", from: "const data = await readChatPayload(res, isCurrent);", to: "track(\"coach_message\"", call: /raiseLineCrisisForPayload\(data, childProfile\.id, getAiLanguage\(\)\);/ },
   { name: "/council in-band crisis answer (ArborContext)", file: "context/ArborContext.tsx", from: "const data = await streamCouncil(", to: "track(\"coach_council\"", call: /raiseLineCrisisForPayload\(data, childProfile\.id, getAiLanguage\(\)\);/ },

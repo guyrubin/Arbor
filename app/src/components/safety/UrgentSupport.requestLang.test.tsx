@@ -62,6 +62,20 @@ describe("B-ASKJB-49 — the 409 crisis card, in the request's language", () => 
     expect(tels(card("en", "en")).sort()).toEqual(["tel:08000113", "tel:112"]);
   });
 
+  it.each([["he", "en"], ["en", "he"]] as const)("keeps the %s page lead but labels calls in %s", (page, request) => {
+    const html = card(page, request);
+    const same = card(request, request);
+    expect(tels(html)).toEqual(tels(same));
+    expect(html).toContain(escapeHtml(translate(page, "elev.safety.paused")));
+    const links = (markup: string) => markup.match(/<a [^>]*>.*?<\/a>/g) ?? [];
+    expect(links(html).length).toBeGreaterThan(0);
+    expect(links(html)).toEqual(links(same));
+    for (const link of links(html)) {
+      expect(link).toContain('lang="' + request + '"');
+      expect(link).toContain('<bdi dir="ltr">');
+    }
+  });
+
   it("every call and the door are ≥44 px targets; no microphone control", () => {
     const html = card("he", "he");
     for (const a of html.match(/<a [^>]*>/g) ?? []) expect(a).toMatch(/min-h-11/);
