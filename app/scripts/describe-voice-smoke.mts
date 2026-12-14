@@ -43,7 +43,13 @@ export function screenedVoiceContinuity(stream: string): boolean {
       const event = /^event: *([^\r\n]+)/m.exec(block)?.[1];
       const data = JSON.parse(/^data: *(.+)$/m.exec(block)?.[1] ?? "");
       if (done || event === "error") return false;
-      if (event === "done") done = !data.outputBlocked && !data.escalationRequired;
+      if (event === "done") {
+        // /voice reports a crisis as done.escalation. A previous screened
+        // sentence must never turn a stopped reply into a continuity pass.
+        if (!data || typeof data !== "object" || Array.isArray(data)
+            || data.outputBlocked || data.escalation || data.escalationRequired) return false;
+        done = true;
+      }
       if (event === "delta") {
         if (typeof data.text !== "string" || data.tts?.text !== data.text.trim() || !TOKEN_SHAPE.test(data.tts.token)) return false;
         text += data.text;

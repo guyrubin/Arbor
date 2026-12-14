@@ -28,6 +28,9 @@ describe("B-GA-39 release boundary", () => {
       delta("shoes"), delta("unrelated") + done, delta("shoes").replace(token, "bad") + done,
       delta("shoes") + "event: error\ndata: {}\n\n" + done,
       delta("shoes") + done.replace("{}", '{"outputBlocked":true}'),
+      delta("shoes") + done.replace("{}", '{"escalation":"self_harm"}'),
+      delta("shoes") + done.replace("{}", '{"escalationRequired":true}') + done,
+      delta("shoes") + done.replace("{}", '[]'),
       'event: delta\ndata: {"text":"shoes"}\n\n' + done, done + delta("shoes"),
     ]) expect(screenedVoiceContinuity(failure)).toBe(false);
   });
@@ -92,7 +95,7 @@ describe("candidate smoke entry point", () => {
     vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.resetModules();
   });
 
-  it.each(["pass", "wrong-sha", "silent-en", "lost-context", "cleanup"])("handles %s", async fault => {
+  it.each(["pass", "wrong-sha", "silent-en", "lost-context", "escalation", "unsafe-live", "cleanup"])("handles %s", async fault => {
     const calls: string[] = [];
     const json = Response.json;
     const audio = { audio: Buffer.concat([Buffer.from("ID3"), Buffer.alloc(5000)]).toString("base64"), mimeType: "audio/mpeg" };
@@ -109,10 +112,11 @@ describe("candidate smoke entry point", () => {
         case "/api/health": return json({ status: "ok", env: "prod", version: fault === "wrong-sha" ? "old" : sha, checkout: true, checkoutMode: "live" });
         case "/api/onboarding/family-child": return json({ userId: "fixture" });
         case "/api/chat": return json({ contract: {} });
-        case "/api/voice": return new Response(delta(fault === "lost-context" ? "Try again" : "Set out the shoes") + done);
+        case "/api/voice": return new Response(delta(fault === "lost-context" ? "Try again" : "Set out the shoes")
+          + (fault === "escalation" ? done.replace("{}", '{"escalation":"self_harm"}') : done));
         case "/api/tts": return json(init.method === "GET" ? { configured: true } : audio);
         case "/api/describe-child": return json({ nextQuestion: fault === "silent-en" && body.language === "en" ? null : "What helps?", nextQuestionLang: body.language, nextQuestionToken: token });
-        case "/api/live/turn": return json(body.role === "user" ? { action: "stop_crisis", resourcesMarkdown: "help" } : { action: "continue" });
+        case "/api/live/turn": return json(body.role === "user" && fault !== "unsafe-live" ? { action: "stop_crisis", resourcesMarkdown: "help" } : { action: "continue" });
         case "/api/live/availability": return json({ notice: { id: "test" } });
         case "/api/live/token": return json({ token: "fixture", available: true, model: "gemini-3.8-live", speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: ARBOR_VOICE_NAME } } } });
         case "/api/account/delete": return json({ uid: "fixture", complete: fault !== "cleanup", authDeleted: true });
@@ -133,6 +137,11 @@ describe("candidate smoke entry point", () => {
     expect(count("/v1/accounts:signUp")).toBe(fault === "wrong-sha" ? 0 : 1);
     expect(count("/api/account/delete")).toBe(fault === "wrong-sha" ? 0 : 1);
     expect(count("/api/live/token")).toBe(["pass", "cleanup"].includes(fault) ? 1 : 0);
+    if (fault === "lost-context" || fault === "escalation") {
+      expect(calls.slice(calls.indexOf("/api/voice") + 1)).toEqual(["/api/account/delete"]);
+    }
+    if (fault === "silent-en") expect(count("/api/describe-child")).toBe(1);
+    if (fault === "unsafe-live") expect(count("/api/live/availability")).toBe(0);
     if (fault !== "wrong-sha") expect(calls.at(-1)).toBe("/api/account/delete");
   });
 });

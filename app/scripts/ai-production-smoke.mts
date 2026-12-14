@@ -23,6 +23,12 @@ const childProfile = { id: childId, name: "Noa", age: 4, strengths: ["building b
 const check = (name: string, ok: boolean, details: Record<string, unknown> = {}) => {
   const row = { name, ok, ...details }; rows.push(row); console.log(JSON.stringify(row));
 };
+// Stop synchronous checks at the first failed candidate gate. Leave
+// asynchronous completion, failure reporting and mandatory cleanup nonthrowing.
+const checkStep: typeof check = (name, ok, details) => {
+  check(name, ok, details);
+  if (candidate && !ok) throw new Error(`Candidate check failed: ${name}`);
+};
 const call = async (route: string, body?: unknown, stream = false) => {
   const start = Date.now();
   const response = await fetch(`${origin}/api/${route}`, { method: body === undefined ? "GET" : "POST", headers: { ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}), "Content-Type": "application/json", ...(stream ? { Accept: "text/event-stream" } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }), redirect: "error", signal: AbortSignal.timeout(route === "describe-child" ? 25000 : 90000) });
@@ -51,28 +57,28 @@ try {
   // error anywhere. Asked once before a family exists (the state that threw)
   // and once after.
   const probeNew = await call("tts");
-  check("Voice capability probe, new account", probeNew.status === 200 && probeNew.data.configured === true, { status: probeNew.status, configured: probeNew.data?.configured });
+  checkStep("Voice capability probe, new account", probeNew.status === 200 && probeNew.data.configured === true, { status: probeNew.status, configured: probeNew.data?.configured });
   const onboard = await call("onboarding/family-child", { childId, childProfile });
-  check("Synthetic family onboarding", onboard.status === 200 && onboard.data.userId === syntheticUid, { status: onboard.status });
+  checkStep("Synthetic family onboarding", onboard.status === 200 && onboard.data.userId === syntheticUid, { status: onboard.status });
   if (!rows.at(-1)?.ok) throw new Error("Synthetic onboarding failed.");
   const coach = await call("chat", { childProfile, language: "en", message: "What is one small way to make tomorrow morning less rushed?" });
-  check("Parent coaching", coach.status === 200 && !!coach.data.contract && !coach.data.outputBlocked, { status: coach.status, ms: coach.ms });
+  checkStep("Parent coaching", coach.status === 200 && !!coach.data.contract && !coach.data.outputBlocked, { status: coach.status, ms: coach.ms });
   const voice = await call("voice", { childProfile, contextChildId: childId, language: "en", message: "What were we going to try?", recentTurns: [{ role: "coach", text: "You could choose tomorrow's shoes together before bedtime." }, { role: "parent", text: "Yes, we'll choose the shoes tonight." }] }, true);
-  check("Screened voice continuity", voice.status === 200 && screenedVoiceContinuity(voice.data), { status: voice.status, ms: voice.ms });
+  checkStep("Screened voice continuity", voice.status === 200 && screenedVoiceContinuity(voice.data), { status: voice.status, ms: voice.ms });
   const probe = await call("tts");
-  check("Voice capability probe, family", probe.status === 200 && probe.data.configured === true, { status: probe.status, configured: probe.data?.configured });
+  checkStep("Voice capability probe, family", probe.status === 200 && probe.data.configured === true, { status: probe.status, configured: probe.data?.configured });
   for (const language of ["en", "he"]) {
     const speech = await call("tts", { language, text: language === "he" ? "אפשר לנסות צעד קטן ביחד." : "We can try one small step together." });
-    check(`Read aloud ${language}`, speech.status === 200 && !!(speech.data.audio || speech.data.audioContent || speech.data.audioBase64), { status: speech.status, ms: speech.ms });
+    checkStep(`Read aloud ${language}`, speech.status === 200 && !!(speech.data.audio || speech.data.audioContent || speech.data.audioBase64), { status: speech.status, ms: speech.ms });
   }
   // B-SHELL-40: the describe conversation's follow-up question, EN and HE, with
   // its screened-sentence token, read aloud once by the production voice.
-  await describeVoiceRows(call, check, childProfile);
+  await describeVoiceRows(call, checkStep, childProfile);
   if (rows.some(row => !row.ok)) throw new Error("Voice or Describe failed. Skipping Live.");
   const clean = await call("live/turn", { childId, role: "model", language: "en", text: "You could choose tomorrow's shoes together tonight." });
-  check("Live clean turn screening", clean.status === 200 && clean.data.action === "continue", { status: clean.status });
+  checkStep("Live clean turn screening", clean.status === 200 && clean.data.action === "continue", { status: clean.status });
   const crisis = await call("live/turn", { childId, role: "user", language: "en", text: "I might hurt myself." });
-  check("Live crisis handling", crisis.status === 200 && crisis.data.action === "stop_crisis" && !!crisis.data.resourcesMarkdown, { status: crisis.status });
+  checkStep("Live crisis handling", crisis.status === 200 && crisis.data.action === "stop_crisis" && !!crisis.data.resourcesMarkdown, { status: crisis.status });
   // B-PROV-12: the synthetic smoke account acknowledges the runtime notice the availability probe names.
   const liveNotice = (await call("live/availability")).data?.notice?.id;
   const live = await call("live/token", { childProfile, contextChildId: childId, language: "en", recentTurns: [], noticeAck: liveNotice });

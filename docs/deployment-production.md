@@ -150,17 +150,40 @@ firebase deploy --only hosting,firestore --project <PROD_PROJECT_ID>
 
 ## 5. Rollback
 
-Before promotion record the currently serving revision, Hosting release and
-worker. A failed preflight leaves traffic on the existing revision. If a
-post-promotion check fails, restore the recorded API revision and, if changed,
-the corresponding Hosting release. Recheck the previous timestamp, worker,
-API and affected journey. Account writes and rules need separate review.
+Before promotion, record the live API revision and traffic percentages, the
+Firebase Hosting site, release and version identifiers, the full commit SHA and
+the matching stamped service worker artifact. Check that the previous Hosting
+release is still retained. A failed preflight leaves the old traffic allocation
+in place. Check the actual serving state before any recovery action.
+
+If authorized to roll back after a traffic change, restore the recorded
+[Cloud Run allocation](https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration).
+For a single previous revision that served 100%, use the recorded values below.
+If the previous release split traffic, restore those exact percentages.
 
 ```bash
-gcloud run services update-traffic arbor-api --to-revisions <PREV_REVISION>=100 \
-  --region europe-west4 --project <PROD_PROJECT_ID>
-firebase hosting:rollback --project <PROD_PROJECT_ID>
+gcloud run services update-traffic arbor-api \
+  --region europe-west4 --project "${PROD_PROJECT_ID:?missing project}" \
+  --to-revisions="${PREV_REVISION:?missing revision}=100"
 ```
+
+If Hosting also changed, open the recorded site in the Firebase console.
+In **Release history**, match the previous release and version identifiers,
+then select **Roll back** on that entry. Verify that the new release serves
+the recorded version. [Firebase Hosting rollback guide](https://firebase.google.com/docs/hosting/manage-hosting-resources#rollback)
+
+Use the retained artifact to verify the restored app entries, timestamp,
+service worker and API identity. Run from the repository root.
+
+```bash
+node app/scripts/verify-live-release.mjs "${HOSTING_ORIGIN:?missing Hosting URL}" \
+  "${API_ORIGIN:?missing API URL}" "${PREV_SHA:?missing commit}" \
+  "${PREV_WORKER_FILE:?missing worker artifact}"
+```
+
+Recheck the affected journey, including a previously open tab. Review Firestore
+rules, indexes, account writes and any pending synthetic erasure separately.
+Neither a traffic change nor a Hosting rollback reverses those operations.
 
 ## 6. Checkout environment and recovery
 
