@@ -20,7 +20,8 @@ import { kidsStoriesText } from "../../lib/i18nElevation/kidsStories";
 import { ArborMascot } from "../ui/ArborMascot";
 import { setKidStage } from "../kidmode/kidChrome";
 import { StoryPropPlay } from "../kidmode/StoryProp";
-import { kidArtSrcSet, storySceneArt } from "../../lib/kidThemeManifest";
+import { StoryScene } from "./StoryScene";
+import { storySceneArt } from "../../lib/kidThemeManifest";
 import { StoryArtwork } from "./StoryArtwork";
 import type { StoryPlateArt } from "../../lib/storyPlateArt";
 import "./legacyBook.css";
@@ -287,9 +288,9 @@ export function HeroScenePlayer({
           ) : fallbackArtUrl ? (
             <img src={fallbackArtUrl} alt="" aria-hidden="true" className={`absolute inset-0 h-full w-full object-cover ${BEAT_SCALE_CLASS[(beatNumber - 1) % BEAT_SCALE_CLASS.length]}`} style={{ objectPosition: BEAT_FOCUS[(beatNumber - 1) % BEAT_FOCUS.length], transformOrigin: BEAT_FOCUS[(beatNumber - 1) % BEAT_FOCUS.length] }} />
           ) : scenePlate && !scenePlate.hasHero ? (
-            <img src={scenePlate.src480} srcSet={kidArtSrcSet(scenePlate)} sizes="(min-width: 640px) 120vh, 185vw"
-              alt="" draggable={false} decoding="async" className={`absolute inset-0 h-full w-full object-cover ${BEAT_SCALE_CLASS[(beatNumber - 1) % BEAT_SCALE_CLASS.length]}`}
-              style={{ objectPosition: scenePlate.objectPosition, transformOrigin: BEAT_FOCUS[(beatNumber - 1) % BEAT_FOCUS.length] }} />
+            <StoryScene art={scenePlate} sizes="(min-width: 640px) 120vh, 185vw"
+              scale={BEAT_SCALE_CLASS[(beatNumber - 1) % BEAT_SCALE_CLASS.length]}
+            />
           ) : (
             <StoryIllustration seed={seed} className="absolute inset-0 h-full w-full" />
           )}

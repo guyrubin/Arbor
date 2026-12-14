@@ -9,6 +9,8 @@ vi.mock("react", async original => {
     return [state.slots[index], (next: unknown) => { state.slots[index] = typeof next === "function" ? (next as (value: unknown) => unknown)(state.slots[index]) : next; }];
   } };
 });
+import { StoryScene } from "./StoryScene";
+import { storySceneArt } from "../../lib/kidThemeManifest";
 import { StoryArtwork } from "./StoryArtwork";
 import { JOSEPH_STORY_ART } from "../../lib/storyPlateArt";
 import { bookString } from "../../lib/library/bookStrings";
@@ -67,5 +69,31 @@ describe("B-BOOK-83 static story picture recovery", () => {
     const updated = render("he", OTHER);
     expect(updated.find(node => node.type === "img" && node.props.src === OTHER)?.props.alt).toContain("Noa");
     expect(updated.find(node => node.props["data-story-own-hero"])?.props["data-story-own-hero"]).toBe("approved");
+  });
+});
+
+describe("H23 shared scene recovery", () => {
+  function scene(cover: boolean, id = "noahs-ark") {
+    state.at = 0;
+    const wrapped = StoryScene({ art: storySceneArt(id)!, sizes: "100vw", cover });
+    return { key: wrapped.key, tree: nodes((wrapped.type as (props: any) => React.ReactNode)(wrapped.props)) };
+  }
+  it.each([true, false])("cover=%s keeps one static backdrop while loading and on failure", cover => {
+    const { tree, key } = scene(cover);
+    expect(tree.find(n => n.props["data-scene-fallback"])?.props["data-scene-fallback"]).toBe("pending");
+    const img = tree.find(n => n.type === "img")!;
+    expect(img.props.loading).toBe(cover ? "lazy" : "eager");
+    expect(img.props.srcSet).toContain(storySceneArt("noahs-ark")!.src);
+    img.props.onError();
+    const failed = scene(cover).tree;
+    expect(failed.filter(n => n.props["data-scene-fallback"] === "failed")).toHaveLength(1);
+    expect(failed.some(n => n.type === "img")).toBe(false);
+    expect(scene(cover, "moses-and-pharaoh").key).not.toBe(key);
+  });
+  it("removes the backdrop as soon as the static scene loads", () => {
+    scene(false).tree.find(n => n.type === "img")!.props.onLoad();
+    const { tree } = scene(false);
+    expect(tree.some(n => n.props["data-scene-fallback"])).toBe(false);
+    expect(tree.find(n => n.type === "img")?.props.style.opacity).toBe(1);
   });
 });
