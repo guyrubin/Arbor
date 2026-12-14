@@ -323,6 +323,10 @@ jobs:
         env:
           DESCRIBE_VOICE_EVIDENCE_DIR: output/describe-voice
         run: node scripts/describe-voice-browser.mjs --serve
+      - name: Verify a Describe timeout preserves the spoken answer through Retry (mock, EN/HE)
+        env:
+          DESCRIBE_VOICE_EVIDENCE_DIR: output/describe-voice/retry
+        run: node scripts/describe-voice-browser.mjs --serve --port 4872 --fault-describe 504x1
       - name: Retain spoken describe question evidence
         if: always()
         uses: actions/upload-artifact@v4

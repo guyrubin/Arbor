@@ -193,7 +193,7 @@ export async function runDescribeVoiceCheck({ base, token = null, liveTts = fals
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
   const browser = await chromium.launch({
     headless: true, ...(executablePath ? { executablePath } : {}),
-    args: ['--disable-dev-shm-usage', '--disable-gpu', '--autoplay-policy=user-gesture-required', ...(executablePath ? ['--single-process'] : [])],
+    args: ['--disable-dev-shm-usage', '--disable-gpu', '--autoplay-policy=user-gesture-required'],
   });
   const cells = [];
   try {
@@ -212,8 +212,9 @@ export async function runDescribeVoiceCheck({ base, token = null, liveTts = fals
       const consoleErrors = [];
       page.on('console', (message) => { if (message.type() === 'error' || message.type() === 'warning') consoleErrors.push(message.text().slice(0, 300)); });
       let faultsLeft = describeFault ? describeFault.times : 0;
+      let requestNumber = 0;
       if (describeFault) {
-        await page.route(`${origin}/api/describe-child`, (route) => (faultsLeft-- > 0
+        await page.route(`${origin}/api/describe-child`, (route) => (++requestNumber >= (describeFault.at ?? 1) && faultsLeft-- > 0
           ? route.fulfill({ status: describeFault.status, contentType: 'application/json', body: JSON.stringify({ error: 'Synthetic fault (local check)' }) })
           : route.continue()));
       }
@@ -269,23 +270,33 @@ export async function runDescribeVoiceCheck({ base, token = null, liveTts = fals
        *  outcome: the next question's mic (`next`) or the app's own failure.
        *  One retry on a capacity failure; anything else fails with its status. */
       const submit = async (button, next) => {
+        const opening = button === 'describe-play-back';
+        const input = page.getByTestId(opening ? 'describe-text' : 'describe-answer-text');
+        const words = await input.inputValue();
+        const initialCalls = describeCalls.length;
+        let action = page.getByTestId(button);
         for (let attempt = 1; ; attempt++) {
           const before = describeResponses.length;
-          await page.getByTestId(button).click();
+          await action.click();
           const deadline = Date.now() + DESCRIBE_WAIT_MS;
           while (describeResponses.length <= before && Date.now() < deadline) await page.waitForTimeout(100);
           const row = describeResponses[before];
           if (row && !row.failure && row.status === 200) {
             await page.getByTestId(next).waitFor({ timeout: 5_000 }).catch(() => { throw new Error(`describe answered 200 (${JSON.stringify(row)}) but the next question did not open: the conversation ended or was cut short`); });
+            assert.equal(describeCalls.length, initialCalls + attempt, 'one describe request per tap');
+            if (attempt > 1) assert.ok(describeCalls.at(-1).text === describeCalls[initialCalls].text, 'Retry must resend the same answer');
             return row;
           }
           const why = row ? JSON.stringify(row) : `no response within the app's ${DESCRIBE_CLIENT_TIMEOUT_MS / 1000} s describe bound`;
           if (attempt >= 2 || !retryable(row)) throw new Error(`describe-child failed (attempt ${attempt}): ${why}`);
           cell.describeRetries++;
           console.log(JSON.stringify({ viewport: viewport.id, describeRetry: why }));
-          // The app shows its failure line and keeps the words; wait for the button to come back.
-          await page.getByTestId(button).waitFor({ timeout: DESCRIBE_WAIT_MS });
-          await page.waitForFunction((id) => !document.querySelector(`[data-testid="${id}"]`)?.disabled, button, { timeout: DESCRIBE_WAIT_MS });
+          // The recovery card replaces Continue / Answer after a failed request.
+          // Exercise its real Retry once, with the parent's original words intact.
+          const card = page.getByTestId(opening ? 'describe-recovery' : 'describe-followup-recovery');
+          action = card.getByTestId('aiwait-retry');
+          await action.waitFor({ timeout: 5_000 });
+          assert.ok(words.trim() && await input.inputValue() === words, 'the answer must survive the failed request');
         }
       };
       try {
@@ -414,11 +425,15 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
       server = spawn(process.execPath, ['dist/server.cjs'], { stdio: ['ignore', 'inherit', 'inherit'], env: { ...process.env, PORT: port, MODEL_PROVIDER: 'mock', MEMORY_ADAPTER: 'local', ENABLE_LOCAL_MEMORY_ADAPTER: 'true', REQUIRE_AUTH: 'false', ARBOR_ENV: 'local', NODE_ENV: 'production', TTS_PROVIDER: '', APP_URL: base, CORS_ORIGINS: base } });
     }
     await waitForServer(base);
-    // --fault-describe 504x1: answer the first describe call(s) with that status (proves the retry and its diagnostics).
-    const fault = /^(\d{3})x(\d+)$/.exec(arg('--fault-describe') || '');
+    // --fault-describe 504x1 fails the opening. Append @2 or @3 for a follow-up.
+    const fault = /^(\d{3})x(\d+)(?:@([123]))?$/.exec(arg('--fault-describe') || '');
     // The production run's child carries kept items (strengths, challenges); so does this one.
     const report = await runDescribeVoiceCheck({ base, child: { id: 'synthetic-describe-child', name: 'Noa', age: 4, strengths: ['building blocks'], challenges: ['leaving the playground'], interests: [] },
-      ...(fault ? { describeFault: { status: Number(fault[1]), times: Number(fault[2]) } } : {}) });
+      ...(fault ? { describeFault: { status: Number(fault[1]), times: Number(fault[2]), at: Number(fault[3] ?? 1) } } : {}) });
+    if (fault) for (const cell of report.cells) {
+      assert.equal(cell.describeRetries, 1, 'the requested fault must exercise Retry');
+      assert.equal(cell.describe[Number(fault[3] ?? 1) - 1]?.status, Number(fault[1]));
+    }
     console.log(JSON.stringify({ result: report.result, scope: report.scope, cells: report.cells.length }));
   } finally {
     clearTimeout(watchdog);
