@@ -107,7 +107,10 @@ function tx<T>(db: IDBDatabase, mode: IDBTransactionMode, run: (store: IDBObject
 
 function createIdbBackend(): ComicPageBackend {
   let dbPromise: Promise<IDBDatabase> | null = null;
-  const db = () => (dbPromise ??= openDb());
+  const db = () => (dbPromise ??= openDb().catch(error => {
+    dbPromise = null; // A later erase retry must be able to reopen the database.
+    throw error;
+  }));
   return {
     async get(key) {
       return (await tx<ComicPageRecord | undefined>(await db(), "readonly", (s) => s.get(key) as IDBRequest<ComicPageRecord | undefined>)) ?? undefined;
@@ -210,12 +213,14 @@ export function comicPageEpochIsCurrent(epoch: ComicPageEpoch): boolean {
     && epoch.child === (childPurgeEpoch.get(epoch.childId) ?? 0);
 }
 
-function resolveBackend(): ComicPageBackend | null {
+function resolveBackend(forChildErase = false): ComicPageBackend | null {
   if (backend !== undefined) return backend;
   try {
     backend = typeof indexedDB !== "undefined" ? createIdbBackend() : null;
-  } catch {
-    backend = null;
+  } catch (error) {
+    // A blocked storage getter can recover. Do not remember it as an empty store.
+    if (forChildErase) throw error;
+    return null;
   }
   return backend;
 }
@@ -335,20 +340,17 @@ export async function markComicPagesShelved(childId: string, sceneKeys: readonly
 
 /** GDPR erase hook: remove every persisted page for one child. */
 export async function purgeComicPages(childId: string): Promise<void> {
-  const b = resolveBackend();
   childPurgeEpoch.set(childId, (childPurgeEpoch.get(childId) ?? 0) + 1);
   invalidateSceneCache();
+  const b = resolveBackend(true);
   if (!b) return;
-  try {
-    await mutate(async () => {
-      const all = await b.getAll();
-      for (const rec of all) {
-        if (rec.childId === childId) await b.delete(rec.key);
-      }
-    });
-  } catch {
-    /* best effort */
-  }
+  // The receipt must see failed transactions.
+  await mutate(async () => {
+    const all = await b.getAll();
+    for (const rec of all) {
+      if (rec.childId === childId) await b.delete(rec.key);
+    }
+  });
 }
 
 /** Sign-out hook: remove every persisted page for every child on this device. */

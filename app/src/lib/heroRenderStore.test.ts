@@ -7,7 +7,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   _resetHeroRenderFront, _setHeroRenderBackend, getSavedRender, hydrateHeroRenders, isTextOnlyRender, MAX_RENDERS,
-  purgeHeroRenders, renderSignature, resolvePersonalisedRender, saveRender, heroRenderDocId,
+  adoptSavedRender, loadSavedRender, purgeAllHeroRenders, purgeHeroRenders, renderSignature, resolvePersonalisedRender, saveRender, heroRenderDocId,
   type HeroRenderBackend, type SavedHeroRender, type SignedBeat,
 } from "./heroRenderStore";
 import { CHILD_SUBCOLLECTIONS } from "./childData";
@@ -175,5 +175,67 @@ describe("B-BOOK-28: only a current parent request can generate and persist", ()
     expect(request.generate).toHaveBeenCalledOnce();
     expect(request.persistRemote).toHaveBeenCalledOnce();
     expect(backend.map.size).toBe(1);
+  });
+});
+
+describe("B-BOOK-20 / B-BOOK-31 · kept story isolation", () => {
+  const signature = renderSignature("Dana", story);
+  const row = (id: string): SavedHeroRender => ({
+    id: id + "|" + story.id + "|en", childId: id, storyId: story.id, lang: "en",
+    sig: signature, savedAt: "2026-10-01T00:00:00Z", render: render(id),
+  });
+
+  it("does not relabel another child's matching words during adoption or lookup", async () => {
+    const a = row("c1"), b = row("c10");
+    adoptSavedRender(b, "c1");
+    expect(getSavedRender("c1", story.id, "en", signature)).toBeUndefined();
+    backend.map.set(a.id, { ...b, id: a.id });
+    const request = ask({ remote: [b, a] });
+    expect(await request.p).toEqual({ source: "account", render: a.render });
+    expect(request.generate).not.toHaveBeenCalled();
+    expect(getSavedRender("c1", story.id, "en", signature)).toEqual(a.render);
+  });
+
+  it.each(["child", "all"])("a read begun before %s erase cannot repopulate memory", async scope => {
+    const old = row("c1");
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    vi.spyOn(backend, "getAll").mockImplementationOnce(async () => { await gate; return [old]; });
+    vi.spyOn(backend, "get").mockImplementationOnce(async () => { await gate; return old; });
+    const loading = loadSavedRender("c1", story.id, "en", signature);
+    const restoring = hydrateHeroRenders("c1");
+    if (scope === "all") await purgeAllHeroRenders();
+    else await purgeHeroRenders("c1");
+    release();
+    await restoring;
+    expect(await loading).toBeUndefined();
+    expect(getSavedRender("c1", story.id, "en", signature)).toBeUndefined();
+  });
+
+  it("orders a pending write before erase and preserves the sibling", async () => {
+    const sibling = row("c10");
+    backend.map.set(sibling.id, sibling);
+    let release!: () => void, started!: () => void;
+    const writing = new Promise<void>(r => { started = r; });
+    const gate = new Promise<void>(r => { release = r; });
+    vi.spyOn(backend, "put").mockImplementationOnce(async r => { started(); await gate; backend.map.set(r.id, r); });
+    adoptSavedRender(row("c1"));
+    await writing;
+    const removing = purgeHeroRenders("c1");
+    await flush();
+    release();
+    await removing;
+    await flush();
+    expect([...backend.map.values()]).toEqual([sibling]);
+  });
+
+  it("discards an outstanding synthetic response after erase without saving it", async () => {
+    let release!: (r: HeroJourneyRender) => void;
+    const request = ask({ fresh: true, generate: () => new Promise(r => { release = r; }) });
+    await purgeHeroRenders("c1");
+    release(render("old"));
+    await expect(request.p).rejects.toThrow("Story request retired");
+    expect(request.persistRemote).not.toHaveBeenCalled();
+    expect(backend.map.size).toBe(0);
   });
 });

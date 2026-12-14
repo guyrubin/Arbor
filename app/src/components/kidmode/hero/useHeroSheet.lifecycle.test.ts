@@ -132,6 +132,26 @@ describe("hero resolver identity and snapshot lifetime", () => {
     emit(docs(AVATAR, "right-owner")); render(); await flush();
     expect(render().sheet.poses.idle?.url).toBe("data:image/webp;base64,right-owner-idle");
   });
+  it("B-BOOK-71 / B-GAME-35: losing the approved avatar across a family switch never dispatches a proof read", async () => {
+    const original = await resolve();
+    expect(original.from).toBe("child");
+    const prior = h.subscriptions.at(-1)!;
+    const missing = { id: child.id };
+    h.auth.currentUser = { uid: "owner-b" };
+    expect(render(missing).from).toBe("placeholder");
+    prior.cb(docs(AVATAR, "retired-owner"));
+    emit(docs(AVATAR, "stale-avatar"));
+    render(missing);
+    await flush();
+    expect(render(missing)).toMatchObject({ ready: true, from: "placeholder" });
+
+    const current = { ...child, photoUrl: OTHER };
+    expect(render(current).sheet.poses.idle?.url).toBe(OTHER);
+    emit(docs(OTHER, "approved"));
+    expect(render(current).sheet.poses.idle?.url).toBe("data:image/webp;base64,approved-idle");
+    expect(h.proof).not.toHaveBeenCalled();
+    expect(h.device).not.toHaveBeenCalled();
+  });
   it("a Firebase build never loads the public proof sheet, for any child (B-BOOK-71)", async () => {
     const proofChild = { ...child, id: "proof-child" };
     render(proofChild); emit({ meta: null, poses: {} }); render(proofChild); await flush();
