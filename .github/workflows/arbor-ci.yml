@@ -327,6 +327,10 @@ jobs:
         env:
           DESCRIBE_VOICE_EVIDENCE_DIR: output/describe-voice/retry
         run: node scripts/describe-voice-browser.mjs --serve --port 4872 --fault-describe 504x1
+      - name: Verify a failed mic follow-up speaks only the next question on Retry (mock, EN/HE)
+        env:
+          DESCRIBE_VOICE_EVIDENCE_DIR: output/describe-voice/followup-retry
+        run: node scripts/describe-voice-browser.mjs --serve --port 4873 --fault-describe 504x1@3
       - name: Retain spoken describe question evidence
         if: always()
         uses: actions/upload-artifact@v4
