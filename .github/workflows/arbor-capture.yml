@@ -1,12 +1,10 @@
 name: Arbor capture
 # AR-REL-1: the browser sweep runs on every PR and branch push,
 # in the offline capture container, on the four release cells (RELEASE_VIEWPORTS, base routes).
-# Phase 1 = evidence only: this workflow is not a required check and never gates Arbor CI or
-# Deploy. A job is green only when its sweep completed AND passed the sweep law
-# (app/scripts/capture/sweep-law.mjs: no unmounted cell, no console error, no overflow).
-# Phase 2 (blocking) starts after ten consecutive green runs on main-bound branches.
-# Kept out of arbor-ci.yml on purpose: its ~25 min would delay every branch's CI green.
+# Branch and PR runs remain independent. On main the deploy workflow
+# requires the entire matrix, including each cell's sweep law.
 on:
+  workflow_call:
   pull_request:
     paths: ['app/**', 'knowledge/**', '.github/workflows/arbor-capture.yml']
   push:
