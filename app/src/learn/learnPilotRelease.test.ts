@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { LEARN_CARDS } from "./learnCards";
 import { LEARN_CARDS_CORE } from "./learnCardsCore";
 import { LEARN_CARDS_MORE } from "./learnCardsMore";
@@ -15,6 +15,10 @@ import {
   learnPilotText, publishedLearnPilotCards, type LearnPilotRelease,
 } from "./learnPilotRelease";
 import type { LearnCard } from "./learnLibrary";
+
+// Load the catalogue while batch 4 is still eligible, then check expiry at call time.
+vi.hoisted(() => { vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 1) }); });
+vi.useRealTimers();
 
 /**
  * LL-B4 release contract. This replaces the pre-GD-10 blanket dark guard, which

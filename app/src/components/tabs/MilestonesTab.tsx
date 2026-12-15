@@ -67,7 +67,7 @@ import NoticeCard from "../loop/NoticeCard";
 import { SegmentedAnswers } from "../ui/SegmentedAnswers";
 import { SectionHead } from "../ui/SectionHead";
 import { practiceText } from "../loop/PracticeCard";
-import { PRACTICES } from "../../content/practices";
+import { renderablePractices } from "../../content/pilotRenderable";
 // B-DESIGN-03: the 44 px duotone glyph (components/ui). Today / Journal keep the
 // shipped flat chip (components/loop/ShelfGlyph) until B-DESIGN-04 moves them.
 import { ShelfGlyph } from "../ui/ShelfGlyph";
@@ -395,10 +395,11 @@ export default function MilestonesTab() {
   const gridStampId = heldId ?? gridCards.find((c) => c.kind === "next" && !c.m.observationStatus && !c.m.checked && !(c.pick && heldNotice[c.shelf]))?.m.id ?? null;
   const allCount = useMemo(() => SHELF_IDS.reduce((n, shelf) => n + shelfItems[shelf].length, 0), [shelfItems]);
   const quietWindow = milestoneAgeWindow(comparisonMonths);
+  const quietPractices = renderablePractices();
   const quietShelves = SHELF_IDS.filter((id) => shelfItems[id].length === 0).map((shelf) => ({
     shelf,
     practice:
-      PRACTICES.find((p) => {
+      quietPractices.find((p) => {
         if (p.milestoneId !== null || p.shelf !== shelf) return false;
         const band = bandForAgeMonths(p.ageMonths).months;
         return band <= quietWindow.currentBandMonths && band >= quietWindow.earlierBandMonths;

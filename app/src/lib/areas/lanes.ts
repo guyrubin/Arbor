@@ -143,7 +143,7 @@ export function doTodayLane(input: AreaLaneInput): AreaActivity | null {
     for (const shelf of areaShelves(domain)) {
       const p = shelfTryPractice({ childId: input.childId, milestones: input.milestones, comparisonMonths, practices, coverage: emptyCoverage(), today: now, recentPracticeIds: recent }, shelf);
       // Never ahead of the child's age.
-      if (p && (comparisonMonths === null || p.ageMonths <= comparisonMonths)) return practiceActivity(p, lang, childName, gender);
+      if (p && (comparisonMonths === null || p.ageMonths <= comparisonMonths)) return practiceActivity(p, lang, childName, gender, practices);
     }
   }
   const play = pickPlay(domain, playBandOf(ageMonths), now, null, input.activities);

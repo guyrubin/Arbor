@@ -1,12 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { buildApprovedCatalog, MAX_MODEL_IDS, MAX_SELECTIONS, selectApproved, type ApprovedCatalog } from "./approvedSelector";
 import { HARD_MOMENT_PILOT } from "../content/pilotRelease";
 import { PILOT_BETA_UNTIL } from "../content/pilotWindow";
 import { PRACTICES, type Practice } from "../content/practices";
 import { bandForAgeMonths } from "../lib/milestoneData";
 
+// Load the pilot catalogue in-window, then verify eligibility at request time.
+vi.hoisted(() => { vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 1) }); });
+vi.useRealTimers();
+
 // Synthetic context only: a 4-year-old, inside the pilot window.
-const NOW = new Date("2026-12-06T10:00:00.000Z");
+const NOW = new Date("2026-12-01T10:00:00.000Z");
 const AGE = 48;
 const catalog = (over: Partial<Parameters<typeof buildApprovedCatalog>[0]> = {}, sources?: Parameters<typeof buildApprovedCatalog>[1]): ApprovedCatalog =>
   buildApprovedCatalog({ ageMonths: AGE, locale: "en", now: NOW, ...over }, sources);
@@ -146,7 +150,7 @@ describe("V15 AI-02 answer objects — server-validated typed refs", () => {
 
   it("drops a withdrawn or expired Learn read (the pilot window closed)", () => {
     const after = new Date(new Date(PILOT_BETA_UNTIL).getTime() + 1000);
-    expect(selectAnswerObjects([`learn.${PILOT_CARD}`], objects({ now: after }))).toEqual([]);
+    expect(selectAnswerObjects([`learn.${PILOT_CARD}`, "program.steady-nights"], objects({ now: after }))).toEqual([]);
   });
 
   it("a client cannot name a program into the answer: only the server-read active enrolment", () => {

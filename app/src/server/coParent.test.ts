@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import express from "express";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
@@ -179,15 +179,36 @@ describe("free co-parent joins the existing child", () => {
 });
 
 describe("production Firestore write boundary", () => {
+  const inWindow = Date.UTC(2026, 11, 1);
+  afterEach(() => { vi.useRealTimers(); });
   const source = new FirestoreCoParentSource(createTestConfig());
   const accepted = (): ShareGrant => ({ ...buildGrant({ ownerUid: "owner", ownerEmail: owner.email, childId: "child-one", role: "co_parent", recipientEmail: recipient.email, accessMode: "family_workspace" }), recipientUid: recipient.uid, acceptedAt: new Date().toISOString() });
   const seed = (grant: ShareGrant) => {
     firestore.rows.clear(); firestore.writes.length = 0;
     firestore.rows.set(`shares/${grant.id}`, grant as unknown as Record<string, unknown>);
     firestore.rows.set("users/owner/children/child-one", { name: "Invented child", age: 3, ageMonths: 36, ageMonthsAsOf: new Date().toISOString().slice(0, 10), coParentActivityId: "action-one" });
-    firestore.rows.set("users/owner/children/child-one/actionLoops/action-one", { recommendation: "Take turns", status: "accepted", source: "practice", sharedWithCoParent: true, selectedByUid: owner.uid });
+    firestore.rows.set("users/owner/children/child-one/actionLoops/action-one", { recommendation: "Take turns", status: "accepted", source: "practice", practiceId: "pr-sleep-08", sharedWithCoParent: true, selectedByUid: owner.uid });
   };
+  const simulatePilot = () => vi.useFakeTimers({ toFake: ["Date"], now: inWindow });
+  it("rejects an expired cached practice ID on the server without writes", async () => {
+    simulatePilot();
+    const grant = accepted();
+    seed(grant);
+    const choice = (await source.activities(owner.uid, "child-one", "he"))!.choices[0];
+    expect(choice).toBeDefined();
+    try {
+      vi.setSystemTime(Date.UTC(2026, 11, 3));
+      expect(await source.activities(owner.uid, "child-one", "he")).toMatchObject({ activity: null, choices: [] });
+      expect((await source.load(grant, recipient.uid))?.activity).toBeNull();
+      await expect(source.completeActivity(grant, recipient, "action-one")).rejects.toThrow("activity_changed");
+      await expect(source.chooseActivity(owner.uid, "child-one", choice.id, "choice-1", "he")).rejects.toThrow("invalid_activity");
+      expect(firestore.writes).toEqual([]);
+    } finally {
+      vi.setSystemTime(inWindow);
+    }
+  });
   it("shares the exact explicit authored choice before completion in the same child tree, never arbitrary newer history", async () => {
+    simulatePilot();
     const grant = accepted(); seed(grant);
     const old = firestore.rows.get("users/owner/children/child-one/actionLoops/action-one");
     const options = await source.activities(owner.uid, "child-one", "he");
@@ -208,6 +229,7 @@ describe("production Firestore write boundary", () => {
     expect((await source.load(grant, recipient.uid))?.activity?.completedAt).toBeTruthy();
   });
   it("retries never reopen a completed activity or move the shared pointer back from a later choice", async () => {
+    simulatePilot();
     const grant = accepted(); seed(grant);
     const choices = (await source.activities(owner.uid, "child-one", "en"))!.choices;
     await source.chooseActivity(owner.uid, "child-one", choices[0].id, "first", "en");
@@ -223,6 +245,7 @@ describe("production Firestore write boundary", () => {
     expect(first.outcome).toBeUndefined();
   });
   it("validates the real child's age and authored ID server-side, and never creates an erased or another owner's child", async () => {
+    simulatePilot();
     const grant = accepted(); seed(grant);
     await expect(source.chooseActivity(owner.uid, "child-one", "invented-ai-action", "one", "en")).rejects.toThrow("invalid_activity");
     const future = PRACTICES.find((p) => p.ageMonths === 60)!;
@@ -249,6 +272,7 @@ describe("production Firestore write boundary", () => {
     expect(load).not.toHaveBeenCalled();
   });
   it("adds notes to behaviorLogs with author provenance, retries do not duplicate, completion adds no child rating", async () => {
+    simulatePilot();
     const grant = accepted(); seed(grant);
     await source.addMoment(grant, recipient, "Waited for my turn", "save-1");
     await source.addMoment(grant, recipient, "Retry cannot change the original", "save-1");
