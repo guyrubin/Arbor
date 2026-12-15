@@ -260,11 +260,17 @@ async function exercise(cell) {
       for(let i=0;i<10 && await find(wipe).isVisible();i++) {
         await page.waitForTimeout(380);
         if (await find(wipe).isVisible()) {
+          // Keep this press bound to its current action. Locator retries can wait
+          // through the entire next step if the last frost melts during the tap.
+          const button = await page.$(wipe);
+          if (!button) break;
           try {
-            if (touch) await find(wipe).tap(); else await find(wipe).press("Enter");
+            if (touch) await button.tap(); else await button.press("Enter");
           } catch (e) {
             if (await find(wipe).count()) throw e;
             await find("[data-iaf-assist=hello]").waitFor();
+          } finally {
+            await button.dispose();
           }
         }
       }
