@@ -447,9 +447,9 @@ export default function MakerDesk() {
     <span className="md-sunbeam" aria-hidden="true" />
 
     {/* The pads follow the physical left-to-right order of the artwork. */}
-    <div role="toolbar" aria-label={w.tileSpot} className="md-music">
+    <div role="group" aria-label={w.tileSpot} className="md-music">
       {TILES.map((art, at) => <button type="button" key={at} className="md-tile" data-spot={`tile-${at}`} data-at={at}
-        aria-label={w.notes[at]} tabIndex={padIndex === at ? 0 : -1} onFocus={() => setPadIndex(at)}
+        aria-label={w.notes[at]} aria-keyshortcuts="ArrowLeft ArrowRight Home End" tabIndex={padIndex === at ? 0 : -1} onFocus={() => setPadIndex(at)}
         onKeyDown={e => {
           const n = TILES.length;
           const target = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1
