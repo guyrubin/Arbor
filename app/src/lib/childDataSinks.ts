@@ -328,7 +328,7 @@ export const ACCOUNT_DEVICE_KEYS: Readonly<Record<string, string>> = {
   "arbor.kidmode.heroStepOffered": "session marker",
   "arbor.kidmode.session": "session start time and an activity count (no content)",
   "arbor.kidmode.sitting": "this tab's last game sitting (lib/gameSittings.ts, sessionStorage): a catalogue game id, a time and whether a grown-up's door opened it; no child id, no content",
-  "arbor.keepInbound": "H26 / H30 (lib/keepInbound.ts, sessionStorage): the one message shared to Arbor or the words said to the voice assistant, held in this tab until a parent reviews them (30 minutes at most); removed when opened; never in Kid Mode",
+  "arbor.keepInbound": "H26 / H30 (lib/keepInbound.ts, sessionStorage): the one message shared to Arbor or the words said to the voice assistant, held in this tab with the receiving account ID until review (30 minutes at most); removed on admission or account mismatch; never in Kid Mode",
   "arbor.lastBilledPlan": "billing transition marker",
   "arbor.lastSyncedAt": "H31: when this device last had data from the server (lib/offline/freshnessStore.ts), a time only; no child record",
   "arbor.learnFeedback": "feedback on library cards",

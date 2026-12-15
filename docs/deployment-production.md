@@ -52,10 +52,33 @@ sets `ENFORCE_ENTITLEMENTS=true` and `FREE_COACH_MESSAGES_PER_DAY=10` explicitly
 
 ## 2. Deploy the API (Cloud Run)
 
-Normal releases use the `Arbor Deploy` workflow from `main`. It builds a zero-traffic
-candidate, requires the app shell and `/api/health` to identify the exact full
-GitHub commit, then promotes that recorded revision explicitly. A later deployment
-cannot silently substitute a different latest revision at promotion time.
+Normal releases use the `Arbor Deploy` workflow from `main`. Both push and manual
+dispatch call the local Arbor CI and Arbor capture workflows at that commit.
+The complete quality job and the four release cells must succeed before the
+deploy job can authenticate. Branch and PR checks still run independently.
+
+The zero-traffic tag must serve the shell, report the expected full SHA and
+pass checkout checks. Chromium then drives the candidate image's bundled app
+through a Family message review, a spoken Describe question, interruption and
+typed reply, Kids Studio entry, room and parent exit. Its profiles, APIs and
+speech are synthetic. It does not use Hosting credentials. To rehearse from
+`app/` with a built, loopback mock server reporting the checked-out SHA, run
+`node scripts/candidate-journeys.mjs http://127.0.0.1:4871 "$(git rev-parse HEAD)"`.
+
+The production job builds Hosting and runs the existing production-account
+smoke **once** against that recorded candidate revision before indexes or
+traffic move. It uses production Auth, storage, billable models and voice.
+Only authorize the job with the current release and synthetic spend approved.
+Check that the production environment has a reviewer before relying on a pause.
+An absent or changed tag, failed question, lost voice context or incomplete
+erasure blocks promotion. Investigate uncertain cleanup before any rerun.
+The synthetic account must be created by that run. Never supply a family
+identity or commit accounts, transcripts, tokens or downloaded exports.
+
+After promotion check the public timestamp, API and worker against the same
+build. Inspect both non-blocking browser results too. Record signed-in iPhone
+and native Hebrew acceptance separately. A synthetic desktop or touch browser
+cannot certify device audio, production authorization or household isolation.
 
 For a diagnostic manual candidate build, use a clean checkout of the intended
 commit and supply both its short tag and full 40-character SHA below. `_REVISION`
@@ -127,11 +150,40 @@ firebase deploy --only hosting,firestore --project <PROD_PROJECT_ID>
 
 ## 5. Rollback
 
+Before promotion, record the live API revision and traffic percentages, the
+Firebase Hosting site, release and version identifiers, the full commit SHA and
+the matching stamped service worker artifact. Check that the previous Hosting
+release is still retained. A failed preflight leaves the old traffic allocation
+in place. Check the actual serving state before any recovery action.
+
+If authorized to roll back after a traffic change, restore the recorded
+[Cloud Run allocation](https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration).
+For a single previous revision that served 100%, use the recorded values below.
+If the previous release split traffic, restore those exact percentages.
+
 ```bash
-gcloud run services update-traffic arbor-api --to-revisions <PREV_REVISION>=100 \
-  --region europe-west4 --project <PROD_PROJECT_ID>
-firebase hosting:rollback --project <PROD_PROJECT_ID>
+gcloud run services update-traffic arbor-api \
+  --region europe-west4 --project "${PROD_PROJECT_ID:?missing project}" \
+  --to-revisions="${PREV_REVISION:?missing revision}=100"
 ```
+
+If Hosting also changed, open the recorded site in the Firebase console.
+In **Release history**, match the previous release and version identifiers,
+then select **Roll back** on that entry. Verify that the new release serves
+the recorded version. [Firebase Hosting rollback guide](https://firebase.google.com/docs/hosting/manage-hosting-resources#rollback)
+
+Use the retained artifact to verify the restored app entries, timestamp,
+service worker and API identity. Run from the repository root.
+
+```bash
+node app/scripts/verify-live-release.mjs "${HOSTING_ORIGIN:?missing Hosting URL}" \
+  "${API_ORIGIN:?missing API URL}" "${PREV_SHA:?missing commit}" \
+  "${PREV_WORKER_FILE:?missing worker artifact}"
+```
+
+Recheck the affected journey, including a previously open tab. Review Firestore
+rules, indexes, account writes and any pending synthetic erasure separately.
+Neither a traffic change nor a Hosting rollback reverses those operations.
 
 ## 6. Checkout environment and recovery
 

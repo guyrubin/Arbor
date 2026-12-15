@@ -31,7 +31,7 @@ import { keepCopy } from "./keepCopy";
  * share sheet, `voiceAssistant` for Siri / Google Assistant); when it is off
  * nothing is kept and one line says where the switch is.
  *  - family plan → `#/family-plan?view=inbox`; FamilyPlanView opens the
- *    review sheet with the words and reads them; nothing joins until kept.
+ *    review sheet with the words. Only the parent can request an AI read.
  *  - a spoken moment → KeepHeardSheet (CAP-Device 1).
  */
 export default function KeepInboundGate() {
@@ -42,7 +42,7 @@ export default function KeepInboundGate() {
   const [kid, setKid] = useState(isKidModeActive);
 
   const process = useCallback(() => {
-    const item = peekKeepInbound();
+    const item = peekKeepInbound(Date.now(), undefined, uid);
     const decision = keepDecision(item, { kidMode: isKidModeActive(), switchOn: !!item && keepSwitchOn(item, uid) });
     if (decision === "wait" || !item) return;
     if (decision === "off") {
@@ -53,7 +53,7 @@ export default function KeepInboundGate() {
     }
     track("keep_inbound_opened", { via: item.via, route: item.to });
     if (decision === "plan") {
-      admitKeepInbound();
+      if (!admitKeepInbound(Date.now(), undefined, uid)) return;
       goToRoute("family-plan", { view: "inbox" });
       return;
     }

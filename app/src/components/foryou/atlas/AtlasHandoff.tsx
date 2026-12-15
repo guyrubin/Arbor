@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import type { LearnActionRequest } from "../../../actionLoop/learnAction";
 import { useArbor } from "../../../context/ArborContext";
+import { useOnline } from "../../../hooks/useSyncStatus";
 import { goToRoute } from "../../../hooks/useHashQuery";
 import { learnCardById } from "../../../learn/learnCards";
 import type { LearnCard } from "../../../learn/learnLibrary";
@@ -45,12 +46,15 @@ export function AtlasHandoff(props: Props) {
 function StepChoice({ card, lang, name, slash, compact, area, remember, now }: Props & { now: Date }) {
   const { childProfile, actionLoop, actionLoopConfirmed, learnSlotReady, commitLearnAction, requestLearnRead } = useArbor();
   const askAbout = useAskAbout();
+  const online = useOnline();
+  const statusId = React.useId();
   const copy = atlasCopy(lang).r5;
   const c = handoffCopy[lang];
   const [state, setState] = useState<State>({ kind: "idle" });
   const [noteSession, setNoteSession] = useState(0);
   const mounted = useRef(true);
   const busy = useRef(false);
+  const restoreRetryFocus = useRef(false);
   const primary = useRef<HTMLButtonElement>(null);
   const keepButton = useRef<HTMLButtonElement>(null);
   const viewButton = useRef<HTMLButtonElement>(null);
@@ -71,7 +75,12 @@ function StepChoice({ card, lang, name, slash, compact, area, remember, now }: P
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
     if (state.kind === "comparing") keepButton.current?.focus();
-    if (state.kind === "saved" && document.activeElement === document.body) viewButton.current?.focus();
+    // Disabling a pending action can drop focus onto the document. A
+    // delayed result must not steal focus from another control or dialog.
+    if (document.activeElement === document.body) {
+      if (state.kind === "saved") viewButton.current?.focus();
+      if (state.kind === "failed" && restoreRetryFocus.current) primary.current?.focus();
+    }
     if (state.kind === "kept" || state.kind === "conflict") primary.current?.focus();
   }, [state.kind]);
   useEffect(() => {
@@ -114,6 +123,7 @@ function StepChoice({ card, lang, name, slash, compact, area, remember, now }: P
       setState({ kind: "comparing", request });
       return;
     }
+    restoreRetryFocus.current = document.activeElement === primary.current;
     busy.current = true;
     setState({ kind: "saving", request });
     try { track("learn_add_today", { source: "foryou-atlas" }); } catch { /* optional telemetry */ }
@@ -130,13 +140,13 @@ function StepChoice({ card, lang, name, slash, compact, area, remember, now }: P
   if (state.kind === "withdrawn" || !learnCardById(card.id, now)) return <p role="status" className="atl-note">{c.unavailable}</p>;
   const keep = () => { if (!busy.current) setState({ kind: "kept" }); };
   const status = saving ? (pending?.expected ? c.replacing : copy.adding) : added ? copy.added
-    : conflict ? c.changed : failed ? c.failed : state.kind === "kept" ? c.kept : "";
+    : conflict ? c.changed : failed ? (online ? c.failed : c.offline) : state.kind === "kept" ? c.kept : "";
   return (
     <div className={`atl-handoff${compact ? " compact" : ""}`} onKeyDown={e => {
       if (e.key === "Escape" && comparing && !saving) { e.preventDefault(); e.stopPropagation(); keep(); }
     }}>
       <div className="atl-idea">
-        <span className="atl-eyebrow">{c.preview} · <bdi>{name}</bdi></span>
+        <span className="atl-eyebrow">{added ? c.current : c.preview} · <bdi>{name}</bdi></span>
         <blockquote className="atl-try" dir="auto">{slash(card.tryToday[lang])}</blockquote>
       </div>
       {(comparing || conflict) && current && (
@@ -145,9 +155,9 @@ function StepChoice({ card, lang, name, slash, compact, area, remember, now }: P
           <p className="atl-p" id="atl-current-step" dir="auto">{current.recommendation}</p>
         </div>
       )}
-      <p role="status" aria-atomic="true" data-testid="atlas-save-status"
-        className={failed || conflict ? "atl-note" : saving ? "atl-sr" : "atl-handoff-status"}>{status}</p>
-      <div className="atl-actions atl-step-actions" data-testid={compact ? "atlas-actions-aside" : "atlas-actions"}>
+      <p id={statusId} role="status" aria-atomic="true" data-testid="atlas-save-status" data-state={added ? "ack" : undefined}
+        className={failed || conflict ? "atl-note" : saving ? "atl-sr" : added ? "arbor-status" : "atl-handoff-status"}>{status}</p>
+      <div className="atl-actions atl-step-actions" aria-busy={saving} data-testid={compact ? "atlas-actions-aside" : "atlas-actions"}>
         {comparing && (
           <button type="button" className="atl-btn pri" ref={keepButton} onClick={keep} disabled={saving}
             aria-describedby="atl-current-label atl-current-step" data-testid="atlas-keep-current">
@@ -156,14 +166,15 @@ function StepChoice({ card, lang, name, slash, compact, area, remember, now }: P
         )}
         {(!viewOnly || saving) && (
           <button type="button" ref={primary} className={`atl-btn${!compact && !comparing ? " pri" : ""}`}
+            aria-describedby={failed || conflict ? statusId : undefined}
             onClick={() => void choose()} disabled={saving} data-testid={comparing ? "atlas-replace-today" : "atlas-add-today"}>
-            <Icon name={current ? "swap_horiz" : "add_task"} size={16} />
+            <Icon name={failed ? "refresh" : current ? "swap_horiz" : "add_task"} size={16} />
             {saving ? status : failed ? c.retry : comparing ? c.replace : current ? c.compare : copy.add}
           </button>
         )}
         {(viewOnly || current || failed || conflict) && !saving && (
-          <button type="button" className="atl-btn" ref={viewButton} onClick={() => today("act:today")} data-atlas-key="act:today" data-testid="atlas-view-today">
-            {c.view}
+          <button type="button" className={added && !compact ? "atl-btn pri" : "atl-btn"} ref={viewButton} onClick={() => today("act:today")} data-atlas-key="act:today" data-testid="atlas-view-today">
+            {c.view}{added && <Icon name="arrow_forward" size={16} className="rtl:-scale-x-100" />}
           </button>
         )}
       </div>

@@ -8,7 +8,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { FALLBACK, HERO_POSES, heroSheetKey, parseHeroSheet, readStoredHeroSheet, resolvePose, type HeroPoseId, type HeroSheet, type HeroSprite } from "./heroSheet";
 import { devPlaceholderSheet } from "./devPlaceholderSheet";
-import { HeroFigure, heroSpriteKeys, spriteBox } from "./HeroFigure";
+import { HeroFigure, heroSpriteKeys, playableHeroSheet, spriteBox } from "./HeroFigure";
 
 const sprite = (tag: string, foot = { x: 50, y: 190 }): HeroSprite => ({ url: `data:image/png;base64,${tag}`, w: 100, h: 200, foot });
 const sheetWith = (poses: HeroPoseId[]): HeroSheet => ({ v: 1, heroId: "t", source: "proof", theme: "film3d", poses: Object.fromEntries(poses.map((p) => [p, sprite(p)])) });
@@ -19,6 +19,20 @@ describe("HeroFigure source identity", () => {
     expect(heroSpriteKeys({ ...original, heroId: "another-child" }).idle).not.toBe(keys.idle);
     const redrawn = heroSpriteKeys({ ...original, poses: { ...original.poses, idle: sprite("approved-redraw") } });
     expect(redrawn.idle).not.toBe(keys.idle); expect(redrawn.cheer).toBe(keys.cheer);
+  });
+  it("drops only undecodable drawings and accepts a new child or redraw immediately", () => {
+    const sheet = sheetWith(["idle", "cheer", "hold-up"]);
+    const keys = heroSpriteKeys(sheet);
+    const missing = { cheer: keys.cheer };
+    const usable = playableHeroSheet(sheet, keys, missing);
+    expect(resolvePose(usable, "cheer")?.pose).toBe("hold-up");
+    expect(resolvePose(playableHeroSheet(sheet, keys, { ...missing, "hold-up": keys["hold-up"] }), "cheer")?.pose).toBe("idle");
+    expect(resolvePose(playableHeroSheet(sheet, keys, keys), "cheer")).toBeNull();
+    expect(sheet.poses.cheer).toBeDefined();
+    const redraw = { ...sheet, poses: { ...sheet.poses, cheer: sprite("revision") } };
+    for (const replacement of [redraw, { ...sheet, heroId: "second" }]) {
+      expect(playableHeroSheet(replacement, heroSpriteKeys(replacement), missing)).toBe(replacement);
+    }
   });
   it("contains an approved portrait without stretching or cropping its aspect ratio", () => {
     const sheet: HeroSheet = { ...sheetWith(["idle"]), source: "avatar" };

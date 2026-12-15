@@ -487,9 +487,13 @@ export async function eraseEverything(uid: string | undefined, childId: string):
   let plan: PlanCounts | undefined;
   try {
     const res = await api.privacyErase(childId);
-    if (res?.erased) counts = res.erased;
-    recordServerSinks(sinks, res);
-    plan = res?.familyPlan; // H05 S2: merged below
+    // Bind the whole server response, including Storage and plan counts,
+    // to the child being erased. A missing or mismatched id leaves it pending.
+    if (res && "childId" in res && res.childId === childId) {
+      if (res.erased) counts = res.erased;
+      recordServerSinks(sinks, res);
+      plan = res.familyPlan;
+    }
   } catch {
     /* best effort: client wipe still proceeds, receipt reports zeros */
   }

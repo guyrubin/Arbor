@@ -28,8 +28,22 @@ function hash(s: string): number {
 
 export function StoryIllustration({ seed, className = "" }: { seed: string; className?: string }) {
   const { t } = useLanguage();
+  return <StoryLandscape seed={seed} className={className} label={t("aria.storyIllustration")} />;
+}
+
+/** Scene backdrops are decorative when the title or narration already names the page. */
+export function StoryLandscape({ seed, className, label }: { seed: string; className: string; label?: string }) {
   const h = hash(seed);
-  const sc = SCENES[h % SCENES.length];
+  // The decorative version lives inside the Studio's token scope.
+  const sc = label ? SCENES[h % SCENES.length] : {
+    sky: ["var(--studio-mist)", "var(--studio-teal-soft)"],
+    hills: [
+      "color-mix(in srgb, var(--studio-teal) 24%, var(--studio-teal-soft))",
+      "color-mix(in srgb, var(--studio-teal) 53%, var(--studio-teal-soft))",
+      "var(--studio-teal)",
+    ],
+    sun: "var(--studio-signal)",
+  };
   // Unique, valid gradient id per instance (useId can contain ":"/"," — strip them).
   const gid = "arborsky-" + React.useId().replace(/[^a-zA-Z0-9]/g, "");
 
@@ -43,8 +57,9 @@ export function StoryIllustration({ seed, className = "" }: { seed: string; clas
     <svg
       viewBox="0 0 100 100"
       className={className}
-      role="img"
-      aria-label={t("aria.storyIllustration")}
+      role={label ? "img" : undefined}
+      aria-hidden={label ? undefined : true}
+      aria-label={label}
       preserveAspectRatio="xMidYMid slice"
     >
       <defs>

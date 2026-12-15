@@ -1,8 +1,10 @@
 name: Arbor CI
 on:
+  # main calls this exact workflow from Arbor Deploy before any cloud action.
+  workflow_call:
   pull_request:
   push:
-    branches: [main, 'claude/**', 'codex/**']
+    branches: ['claude/**', 'codex/**']
 jobs:
   app-quality-gates:
     runs-on: ubuntu-latest
@@ -321,6 +323,14 @@ jobs:
         env:
           DESCRIBE_VOICE_EVIDENCE_DIR: output/describe-voice
         run: node scripts/describe-voice-browser.mjs --serve
+      - name: Verify a Describe timeout preserves the spoken answer through Retry (mock, EN/HE)
+        env:
+          DESCRIBE_VOICE_EVIDENCE_DIR: output/describe-voice/retry
+        run: node scripts/describe-voice-browser.mjs --serve --port 4872 --fault-describe 504x1
+      - name: Verify a failed mic follow-up speaks only the next question on Retry (mock, EN/HE)
+        env:
+          DESCRIBE_VOICE_EVIDENCE_DIR: output/describe-voice/followup-retry
+        run: node scripts/describe-voice-browser.mjs --serve --port 4873 --fault-describe 504x1@3
       - name: Retain spoken describe question evidence
         if: always()
         uses: actions/upload-artifact@v4

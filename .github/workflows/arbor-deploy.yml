@@ -21,18 +21,10 @@
 # Optional vars: VITE_FIREBASE_AUTH_DOMAIN / _PROJECT_ID / _STORAGE_BUCKET
 # default to <project>.firebaseapp.com / <project> / <project>.firebasestorage.app
 #
-# RELEASE PIPELINE (REL-ARBOR-001 — ROS-BACKLOG Theme O):
-#   No more blind 100%-to-prod. On push to main:
-#     job `deploy-candidate` (auto) → FULL green-gate (OPS-B3: tsc+test+framework+safety)
-#       → build+push API → deploy a 0%-traffic CANDIDATE revision (OPS-A3, see
-#       cloudbuild.prod.yaml --no-traffic --tag candidate) → smoke / and /api/health on the
-#       candidate tag URL (OPS-A2, scripts/post-deploy-smoke.mjs).
-#     job `promote` (GUY-GATED) → shifts 100% traffic to the proven candidate AND
-#       deploys hosting+firestore in the SAME job (no API/hosting split-brain).
-#   ►► THE GATE: configure Required Reviewers (= Guy) on the `production` GitHub
-#      Environment. The `promote` job then PAUSES for human approval before any live
-#      change. Until that is set, promote runs automatically — set it before relying
-#      on this as the prod gate. (CoS holds the Level-3 prod-promotion sign-off.)
+# B-GA-39. Gate every release (including dispatch) on the same checkout's
+# complete CI and capture matrix. No credentials pass to reusable workflows.
+# A tag receives no traffic until the client journey and the synthetic API
+# pass. The production environment still needs its external reviewer rule.
 name: Arbor Deploy
 
 on:
@@ -54,9 +46,20 @@ permissions:
   id-token: write
 
 jobs:
-  # Stages 3–6: full green-gate, build, deploy a 0%-traffic CANDIDATE, smoke it.
-  # No live traffic changes happen here — safe to run automatically on every push.
+  ci:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/arbor-ci.yml
+  capture:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/arbor-capture.yml
+
   deploy-candidate:
+    needs: [ci, capture]
+    if: github.ref == 'refs/heads/main' && needs.ci.result == 'success' && needs.capture.result == 'success'
     outputs:
       revision: ${{ steps.candidate.outputs.revision }}
     runs-on: ubuntu-latest
@@ -71,23 +74,9 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
 
-      # FULL green-gate — parity with CI (OPS-B3). Was lint+test only; the two
-      # safety-specific checks (framework + safety eval) now gate the prod path too.
       - run: npm ci
         working-directory: app
-      - run: npm run lint
-        working-directory: app
-      - run: npm test
-        working-directory: app
-      - run: npm run check:framework
-        working-directory: app
-      - run: npm run check:floors
-        working-directory: app
-      - run: npm run eval:safety
-        working-directory: app
-      # 15 Nov 2026: the pinned-model, prompt-version and suite contract check
-      # ran in CI only, so a direct push to main could release an unpinned model.
-      - run: npm run check:acceptance
+      - run: npx playwright install --with-deps chromium
         working-directory: app
 
       # Keyless auth via Workload Identity Federation (preferred — no stored key).
@@ -124,23 +113,14 @@ jobs:
         id: candidate
         working-directory: app
         run: |
-          CANDIDATE=$(gcloud run services describe arbor-api \
-            --region europe-west4 --project "$PROJECT_ID" --format=json \
-            | jq -ce '.status.traffic | map(select(.tag=="candidate")) | if length == 1 then .[0] else error("Expected exactly one candidate") end')
+          CANDIDATE=$(node scripts/candidate-tag.mjs)
           CANDIDATE_URL=$(jq -er '.url' <<< "$CANDIDATE")
           CANDIDATE_REVISION=$(jq -er '.revisionName' <<< "$CANDIDATE")
           echo "candidate URL: $CANDIDATE_URL"
           node scripts/post-deploy-smoke.mjs "$CANDIDATE_URL" "$GITHUB_SHA"
+          node scripts/candidate-journeys.mjs "$CANDIDATE_URL" "$GITHUB_SHA"
           echo "revision=$CANDIDATE_REVISION" >> "$GITHUB_OUTPUT"
 
-  # Stage 7: GUY-GATED prod promotion. The `production` Environment is where the human
-  # AUTO-PROMOTE by default: after canary+smoke pass, traffic shifts to 100% with NO manual
-  # approval ("automatically build up — it goes to production"). The safety is the full gate +
-  # canary + smoke, not a human click; your involvement is at the epic level (what gets merged),
-  # not per-deploy. ►► TO REQUIRE MANUAL APPROVAL instead: uncomment `environment: production`
-  # below + add a Required Reviewer in repo Settings → Environments, then approve each run in the
-  # Actions tab. Either mode still runs the full canary→smoke→promote cycle.
-  # Promotes traffic AND deploys hosting together (atomic — no new-client/old-API split).
   promote:
     needs: deploy-candidate
     runs-on: ubuntu-latest
@@ -205,6 +185,34 @@ jobs:
           npx --yes firebase-tools hosting:sites:list --project "$PROJECT_ID" --non-interactive > /dev/null
           echo "✓ firebase-tools authenticated before promote"
 
+      # Build the Hosting artifact before testing the tag or moving traffic.
+      - name: Build client
+        working-directory: app
+        env:
+          VITE_HAS_GEMINI_API: "true"
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN || format('{0}.firebaseapp.com', secrets.GCP_PROJECT_ID) }}
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET || format('{0}.firebasestorage.app', secrets.GCP_PROJECT_ID) }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+          # H29 phone alerts: the Web Push certificate's PUBLIC key (repo
+          # variable; unset = alerts say they cannot reach the phone; the
+          # sender id comes from the app id). infra/scheduler-phone-alerts.yaml step 1.
+          VITE_FIREBASE_VAPID_KEY: ${{ vars.VITE_FIREBASE_VAPID_KEY }}
+        run: |
+          npm run build
+          rm -f dist/server.cjs dist/server.cjs.map
+          echo "${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}" > dist/timestamp.txt
+
+      # This is the existing disposable-account production smoke, moved
+      # ahead of traffic and run once. Never retry an uncertain cleanup.
+      - name: Verify candidate voice, Describe and AI before promotion
+        env:
+          CANDIDATE_REVISION: ${{ needs.deploy-candidate.outputs.revision }}
+        working-directory: app
+        run: |
+          npx tsx scripts/ai-production-smoke.mts "$GITHUB_SHA" "$RUNNER_TEMP/candidate-smoke.json" --candidate "$CANDIDATE_REVISION"
+
       # OWN-1: indexes BEFORE traffic. A query the new API needs (e.g. the legacy
       # claim's `children.id` collection-group override) fails until its index
       # exists, so request the index build ahead of the promote. Index builds are
@@ -225,27 +233,9 @@ jobs:
           CANDIDATE_REVISION: ${{ needs.deploy-candidate.outputs.revision }}
         run: |
           test -n "$CANDIDATE_REVISION"
+          node app/scripts/candidate-tag.mjs "$CANDIDATE_REVISION" > /dev/null
           gcloud run services update-traffic arbor-api \
             --region europe-west4 --project "$PROJECT_ID" --to-revisions="$CANDIDATE_REVISION=100"
-
-      # Build + deploy hosting in the SAME gated job (avoids new-client / old-API split-brain).
-      - name: Build client
-        working-directory: app
-        env:
-          VITE_HAS_GEMINI_API: "true"
-          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
-          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN || format('{0}.firebaseapp.com', secrets.GCP_PROJECT_ID) }}
-          VITE_FIREBASE_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
-          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET || format('{0}.firebasestorage.app', secrets.GCP_PROJECT_ID) }}
-          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
-          # H29 phone alerts: the Web Push certificate's PUBLIC key (repo
-          # variable; unset = alerts say they cannot reach the phone; the
-          # sender id comes from the app id). infra/scheduler-phone-alerts.yaml step 1.
-          VITE_FIREBASE_VAPID_KEY: ${{ vars.VITE_FIREBASE_VAPID_KEY }}
-        run: |
-          npm run build
-          rm -f dist/server.cjs dist/server.cjs.map
-          echo "${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}" > dist/timestamp.txt
 
       # Credentials: GOOGLE_APPLICATION_CREDENTIALS from "Firebase auth preflight" above
       # (federated when keyless, the SA key file on the fallback). The deploy SA must
@@ -278,23 +268,6 @@ jobs:
           API_URL=$(gcloud run services describe arbor-api --region europe-west4 --project "$PROJECT_ID" --format='value(status.url)')
           node app/scripts/verify-live-release.mjs https://arborparentingapp.com "$API_URL" "$GITHUB_SHA" app/dist/sw.js
 
-      # 15 Nov 2026: hear the release before calling it done. A disposable
-      # synthetic account asks production for the voice capability probe, one
-      # English and one Hebrew read-aloud, a constrained Live token and real
-      # Live audio, then erases itself. From 6 to 11 Nov the probe returned 500
-      # and every parent heard the device voice; no check failed. A red step
-      # here is the alert: the release is live, its voice is not.
-      - name: Verify production voice and AI
-        working-directory: app
-        run: |
-          for attempt in 1 2; do
-            if npx tsx scripts/ai-production-smoke.mts "$GITHUB_SHA" "$RUNNER_TEMP/production-smoke.json"; then
-              echo "✓ production voice and AI answered on $GITHUB_SHA"; exit 0
-            fi
-            echo "attempt $attempt failed"; sleep 20
-          done
-          echo "::error::Production voice or AI check failed after release $GITHUB_SHA: see the rows above (probe, read-aloud en/he, describe question en/he, Live token, Live audio)"; exit 1
-
       # B-SHELL-40: the describe conversation's spoken question in a real
       # Chromium against production (its own disposable synthetic account,
       # erased at the end): phone and desktop, EN and HE, a mic answer's next
@@ -303,7 +276,7 @@ jobs:
       # itself stable: a red here is a warning on a release that is already
       # live, not a failed deploy. The recognizer is synthetic (headless
       # Chromium has no speech service); the blocking server half (describe
-      # question → screened token → production MP3, EN and HE) is in the step above.
+      # question → screened token → production MP3, EN and HE) runs on the candidate before promotion.
       - name: Install Chromium for the spoken describe question
         continue-on-error: true
         working-directory: app
