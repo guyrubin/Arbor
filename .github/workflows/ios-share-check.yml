@@ -6,6 +6,7 @@ on:
   pull_request:
     paths:
       - 'app/ios/**'
+      - 'app/scripts/ios-pilot/**'
       - 'app/src/lib/iosShare*'
       - '.github/workflows/ios-share-check.yml'
 
@@ -15,7 +16,7 @@ permissions:
 jobs:
   share:
     runs-on: macos-26
-    timeout-minutes: 25
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: app
@@ -26,6 +27,7 @@ jobs:
       - name: Verify handoff storage with synthetic data
         run: |
           xcodebuild -version
+          python3 -B scripts/ios-pilot/test_pilot.py -v
           xcrun swiftc -swift-version 5 -parse-as-library \
             ios/App/KeepToArbor/KeepHandoff.swift ios/Tests/KeepHandoffTests.swift \
             -o "$RUNNER_TEMP/KeepHandoffTests"
@@ -61,3 +63,5 @@ jobs:
             test -f "$extension/$lang.lproj/InfoPlist.strings"
             test -f "$extension/$lang.lproj/Localizable.strings"
           done
+      - name: Check both Debug entitlement paths and compile unsigned for iPhoneOS
+        run: python3 -B scripts/ios-pilot/pilot.py unsigned
