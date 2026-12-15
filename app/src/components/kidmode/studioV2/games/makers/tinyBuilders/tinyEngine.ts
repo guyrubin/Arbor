@@ -67,9 +67,9 @@ const nearAngle = (from: number, to: number) => to + Math.round((from - to) / 36
 interface Turn { yaw: number; tipZ: number; tipX: number; spin: number }
 interface PartSim {
   id: string; kind: PieceKind; index: number; slot: number;
-  rest: { centre: V3; turn: Turn }; centre: V3;
+  rest: { centre: V3; turn: Turn; scale: number; box: Box }; centre: V3;
   /** 0 lying on the bench … 1 upright, as it goes on. */
-  up: number; lift: number;
+  up: number; lift: number; growth: number;
   mode: 'fall' | 'rest' | 'held' | 'fly' | 'back' | 'on';
   t: number; from: V3; fallY: number; fallV: number; fallAt: number; squash: number;
 }
@@ -86,7 +86,7 @@ export function createTinyEngine(canvas: HTMLCanvasElement, options: { mode: Bui
   let alive = true;
   const later = (ms: number, run: () => void) => { const t = setTimeout(() => { timers.delete(t); if (alive) run(); }, ms); timers.add(t); };
 
-  let phase: Phase = 'opening', time = 0, w = 0, h = 0, dpr = 1, orient: Orient = 'portrait', laid = false;
+  let phase: Phase = 'opening', time = 0, w = 0, h = 0, dpr = 1, orient: Orient = 'portrait';
   let view: View = { cx: 0, cy: 0, ppu: 20, dist: 150, elev: 30, target: [0, 6, 0] };
   let parX = 0, parY = 0, parTX = 0, parTY = 0, intro = 1, lastTouchX = 0.5;
   const go = (next: Phase) => { phase = next; hooks.phase(next); };
@@ -102,7 +102,7 @@ export function createTinyEngine(canvas: HTMLCanvasElement, options: { mode: Bui
   let ayaHop = 0, ayaHopVel = 0, ayaLean = 0, ayaUp = 0, lensT = 0, iris = 0, idleAt = 0, hintT = -1, hintId: string | null = null;
   const parts: PartSim[] = PIECES[mode].map((piece, index) => ({
     id: piece.id, kind: piece.kind, index, slot: piece.kind === 'fibrePair' ? index - PIECES[mode].findIndex(p => p.kind === 'fibrePair') : 0,
-    rest: { centre: [0, 0, 0], turn: { yaw: 0, tipZ: 0, tipX: 0, spin: 0 } }, centre: [0, 0, 0], up: 0, lift: 0, mode: 'fall', t: 0, from: [0, 0, 0], fallY: 16, fallV: 0, fallAt: 0.5 + index * 0.16, squash: 0,
+    rest: { centre: [0, 0, 0], scale: 1, box: { x: 0, y: 0, w: 0, h: 0 }, turn: { yaw: 0, tipZ: 0, tipX: 0, spin: 0 } }, centre: [0, 0, 0], up: 0, lift: 0, growth: 0, mode: 'fall', t: 0, from: [0, 0, 0], fallY: 16, fallV: 0, fallAt: 0.5 + index * 0.16, squash: 0,
   }));
   const partOf = (id: string) => parts.find(p => p.id === id);
   const site = () => (orient === 'portrait' ? { aya: -6.3, leaf: [6.5, -7.4] as const, lens: [-6.4, -7.6] as const } : { aya: -8.4, leaf: [12, -7.2] as const, lens: [-12.6, -7.4] as const });
@@ -112,14 +112,56 @@ export function createTinyEngine(canvas: HTMLCanvasElement, options: { mode: Bui
     const r = p.rest.turn, to = nearAngle(r.yaw, yaw), u = ease(p.up);
     return { yaw: r.yaw + (to - r.yaw) * u, tipZ: r.tipZ * (1 - u), tipX: r.tipX * (1 - u), spin: r.spin * (1 - u) };
   };
+  // Allocate targets in screen space first. A camera projection alone
+  // compresses the three long pieces into one hit area on short screens.
+  // The bench positions are the inverse projection of the same centres.
   function layParts() {
     const spots = benchLayout(mode, orient, seed);
-    for (const p of parts) {
-      const s = spots[p.id], r = REST[p.kind];
-      p.rest = { centre: [s.x, r.height, s.z], turn: { yaw: s.yaw, tipZ: r.tipZ, tipX: r.tipX, spin: p.kind === 'fibrePair' ? fibreAngle(p.slot) : 0 } };
-      if (p.mode === 'rest' || p.mode === 'fall' || !laid) p.centre = p.rest.centre;
+    const mirror = spots.head.x > 0;
+    const portrait = orient === 'portrait';
+    const gap = clamp(w * .017, 6, 12), margin = clamp(w * .04, 10, 40);
+    const bottom = h - clamp(h * .045, 10, 32);
+    const top = portrait ? view.cy + 10 * view.ppu : view.cy - .6 * view.ppu;
+    const row = clamp((bottom - top - gap) / 2, 46, Math.max(50, view.ppu * 6));
+    const start = Math.min(bottom - row * 2 - gap, top + Math.max(0, bottom - top - row * 2 - gap) * .3);
+    const side = Math.min((w - view.ppu * 16) / 2 - margin, view.ppu * 16);
+    const slots: Box[] = [];
+    const placeRow = (ids: number[], left: number, width: number, line: number) => {
+      const cell = (width - (ids.length - 1) * gap) / ids.length;
+      ids.forEach((id, i) => {
+        const x = left + i * (cell + gap);
+        slots[id] = { x: mirror ? w - x - cell : x, y: start + line * (row + gap), w: cell, h: row };
+      });
+    };
+    if (portrait) {
+      const width = Math.min(w - margin * 2, Math.max(240, view.ppu * 21));
+      placeRow(mode === 'full' ? [0, 1, 2, 3] : [0, 1], (w - width) / 2, width, 0);
+      placeRow(mode === 'full' ? [4, 5, 6] : [2, 3], (w - width) / 2, width, 1);
+    } else {
+      const left = view.cx - view.ppu * 8 - side, right = view.cx + view.ppu * 8;
+      placeRow(mode === 'full' ? [0, 1] : [0], left, side, 0);
+      placeRow(mode === 'full' ? [2, 3] : [1], right, side, 0);
+      placeRow(mode === 'full' ? [4, 5] : [2], left, side, 1);
+      placeRow(mode === 'full' ? [6] : [3], right, side, 1);
     }
-    laid = true;
+
+    for (const p of parts) {
+      const cell = slots[p.index], r = REST[p.kind], s = spots[p.id];
+      const x = cell.x + cell.w / 2, y = cell.y + cell.h / 2;
+      const unit = project(view, unproject(view, x, y, 0, true)).s;
+      const [rx, ry] = EXTENT[p.kind];
+      const room = !portrait && p.kind === 'fibrePair' ? (side - gap) / 2 : cell.w;
+      const scale = Math.min(1, (room - 8) / (2 * rx * unit), (cell.h - 8) / (2 * ry * unit));
+      const height = r.height * scale;
+      const [cx, , cz] = unproject({ ...view, target: [0, view.target[1] - height, 0] }, x, y, 0, true);
+      const bw = Math.min(cell.w, Math.max(56, 2 * rx * scale * unit + 8));
+      const bh = Math.min(cell.h, Math.max(56, 2 * ry * scale * unit + 8));
+      p.rest = {
+        centre: [cx, height, cz], scale, box: { x: x - bw / 2, y: y - bh / 2, w: bw, h: bh },
+        turn: { yaw: s.yaw, tipZ: r.tipZ, tipX: r.tipX, spin: p.kind === 'fibrePair' ? fibreAngle(p.slot) : 0 },
+      };
+      if (p.mode === 'rest' || p.mode === 'fall') p.centre = p.rest.centre;
+    }
   }
   function boxAt(at: V3, halfW: number, halfH: number, min = 56): { x: number; y: number; w: number; h: number } {
     const s = project(view, at), bw = Math.max(min, halfW * 2 * s.s), bh = Math.max(min, halfH * 2 * s.s);
@@ -128,8 +170,7 @@ export function createTinyEngine(canvas: HTMLCanvasElement, options: { mode: Bui
   function publish() {
     if (!w) return;
     const boxes: Record<string, Box> = {}, at = site();
-    // Far parts first, so a nearer part's button lies over a farther one's, as the parts do.
-    for (const p of [...parts].sort((a, b) => a.rest.centre[2] - b.rest.centre[2])) if (p.mode !== 'on') boxes[p.id] = boxAt(p.rest.centre, EXTENT[p.kind][0], EXTENT[p.kind][1]);
+    for (const p of parts) if (p.mode !== 'on') boxes[p.id] = p.rest.box;
     hooks.layout({
       parts: boxes, model: boxAt([0, 7.6, 0], 5.8, 8.2), aya: boxAt([at.aya, 4.2, RAIL_Z - 0.6], 2.6, 3),
       lens: boxAt([at.lens[0], 0.5, at.lens[1]], 2, 1.5),
@@ -143,7 +184,8 @@ export function createTinyEngine(canvas: HTMLCanvasElement, options: { mode: Bui
     const next: Orient = w >= h ? 'landscape' : 'portrait';
     const ppu = next === 'portrait' ? Math.min(h * 0.52 / 13.2, w * 0.84 / 17.8) : Math.min(h * 0.56 / 13.2, w * 0.9 / 43);
     view = { cx: w / 2, cy: h * (next === 'portrait' ? 0.4 : 0.5), ppu, dist: 150, elev: 30, target: [0, 6, 0] };
-    if (next !== orient || !laid) { orient = next; layParts(); }
+    orient = next;
+    layParts();
     publish();
   }
   const say: TinyHooks['say'] = (who, mood, key, piece) => hooks.say(who, mood, key, piece);
@@ -177,7 +219,7 @@ export function createTinyEngine(canvas: HTMLCanvasElement, options: { mode: Bui
   function fingerCentre(p: PartSim): V3 {
     if (!held) return p.centre;
     const z = p.rest.centre[2] * (1 - ease(held.carry)), raw = unproject(view, held.x, held.y - (held.touch ? 44 : 10), z);
-    return [raw[0], Math.max(REST[p.kind].height, raw[1]), z];
+    return [raw[0], Math.max(p.rest.centre[1], raw[1]), z];
   }
 
   function tickBench(dt: number) {
@@ -186,6 +228,9 @@ export function createTinyEngine(canvas: HTMLCanvasElement, options: { mode: Bui
     ayaUp = Math.min(1, ayaUp + dt / 0.7);
     for (const p of parts) {
       const hot = held?.id === p.id || selected === p.id || p.mode === 'fly';
+      // Keep drag size continuous through the snap or the trip home.
+      const growing = p.mode === 'held' || p.mode === 'fly';
+      p.growth = clamp(p.growth + (growing ? dt / .2 : -dt / .3), 0, 1);
       p.up = clamp(p.up + (hot ? dt / 0.2 : -dt / 0.3), 0, 1); p.squash = Math.max(0, p.squash - dt * 5);
       if (p.mode === 'fall') {
         if (calm) { p.mode = 'rest'; p.fallY = 0; p.centre = p.rest.centre; continue; }
@@ -286,9 +331,18 @@ export function createTinyEngine(canvas: HTMLCanvasElement, options: { mode: Bui
     // Shadows first, then everything that stands on the bench, far to near.
     const anyOn = placed.length > 0;
     if (anyOn) drawShadow(ctx, view, [0, 0.42, 0.2], 4.6, 0.26, shadow);
-    for (const p of parts) if (p.mode !== 'on') drawShadow(ctx, view, [p.centre[0], Math.max(0, p.centre[1] - REST[p.kind].height) * 4, p.centre[2]], EXTENT[p.kind][0] * 0.95, 0.5 / (1 + Math.max(0, p.centre[1] - REST[p.kind].height) * 0.5), shadow);
+    const partScale = (p: PartSim) => p.rest.scale + (1 - p.rest.scale) * ease(p.growth);
+    for (const p of parts) if (p.mode !== 'on') {
+      const scale = partScale(p), above = Math.max(0, p.centre[1] - REST[p.kind].height * scale);
+      drawShadow(ctx, view, [p.centre[0], above * 4, p.centre[2]], EXTENT[p.kind][0] * scale * .95, .5 / (1 + above * .5), shadow);
+    }
     const loose = parts.filter(p => p.mode !== 'on').sort((a, b) => a.centre[2] - b.centre[2]);
-    const drawPart = (p: PartSim) => drawPhage(ctx, view, frameOf(poseAbout(partCentre(p.kind), p.centre, turnOf(p))), partLook(p));
+    const drawPart = (p: PartSim) => {
+      const scale = partScale(p);
+      const [x, y, z] = partCentre(p.kind);
+      const pose = poseAbout([x * scale, y * scale, z * scale], p.centre, turnOf(p));
+      drawPhage(ctx, view, frameOf(pose, scale), partLook(p));
+    };
     for (const p of loose) if (p.centre[2] < 0 && p.mode !== 'held' && p.mode !== 'fly') drawPart(p);
     const frame = modelFrame();
     if (anyOn) drawPhage(ctx, view, frame, { tones: modelTones, ...shownParts(mode, placed), flex, glow: 0.75 + 0.8 * glowKick, time, stretch });
@@ -607,15 +661,13 @@ export function createTinyEngine(canvas: HTMLCanvasElement, options: { mode: Bui
     }
     if (pull > 0) startFly(p); else sendBack(p);
   }
-  /** Which loose part a point on the screen is on: the one whose middle is nearest, each measured in its own size, so a small part beside a big one is still easy to take. */
+  // Use the very same rectangles for canvas touches and button activation.
   function partAt(x: number, y: number): PartSim | undefined {
-    let best: PartSim | undefined, least = 1.2;
-    for (const p of parts) {
-      if (p.mode !== 'rest' && p.mode !== 'back') continue;
-      const s = project(view, p.centre), d = Math.hypot((x - s.x) / Math.max(30, EXTENT[p.kind][0] * s.s), (y - s.y) / Math.max(30, EXTENT[p.kind][1] * s.s));
-      if (d < least) { least = d; best = p; }
-    }
-    return best;
+    return parts.find(p => {
+      const b = p.rest.box;
+      return (p.mode === 'rest' || p.mode === 'back')
+        && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+    });
   }
   function placeSelected() { const p = selected ? partOf(selected) : undefined; if (p && p.mode === 'rest' && phase === 'build') { awake(); touched(); if (p.kind === 'fibrePair') p.slot = pairSlot(mode, placed, p.id); startFly(p); } }
 

@@ -132,7 +132,7 @@ function TinyGame({ onAgain }: { onAgain: () => void }) {
       const box = p && !placed.includes(p.id) ? layout.parts[p.id] : null; if (!p || !box) return null;
       const picked = selected === p.id;
       return <button key={p.id} type="button" className="tiny-hit tiny-hit--drag" data-tiny-piece={p.id} data-selected={picked || undefined} style={place(box)} aria-pressed={picked}
-        aria-label={tinyLine(picked ? w.pieceChosen : w.pieceReady, w.pieces[p.kind])} {...forward(t => { if (!engine()?.grabAt(t)) engine()?.grab(p.id, t); })} onClick={e => { if (e.detail === 0) engine()?.tapPart(p.id); }} />;
+        aria-label={tinyLine(picked ? w.pieceChosen : w.pieceReady, w.pieces[p.kind])} {...forward(t => engine()?.grab(p.id, t))} onClick={e => { if (e.detail === 0) engine()?.tapPart(p.id); }} />;
     })}
     {phase === 'built' && layout && <button type="button" className="tiny-hit" data-tiny-lens="" style={place(layout.lens)} aria-label={w.lens} onClick={() => engine()?.toLens()} />}
     <button ref={targetRef} type="button" className="tiny-hit tiny-hit--round" data-tiny-target="" hidden aria-label={tinyLine(w.thing, nextThing)} onClick={() => engine()?.record()} />

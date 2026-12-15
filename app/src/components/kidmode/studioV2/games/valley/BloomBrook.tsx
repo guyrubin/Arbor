@@ -22,11 +22,17 @@ function Garden(props: RoundProps) {
   const bed = brook(level, replay);
   const words = gameWords[lang];
   const [tiles, setTiles] = useState(bed.start);
+  const [history, setHistory] = useState<number[][]>([]);
   const [help, setHelp] = useState(false);
-  const { wet, blooming, hint, complete } = flow(tiles, bed);
+  const { wet, distance, blooming, hint, complete } = flow(tiles, bed);
   const column = (cell: number) => ((cell % bed.size + .5) / bed.size * 100) + "%";
   return <Stage {...props} complete={complete} line={complete ? words.grow : help ? words.bend : words.water}
-    onHint={() => setHelp(true)} onReset={() => { setTiles(bed.start); setHelp(false); }}>
+    onHint={() => setHelp(true)}
+    onUndo={history.length ? () => {
+      setTiles(history[history.length - 1]); setHistory(history.slice(0, -1));
+      setHelp(false); kidSfx("tap");
+    } : undefined}
+    onReset={() => { setTiles(bed.start); setHistory([]); setHelp(false); }}>
     <div className="vg-garden">
       <div className="vg-bed" style={{ gridTemplateColumns: "repeat(" + bed.size + ", 1fr)" }}>
         <div className="vg-source" style={{ left: column(bed.source) }} aria-hidden="true">
@@ -34,6 +40,8 @@ function Garden(props: RoundProps) {
         </div>
         {tiles.map((mask, i) => mask ?
           <button key={i} type="button" className="vg-tile" disabled={complete} data-vg-turn={i}
+            style={{ "--flow-delay": (distance.get(i) ?? 0) * 54 + "ms" } as React.CSSProperties}
+            data-turned={history.at(-1)?.[i] !== undefined && history.at(-1)?.[i] !== mask}
             data-wet={wet.has(i)} data-cue={help && hint === i}
             aria-label={[words.tile(Math.floor(i / bed.size) + 1, i % bed.size + 1),
               ...words.sides.filter((_,j) => mask & dirs[j]), wet.has(i) ? words.wet : words.dry].join(", ")}
@@ -41,8 +49,9 @@ function Garden(props: RoundProps) {
               const next = tiles.map((tile, j) => i === j ? turn(tile) : tile);
               const result = flow(next, bed);
               kidSfx(result.complete ? "finish" : result.wet.size > wet.size ? "correct" : "tap");
+              setHistory(previous => [...previous.slice(-31), tiles]);
               setTiles(next); setHelp(false);
-            }}><Channel mask={mask} /></button>
+            }}><Channel key={mask} mask={mask} /></button>
           : <div key={i} className="vg-grass" aria-hidden="true"><i /><i /><i /></div>)}
         {bed.flowers.map(cell => {
           const open = blooming.includes(cell);

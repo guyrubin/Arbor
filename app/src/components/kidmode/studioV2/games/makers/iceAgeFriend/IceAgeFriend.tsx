@@ -225,6 +225,7 @@ function Visit({ onAgain }: { onAgain(): void }) {
   };
 
   const quest = questFor(step ?? chapterStep, doneSteps);
+  const ActionIcon = step ? STEP_ICON[step] : Hand;
   const base: Note = phase === 'opening' ? { who: 'pep', mood: 'curious', line: w.say.opening }
     : print ? { who: STEP_COACH[chapterStep].who, mood: 'happy', line: w.say.print }
       : gate ? { who: 'aya', mood: 'happy', line: w.say.through }
@@ -264,6 +265,11 @@ function Visit({ onAgain }: { onAgain(): void }) {
           <Print id={print} source={engine.current?.photo(print) ?? null} title={fact.title} text={fact.text} tool={w.tools[print]} rtl={rtl} />
         </button>}
         <HudDock>
+          {/* Offer the same incremental actions as Enter and Space. No gesture
+              or precise target is required to reach the next discovery. */}
+          {phase === 'play' && !print && !gate && step && step !== 'walk' && step !== 'low' && !(step === 'part' && lensReady) &&
+            <HudButton label={w.steps[step]} tone="paper" icon={<ActionIcon aria-hidden="true" />}
+              onClick={() => { void selectionHaptic(); engine.current?.step(); }} data={{ 'data-iaf-assist': step }} />}
           {print && <HudButton label={w.dock.keep} tone="go" size="l" onClick={keepPrint} data={{ 'data-iaf-keep': '' }} />}
           {!print && gate && <HudButton label={w.dock.through} tone="go" size="l" cue icon={<DoorOpen aria-hidden="true" />} onClick={goThrough} data={{ 'data-iaf-through': '' }} />}
           {!print && step === 'part' && lensReady && <HudButton label={w.dock.snap} tone="go" size="l" cue icon={<Camera aria-hidden="true" />} onClick={() => { void selectionHaptic(); engine.current?.snap(); }} data={{ 'data-iaf-snap': '' }} />}

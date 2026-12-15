@@ -32,3 +32,14 @@
 @media (prefers-reduced-motion: reduce) {
   .wr-hand { transition: none; }
 }
+
+/* The zoomed camera must never scroll the coach out of the stage on a tap. */
+.wr .play-stage { overflow: clip; }
+/* Compact, non-interactive prediction above the launch control. */
+.wr .wr-forecast { position: absolute; z-index: 8; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); inset-inline: 0; margin-inline: auto; inline-size: min(90%, 310px); padding: 9px 16px; border-radius: 18px; color: var(--studio-deep-ink); background: var(--studio-surface); box-shadow: 0 4px 10px var(--studio-shade); text-align: center; font: 800 15px/1.3 var(--studio-font); pointer-events: none; }
+.wr .wr-forecast i, .wr .wr-forecast b { display: block; block-size: 9px; border-radius: 8px; background: var(--studio-mist); }
+.wr .wr-forecast i { margin-top: 6px; border-inline-end: 3px solid var(--studio-deep-ink); }
+.wr .wr-forecast b { background: var(--studio-teal-ink); }
+@media (max-height: 520px) and (orientation: landscape) {
+  .wr .wr-forecast { inset-inline: max(var(--play-safe-s), var(--play-safe-e)) auto; bottom: var(--play-safe-b); inline-size: 25%; margin-inline: 0; font-size: 13px; padding: 7px; }
+}

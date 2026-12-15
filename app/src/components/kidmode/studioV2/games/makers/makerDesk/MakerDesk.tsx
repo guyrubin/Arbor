@@ -102,6 +102,7 @@ export default function MakerDesk() {
   const [chock, setChock] = useState<{ mood: Mood; tick: number }>({ mood: 'watch', tick: 0 });
   const [look, setLook] = useState(0);
   const [aya, setAya] = useState(0);
+  const [padIndex, setPadIndex] = useState(0);
   const [tile, setTile] = useState<{ at: number; tick: number } | null>(null);
   const [woke, setWoke] = useState(0);
   const [sleepy, setSleepy] = useState(0);
@@ -426,19 +427,41 @@ export default function MakerDesk() {
   const grade = powering && beat < 3 ? 'dusk' : light === 'evening' ? 'dusk' : round.light;
   const next: Program | null = !quest.lanterns ? 'bounce' : !chapterDone(quest, 'ask') ? 'ask' : null;
   const roomArt = { '--md-room-tall': artVar(DESK_KIT.room), '--md-room-wide': artVar(DESK_KIT.roomWide), '--md-power': power, '--md-look': look } as CSSProperties;
-  const windows = (set: readonly (readonly [number, number, number, number])[], shape: 'tall' | 'wide') => set.map(([x, y, bw, bh], at) => <button type="button" key={`${shape}${at}`} className={`md-window md-window--${shape}`}
-    data-spot={shape === 'tall' && at === 0 ? 'window' : undefined} data-frost={blind === 'closed'} aria-pressed={blind === 'open'} aria-label={blind === 'open' ? w.windowOpen : w.windowClosed}
-    style={{ insetInlineStart: `${x}%`, insetBlockStart: `${y}%`, inlineSize: `${bw}%`, blockSize: `${bh}%` }} onClick={tapWindow} />);
+  // The three panes share one blind. The upper centre pane stays clear of
+  // the computer and on screen even when the room is cropped on a phone.
+  const panes = (set: typeof WINDOWS_TALL, shape: 'tall' | 'wide') => {
+    const [left, top, width, height] = set[1];
+    return <button type="button" className={`md-windows md-window--${shape}`} data-spot={shape === 'tall' ? 'window' : undefined}
+      data-frost={blind === 'closed'} aria-pressed={blind === 'open'} aria-label={blind === 'open' ? w.windowOpen : w.windowClosed}
+      style={{ insetInlineStart: `${left}%`, insetBlockStart: `${top}%`, inlineSize: `${width}%`, blockSize: `${height * .4}%` }}
+      onClick={tapWindow}>
+      {set.map(([x, y, bw, bh], at) => <span key={at} className="md-window" aria-hidden="true"
+        style={{ insetInlineStart: `${100 * (x - left) / width}%`, insetBlockStart: `${250 * (y - top) / height}%`,
+          inlineSize: `${100 * bw / width}%`, blockSize: `${250 * bh / height}%` }} />)}
+    </button>;
+  };
 
   const room = <div className="md-room" ref={world} dir="ltr" style={roomArt} data-power={awake || (powering && beat >= 2) ? 'awake' : quest.woken.length || lit.length ? 'stirring' : 'asleep'} data-light={light} data-paused={paused} data-inside={inside}
     data-diving={diving} data-beat={beat} data-phase={phase} onPointerDown={touchRoom}>
-    <div className="md-plane" data-play-depth="3">{windows(WINDOWS_TALL, 'tall')}{windows(WINDOWS_WIDE, 'wide')}</div>
+    <div className="md-plane" data-play-depth="3">{panes(WINDOWS_TALL, 'tall')}{panes(WINDOWS_WIDE, 'wide')}</div>
     <span className="md-sunbeam" aria-hidden="true" />
 
-    {/* Wide rooms have floor to spare: three music pads in front of the bench. */}
-    {TILES.map((art, at) => <button type="button" key={at} className="md-tile" data-spot={`tile-${at}`} data-at={at} aria-label={w.tileSpot} onClick={() => tapTile(at)}>
-      <img key={tile?.at === at ? tile.tick : 0} data-press={tile?.at === at} {...pic(art)} />
-    </button>)}
+    {/* The pads follow the physical left-to-right order of the artwork. */}
+    <div role="toolbar" aria-label={w.tileSpot} className="md-music">
+      {TILES.map((art, at) => <button type="button" key={at} className="md-tile" data-spot={`tile-${at}`} data-at={at}
+        aria-label={w.notes[at]} tabIndex={padIndex === at ? 0 : -1} onFocus={() => setPadIndex(at)}
+        onKeyDown={e => {
+          const n = TILES.length;
+          const target = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1
+            : e.key === 'ArrowRight' ? (at + 1) % n : e.key === 'ArrowLeft' ? (at + n - 1) % n : null;
+          if (target === null || e.altKey || e.ctrlKey || e.metaKey) return;
+          e.preventDefault();
+          e.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-at="${target}"]`)?.focus({ preventScroll: true });
+        }}
+        onClick={() => tapTile(at)}>
+        <img key={tile?.at === at ? tile.tick : 0} data-press={tile?.at === at} {...pic(art)} />
+      </button>)}
+    </div>
 
     {/* The TrailBench: the desk, its lid screen, the five tools in its trays, the lamp, and Aya behind it. */}
     <div ref={bench} className="md-bench" data-play-depth="2" data-screen={screen}>
