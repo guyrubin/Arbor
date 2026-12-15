@@ -80,7 +80,7 @@ const en = {
   share: {
     title: "Keep to Arbor from the share sheet",
     sub: "Share a message or a link to Arbor. Nothing joins the plan until you keep it.",
-    /** iPhone has no Keep to Arbor share extension yet (app/MOBILE.md). */
+    /** Safari or iOS without a configured Keep to Arbor extension. */
     notOnIphone: "Not on iPhone yet",
   },
   voiceAssistant: {

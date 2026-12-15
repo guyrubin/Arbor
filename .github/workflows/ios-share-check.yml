@@ -1,0 +1,63 @@
+name: iOS share extension check
+
+# Pull requests only. The release workflow can sign and upload, so this
+# independent check has no account inputs, signing steps or deployment job.
+on:
+  pull_request:
+    paths:
+      - 'app/ios/**'
+      - 'app/src/lib/iosShare*'
+      - '.github/workflows/ios-share-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  share:
+    runs-on: macos-26
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify handoff storage with synthetic data
+        run: |
+          xcodebuild -version
+          xcrun swiftc -swift-version 5 -parse-as-library \
+            ios/App/KeepToArbor/KeepHandoff.swift ios/Tests/KeepHandoffTests.swift \
+            -o "$RUNNER_TEMP/KeepHandoffTests"
+          "$RUNNER_TEMP/KeepHandoffTests"
+          cmp ios/App/App/KeepToArbor.entitlements ios/App/KeepToArbor/KeepToArbor.entitlements
+          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups:0' ios/App/KeepToArbor/KeepToArbor.entitlements)" = group.com.arborparenting.app.keep
+          plutil -lint ios/App/KeepToArbor/Info.plist ios/App/KeepToArbor/*.lproj/*.strings
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the local web bundle and sync the iOS project
+        env:
+          ARBOR_NATIVE_BUILD: '1'
+          MODEL_PROVIDER: mock
+          VITE_API_BASE: https://arbor-offline.invalid
+        run: |
+          npm ci
+          node scripts/ios-share-offline.mjs
+          npm run build
+          npx --no-install cap sync ios
+      - name: Compile for iOS Simulator and verify the embedded extension
+        working-directory: app/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/KeepDerived" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          extension="$RUNNER_TEMP/KeepDerived/Build/Products/Debug-iphonesimulator/App.app/PlugIns/KeepToArbor.appex"
+          test -x "$extension/KeepToArbor"
+          test "$(plutil -extract CFBundleIdentifier raw "$extension/Info.plist")" = com.arborparenting.app.KeepToArbor
+          test "$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$extension/Info.plist")" = com.apple.share-services
+          for lang in en he; do
+            test -f "$extension/$lang.lproj/InfoPlist.strings"
+            test -f "$extension/$lang.lproj/Localizable.strings"
+          done

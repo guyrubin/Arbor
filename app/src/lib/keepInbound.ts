@@ -6,8 +6,8 @@
  *   arbor://keep[/plan|/voice]?text=…
  *   https://arborparentingapp.com/keep[/plan|/voice]?text=…&title=…&url=…
  *
- * - bare `/keep` is a share (the PWA share target, the Android share sheet, a
- *   future iOS Share Extension): the text becomes family-plan drafts;
+ * - bare `/keep` is a share (the PWA share target, the Android share sheet, or a
+ *   product link). The native iOS sheet uses a private channel into the same gate;
  * - `/voice` is the system assistant's words ("Keep in Arbor: …", Siri App
  *   Shortcut / Google Assistant App Action): a moment in pencil (CAP-Device 1);
  * - `/plan` is the assistant's words for the family plan.
@@ -39,6 +39,8 @@ export interface KeepInbound {
   at: number;
   /** Set by KeepInboundGate once a parent (not Kid Mode) may see it and its switch is on. */
   admitted?: boolean;
+  /** Present only on a native iOS handoff, never accepted from storage or a URL. */
+  nativeId?: string;
 }
 
 /** The same cap as the paste box (ReviewSheet maxLength). */
@@ -150,6 +152,21 @@ export function holdKeepInbound(item: KeepInbound, storage?: SessionLike | null)
   try { window.dispatchEvent(new CustomEvent(KEEP_INBOUND_EVENT)); } catch { /* SSR / tests */ }
 }
 
+/** The native extension already owns a protected recovery copy. Never
+ * duplicate its words into Web Storage or replace an existing held item. */
+export function holdNativeKeep(uid: string, nativeId: string, text: string, at: number): boolean {
+  if (!uid || phoneSettingsAccount() !== uid || isKidModeActive() || !keepSwitchOn({ via: "share" }, uid)) return false;
+  if (peekKeepInbound(Date.now(), undefined, uid)) return false;
+  admitted = null;
+  memo = { to: "plan", via: "share", text, at, nativeId, owner: uid };
+  window.dispatchEvent(new CustomEvent(KEEP_INBOUND_EVENT));
+  return true;
+}
+
+export function clearNativeKeep(): void {
+  if (memo?.nativeId) clearKeepInbound(null);
+}
+
 /** Pin a cold launch to the first signed-in parent, even while Kid Mode is open. */
 export function peekKeepInbound(now: number = Date.now(), storage?: SessionLike | null, uid = phoneSettingsAccount()): KeepInbound | null {
   let item = memo;
@@ -170,14 +187,14 @@ export function peekKeepInbound(now: number = Date.now(), storage?: SessionLike 
   const { to, via, at } = item;
   const text = cleanKeepText(item.text);
   if (uid && !item.owner) putHeld({ to, via, at, text, owner: uid }, storage);
-  return { to, via, text, at, ...(item === admitted ? { admitted: true } : {}) };
+  return { to, via, text, at, ...(item === memo && item.nativeId ? { nativeId: item.nativeId } : {}), ...(item === admitted ? { admitted: true } : {}) };
 }
 
 /** Admission never survives a user switch, a reload, or a disabled sharing switch. */
 export function admitKeepInbound(now: number = Date.now(), storage?: SessionLike | null, uid = phoneSettingsAccount()): boolean {
   const item = peekKeepInbound(now, storage, uid);
   if (!item || item.to !== "plan" || isKidModeActive() || !keepSwitchOn(item, uid)) return false;
-  admitted = memo = { to: item.to, via: item.via, at: item.at, text: item.text, owner: uid ?? undefined };
+  admitted = memo = { to: item.to, via: item.via, at: item.at, text: item.text, nativeId: item.nativeId, owner: uid ?? undefined };
   try { session(storage)?.removeItem(KEEP_INBOUND_KEY); } catch { /* memo carries it */ }
   try { window.dispatchEvent(new CustomEvent(KEEP_PLAN_EVENT)); } catch { /* SSR / tests */ }
   return true;

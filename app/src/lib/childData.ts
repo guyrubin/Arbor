@@ -5,6 +5,7 @@ import { purgeComicPages } from "./comicPageStore";
 import { purgeHeroRenders } from "./heroRenderStore";
 import { purgeBookAssets } from "./bookAssetStore";
 import { clearPhoneSurfaces } from "./phoneSurfaces";
+import { clearIOSShare } from "./iosShare";
 import { exportPrivateBookAssets } from "./bookAssetExport";
 import { withChildExportSession } from "./childExportSession";
 import type { PortableBookAssets } from "./library/bookAssetExportContract";
@@ -335,6 +336,8 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
   await purge("device:heroRenders", () => purgeHeroRenders(childId));
   // B-BOOK release: the device copy of the child's private book files.
   await purge("device:bookAssets", () => purgeBookAssets(childId));
+  // H26: the draft has no assigned child yet. Clear it on every child erase.
+  await purge("device:keepShare", async () => { if (!(await clearIOSShare())) throw new Error("native draft not cleared"); });
   // H27/H28: the lock-screen card and widgets' device copy of the evening (native shells; a no-op on the web).
   await purge("device:phoneSurfaces", async () => { if (!(await clearPhoneSurfaces())) throw new Error("phone surfaces not cleared"); });
   if (remoteActive(uid) && db) {

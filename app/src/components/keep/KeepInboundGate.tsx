@@ -21,6 +21,7 @@ import { Sheet, useCompactSurface } from "../ui/Sheet";
 import { Modal } from "../ui/Modal";
 import { KeepHeardSheet } from "./KeepHeardSheet";
 import { keepCopy } from "./keepCopy";
+import { watchIOSShare } from "../../lib/iosShare";
 
 /**
  * H26 / H30 — where words from outside the app go (lib/keepInbound).
@@ -40,6 +41,8 @@ export default function KeepInboundGate() {
   const [heard, setHeard] = useState<KeepInbound | null>(null);
   const [off, setOff] = useState<KeepVia | null>(null);
   const [kid, setKid] = useState(isKidModeActive);
+  const [retry, setRetry] = useState(0);
+  const [failedFor, setFailedFor] = useState<string | null>(null);
 
   const process = useCallback(() => {
     const item = peekKeepInbound(Date.now(), undefined, uid);
@@ -68,6 +71,8 @@ export default function KeepInboundGate() {
     return () => { window.removeEventListener(KEEP_INBOUND_EVENT, process); unsub(); };
   }, [process]);
 
+  useEffect(() => watchIOSShare(uid, () => setFailedFor(uid)), [uid, retry]);
+
   // Adults only: nothing of this renders inside Kid Mode.
   if (kid) return null;
   return (
@@ -84,20 +89,25 @@ export default function KeepInboundGate() {
           }}
         />
       )}
+      {uid && failedFor === uid && !off && (
+        <KeepOffNotice via="share" onClose={() => setFailedFor(null)}
+          retry={() => { setFailedFor(null); setRetry(n => n + 1); }} />
+      )}
       {off && <KeepOffNotice via={off} onClose={() => setOff(null)} />}
     </>
   );
 }
 
-function KeepOffNotice({ via, onClose }: { via: KeepVia; onClose: () => void }) {
+function KeepOffNotice({ via, onClose, retry }: { via: KeepVia; onClose: () => void; retry?: () => void }) {
   const { uiLang } = useLanguage();
   const c = keepCopy[uiLang === "he" ? "he" : "en"];
   const compact = useCompactSurface();
   const body = (
     <DsRoot composition={compact ? "phone" : "desk"} className="kp">
       <div className="kp-card" data-testid="keep-off">
-        <p role="status" style={{ margin: 0 }}>{c.off[via]}</p>
-        <button type="button" className="btn primary" onClick={onClose}>{c.ok}</button>
+        <p role="status" style={{ margin: 0 }}>{retry ? c.transferError : c.off[via]}</p>
+        {retry && <button type="button" className="btn primary" onClick={retry}>{c.retry}</button>}
+        <button type="button" className={retry ? "btn ghost" : "btn primary"} onClick={onClose}>{c.ok}</button>
       </div>
     </DsRoot>
   );

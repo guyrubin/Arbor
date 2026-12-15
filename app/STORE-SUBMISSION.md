@@ -1,5 +1,7 @@
 # Arbor — App Store & Google Play submission pack
 
+**H26 release hold.** The embedded KeepToArbor target needs its own profile and the same dedicated App Group as App. Follow [the native sharing checks](MOBILE.md#ios-share-extension-h26), confirm both signed entitlements and document the Q8 shared-message privacy decision before distribution. The existing Fastlane lanes request the host profile only and can upload. An unsigned compile does not qualify a store build.
+
 Everything needed to publish Arbor 1.0. The engineering is done and **both native
 apps build green in CI**; the remaining items are account actions only the account
 owner can perform (enrolment, API keys, signing keys). Hand this doc to whoever

@@ -24,6 +24,8 @@ export interface KeepCopy {
   done: string;
   failed: string;
   offTitle: string;
+  transferError: string;
+  retry: string;
   off: { share: string; voice: string };
   ok: string;
 }
@@ -47,6 +49,8 @@ export const keepCopy: Record<"en" | "he", KeepCopy> = {
     done: "Done",
     failed: "That didn’t save. Your words are still here; try Keep again.",
     offTitle: "Not kept",
+    transferError: "We couldn’t check for a shared message. Try again, or paste the message into Family Inbox.",
+    retry: "Try again",
     off: {
       share: "Keep to Arbor is off on this phone, so nothing was kept. You can turn it on in Settings › On your phone.",
       voice: "Keep in Arbor by voice is off on this phone, so nothing was kept. You can turn it on in Settings › On your phone.",
@@ -71,6 +75,8 @@ export const keepCopy: Record<"en" | "he", KeepCopy> = {
     done: "סיום",
     failed: "השמירה לא הצליחה. המילים עדיין כאן; אפשר ללחוץ שוב על לשמור.",
     offTitle: "לא נשמר",
+    transferError: "לא הצלחנו לבדוק אם יש הודעה משותפת. אפשר לנסות שוב או להדביק את ההודעה בתיבת הדואר המשפחתית.",
+    retry: "ניסיון נוסף",
     off: {
       share: "השמירה לארבור כבויה בטלפון הזה, ולכן שום דבר לא נשמר. אפשר להפעיל אותה בהגדרות › בטלפון שלכם.",
       voice: "השמירה בארבור בקול כבויה בטלפון הזה, ולכן שום דבר לא נשמר. אפשר להפעיל אותה בהגדרות › בטלפון שלכם.",

@@ -30,6 +30,7 @@ import { clearMathExit } from "../components/kidmode/parentGate";
 import { clearLineCrisis } from "../lib/lineCrisis";
 import { markVerifySent } from "../lib/signupNotice";
 import { clearPhoneSurfaces } from "../lib/phoneSurfaces";
+import { clearIOSShare } from "../lib/iosShare";
 import { appleProvider, isNativeCancel, nativeAppleSignIn, nativeGoogleSignIn, nativeSignInAvailable, nativeSignOut } from "../lib/nativeSignIn";
 
 export type AuthUser = {
@@ -94,6 +95,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       clearLineCrisis();
       setEntitlementOwner(u?.uid ?? null);
       // H32: Settings › On your phone are per account on this device.
+      if (!u) void clearIOSShare();
       bindPhoneSettingsAccount(u?.uid ?? null);
       setUser(u ? toAuthUser(u) : null);
       setLoading(false);
@@ -236,6 +238,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // unowned and current owner-scoped keys before account handover.
     purgeAllStatuePictures();
     // H27/H28: the lock screen and widgets never show the last account's evening (native only; no-op on the web).
+    await clearIOSShare();
     await clearPhoneSurfaces();
     // B-GA-09 round 6: arbor.pendingErase is deliberately NOT purged here. Its
     // entries are per uid and nameless (lib/pendingErase), so the next account
