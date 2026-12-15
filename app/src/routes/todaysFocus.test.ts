@@ -13,7 +13,7 @@
  *  - sit inside the hourly AI quota but OUTSIDE the coach meter (source-pinned
  *    against createApp.ts below).
  */
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from "vitest";
 import express from "express";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -365,11 +365,19 @@ describe("B-TODAY-11 · /todays-focus dateKey + rev", () => {
   });
 });
 
+// Historical positive controls exercise the chooser while its draft
+// catalogue was eligible. Current and boundary cases are separate below.
+function duringPracticePilot() {
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 1, 12) }); });
+  afterEach(() => { vi.useRealTimers(); });
+}
+
 /* ── B-LOOP-13: the journal, the AI's practice pick and the why-line ──────── */
 /* Round 2 (framer, 6 Oct): the model picks only inside the FIRST TIER of the
    chooser's order; the why is server-rendered (whyEmpty / whyFewest); sayThis
    is required and falls back to the practice's own say-line. */
 describe("B-LOOP-13 · /todays-focus chooses the practice from the journal", () => {
+  duringPracticePilot();
   // child aged 2: pr-sleep-08 (sleep, shelf-level) and pr-cdc-24m-4 (words) are in window
   const journal = { candidatePracticeIds: ["pr-cdc-24m-4", "pr-sleep-08"], shelfCoverage: { sleep: 0, words: 3, food: 2, feelings: 2, play: 2, moving: 2, hands: 2, school: 2, family: 2 } };
   const body = (id: string, over: Record<string, unknown> = {}) => ({ childProfile: { id, name: "Noa Levi", age: 2 }, signals: { count: 2 }, journal, ...over });
@@ -512,6 +520,7 @@ describe("B-LOOP-13 round 3 · graded difficulty → 422 (the pure chooser's car
 
 /* ── B-LOOP-13 round 4: the step must be ABOUT the chosen practice; gendered HE why ── */
 describe("B-LOOP-13 round 4 · coherence + gendered why", () => {
+  duringPracticePilot();
   const journal = { candidatePracticeIds: ["pr-sleep-08", "pr-cdc-24m-4"], shelfCoverage: { sleep: 0, words: 3, food: 2, feelings: 2, play: 2, moving: 2, hands: 2, school: 2, family: 2 } };
   it("a sleep pick with a words step → 422 (the chooser's card); a bedtime step passes (EN + HE)", async () => {
     draft = { focus: "Today, let's pay attention to how Noa is using words.", tryToday: "Offer two words when Noa reaches for a toy.", sayThis: "Big ball, red ball.", practiceId: "pr-sleep-08" };
@@ -533,6 +542,7 @@ describe("B-LOOP-13 round 4 · coherence + gendered why", () => {
 
 /* ── B-LOOP-13 round 5: one-sentence fallback; the rested-shelf gate ────── */
 describe("B-LOOP-13 round 5 · sayThis is always ONE sentence; a rested shelf is never picked", () => {
+  duringPracticePilot();
   const journal = { candidatePracticeIds: ["pr-cdc-24m-10", "pr-cdc-24m-3", "pr-sleep-08"], shelfCoverage: { sleep: 4, food: 3, words: 0, feelings: 4, play: 6, moving: 0, hands: 2, school: 4, family: 3 } };
   const body = (id: string, over: Record<string, unknown> = {}) => ({ childProfile: { id, name: "Noa", age: 2 }, signals: { count: 2 }, journal, ...over });
   it("an unrelated sayThis falls back to ONE sentence of the practice's say-line (EN), never the whole line", async () => {
@@ -558,5 +568,80 @@ describe("B-LOOP-13 round 5 · sayThis is always ONE sentence; a rested shelf is
     expect(json.practiceId).toBe("pr-cdc-24m-10");
     expect(json.practiceVia).toBe("chooser");
     expect(lastPrompt).not.toContain("- pr-cdc-24m-3");
+  });
+});
+
+// B-GA-02. The parent's local date can stay the same while the server crosses
+// the clinical cutoff. Only Date is faked so the real HTTP and budget timers run.
+describe("B-GA-02 · expired practices on Today's Focus", () => {
+  const cutoff = Date.parse("2026-12-03T00:00:00.000Z");
+  const sleep = { focus: "Bedtime is today's small thing.", tryToday: "Look at the bedtime picture page together tonight.", sayThis: "", practiceId: "pr-sleep-08" };
+  const body = (id: string, language: "en" | "he", pinned: boolean) => ({
+    childProfile: { id, name: "Test", age: 2 }, signals: { count: 2 }, language,
+    dateKey: "2026-12-03",
+    journal: { candidatePracticeIds: ["pr-sleep-08"], ...(pinned ? { pinnedPracticeId: "pr-sleep-08" } : {}) },
+  });
+
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], now: cutoff - 1 }); });
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+
+  it.each(["en", "he"] as const)("retires a cached pick and a pin at the cutoff in %s, without dropping generic focus", async language => {
+    for (const pinned of [false, true]) {
+      vi.setSystemTime(cutoff - 1);
+      const request = body(`expired-${language}-${pinned}`, language, pinned);
+      draft = sleep;
+      providerCalls = 0;
+      const first = await postFocus(request);
+      expect(first.status).toBe(200);
+      expect(first.json.sayThis).toBeTruthy();
+      if (pinned) expect(first.json).not.toHaveProperty("practiceId");
+      else expect(first.json.practiceId).toBe(sleep.practiceId);
+      await postFocus(request);
+      expect(providerCalls).toBe(1);
+
+      vi.setSystemTime(cutoff);
+      draft = { ...CLEAN_DRAFT, practiceId: sleep.practiceId, sayThis: "" };
+      const expired = await postFocus(request);
+      expect(expired.status).toBe(200);
+      expect(expired.json.tryToday).toBe(CLEAN_DRAFT.tryToday);
+      expect(providerCalls).toBe(2);
+      expect(lastPrompt).not.toContain("pr-sleep-08");
+      expect(lastPrompt).not.toContain("What comes after pyjamas?");
+      expect(lastSchema.properties).not.toHaveProperty("practiceId");
+      for (const key of ["practiceId", "practiceVia", "sayThis", "why"]) expect(expired.json).not.toHaveProperty(key);
+      vi.setSystemTime(cutoff + 1);
+      expect((await postFocus(request)).json).toEqual(expired.json);
+      expect(providerCalls).toBe(2);
+    }
+  });
+
+  it("drops a draft using a past practice when expiry occurs during model work", async () => {
+    const id = "expires-during-focus";
+    const request = {
+      ...body(id, "en", false),
+      journal: { doseRows: [{ id: `practice.${id}.2026-12-02`, practiceId: "pr-sleep-08", outcome: "helped" }] },
+    };
+    vi.spyOn(stubModelProvider, "generateJson").mockImplementationOnce(async ({ prompt }) => {
+      expect(prompt).toContain("What comes after pyjamas?");
+      vi.setSystemTime(cutoff);
+      return sleep;
+    });
+    const late = await postFocus(request);
+    expect(late.status).toBe(422);
+    expect(late.json.blocked).toBe("expired");
+    expect(late.json).not.toHaveProperty("text");
+    draft = CLEAN_DRAFT;
+    expect((await postFocus(request)).json.tryToday).toBe(CLEAN_DRAFT.tryToday);
+    expect(lastPrompt).not.toContain("What comes after pyjamas?");
+  });
+
+  it("retains an independent screened cache entry across the cutoff", async () => {
+    const request = { childProfile: { id: "generic-across-expiry", age: 4 }, signals: { count: 2 }, dateKey: "2026-12-03" };
+    draft = CLEAN_DRAFT;
+    providerCalls = 0;
+    const before = await postFocus(request);
+    vi.setSystemTime(cutoff);
+    expect((await postFocus(request)).json).toEqual(before.json);
+    expect(providerCalls).toBe(1);
   });
 });
