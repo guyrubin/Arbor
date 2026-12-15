@@ -177,3 +177,6 @@
 }
 
 .pb-root[data-spread="0"][data-pb-launched="false"] :is([data-pb-steer], [data-pb-wheel]) { display: none; }
+/* The camera can zoom beyond the stage. Focusing the rudder must not
+   scroll the directions behind the Studio bar on a tall phone. */
+.pb-root .play-stage { overflow: clip; }

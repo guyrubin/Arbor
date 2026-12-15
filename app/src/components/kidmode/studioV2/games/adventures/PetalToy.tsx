@@ -40,7 +40,9 @@ function enamel(ctx: CanvasRenderingContext2D, buffer: ImageData, id: PetalId, a
       const brass = edge < .125 || (edge > .195 && edge < .225);
       const rim = (1 - nz * inv) ** 2;
       const light = .64 + .44 * Math.max(0, key) + .17 * amount;
-      const shine = 152 * Math.max(0, half) ** 32 + 60 * rim + (brass ? 40 : 0);
+      // The same exponent of 32 by squaring. Avoid a general power per lit pixel.
+      const h = Math.max(0, half), h2 = h * h, h4 = h2 * h2, h8 = h4 * h4, h16 = h8 * h8;
+      const shine = 152 * (h16 * h16) + 60 * rim + (brass ? 40 : 0);
       const k = (j * width + i) * 4;
       data[k] = (brass ? 242 : r) * light + shine;
       data[k + 1] = (brass ? 177 : g) * light + shine;

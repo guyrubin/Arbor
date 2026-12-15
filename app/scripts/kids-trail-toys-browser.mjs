@@ -201,6 +201,7 @@ async function exercise(cell) {
         const water = find(".pb-root[data-pb-launched=true]"); await water.waitFor();
         const wheel = find("[data-pb-wheel]"); await wheel.waitFor();
         courses.push([await water.getAttribute("data-pb-course"),await water.getAttribute("data-pb-stream"),await wheel.getAttribute("aria-valuenow")]);
+        assert.equal(await find(".pb-root .play-stage").evaluate(el=>el.scrollTop),0);
         await shot("boat-"+bank);
         await hit("[data-pb-steer=left]");
       }
@@ -234,13 +235,22 @@ async function exercise(cell) {
       const wheel = find("[data-crank-wheel]");
       const read = async () => Number(await wheel.getAttribute("aria-valuenow"));
       await find("[data-crank-reverse]").waitFor();
+      await page.waitForTimeout(380);
       const initial = await read();
       await shot("crank-choice"); await hit("[data-crank-reverse]");
-      await page.waitForFunction(a=>Number(document.querySelector('[data-crank-wheel]')?.getAttribute("aria-valuenow"))!==a,initial);
+      const changed = async (from,direction) => {
+        await page.waitForFunction(([from,direction,quiet])=>{
+          const current = Number(document.querySelector("[data-crank-wheel]")?.getAttribute("aria-valuenow"));
+          const delta = (direction * (current-from) + 360) % 360;
+          return quiet ? delta === 90 : delta > 0;
+        }, [from,direction,reduced]);
+      };
+      await changed(initial,-1);
       const reverse = await read(); await shot("crank-reverse");
-      if(reduced) assert.ok((initial-reverse+360)%360>0);
-      if(await find("[data-crank-turn]").isVisible()) await hit("[data-crank-turn]");
-      await page.waitForFunction(a=>Number(document.querySelector('[data-crank-wheel]')?.getAttribute("aria-valuenow"))!==a,reverse);
+      if (reduced) assert.equal((initial-reverse+360)%360,90);
+      await hit("[data-crank-turn]");
+      await changed(reverse,1);
+      if (reduced) assert.equal(await read(),initial);
       await shot("crank-forward");
       console.log(cell.id,"crank passed",initial,reverse,await read());
     }
@@ -251,7 +261,7 @@ async function exercise(cell) {
         await page.waitForTimeout(380);
         if (await find(wipe).isVisible()) {
           try {
-            if (touch) await find(wipe).tap({timeout:4200}); else await find(wipe).press("Enter",{timeout:4200});
+            if (touch) await find(wipe).tap(); else await find(wipe).press("Enter");
           } catch (e) {
             if (await find(wipe).count()) throw e;
             await find("[data-iaf-assist=hello]").waitFor();
@@ -259,11 +269,22 @@ async function exercise(cell) {
         }
       }
       await find("[data-iaf-assist=hello]").waitFor(); await shot("mammoth-hello");
-      // Two gentle taps build trust. The engine gives each tap half the greeting.
-      await hit("[data-iaf-assist=hello]");
+      const greeting = await find("[data-iaf-assist=hello]").boundingBox();
+      assert.ok(greeting.height >= 48 && greeting.width >= 48, "Keep the greeting large enough during press feedback");
+      // Each greeting adds half a step. The existing idle helper can finish
+      // the second half while a tap is waiting for its target to settle.
+      const hello = "[data-iaf-assist=hello]", trace = "[data-iaf-assist=trace]";
+      await hit(hello);
       await page.waitForTimeout(420);
-      await hit("[data-iaf-assist=hello]");
-      await find("[data-iaf-assist=trace]").waitFor(); await hit("[data-iaf-assist=trace]");
+      if (await find(hello).isVisible()) {
+        try {
+          if (touch) await find(hello).tap({timeout:8000});
+          else await find(hello).press("Enter",{timeout:8000});
+        } catch(e) {
+          if (!(await find(trace).isVisible())) throw e;
+        }
+      }
+      await find(trace).waitFor(); await hit(trace);
       console.log(cell.id,"mammoth passed");
     }
   } finally { await context.close(); }
