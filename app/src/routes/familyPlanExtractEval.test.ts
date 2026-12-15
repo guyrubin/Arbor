@@ -240,6 +240,7 @@ describe("family-plan-extract-v1 — deterministic tier against the real route",
   it.each([
     ["en", "Maya", "Maya has a school visit on Friday", "[Child]2: school visit"],
     ["he", "נועה", "לנועה יש סיור ביום שישי", "סיור ל[Child]"],
+    ["he", "Liora", "לLiora יש סיור ביום שישי", "סיור ל[Child]"],
   ])("A2-13 · %s hides a single restored name from the classifier, including attached text", async (language, childName, text, title) => {
     const before = process.env.ENABLE_OUTPUT_SAFETY_CLASSIFIER;
     process.env.ENABLE_OUTPUT_SAFETY_CLASSIFIER = "true";
