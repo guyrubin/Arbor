@@ -61,7 +61,7 @@
 .sd-key:focus-visible { opacity: 1; background: color-mix(in srgb, var(--studio-surface) 40%, transparent); }
 
 /* ── on the glass ── */
-.sd-lab { grid-area: free; justify-self: end; align-self: start; display: block; margin: 0; padding: 8px 10px; border: 1px solid var(--play-glass-edge); border-radius: 20px; background: var(--play-glass);
+.sd-lab { grid-area: free; min-inline-size: 48px; min-block-size: 48px; justify-self: end; align-self: start; display: block; margin: 0; padding: 8px 10px; border: 1px solid var(--play-glass-edge); border-radius: 20px; background: var(--play-glass);
   -webkit-backdrop-filter: var(--play-blur); backdrop-filter: var(--play-blur); box-shadow: var(--play-glass-shade); color: var(--studio-graphite); cursor: pointer; pointer-events: auto; touch-action: manipulation; transition: scale .16s var(--studio-ease-spring); }
 .sd-lab:active { scale: .95; }
 .sd-lab[data-ask] { box-shadow: 0 0 0 2px var(--studio-signal), var(--play-glass-shade); }
@@ -103,7 +103,7 @@
 .sd-badge__rest { stroke-dasharray: 1; stroke-dashoffset: 0; opacity: .9; animation: sd-rest 1.5s linear both; }
 .sd-hint { position: absolute; z-index: 3; inset: 0; inline-size: 100%; block-size: 100%; overflow: visible; pointer-events: none; }
 /* During the opening the instruments wait; during the film the kit dims the whole HUD. */
-.sd[data-phase=actOpen] :is(.sd-lab, .sd-dialbox) { opacity: 0; pointer-events: none; }
+.sd[data-phase=actOpen] :is(.sd-lab, .sd-dialbox) { visibility: hidden; opacity: 0; pointer-events: none; }
 .sd[data-phase=actOpen] .sd-dial { pointer-events: none; }
 .sd-dialbox, .sd-lab { transition: opacity .5s var(--studio-ease-soft), scale .16s var(--studio-ease-spring); }
 
@@ -140,4 +140,15 @@
 @media (forced-colors: active) {
   .sd-lab { border: 2px solid ButtonText; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .sd-lab__ladder i[data-on] { forced-color-adjust: none; background: Highlight; }
+}
+
+/* On a narrow phone, give the sentence a full row. The lab stays beside
+   the season indicators and clear of the friends at the foot of the scene. */
+@container play (max-width: 470px) {
+  .sd-root .play-stage__hud {
+    grid-template-areas: "coach coach" "quest free" "toast toast" ". ." "dock dock";
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    row-gap: 6px;
+  }
+  .sd-root .play-quest { justify-self: start; }
 }

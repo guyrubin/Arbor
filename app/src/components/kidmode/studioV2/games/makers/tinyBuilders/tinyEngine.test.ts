@@ -51,6 +51,32 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
+describe("Tiny Structures bench targets", () => {
+  it.each(["assisted", "full"] as const)("keeps %s pieces separate, reachable and correctly identified", mode => {
+    for (const size of [[320, 490], [375, 734], [390, 586], [430, 662], [560, 570],
+      [568, 242], [844, 312], [1024, 690], [1280, 722]] as const) {
+      const { engine, seen } = play(mode, size);
+      engine.begin();
+      run(2600);
+      const targets = Object.entries(seen.layout!.parts);
+      expect(targets.length).toBe(PIECES[mode].length);
+      for (const [id, a] of targets) {
+        expect(Math.min(a.w, a.h), id).toBeGreaterThanOrEqual(44);
+        expect(a.x >= 0 && a.y >= 0 && a.x + a.w <= size[0] && a.y + a.h <= size[1], id).toBe(true);
+        for (const [other, b] of targets) if (other !== id) {
+          expect(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y,
+            size.join("×") + " " + id + " " + other).toBe(true);
+        }
+        const point = { id: 1, x: a.x + a.w / 2, y: a.y + a.h / 2, touch: true };
+        expect(engine.grabAt(point)).toBe(true);
+        engine.up(point);
+        expect(seen.selected).toBe(id);
+      }
+      engine.dispose();
+    }
+  }, 30_000);
+});
+
 describe('Tiny Structures: the whole game by taps and keys', () => {
   it.each(['assisted', 'full'] as const)('%s: build, spin, dive, record four things, land legs first, pull back, done', (mode) => {
     const { engine, seen } = play(mode);
