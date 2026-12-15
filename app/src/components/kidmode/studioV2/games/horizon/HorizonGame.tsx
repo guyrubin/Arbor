@@ -149,17 +149,20 @@ function status(g: Round, he: boolean) {
     };
   return {
     counter: Math.max(0, Math.ceil(g.seconds - g.time)) + line(" sec", " שניות"),
-    prompt: line("Gems ", "יהלומים ") + g.carried + "/5 · " + value(g.carried),
-    action: g.carried ? line("Bank ", "לשמור ") + value(g.carried) : line("To the bank", "לכספת"),
+    prompt: line("Bag ", "בתיק ") + g.carried + line(" · Saved ", " · בכספת ") + g.total,
+    action: g.carried ? line("Bank ", "לשמור ") + value(g.carried) : line("Get a gem", "לאסוף יהלום"),
     hint: gentle
       ? line(
           "Collect a gem, then follow the dots home. Your shadow is friendly!",
           "אוספים יהלום ועוקבים אחרי הנקודות הביתה. הצל שלנו חבר!",
         )
-      : line(
-          "Bank five for 1,500. Double-tap to dash past shadows.",
-          "חמישה יהלומים שווים 1,500. מקישים פעמיים כדי לזנק מעבר לצללים.",
-        ),
+      : g.carried
+        ? g.carried < 5
+          ? line("Gold saves your bag. One more gem makes it ", "הזהב שומר את התיק. עוד יהלום יביא את הערך ל־") + value(g.carried + 1) + "."
+          : line("Follow the gold arrows home for 1,500.", "עוקבים אחרי החצים הזהובים הביתה בשביל 1,500.")
+        : g.dropped && !g.target
+          ? line("The shadow took the bag. The next gem gives a shield!", "הצל לקח את התיק. היהלום הבא ייתן מגן!")
+          : line("Your shadow follows the dashed trail. Double-tap to dash.", "הצל עוקב אחרי הקו המקווקו. הקשה כפולה לזינוק."),
     result:
       line("Gems saved", "יהלומים בכספת") +
       " " +
@@ -198,7 +201,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
       ? l("Space to climb, C for camera.", "רווח לעלייה, C למצלמה.")
       : id === "flip-fever"
         ? l("Space to flip or puff.", "רווח להקפצה או לנשיפה.")
-        : l("Arrows to steer, Shift to dash, Space to bank.", "חצים לתנועה, Shift לזינוק, רווח לכספת.");
+        : l("Arrows to steer, Shift to dash, Space to collect or bank.", "חצים לתנועה, Shift לזינוק, רווח לאיסוף או לשמירה.");
   const ActionIcon = id === "skyshift" ? ChevronsUp : id === "flip-fever" ? CookingPot : Gem;
   const hero = useStudioHero();
   const sheet = useMemo(
@@ -266,6 +269,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
       },
       pace,
     );
+    if (game.id === "echo-heist") game.startCourse(session.key);
     let active: Phase = "ready",
       previous = "",
       last = 0,
