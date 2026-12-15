@@ -266,6 +266,20 @@ describe("B-BOOK-20 · a synthetic child through export, then erase", () => {
     expect(out.privateBookAssets!.files.map((f) => f.path).sort()).toEqual([NARRATION_REL, PRINT_REL].sort());
   });
 
+  it("H26 reports a failed native draft purge and clears the sink on retry", async () => {
+    const postMessage = vi.fn().mockRejectedValueOnce(new Error("locked")).mockResolvedValue({ ok: true });
+    vi.stubGlobal("window", {
+      location: { protocol: "capacitor:", hostname: "localhost" },
+      webkit: { messageHandlers: { arborKeep: { postMessage } } },
+      localStorage: local, sessionStorage: session,
+    });
+    const incomplete = await eraseEverything(UID, CHILD);
+    expect(incomplete.sinks!["device:keepShare"]).toBe("not-reached");
+    expect(postMessage).toHaveBeenCalledWith({ action: "clear" });
+    const retry = await eraseEverything(UID, CHILD);
+    expect(retry.sinks!["device:keepShare"]).toBe("cleared");
+  });
+
   it("erase: the receipt lists every registered sink, counts the Storage files, and nothing of the child remains", async () => {
     expect(childRemains(CHILD).length).toBeGreaterThan(CHILD_SUBCOLLECTIONS.length);
     const receipt = await eraseEverything(UID, CHILD);

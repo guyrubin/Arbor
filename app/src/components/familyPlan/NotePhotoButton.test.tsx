@@ -58,7 +58,9 @@ describe("NotePhotoButton markup", () => {
   });
 
   it("is not shown in the native apps until the native spike passes", () => {
-    expect(renderToStaticMarkup(<NotePhotoButton lang="en" onText={() => {}} native />)).toBe("");
+    for (const lang of ["en", "he"] as const) {
+      expect(renderToStaticMarkup(<NotePhotoButton lang={lang} onText={() => {}} native />)).toBe("");
+    }
     expect(renderToStaticMarkup(<NotePhotoButton lang="en" onText={() => {}} native={false} />)).toContain("Photo or screenshot");
   });
 

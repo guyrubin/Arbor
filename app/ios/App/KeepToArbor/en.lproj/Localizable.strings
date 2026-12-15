@@ -1,0 +1,13 @@
+"title" = "Keep to Arbor";
+"explain" = "Prepare this message for the parent signed in to Arbor. It stays on this device for review for up to 30 minutes. Nothing is added to the family plan yet.";
+"prepare" = "Prepare for review";
+"cancel" = "Cancel";
+"done" = "Done";
+"working" = "Preparing the message…";
+"ready" = "Open Arbor within 30 minutes to review the message in Family Inbox. You can edit it or close the draft.";
+"signIn" = "Open Arbor as a parent, sign in and check sharing in Settings. Then share this message again.";
+"unavailable" = "Sharing is unavailable in this build. Paste the message into Family Inbox instead.";
+"unsupported" = "Share one text message or web link of up to 4,000 characters. Files and photos stay out of Arbor.";
+"failure" = "The message couldn’t be prepared. Unlock the phone and try again, or paste it into Family Inbox.";
+"occupied" = "A different message is waiting. Review or dismiss it in Arbor first, then share this one again.";
+"retry" = "Try again";

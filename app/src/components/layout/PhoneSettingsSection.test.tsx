@@ -130,6 +130,18 @@ describe("H32 · Settings › On your phone", () => {
     expect(html(true)).toContain("settings-phone-share-switch");
   });
 
+  it.each(["en", "he"] as const)("%s: only the entitled iOS bridge enables the share switch", lang => {
+    h.lang = lang;
+    vi.stubGlobal("window", {
+      location: { protocol: "capacitor:", hostname: "localhost" },
+      webkit: { messageHandlers: { arborKeep: { postMessage: vi.fn() } } },
+    });
+    try {
+      expect(switchOf(html(true, { surfaces: false, ios: true }), "settings-phone-share-switch")).toBe("true");
+      expect(html(false, { ios: true })).toContain("settings-phone-share-not-yet");
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   // CAPS-04: every share path takes text only (AndroidManifest text/plain, the web share_target GET).
   it.each(["en", "he"] as const)("%s: the share line claims a message or a link, never a photo or a file", (lang) => {
     const sub = phoneSettingsCopy(lang).share.sub;
