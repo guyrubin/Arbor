@@ -52,3 +52,17 @@
   .adventure--forest .forest-choices button > .adventure-sprite{width:50px;margin:0}
   .adventure--forest :is(.adventure-toolbar,.adventure-prompt,.adventure-status,.forest-choices,.adventure-actions){margin-block:0}
 }
+
+/* A three-line prompt needs the fourth choice on the same screen even at
+   320 × 568. Shorten scenery first. Leave room for a bottom safe area and
+   allow the existing scroll view to grow when text is enlarged. */
+@media (max-width: 560px) and (max-height: 615px) and (orientation: portrait) {
+  .adventure--forest.adventure { padding: 6px 7px max(6px, env(safe-area-inset-bottom, 0px)); }
+  .adventure--forest .forest-visual { height: clamp(94px, calc(21svh - env(safe-area-inset-bottom, 0px)), 125px); }
+  .adventure--forest .forest-friends > .studio-play-hero { zoom: .34; left: 6%; }
+  .adventure--forest .forest-mascot { zoom: .48; }
+  .adventure--forest .forest-story { padding: 6px 8px; }
+  .adventure--forest .forest-stage { padding-block-end: 5px; margin-block-end: 4px; }
+  .adventure--forest .forest-choices { margin-block: 4px; }
+  .adventure--forest .forest-choices button { padding-block: 6px; }
+}

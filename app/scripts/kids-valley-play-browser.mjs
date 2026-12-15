@@ -72,7 +72,7 @@ async function exercise(cell) {
     assert.ok(box && box.width >= 43.9 && box.height >= 43.9);
     return [box.x + box.width / 2, box.y + box.height / 2];
   };
-  try {
+  const playValley = async () => {
     await open("hoop-hop");
     const pad = page.locator("[data-vg-pad]").first();
     assert.equal(await page.locator(".vg-read").count(), 0);
@@ -172,7 +172,10 @@ async function exercise(cell) {
     if (reduced) assert.equal(await page.locator(".vg").evaluate(el => el.getAnimations({subtree:true}).length), 0);
     else await page.locator(".vg-facets").evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
     await shot("kite");
-    for (const id of ["feelings-forest", "sound-explorer"]) {
+  };
+  try {
+    if (cell.w > 320) await playValley();
+    for (const id of cell.w === 320 ? ["feelings-forest"] : ["feelings-forest", "sound-explorer"]) {
       await open(id, false);
       const buttons = page.locator(id === "feelings-forest" ? "[data-feeling]" : ".studio-sound-choice");
       assert.equal(await buttons.count(), id === "feelings-forest" ? 4 : 3);
@@ -191,6 +194,17 @@ async function exercise(cell) {
             const line = await page.locator(".forest-story p").innerText();
             assert.ok(!scenes.has(line), cell.id + " repeated a story on replay");
             scenes.add(line);
+            if (cell.w === 320) {
+              const boxes = await buttons.evaluateAll(els => els.map(el => {
+                const rect = el.getBoundingClientRect();
+                const hit = document.elementFromPoint(rect.left+rect.width/2, rect.top+rect.height/2);
+                return {top:rect.top, bottom:rect.bottom, height:rect.height, hit:el.contains(hit)};
+              }));
+              assert.ok(boxes.length >= 3 && boxes.every(b=>b.top>=0 && b.height>=44 && b.bottom<=cell.h-4 && b.hit),
+                cell.id + " scene " + scenes.size + JSON.stringify(boxes));
+              await shot("scene-"+scenes.size);
+              console.log(cell.id, scenes.size, boxes.length, Math.max(...boxes.map(b=>b.bottom)));
+            }
             const support = page.locator(".forest-choices--support button");
             for (const option of await buttons.all()) {
               if (await support.first().isVisible()) break;
@@ -245,7 +259,12 @@ async function exercise(cell) {
 }
 
 try {
-  for (const cell of DEVICE_VIEWPORTS.filter(cell => /^(mobile|landscape|desktop)-/.test(cell.id))) await exercise(cell);
+  const cells = [...DEVICE_VIEWPORTS.filter(cell => /^(mobile|landscape|desktop)-/.test(cell.id)),
+    ...["en","he"].map(lang=>({id:"small-"+lang,lang,w:320,h:568}))];
+  const selection = process.argv.slice(2);
+  const chosen = cells.filter(cell=>!selection.length || selection.includes(cell.id));
+  assert.ok(chosen.length);
+  for (const cell of chosen) await exercise(cell);
   assert.deepEqual(problems, []);
 } finally {
   await browser.close(); server.close();
