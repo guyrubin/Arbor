@@ -66,3 +66,21 @@
   .adventure--forest .forest-choices { margin-block: 4px; }
   .adventure--forest .forest-choices button { padding-block: 6px; }
 }
+
+/* Let longer RTL words borrow room from their neighbours. At large text
+   sizes the controls can move to another row in the scrollable stage. */
+@media (max-width: 360px) and (orientation: portrait) {
+  .adventure--forest[dir="rtl"] .forest-choices:has(> button:nth-child(4)) {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .adventure--forest[dir="rtl"] .forest-choices button[data-feeling] {
+    flex: 1 0 3rem;
+    min-inline-size: min-content;
+    padding-inline: 4px;
+    overflow-wrap: normal;
+  }
+  .adventure--forest[dir="rtl"] .forest-choices button[data-feeling] > .adventure-sprite {
+    width: 50px;
+  }
+}

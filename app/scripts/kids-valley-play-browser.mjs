@@ -198,9 +198,15 @@ async function exercise(cell) {
               const boxes = await buttons.evaluateAll(els => els.map(el => {
                 const rect = el.getBoundingClientRect();
                 const hit = document.elementFromPoint(rect.left+rect.width/2, rect.top+rect.height/2);
-                return {top:rect.top, bottom:rect.bottom, height:rect.height, hit:el.contains(hit)};
+                const label = el.querySelector("span:last-child");
+                const text = document.createRange();
+                text.selectNodeContents(label);
+                const lines = new Set([...text.getClientRects()].map(r => Math.round(r.top))).size;
+                return { left: rect.left, right: rect.right, top:rect.top, bottom:rect.bottom,
+                  height:rect.height, hit:el.contains(hit), lines, fits:el.scrollWidth <= el.clientWidth + 1 };
               }));
-              assert.ok(boxes.length >= 3 && boxes.every(b=>b.top>=0 && b.height>=44 && b.bottom<=cell.h-4 && b.hit),
+              assert.ok(boxes.length >= 3 && boxes.every(b=>b.top>=0 && b.height>=44 && b.bottom<=cell.h-4 && b.hit
+                && b.left >= 0 && b.right <= cell.w && b.lines === 1 && b.fits),
                 cell.id + " scene " + scenes.size + JSON.stringify(boxes));
               await shot("scene-"+scenes.size);
               console.log(cell.id, scenes.size, boxes.length, Math.max(...boxes.map(b=>b.bottom)));
