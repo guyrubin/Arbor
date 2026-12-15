@@ -34,6 +34,41 @@ describeRules("Firestore security rules", () => {
     await testEnv?.cleanup();
   });
 
+  // B-GA-02. Run against both direct client write paths, including queued writes
+  // from an installed build that predates the clinical cutoff.
+  describe.each(["users/u1/children/c1", "children/c1"])("programs under %s", (root) => {
+    it.each(["talk-together", "steady-nights"])("denies enrolment and resumption of %s, preserving history and exit", async (programId) => {
+      const path = `${root}/programs/${programId}.2026-11-01`;
+      const ref = doc(testEnv.authenticatedContext("u1").firestore(), path);
+      const row = { programId, startedAt: "2026-11-01", status: "active" };
+      await assertFails(setDoc(ref, row));
+      await assertFails(setDoc(ref, { ...row, status: "paused" }));
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await setDoc(doc(ctx.firestore(), path), row);
+      });
+      await assertSucceeds(getDoc(ref));
+      await assertFails(setDoc(ref, { currentWeek: 2 }, { merge: true }));
+      await assertSucceeds(setDoc(ref, { status: "paused" }, { merge: true }));
+      await assertFails(setDoc(ref, { status: "active" }, { merge: true }));
+      await assertFails(setDoc(ref, row));
+      await assertSucceeds(setDoc(ref, { status: "done" }, { merge: true }));
+      await assertFails(setDoc(ref, { status: "active" }, { merge: true }));
+      await assertSucceeds(deleteDoc(ref));
+    });
+
+    it("preserves unrelated home programmes within existing ownership checks", async () => {
+      const path = `${root}/programs/home-slp.2026-11-01`;
+      const ref = doc(testEnv.authenticatedContext("u1").firestore(), path);
+      const row = { programId: "home-slp", startedAt: "2026-11-01", status: "active" };
+      await assertFails(setDoc(doc(testEnv.authenticatedContext("u2").firestore(), path), row));
+      await assertSucceeds(setDoc(ref, row));
+      await assertFails(setDoc(ref, { programId: "talk-together", status: "paused" }, { merge: true }));
+      await assertSucceeds(setDoc(ref, { status: "paused" }, { merge: true }));
+      await assertSucceeds(setDoc(ref, row));
+      await assertSucceeds(deleteDoc(ref));
+    });
+  });
+
   it("allows a logged-in family member to read a child document", async () => {
     const db = testEnv.authenticatedContext("u1").firestore();
     await assertSucceeds(getDoc(doc(db, "children/c1")));
