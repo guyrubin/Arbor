@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
-import { ChevronsDown, ChevronsUp, Flower2, Play, Waves, Wind } from 'lucide-react';
+import { ChevronsDown, ChevronsUp, Flower2, Footprints, Play, Waves, Wind } from 'lucide-react';
 import { selectionHaptic } from '../../../../../../lib/native';
 import { useLanguage } from '../../../../../../context/LanguageContext';
 import { GameFinish, GameShell } from '../../../../game/GameShell';
@@ -117,6 +117,8 @@ function TrailRun({ w, seed, onSay, onDone }: { w: Words; seed: number; onSay: (
   const friendEls = useRef(new Map<string, HTMLElement>()).current;
   const fx = useRef<PlayFxHandle>(null);
   const sound = useRef<PlaySound | null>(null);
+  // Slow the simulation clock, never the jump, collision or lesson rules.
+  const practice = useRef(false);
   const state = useRef<RunState>(initialRun(course));
   const keys = useRef({ hold: false, pointer: -1, downY: 0, downX: 0, swiped: false, pending: 0 });
   const edges = useRef<RunInput>({});
@@ -218,8 +220,6 @@ function TrailRun({ w, seed, onSay, onDone }: { w: Words; seed: number; onSay: (
             tell(n === 0 ? 'lineAya' : 'lineChock', 'happy', 2.6, HOSTS[n]);
             spark(s.x + 60, 70, 'sparkle', { count: 14, tones: ['butter', 'white', 'studio-teal'] });
             later(2600, () => { if (state.current.mode === 'atStation') tell('lineGoOn', 'idle', 1, HOSTS[n + 1] ?? HOSTS[n]); });
-            // A child who has wandered off: Pep sets off again by himself.
-            later(8000, () => { if (state.current.mode === 'atStation' && state.current.stretch === n) edges.current.go = true; });
             break;
           }
           case 'homeIn': startFinale(); break;
@@ -393,7 +393,9 @@ function TrailRun({ w, seed, onSay, onDone }: { w: Words; seed: number; onSay: (
     const tick = (now: number) => {
       if (!alive) return;
       const dt = A.last ? clamp((now - A.last) / 1000, 0, 0.05) : 1 / 60;
-      A.last = now; A.acc += dt;
+      A.last = now;
+      const elapsed = practice.current && state.current.mode === 'onTheRun' ? dt * .68 : dt;
+      A.acc += elapsed;
       let guard = 0;
       while (A.acc >= STEP_DT && guard++ < 12) {
         const next = step(course, state.current, input(), STEP_DT);
@@ -403,7 +405,7 @@ function TrailRun({ w, seed, onSay, onDone }: { w: Words; seed: number; onSay: (
       }
       if (guard >= 12) A.acc = 0;
       syncUi(state.current);
-      render(dt);
+      render(elapsed);
       raf = requestAnimationFrame(tick);
     };
     const start = () => { if (alive) return; alive = true; A.last = 0; raf = requestAnimationFrame(tick); };
@@ -442,8 +444,6 @@ function TrailRun({ w, seed, onSay, onDone }: { w: Words; seed: number; onSay: (
   const openingDone = () => {
     if (act !== 'opening') return;
     setAct('resting'); live.current.introAt = Math.min(live.current.introAt, live.current.t - INTRO_S * 0.8); onSay(w.lineOpen);
-    // Pep sets off by himself: the first lamps are free, the first planter comes in slow motion.
-    later(1100, () => { if (state.current.mode === 'atStart') edges.current.go = true; });
   };
 
   /* ── input: one thumb on the picture ── */
@@ -482,7 +482,7 @@ function TrailRun({ w, seed, onSay, onDone }: { w: Words; seed: number; onSay: (
     onClick: (e: ReactMouseEvent<HTMLButtonElement>) => { if (e.detail === 0) { if (what === 'jump') { pressJump(); keys.current.hold = false; } else pressRoll(); } },
     onContextMenu: (e: ReactMouseEvent) => e.preventDefault(),
   });
-  const go = () => { edges.current.go = true; sound.current?.tap(); void selectionHaptic(); };
+  const go = (slow: boolean) => { practice.current = slow; edges.current.go = true; sound.current?.tap(); void selectionHaptic(); };
   const poke = () => { sound.current?.note(9, { gain: 0.04, length: 0.12 }); sound.current?.note(12, { gain: 0.04, length: 0.16, at: 0.1 }); live.current.joy = Math.max(live.current.joy, 0.6); tell('lineCrew', 'happy', 1.6); };
 
   /* ── the picture ── */
@@ -516,7 +516,7 @@ function TrailRun({ w, seed, onSay, onDone }: { w: Words; seed: number; onSay: (
     { key: 'basin', label: w.stretchBasin, done: reached > 2, icon: <Waves aria-hidden="true" /> },
   ];
 
-  const world = <div className="ft-world" ref={rootRef} dir="ltr" data-glow={glow} data-fin={fin || undefined} data-air={course.air} data-act={act} data-stretch={stretch} data-cue={cue || undefined} role="group" aria-label={glow >= GLOW_ALL ? w.sceneLit : w.scene}
+  const world = <div className="ft-world" ref={rootRef} dir="ltr" data-glow={glow} data-fin={fin || undefined} data-air={course.air} data-act={act} data-pace={practice.current ? 'practice' : 'run'} data-stretch={stretch} data-cue={cue || undefined} role="group" aria-label={glow >= GLOW_ALL ? w.sceneLit : w.scene}
     onPointerDown={worldDown} onPointerMove={worldMove} onPointerUp={worldUp} onPointerCancel={worldUp}>
     <div className="ft-sky" ref={skyRef} data-lit={glow >= GLOW_ALL} data-play-depth="3">
       <i className="ft-tone" style={{ backgroundImage: bg(PLATES.sky.dusk.src) }} />
@@ -612,10 +612,15 @@ function TrailRun({ w, seed, onSay, onDone }: { w: Words; seed: number; onSay: (
     <HudQuest steps={quest} current={act === 'finale' ? 3 : stretch} label={w.quest} />
     <HudToast show={starToast}>{w.star}</HudToast>
     <HudDock align="end" label={w.controls}>
-      {act === 'resting' && run.mode === 'atStation' && <button type="button" className="play-button" data-tone="go" data-size="l" data-cue="" data-ft-go="" onClick={go}><span className="play-button__icon" data-flip="" aria-hidden="true"><Play /></span><span className="play-button__label">{w.go}</span></button>}
+      {act === 'resting' && (run.mode === 'atStart' || run.mode === 'atStation') && <>
+        <button type="button" className="play-button" data-tone="paper" data-size="m" data-ft-practice="" onClick={() => go(true)}>
+          <span className="play-button__icon" aria-hidden="true"><Footprints /></span><span className="play-button__label">{w.practice}</span>
+        </button>
+        <button type="button" className="play-button" data-tone="go" data-size="l" data-cue="" data-ft-go="" onClick={() => go(false)}><span className="play-button__icon" data-flip="" aria-hidden="true"><Play /></span><span className="play-button__label">{w.go}</span></button>
+      </>}
       {act === 'running' && <>
-        <button type="button" className="play-button ft-key" data-tone="paper" data-icon-only="" data-cue={cue === 'rollNow' ? '' : undefined} data-ft-key="roll" aria-label={w.roll} {...keyProps('roll')}><span className="play-button__icon" aria-hidden="true"><ChevronsDown /></span></button>
-        <button type="button" className="play-button ft-key" data-tone="paper" data-icon-only="" data-cue={cue === 'jumpNow' || cue === 'holdNow' ? '' : undefined} data-ft-key="jump" aria-label={w.jump} {...keyProps('jump')}><span className="play-button__icon" aria-hidden="true"><ChevronsUp /></span></button>
+        <button type="button" className="play-button ft-key" data-tone="paper" data-cue={cue === 'rollNow' ? '' : undefined} data-ft-key="roll" aria-label={w.roll} {...keyProps('roll')}><span className="play-button__icon" aria-hidden="true"><ChevronsDown /></span><span className="play-button__label">{w.roll}</span></button>
+        <button type="button" className="play-button ft-key" data-tone="paper" data-cue={cue === 'jumpNow' || cue === 'holdNow' ? '' : undefined} data-ft-key="jump" aria-label={w.jump} {...keyProps('jump')}><span className="play-button__icon" aria-hidden="true"><ChevronsUp /></span><span className="play-button__label">{w.jump}</span></button>
       </>}
     </HudDock>
     {/* the ghost hand: the first move of each kind is shown on the picture itself, in slow motion */}

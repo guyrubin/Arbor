@@ -1,5 +1,5 @@
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { Anchor, ArrowLeft, ArrowRight, BookOpen, CloudRain, Drama, Flower2, Lamp, RotateCcw, RotateCw } from 'lucide-react';
+import { Anchor, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BookOpen, CloudRain, Drama, Flower2, Lamp, RotateCcw, RotateCw } from 'lucide-react';
 import { useLanguage } from '../../../../../../context/LanguageContext';
 import { GameFinish, GameShell } from '../../../../game/GameShell';
 import { kidHush } from '../../../../audio/kidAudio';
@@ -330,6 +330,16 @@ export default function PaperBoat() {
     touch(); sound.current?.pick();
     if (live.current.reduced) { b.x = BOAT_STREAM.x; b.y = BOAT_STREAM.y; launched(); redraw(); return; }
     b.anim = { fx: fromX, fy: fromY, tx: BOAT_STREAM.x, ty: BOAT_STREAM.y, start: now(), dur: 820, launch: true };
+  };
+  // Either bank clears the first centre stone. The next rock is
+  // on the opposite bank. The lantern course and the first gust follow it.
+  // Dragging the paper boat still takes the ordinary rotating course.
+  const chooseBank = (lane: 0 | 2) => {
+    if (book.current.launched || boat.current.anim || boat.current.dragging || book.current.spread !== 0) return;
+    variant.current = lane === 0 ? 1 : 0;
+    const next = createBook(variant.current);
+    book.current = { ...next, wheel: [angleForLane(lane, dir), 0, 0, 0] };
+    launch(boat.current.x, boat.current.y);
   };
   const boatDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
     event.stopPropagation();
@@ -805,6 +815,10 @@ export default function PaperBoat() {
           <HudQuest label={w.quest} current={covered ? -1 : spread} steps={w.places.map((label, i) => ({ key: `s${i}`, label, done: spreadDone(b, i as SpreadIndex) && (i < 3 || homeDone), icon: questIcons[i] }))} />
           <HudToast show={toast !== null}>{toast}</HudToast>
           <HudDock align={fit.short ? 'end' : 'center'} label={w.wheel}>
+            {wheelOut && spread === 0 && !b.launched && <>
+              <HudButton disabled={!!boat.current.anim} label={w.far} icon={<ArrowUp aria-hidden="true" />} onClick={() => chooseBank(0)} data={{ 'data-pb-launch': 'far' }} />
+              <HudButton disabled={!!boat.current.anim} label={w.near} icon={<ArrowDown aria-hidden="true" />} onClick={() => chooseBank(2)} data={{ 'data-pb-launch': 'near' }} />
+            </>}
             {/* The wheel is an object: its left button is on its left in both languages (the dock itself follows the page). */}
             {wheelOut && (dir === 'rtl' ? <HudButton label={w.steerRight} icon={<RotateCw aria-hidden="true" />} iconOnly disabled={!playable} onClick={() => turnWheel(wheelAngle + 30)} data={{ 'data-pb-steer': 'right' }} /> : <HudButton label={w.steerLeft} icon={<RotateCcw aria-hidden="true" />} iconOnly disabled={!playable} onClick={() => turnWheel(wheelAngle - 30)} data={{ 'data-pb-steer': 'left' }} />)}
             {wheelOut && <PaperWheel angle={wheelAngle} nudge={nudge} enabled={playable} tucked={!playable} marks={wheelSpread === 2 ? 'steadyBand' : 'lanes'} steady={steady || (wheelSpread === 2 && b.storm.calmed)} calm={calmShown.current} aim={aim} label={w.wheel} valueText={valueText} onTurn={turnWheel} onHold={value => { held.current = value; touch(); if (value) { gust.current = null; sound.current?.pick(); buzz(); } }} />}

@@ -7,6 +7,8 @@
    chrome that are this game's own (the album, the print) wear the v30
    register: frost, white, graphite type, teal for found. Colour lives in the
    painting. */
+/* Keep a full tap target during the press animation between greetings. */
+[data-adventure="ice-age-friend"] .play-button[data-iaf-assist] { padding-block: 15px; }
 .iaf-world { position: absolute; inset: 0; overflow: hidden; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; --iaf-light: 0;
   background: color-mix(in srgb, var(--mk-indigo-deep) 70%, var(--mk-night)); }
 .iaf-world:focus-visible { outline: 3px solid var(--studio-teal-ink); outline-offset: -4px; }
