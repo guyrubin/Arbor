@@ -54,6 +54,15 @@ struct KeepHandoff {
         return try words(url.absoluteString)
     }
 
+    /// Authentication can settle before profiles load. Drop a different
+    /// account's lease immediately, without issuing a new one or reading
+    /// the draft into the WebView during onboarding or a profile error.
+    func retainOnly(owner: String) throws {
+        try update { slot, _ in
+            if slot?.owner != owner { slot = nil }
+        }
+    }
+
     /// Only the host may bind a signed-in adult. A read is repeatable until
     /// the matching review has mounted, so a killed WebView can recover.
     func bind(owner: String) throws -> Draft? {

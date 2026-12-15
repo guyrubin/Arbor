@@ -33,7 +33,18 @@ enum KeepHandoffTests {
             try denied({ try KeepHandoff.link(URL(string: raw)!) }, .unsupported)
         }
 
+        try app.retainOnly(owner: a)
+        try denied({ try sheet.ticket() }, .noParent) // Onboarding never enables the sheet.
         _ = try app.bind(owner: a)
+        let oldLease = try sheet.ticket()
+        try sheet.stage(value, ticket: oldLease)
+        try app.retainOnly(owner: b) // Switch without a mounted family view.
+        precondition(!fm.fileExists(atPath: file.path))
+        try denied({ try sheet.ticket() }, .noParent)
+        try denied({ try sheet.stage(value, ticket: oldLease) }, .noParent)
+        let back = try app.bind(owner: a)
+        precondition(back == nil)
+
         let ticket = try sheet.ticket()
         try sheet.stage("  \u{202E}טיול ביום שלישי\r\nTrip Tuesday ", ticket: ticket)
         let first = try app.bind(owner: a)!
@@ -42,6 +53,7 @@ enum KeepHandoffTests {
         try sheet.stage(value, ticket: ticket)
         try denied({ try sheet.stage("Another notice", ticket: ticket) }, .occupied)
         let restarted = KeepHandoff(directory: folder, clock: { now })
+        try restarted.retainOnly(owner: a) // A cold launch by the same parent keeps the draft.
         let recovered = try restarted.bind(owner: a)
         precondition(recovered == first)
         try restarted.acknowledge(owner: b, id: first.id)

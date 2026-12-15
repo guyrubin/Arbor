@@ -38,6 +38,8 @@ private final class KeepBridge: NSObject, WKScriptMessageHandlerWithReply {
                 }
                 let owner = Data(SHA256.hash(data: Data(uid.utf8))).base64EncodedString()
                 switch action {
+                case "check":
+                    try store.retainOnly(owner: owner)
                 case "sync":
                     if let draft = try store.bind(owner: owner) {
                         replyHandler(["id": draft.id.uuidString, "text": draft.text,

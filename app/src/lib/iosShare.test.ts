@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { acknowledgeIOSShare, clearIOSShare, iosShareAvailable, syncIOSShare } from "./iosShare";
+import { acknowledgeIOSShare, clearIOSShare, iosShareAvailable, reconcileIOSShareAccount, syncIOSShare } from "./iosShare";
 import { admitKeepInbound, clearKeepInbound, KEEP_INBOUND_EVENT, KEEP_INBOUND_TTL_MS,
   holdKeepInbound, peekKeepInbound, takeAdmittedPlan } from "./keepInbound";
 import { bindPhoneSettingsAccount, setPhoneSetting } from "./phoneSettings";
@@ -69,6 +69,28 @@ describe("H26 • private iOS handoff", () => {
     vi.stubGlobal("window", { location: { protocol: "capacitor:", hostname: "localhost" } });
     expect(iosShareAvailable()).toBe(false);
     expect(postMessage).not.toHaveBeenCalled();
+  });
+
+  it("checks cold-launch ownership before profile load without activating the sheet or requesting content", async () => {
+    bindPhoneSettingsAccount(null);
+    expect(await reconcileIOSShareAccount(uid)).toBe(true);
+    expect(postMessage.mock.calls).toEqual([[{ action: "check", uid }]]);
+    expect(held).not.toHaveBeenCalled();
+    expect(peekKeepInbound()).toBeNull();
+  });
+
+  it("revokes immediately if B stays in onboarding or profile recovery and never mounts the gate", async () => {
+    postMessage.mockResolvedValueOnce(draft());
+    await syncIOSShare(uid);
+    expect(peekKeepInbound()?.nativeId).toBe(id);
+    const pending = reconcileIOSShareAccount("synthetic-B");
+    expect(peekKeepInbound()).toBeNull();
+    bindPhoneSettingsAccount("synthetic-B");
+    expect(await pending).toBe(true);
+    expect(postMessage).toHaveBeenLastCalledWith({ action: "clear" });
+    bindPhoneSettingsAccount(uid);
+    expect(peekKeepInbound()).toBeNull();
+    expect(await acknowledgeIOSShare(uid, id)).toBe(false);
   });
 
   it("sign-out, local sandbox, Kid Mode and disabled sharing can only revoke", async () => {

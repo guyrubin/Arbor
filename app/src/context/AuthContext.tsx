@@ -30,7 +30,7 @@ import { clearMathExit } from "../components/kidmode/parentGate";
 import { clearLineCrisis } from "../lib/lineCrisis";
 import { markVerifySent } from "../lib/signupNotice";
 import { clearPhoneSurfaces } from "../lib/phoneSurfaces";
-import { clearIOSShare } from "../lib/iosShare";
+import { clearIOSShare, reconcileIOSShareAccount } from "../lib/iosShare";
 import { appleProvider, isNativeCancel, nativeAppleSignIn, nativeGoogleSignIn, nativeSignInAvailable, nativeSignOut } from "../lib/nativeSignIn";
 
 export type AuthUser = {
@@ -87,6 +87,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!firebaseEnabled || !auth) {
       setEntitlementOwner(SANDBOX_USER.uid);
+      void reconcileIOSShareAccount(SANDBOX_USER.uid);
       bindPhoneSettingsAccount(SANDBOX_USER.uid); // H32
       return;
     }
@@ -95,7 +96,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       clearLineCrisis();
       setEntitlementOwner(u?.uid ?? null);
       // H32: Settings › On your phone are per account on this device.
-      if (!u) void clearIOSShare();
+      void reconcileIOSShareAccount(u?.uid ?? null);
       bindPhoneSettingsAccount(u?.uid ?? null);
       setUser(u ? toAuthUser(u) : null);
       setLoading(false);

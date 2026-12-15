@@ -4,7 +4,7 @@ import {
 import { isKidModeActive, subscribeKidMode } from "./kidModeGate";
 import { phoneSettingsAccount, subscribePhoneSettings } from "./phoneSettings";
 
-type Request = { action: "sync"; uid: string } | { action: "ack"; uid: string; id: string } | { action: "clear" };
+type Request = { action: "sync" | "check"; uid: string } | { action: "ack"; uid: string; id: string } | { action: "clear" };
 type Bridge = { postMessage(message: Request): Promise<unknown> };
 type WebKitWindow = Window & { webkit?: { messageHandlers?: { arborKeep?: Bridge } } };
 
@@ -46,6 +46,19 @@ export async function clearIOSShare(): Promise<boolean> {
   clearNativeKeep();
   window.dispatchEvent?.(new CustomEvent(IOS_SHARE_CLEARED));
   try { return success(await send(channel, { action: "clear" })); }
+  catch { return false; }
+}
+
+/** Called before H32 changes its bound account. The profile gate may
+ * never mount for this parent. On cold launch, check the stored owner
+ * without retrieving text or renewing the extension's permission. */
+export async function reconcileIOSShareAccount(uid: string | null): Promise<boolean> {
+  const channel = bridge();
+  if (!channel) return true;
+  const previous = phoneSettingsAccount();
+  if (!uid || uid === "local-sandbox" || (previous && previous !== uid) ||
+      isKidModeActive() || !keepSwitchOn({ via: "share" }, uid)) return clearIOSShare();
+  try { return success(await send(channel, { action: "check", uid })); }
   catch { return false; }
 }
 
