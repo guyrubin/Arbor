@@ -47,6 +47,8 @@ import { demoSeen, markDemoSeen, readPlayLevel, writePlayLevel } from "./sneakSt
 import { createSneakSounds, type SneakSounds } from "./sounds";
 import { kidAudioContext } from "../../audio/kidAudio";
 import { Watcher } from "./Watcher";
+import { courtyardArt, eveningFor, replaceBrokenSlot } from "./courtyardArt";
+import { CatCue, cueAnchor, cueEvents, cueLine } from "./courtyardSignals";
 import { sittingRecord } from "./record";
 import { usePracticeData } from "../../../../practice/usePracticeData";
 import { noteKidActivity } from "../../../../lib/kidModeGate";
@@ -62,7 +64,8 @@ export function formKey(base: string, gender: string | undefined): string {
 }
 
 export function sameView(a: SneakView, b: SneakView): boolean {
-  return a.phase === b.phase && a.progress === b.progress && a.lurch === b.lurch && a.heroPose === b.heroPose
+  return a.phase === b.phase && a.holding === b.holding && a.destination === b.destination
+    && a.progress === b.progress && a.lurch === b.lurch && a.heroPose === b.heroPose
     && a.watcher.pose === b.watcher.pose && a.watcher.sunglasses === b.watcher.sunglasses && a.watcher.beat === b.watcher.beat
     && a.showHand === b.showHand && a.hand === b.hand && a.demo === b.demo && a.prize === b.prize && a.done === b.done;
 }
@@ -185,7 +188,7 @@ function GoStopPad({ size, signal, held }: { size: number; signal: SneakSignal; 
           ? "0 2px 0 color-mix(in oklab, var(--arbor-ink) 45%, transparent)"
           : "0 7px 0 color-mix(in oklab, var(--arbor-ink) 45%, transparent), 0 14px 24px -10px color-mix(in oklab, var(--arbor-ink) 70%, transparent)",
         transform: held ? "translateY(5px)" : undefined,
-        transition: "background-color 160ms linear, transform 120ms ease-out",
+        transition: prefersReducedMotion() ? undefined : "transform 100ms ease-out",
       }}
     >
       <Icon name={go ? "directions_walk" : "front_hand"} size={Math.round(size * 0.56)} fill={1} />
@@ -343,13 +346,13 @@ function Scene({ ctx, v, art, sheet, prevProgress }: { ctx: PlayFieldContext; v:
 /** The art and the hero for this sitting. The hero comes from the
  *  resolution chain (hero/useHeroSheet.ts: the child's own sheet, the proof
  *  only for the allow-listed child, the device sheet, the chosen stock hero,
- *  the placeholder). With the flag on, the local-only proof art is tried and
+ *  the bundled courtyard). With the flag on, the local-only proof art is tried and
  *  images are decoded before the first frame (bounded wait); the sheet the
  *  sitting starts with is kept for the whole sitting. */
 export function useSneakAssets(child: HeroChainChild | null): { ready: boolean; art: SneakArt; sheet: HeroSheet } {
   const hero = useHeroSheetState(child);
-  const baseArt = useMemo(() => readSneakArt(), []);
-  // No window (a static render, a test) = nothing to fetch: the placeholders are the art.
+  const baseArt = useMemo(() => readSneakArt(undefined, courtyardArt(false)), []);
+  // No window (a static render, a test) = nothing to fetch: use the bundled courtyard.
   const flag = sneakFreezeFlagOn() && typeof window !== "undefined";
   const [art, setArt] = useState<SneakArt | null>(null);
   const [gaveUp, setGaveUp] = useState(false);
@@ -427,7 +430,7 @@ export default function SneakFreeze() {
   return <SneakFreezeGame art={assets.art} sheet={assets.sheet} />;
 }
 
-function SneakFreezeGame({ art, sheet }: { art: SneakArt; sheet: HeroSheet }) {
+function SneakFreezeGame({ art: firstArt, sheet }: { art: SneakArt; sheet: HeroSheet }) {
   const { childProfile } = useArbor();
   const { user, loading, firebaseEnabled } = useAuth();
   const ownerId = firebaseEnabled ? (loading ? null : user?.uid ?? null) : "local-sandbox";
@@ -447,6 +450,9 @@ function SneakFreezeGame({ art, sheet }: { art: SneakArt; sheet: HeroSheet }) {
   }, [childId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [sitting, setSitting] = useState(0);
+  // The first visit keeps every approved or injected slot. A replay can
+  // visit a second courtyard. No new device setting or hero identity.
+  const art = useMemo(() => sitting % 2 ? eveningFor(firstArt) : firstArt, [firstArt, sitting]);
   // B-GAME-18: the first sitting of this visit (later ones are counted by Play
   // again). Opened once the account is known; lib/gameSittings keeps a
   // remount, a reload or a quick step back inside the sitting already open.
@@ -501,8 +507,8 @@ function SneakFreezeGame({ art, sheet }: { art: SneakArt; sheet: HeroSheet }) {
     const next = step(cur, dt, { holding: holding() });
     stateRef.current = next;
     if (cur.phase === "intro" && next.phase !== "intro") markDemoSeen();
-    if (next.events.length) soundsRef.current?.events(next.events, next);
     const nv = viewOf(next);
+    if (next.events.length) soundsRef.current?.events(cueEvents(nv, signalOf(nv)), next);
     setV((prev) => (sameView(prev, nv) ? prev : nv));
   };
   const pumpRef = useRef(pump);
@@ -522,7 +528,14 @@ function SneakFreezeGame({ art, sheet }: { art: SneakArt; sheet: HeroSheet }) {
     };
     const startLoop = () => { if (running) return; running = true; last = 0; raf = requestAnimationFrame(tick); };
     const stopLoop = () => { running = false; cancelAnimationFrame(raf); };
-    const onVis = () => (document.hidden ? stopLoop() : startLoop());
+    const onVis = () => {
+      if (document.hidden) {
+        hold.current.pointers.clear();
+        hold.current.keys.clear();
+        pumpRef.current(0);
+      }
+      document.hidden ? stopLoop() : startLoop();
+    };
     if (!document.hidden) startLoop();
     document.addEventListener("visibilitychange", onVis);
     return () => { stopLoop(); document.removeEventListener("visibilitychange", onVis); };
@@ -536,7 +549,7 @@ function SneakFreezeGame({ art, sheet }: { art: SneakArt; sheet: HeroSheet }) {
       return !el || el === document.body || !!el.closest?.("[data-sneak-stage]");
     };
     const down = (e: KeyboardEvent) => {
-      if (!isHoldKey(e.key) || !fromStage(e)) return;
+      if (!isHoldKey(e.key) || !fromStage(e) || e.altKey || e.metaKey || e.ctrlKey || stateRef.current?.phase === "done") return;
       e.preventDefault();
       if (e.repeat || hold.current.keys.has(e.key)) return;
       soundsRef.current?.unlock();
@@ -596,7 +609,7 @@ function SneakFreezeGame({ art, sheet }: { art: SneakArt; sheet: HeroSheet }) {
   const playAgain = () => {
     const s = stateRef.current;
     const n = sitting + 1;
-    stateRef.current = startSitting({ seed: newSeed(childId, n), track: s?.track ?? start.track, level: s?.level ?? start.level, intro: false, after: s?.prizeOrder[0] });
+    stateRef.current = startSitting({ seed: newSeed(childId, n), track: s?.track ?? start.track, level: s?.level ?? start.level, intro: false, after: s?.prizeOrder[0], priorChant: s?.secondChant });
     hold.current.pointers.clear();
     hold.current.keys.clear();
     prevProgress.current = 0;
@@ -610,6 +623,7 @@ function SneakFreezeGame({ art, sheet }: { art: SneakArt; sheet: HeroSheet }) {
   };
 
   const signal = signalOf(v);
+  const spokenCue = cueLine(v, signal, rtl);
   const held = holding();
   const title = t(SNEAK_FREEZE_WORLD.nameKey);
   const firstName = (childProfile?.name ?? "").trim().split(/\s+/)[0] ?? "";
@@ -617,6 +631,9 @@ function SneakFreezeGame({ art, sheet }: { art: SneakArt; sheet: HeroSheet }) {
 
   return (
     <GameShell worldId={SNEAK_FREEZE_WORLD.worldId} title={title} fullBleed>
+      <span role="status" aria-live="polite" aria-atomic="true" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)" }}>
+        {spokenCue}
+      </span>
       {v.done && stateRef.current ? (
         <Ending
           key={JSON.stringify([ownerId, childId, stateRef.current.seed])}
@@ -641,15 +658,29 @@ function SneakFreezeGame({ art, sheet }: { art: SneakArt; sheet: HeroSheet }) {
           needFor={(o) => LAYOUTS[o].need}
           data-sneak-stage=""
           data-sneak-phase={v.phase}
+          data-sneak-destination={v.destination}
+          data-sneak-outcome={v.heroPose}
+          onErrorCapture={replaceBrokenSlot}
           data-sneak-demo={v.demo ?? undefined}
           role="button"
           tabIndex={0}
           aria-label={stageAria}
-          aria-pressed={holding()}
+          aria-pressed={held}
+          aria-keyshortcuts="Space Enter"
+          onClick={e => {
+            // Switch controls and assistive technologies may send a click
+            // with no down/up pair. An ordinary click already moved on down.
+            if (e.detail || holding() || signal !== "go") return;
+            soundsRef.current?.unlock();
+            hold.current.keys.add("activate");
+            pump(0);
+            hold.current.keys.delete("activate");
+            pump(0);
+          }}
           onPointerDown={press}
           onPointerUp={release}
           onPointerCancel={release}
-          onPointerLeave={release}
+          onPointerLeave={e => { if (!e.currentTarget.hasPointerCapture?.(e.pointerId)) release(e); }}
           onLostPointerCapture={release}
           onContextMenu={(e) => e.preventDefault()}
           plate={({ fit }) => (
@@ -669,11 +700,13 @@ function SneakFreezeGame({ art, sheet }: { art: SneakArt; sheet: HeroSheet }) {
           }}
           controls={(ctx) => {
             const lay = LAYOUTS[ctx.fit.orientation];
-            const at = toPx(ctx.fit, lay.hand, rtl);
-            const size = 76;
-            const pad = PAD_PX;
+            const pad = Math.min(PAD_PX, Math.max(54, ctx.fit.height * .225));
+            const size = Math.min(76, pad * .8);
+            const at = cueAnchor(ctx.fit, toPx(ctx.fit, lay.hand, rtl), pad);
+            const cat = toPx(ctx.fit, { x: lay.watcher.feet.x, y: lay.watcher.feet.y - lay.watcher.h }, rtl);
             return (
               <>
+                {signal && <CatCue signal={signal} view={v} at={cat} fit={ctx.fit} art={art} />}
                 {signal && (
                   <div data-sneak-pad="" style={{ position: "absolute", left: at.x - pad / 2, top: at.y - pad / 2, width: pad, height: pad }}>
                     <GoStopPad size={pad} signal={signal} held={held} />
@@ -681,7 +714,7 @@ function SneakFreezeGame({ art, sheet }: { art: SneakArt; sheet: HeroSheet }) {
                 )}
                 {/* The demonstration's hand presses the pad: its fingertip
                     (the upper part of the glyph) lands on the pad's centre. */}
-                {v.hand && (
+                {v.hand && (signal === "go" || v.hand === "lift") && (
                   <div data-sneak-hand="" style={{ position: "absolute", left: at.x - size / 2, top: at.y - size * 0.25, width: size, height: size }}>
                     <HandGlyph size={size} mode={v.hand} />
                   </div>
