@@ -29,6 +29,7 @@ vi.mock("react", async original => {
 });
 vi.mock("../../../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: h.lang }) }));
 vi.mock("../../../../context/ArborContext", () => ({ useArborOptional: () => ({ childProfile: { id: h.childId } }) }));
+vi.mock("../../game/GameSessionContext", () => ({ useGameSession: () => null }));
 vi.mock("../../game/GameShell", () => ({ GameShell: () => null, GameFinish: () => null }));
 vi.mock("../../audio/kidAudio", () => ({ useKidReadAloudMuted: () => h.muted, kidSfx: h.sfx, kidSay: vi.fn(() => 0), onKidHush: () => () => {} }));
 vi.mock("../../../../lib/voice", () => ({ stopVoice: vi.fn(), isActive: () => false, voiceState: () => ({ speaking: false }), subscribeVoice: () => () => {} }));

@@ -89,15 +89,22 @@ async function exercise(cell) {
       for (let step = 1; step <= 8; step++) {
         await drag("touchMove", [x,y + (hoop.y - y) * step / 8]);
       }
+      // Stop on the chosen setting, then lift. Otherwise Chromium can
+      // interpret a fast synthetic swipe and the next tap as a fling.
+      await page.waitForTimeout(240);
       await drag("touchEnd");
-      // Leave the browser's fling cancellation window before a separate tap.
-      await page.waitForTimeout(450);
     } else {
       await pad.press("ArrowUp");
     }
     await page.locator('.vg-hoop[data-aligned=true]').waitFor();
     await shot("aim");
-    await press(page.locator("[data-vg-bounce]")); await complete();
+    // Dispatch the next touch on the same input session as the drag.
+    const launch = page.locator("[data-vg-bounce]");
+    if (touch) {
+      await drag("touchStart", await center(launch));
+      await drag("touchEnd");
+    } else await press(launch);
+    await complete();
     await shot("caught");
     await press(page.locator("[data-vg-next]"));
     await page.locator('[data-vg-pad="1"]').waitFor();
@@ -135,6 +142,17 @@ async function exercise(cell) {
     await page.locator('[data-vg-turn="3"]').waitFor();
     assert.equal(await page.locator(".vg-tile svg").first().evaluate(el => getComputedStyle(el).animationName), "none");
     await shot("canals");
+    for (let garden=1; garden<4; garden++) {
+      for (let moves=0; !await next.isVisible() && moves<48; moves++) {
+        await press(page.locator("[data-vg-hint]"));
+        await press(page.locator('[data-vg-turn][data-cue=true]'));
+      }
+      await complete();
+      await press(next);
+    }
+    assert.equal(await page.locator("[data-vg-turn]").count(), 4);
+    assert.equal(await page.locator('[data-vg-turn="0"][data-wet=true]').count(), 1);
+    await shot("garden-replay");
 
     await open("star-stitch");
     const star = i => page.locator('[data-vg-star="' + i + '"]');
@@ -165,6 +183,61 @@ async function exercise(cell) {
         assert.ok(box.y + box.height <= cell.h + 1 && box.y >= 0 && box.x >= -1 && box.x + box.width <= cell.w + 1,
           cell.id + " " + id + " choice off screen " + JSON.stringify(box));
         assert.ok(await button.evaluate((el,[x,y]) => el.contains(document.elementFromPoint(x,y)), [x,y]));
+      }
+      if (id === "feelings-forest") {
+        const scenes = new Set();
+        for (let play=0; play<2; play++) {
+          for (let scene=0;scene<3;scene++) {
+            const line = await page.locator(".forest-story p").innerText();
+            assert.ok(!scenes.has(line), cell.id + " repeated a story on replay");
+            scenes.add(line);
+            const support = page.locator(".forest-choices--support button");
+            for (const option of await buttons.all()) {
+              if (await support.first().isVisible()) break;
+              await press(option);
+            }
+            await press(support.nth(scene));
+            await press(page.locator(".adventure-go"));
+          }
+          const replay = page.getByRole("button", { name: cell.lang === "he" ? "לשחק שוב" : "Play again", exact:true });
+          await replay.waitFor();
+          if (!play) {
+            await press(replay);
+            const start = page.locator("[data-studio-start]");
+            await start.or(buttons.first()).first().waitFor();
+            if (await start.isVisible()) await press(start);
+          }
+        }
+        assert.equal(scenes.size, 6);
+      }
+      if (id === "sound-explorer") {
+        const labels = await buttons.allInnerTexts();
+        // Play again belongs to Studio, which remounts the game. Verify
+        // the clue and the accepted answer on three actual sittings.
+        const clues = [];
+        for (let play = 0; play < 3; play++) {
+          for (let round = 0; round < 3; round++) {
+            const clue = await page.locator(".studio-sound-clue").innerText();
+            const index = (play + round) % 3;
+            if (play === 0) clues.push(clue);
+            else assert.equal(clue, clues[index]);
+            assert.deepEqual(await buttons.allInnerTexts(), labels);
+            if (round === 0 && play === 1) await shot("sound-replay");
+            const target = buttons.nth(index);
+            await press(target);
+            assert.equal(await target.getAttribute("aria-pressed"), "true");
+            await press(page.locator(".studio-game-actions .studio-game-button--go:enabled").last());
+          }
+          const again = page.getByRole("button", { name: cell.lang === "he" ? "לשחק שוב" : "Play again", exact:true });
+          await again.waitFor();
+          if (play < 2) {
+            await press(again);
+            const start = page.locator("[data-studio-start]");
+            await start.or(buttons.first()).first().waitFor();
+            if (await start.isVisible()) await press(start);
+          }
+        }
+        assert.equal(new Set(clues).size, 3);
       }
     }
     console.log(cell.id, "passed");

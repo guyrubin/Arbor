@@ -8,6 +8,7 @@ import { StudioPlayHero } from '../../StudioPlayHero';
 import { ArrowRight, HandHeart, Heart, HelpCircle, Volume2 } from 'lucide-react';
 import { useLanguage } from '../../../../../context/LanguageContext';
 import { useArborOptional } from '../../../../../context/ArborContext';
+import { useGameSession } from '../../../game/GameSessionContext';
 import { GameShell, GameFinish } from '../../../game/GameShell';
 import { kidSfx } from '../../../audio/kidAudio';
 import { AdventureHeading, AdventureSteps } from './AdventureShared';
@@ -19,12 +20,16 @@ import { isStageScene } from '../../studio3/storyStageModel';
 
 import "./storyTheater.css";
 
+// Each half has a joyful moment and two different feelings. The host
+// remounts on Play again, so the next half follows the session counter.
+const storySet = (replay: number) => shuffled(FOREST_STORIES.filter((_, i) => i % 2 === replay % 2));
 const ACTION_GLYPHS = { together: Heart, space: HandHeart, help: HelpCircle };
 export default function FeelingsForest() {
   const { uiLang } = useLanguage();
   const nextWords = NEXT_GAME_COPY[uiLang === "he" ? "he" : "en"]; const lang = uiLang === 'he' ? 'he' : 'en'; const w = ADVENTURE_COPY[lang];
   const child = useArborOptional()?.childProfile; const childId = child?.id ?? '';
-  const [stories, setStories] = useState(() => shuffled(FOREST_STORIES).slice(0, 3));
+  const replay = useGameSession()?.replay ?? 0;
+  const [stories, setStories] = useState(() => storySet(replay));
   const [round, setRound] = useState(0); const [phase, setPhase] = useState<'feeling' | 'support' | 'outcome' | 'done'>('feeling');
   const [action, setAction] = useState<KindAction>('together'); const [status, setStatus] = useState('');
   const story = stories[round];
@@ -43,7 +48,7 @@ export default function FeelingsForest() {
   const next = () => { if (round === 2) setPhase('done'); else { setRound(value => value + 1); setPhase('feeling'); setStatus(''); } };
   return <GameShell fullBleed autoNarrate={false} worldId="feelings-forest" title={w.forest} instruction={w.forestInstruction} hearIt={narration}>
     <section className="adventure adventure--forest" data-adventure="feelings-forest" dir={lang === 'he' ? 'rtl' : 'ltr'}>
-      {phase === 'done' ? <GameFinish title={w.forestFinish} subtitle={w.forestTransfer} onPlayAgain={() => { setStories(shuffled(FOREST_STORIES).slice(0, 3)); setRound(0); setPhase('feeling'); setStatus(''); }} playAgainLabel={w.again} homeLabel={w.home} /> : <>
+      {phase === 'done' ? <GameFinish title={w.forestFinish} subtitle={w.forestTransfer} onPlayAgain={() => { setStories(storySet(stories.includes(FOREST_STORIES[0]) ? 1 : 0)); setRound(0); setPhase('feeling'); setStatus(''); }} playAgainLabel={w.again} homeLabel={w.home} /> : <>
         <div className="adventure-toolbar"><AdventureSteps done={round} /></div>
         <div className="forest-stage" data-phase={phase} data-action={phase === 'outcome' ? action : undefined}><div className="forest-visual"><StudioAdventureScene activityId="feelings-forest" /><div className="forest-friends"><div className="forest-prop" key={story.id} aria-hidden="true"><StoryProp story={story.id} /></div><StudioPlayHero size={280} pose={phase === 'outcome' && action === 'help' ? 'hold-up' : 'idle'} celebrate={phase === 'outcome' && action === 'together' && joyful} /><div className="forest-response" aria-hidden="true">{phase === 'outcome' ? <ActionGlyph size={38} /> : <FeelingSprite feeling={story.feeling} />}</div><div className="forest-mascot"><AdventureSprout size={180} speaking={guide.speaking} action={phase === 'outcome' ? joyful && action !== 'space' ? 'celebrate' : 'comfort' : phase === 'support' ? 'listen' : joyful ? 'celebrate' : 'think'} /></div></div></div>
           <div className="forest-story"><p>{text}</p><button type="button" disabled={guide.muted} className="adventure-hear" aria-label={w.hear} onClick={guide.replay}><Volume2 size={23} aria-hidden="true" /></button></div>

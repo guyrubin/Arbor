@@ -19,8 +19,8 @@ const ORCHARD = [
 ];
 
 export function brook(level: number, replay: number) {
-  const { size, paths, twists } = (replay % 4 >= 2 ? ORCHARD : BEDS)[level];
-  const mirror = (i: number) => replay % 2 ? i + size - 1 - 2 * (i % size) : i;
+  const { size, paths, twists } = (replay % 2 ? ORCHARD : BEDS)[level];
+  const mirror = (i: number) => replay % 4 >= 2 ? i + size - 1 - 2 * (i % size) : i;
   const source = mirror(paths[0][0]);
   const flowers = paths.map(p => mirror(p[p.length - 1]));
   const solution: number[] = Array(size * size).fill(0);

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Bell, Check, Feather, Footprints, Lightbulb, Volume2, Waves } from "lucide-react";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { useArborOptional } from "../../../../context/ArborContext";
+import { useGameSession } from "../../game/GameSessionContext";
 import { GameFinish, GameShell } from "../../game/GameShell";
 import { useKidReadAloudMuted } from "../../audio/kidAudio";
 import { useAnswerFeedback } from "../../game/answerFeedback";
@@ -26,7 +27,9 @@ function ExplorerPlay({ childId }: { childId: string }) {
   const [round, setRound] = useState(0);
   // Keep the teaching round predictable. On replay, change the sound order
   // while the three instruments stay in familiar, stable locations.
-  const [playlist, setPlaylist] = useState<readonly ExplorerSound[]>(EXPLORER_SOUNDS);
+  // Studio remounts this component after its own finish screen.
+  const [localReplay, setLocalReplay] = useState(0);
+  const replay = useGameSession()?.replay ?? localReplay;
   const roundRef = useRef(round);
   roundRef.current = round;
   const [clue, setClue] = useState(false);
@@ -41,7 +44,7 @@ function ExplorerPlay({ childId }: { childId: string }) {
     return () => { active = false; current.dispose(); if (audio.current === current) audio.current = null; };
   }, []);
   useEffect(() => { if (muted) audio.current?.stop(); }, [muted]);
-  const sound = playlist[Math.min(round, playlist.length - 1)];
+  const sound = EXPLORER_SOUNDS[(round + replay) % EXPLORER_SOUNDS.length];
   const clueText = sound === "steps" ? copy.stepClue : sound === "bell" ? copy.bellClue : copy.landingClue;
   const showClue = clue || muted || unavailable;
   const Glyph = matched ? SOUND_GLYPHS[sound] : Waves;
@@ -54,7 +57,7 @@ function ExplorerPlay({ childId }: { childId: string }) {
     audio.current?.stop(); feedback.clear();
     // The last sound from the previous game and its first sound
     // both differ from this opening clue.
-    setPlaylist(previous => [previous[1], previous[2], previous[0]]);
+    setLocalReplay(previous => previous + 1);
     setRound(0); setMatched(false); setHeard(false); setClue(false); setRetry(false);
   };
   const choose = (choice: ExplorerSound) => {

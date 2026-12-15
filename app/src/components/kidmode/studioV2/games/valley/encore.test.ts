@@ -20,6 +20,14 @@ describe("Valley encore courses", () => {
     }
   });
 
+  it("opens replay on a different garden, even when the first route is symmetric", () => {
+    const first = brook(0, 0);
+    const replay = brook(0, 1);
+    expect(replay.source).not.toBe(first.source);
+    expect(replay.order.length).toBeGreaterThan(first.order.length);
+    expect(replay.start).not.toEqual(first.start);
+  });
+
   it("waters every flower and never credits a dry branch in any garden", () => {
     for (let round = 0; round < 4; round++) for (let level = 0; level < 4; level++) {
       const bed = brook(level, round);
