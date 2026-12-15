@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { LEARN_CARDS, liveLearnCards } from "../../../learn/learnCards";
 import { isLearnPilotCard, LEARN_PILOT } from "../../../learn/learnPilotRelease";
 import { ATLAS_COPY } from "./atlasCopy";
@@ -7,10 +7,14 @@ import { atlasHref, atlasStateOf, depthOf, upOf } from "./atlasRoute";
 import { searchAtlas } from "./atlasSearch";
 import { AUTHORED_DOMAINS, FIGURE_LINKS } from "./atlasTaxonomy";
 
+// Load the catalogue while batch 4 is still eligible, then check expiry at call time.
+vi.hoisted(() => { vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 1) }); });
+vi.useRealTimers();
+
 /* V15 Lane A — the Knowledge map's live index: eligible reads only, nothing
    invented, every eligible read reachable, the mapping stable. */
 
-const NOW = new Date("2026-12-08T12:00:00Z");
+const NOW = new Date("2026-12-01T12:00:00Z");
 const live = liveLearnCards(NOW);
 const index = buildAtlasIndex(live);
 const allFamilies = index.layers.flatMap((l) => l.domains.flatMap((d) => d.families));

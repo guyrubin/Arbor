@@ -19,7 +19,7 @@
  * It carries the cover words, tomorrow, and ask-after. It does not read a
  * path, a choice, or a score (the read ledger has none of those).
  *
- * DARK until `arbor.flags.programSharedObject` is "1". Off, Now mounts nothing.
+ * The shared object requires an open clinical window.
  */
 import { dayKey } from "./enrolment";
 import { planShelf } from "../plans/planWeek";
@@ -44,8 +44,8 @@ const deviceStorage = (): StorageLike => {
   }
 };
 
-/** Off unless the pilot flag says "1". Fails closed. */
-/** Pilot beta (content/pilotWindow.ts, Guy 1 Dec): on until PILOT_BETA_UNTIL unless this device set "0". */
+/** A device may opt out only within the clinical window. */
+/** Bounded editorial permission (content/pilotWindow.ts): device opt-in cannot extend the deadline. */
 export function programSharedObjectOn(storage?: StorageLike, now: Date = new Date()): boolean {
   const store = storage === undefined ? deviceStorage() : storage;
   try {
