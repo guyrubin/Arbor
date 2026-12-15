@@ -2162,7 +2162,7 @@ async function horizonRound(cell, record) {
       await press(dash);
       assert.ok(await dash.isDisabled(), 'Dash cannot fire while recharging');
       await page.waitForFunction(() => document.querySelector('[data-horizon]')?.getAttribute('data-power') !== 'true');
-      await press(game.locator('.hzn__primary'));
+      await press(game.locator('[data-echo-bank]'));
       await page.waitForFunction(() => Number(document.querySelector('[data-horizon-points]')?.textContent) >= 100);
     } else await press(canvas);
     await game.locator('.hzn__row button:last-child').waitFor();
