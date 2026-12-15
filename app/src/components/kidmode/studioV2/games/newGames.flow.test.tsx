@@ -107,6 +107,24 @@ describe("Puzzle Planet real play", () => {
 });
 
 describe("Sound Explorer real play", () => {
+  it("changes the first clue on replay without moving answers or auto-playing", () => {
+    component = SoundExplorer; h.muted = true;
+    for (const order of [
+      ["Footsteps", "A bell", "A soft landing"],
+      ["A bell", "A soft landing", "Footsteps"],
+      ["A soft landing", "Footsteps", "A bell"],
+    ]) {
+      for (const [i, choice] of order.entries()) {
+        const buttons = render().filter(node => node.props.className === "studio-sound-choice");
+        expect(buttons.map(textOf)).toEqual(["Footsteps", "A bell", "A soft landing"]);
+        clickText(choice);
+        clickText(i === 2 ? "Finish exploring" : "Next sound");
+      }
+      const done = render().find(node => node.type === GameFinish)!;
+      (done.props.onPlayAgain as () => void)();
+    }
+    expect(h.audio.play).not.toHaveBeenCalled();
+  });
   it("requires every correct source and supports an entirely silent session", () => {
     component = SoundExplorer; h.muted = true;
     expect(textButton("Hear the sound").props.disabled).toBe(true);

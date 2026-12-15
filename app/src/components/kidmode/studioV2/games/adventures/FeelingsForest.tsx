@@ -17,6 +17,8 @@ import { ACTION_NAMES, FEELING_NAMES, FOREST_STORIES, type Feeling, type KindAct
 import { StageDoorContext } from '../../studio3/stageHandoff';
 import { isStageScene } from '../../studio3/storyStageModel';
 
+import "./storyTheater.css";
+
 const ACTION_GLYPHS = { together: Heart, space: HandHeart, help: HelpCircle };
 export default function FeelingsForest() {
   const { uiLang } = useLanguage();

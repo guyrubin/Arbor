@@ -1,0 +1,54 @@
+/* Keep the fourth choice on the same stage as the other three, including
+   the larger challenge on a compact phone. Retain scroll at high text zoom. */
+.adventure--forest .forest-choices {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-inline:auto;max-width:680px;
+}
+.adventure--forest .forest-choices:has(>button:nth-child(4)){
+  grid-template-columns:repeat(4,minmax(0,1fr));
+}
+.adventure--forest .forest-choices button {
+  inline-size:100%;max-inline-size:none;min-inline-size:0;overflow-wrap:anywhere;
+}
+.adventure--forest .adventure-status:empty{display:none}
+.adventure--forest .forest-visual{max-height:clamp(170px,32svh,355px)}
+@media(min-width:800px) and (min-height:541px){
+  .adventure--forest .forest-choices:has(>button:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .adventure--forest .forest-choices--support{grid-template-columns:1fr;width:100%}
+}
+@media(max-width:560px){
+  .adventure--forest.adventure{padding:9px;}
+  .adventure--forest .adventure-toolbar{margin-bottom:6px}
+  .adventure--forest .forest-visual{aspect-ratio:auto;height:clamp(140px,26svh,240px)}
+  .adventure--forest .forest-friends > .studio-play-hero {zoom:.52;bottom:6%;left:1%}
+  .adventure--forest .forest-mascot{zoom:.54;bottom:9%}
+  .adventure--forest .forest-prop{width:65px;height:65px;inset-inline-start:calc(50% - 32.5px)}
+  .adventure--forest .forest-story{padding:9px 10px;margin:0 7px;inline-size:calc(100% - 14px)}
+  .adventure--forest .forest-story p{font-size:1rem;line-height:1.3}
+  .adventure--forest .forest-stage{padding:0 0 10px;margin-bottom:8px}
+  .adventure--forest .forest-stage + .adventure-prompt{margin:6px 0;padding:8px 10px}
+  .adventure--forest .forest-choices{gap:5px;margin:8px 0}
+  .adventure--forest .forest-choices button{padding:8px 2px;min-block-size:78px;font-size:.94rem;gap:3px}
+  .adventure--forest .forest-choices button > .adventure-sprite{width:min(95%,56px);margin:0}
+}
+@media(max-height:540px) and (orientation:landscape){
+  .adventure--forest.adventure:has(.forest-stage){
+    display:grid;grid-template-columns:45% minmax(0,1fr);align-content:start;align-items:start;
+    gap:6px 12px;padding:8px;max-width:none
+  }
+  .adventure--forest .forest-stage{grid-column:1;grid-row:1 / span 6;margin:0;padding:0 0 8px}
+  .adventure--forest .adventure-toolbar{grid-column:2;grid-row:1}
+  .adventure--forest .adventure-prompt{grid-column:2;grid-row:2}
+  .adventure--forest .forest-choices{grid-column:2;grid-row:3}
+  .adventure--forest .forest-response{width:46px;height:46px;right:9%;top:6%}
+  .adventure--forest .forest-response .adventure-sprite{width:46px}
+  .adventure--forest .forest-visual{height:clamp(125px,38svh,195px);aspect-ratio:auto}
+  .adventure--forest .forest-friends > .studio-play-hero{zoom:.44;bottom:5%}
+  .adventure--forest .forest-mascot{zoom:.52;bottom:6%}
+  .adventure--forest .forest-prop{width:58px;height:58px;inset-inline-start:calc(50% - 29px)}
+  .adventure--forest .forest-story{width:calc(100% - 12px);margin:0 6px;padding:6px}
+  .adventure--forest .forest-story p{font-size:1rem;line-height:1.25}
+  .adventure--forest .forest-choices{width:100%;gap:6px}
+  .adventure--forest .forest-choices button{min-block-size:70px;padding:6px 2px;font-size:.95rem}
+  .adventure--forest .forest-choices button > .adventure-sprite{width:50px;margin:0}
+  .adventure--forest :is(.adventure-toolbar,.adventure-prompt,.adventure-status,.forest-choices,.adventure-actions){margin-block:0}
+}
