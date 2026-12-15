@@ -111,22 +111,29 @@ describe("Sneak & Freeze rules — fairness", () => {
   it("a caught hero never goes behind the start or behind the last cover reached", () => {
     for (let n = 0; n < 40; n++) {
       const track: Track = n % 2 ? "B" : "A";
-      const { events } = run({ seed: `cover-${n}`, track, level: ((n % 3) + 1) as Level }, chaotic(n + 100), 120000);
-      let banked = 0;
-      let catches = 0;
-      for (const [, e, s] of events) {
-        if (e === "statue" || e === "blind") {
-          for (const c of s.covers) if (c <= s.pos && c > banked) banked = c;
-        }
-        if (e === "tag") banked = 0;
-        if (e === "caught") {
-          catches += 1;
-          expect(s.pos).toBeGreaterThanOrEqual(0);
-          expect(s.pos).toBeGreaterThanOrEqual(banked);
-          expect([0, ...s.covers]).toContain(s.pos);
+      const options = { seed: `cover-${n}`, track, level: ((n % 3) + 1) as Level };
+      // A quick press can now begin the next chant immediately. Some random
+      // input streams consequently play a clean game. Keep the entire random
+      // run and also deliberately hold through a look after banking cover.
+      const bankThenHold: Policy = s => s.lastCover > 0 || stopper(s);
+      let caughtAfterCover = 0;
+      for (const policy of [chaotic(n + 100), bankThenHold]) {
+        const { events } = run(options, policy, 120000);
+        let banked = 0;
+        for (const [, e, s] of events) {
+          if (e === "statue" || e === "blind") {
+            for (const c of s.covers) if (c <= s.pos && c > banked) banked = c;
+          }
+          if (e === "tag") banked = 0;
+          if (e === "caught") {
+            if (banked > 0) caughtAfterCover++;
+            expect(s.pos).toBeGreaterThanOrEqual(0);
+            expect(s.pos).toBeGreaterThanOrEqual(banked);
+            expect([0, ...s.covers]).toContain(s.pos);
+          }
         }
       }
-      expect(catches).toBeGreaterThan(0);
+      expect(caughtAfterCover).toBeGreaterThan(0);
     }
   });
 
