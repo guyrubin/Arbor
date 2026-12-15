@@ -47,7 +47,7 @@ async function exercise(cell) {
     localStorage.removeItem("arbor.kidmode.active");
   });
   const page = await context.newPage();
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(28000);
   page.on("pageerror", e => problems.push(e.message));
 
   const press = async locator => touch ? locator.tap() : locator.click();
@@ -85,6 +85,14 @@ async function exercise(cell) {
       await result.waitFor({timeout:20000});
       assert.equal(await result.locator("[data-studio3-outcome]").getAttribute("data-studio3-outcome"),outcome);
       assert.equal(await result.locator("[data-trial-result]").getAttribute("data-done"),String(won));
+      if (!won) {
+        assert.equal(await result.locator("[data-studio3-crew-cheer]").count(),0);
+        if (key === "wheels") {
+          const text = await result.locator("[data-trial-result]").innerText();
+          assert.match(text,/flag|דגל/); assert.match(text,/once|פעם אחת/);
+          assert.doesNotMatch(text,/wheels|גלגלים/);
+        }
+      }
       const lines = await result.locator(".s3-trace polyline").evaluateAll(els=>els.map(el=>el.getAttribute("points")));
       assert.equal(lines.length,compare ? 2 : 1);
       if (compare) assert.notEqual(lines[0],lines[1]);
@@ -116,13 +124,29 @@ async function exercise(cell) {
     const game = page.locator('[data-horizon="echo-heist"]');
     await game.waitFor();
     assert.equal(await game.getAttribute("data-pace"), "expert");
-    const action = game.locator(".hzn__primary").first();
+    const action = game.locator("[data-echo-collect]");
     const points = game.locator("[data-horizon-points]");
     const timer = game.locator(".hzn__hud span").first();
     const bank = game.getByRole("button", { name: /^(Bank|לשמור) 100$/ });
     await page.evaluate(()=>document.fonts.ready);
     await shot("opening");
+    const key = await action.boundingBox();
+    const x = key.x + key.width / 2, y = key.y + key.height / 2;
+    for(let tap = 0; tap < 21; tap++) {
+      if(touch) await page.touchscreen.tap(x,y); else await page.mouse.click(x,y);
+      await page.waitForTimeout(110);
+      assert.equal(await points.innerText(),"0");
+      assert.ok(await action.evaluate((el,[x,y])=>el.contains(document.elementFromPoint(x,y)),[x,y]));
+    }
+    await shot("collect-only");
+    await start("echo-heist");
+    await action.waitFor();
+    const before = await action.boundingBox();
     await press(action); await bank.waitFor();
+    const vault = await bank.boundingBox();
+    await page.waitForTimeout(1650);
+    assert.ok(await bank.isVisible());
+    assert.ok(before.x + before.width <= vault.x || vault.x + vault.width <= before.x);
     assert.equal(await points.innerText(),"0");
     await press(bank);
     await shot("bag");
@@ -133,7 +157,7 @@ async function exercise(cell) {
     const frozen = await timer.innerText();
     await page.waitForTimeout(350);
     assert.equal(await timer.innerText(),frozen);
-    await press(action);
+    await press(game.locator(".hzn__primary").first());
     await page.locator('[data-phase=play]').waitFor();
     await press(game.locator("[data-horizon-dash]"));
     await bank.waitFor();

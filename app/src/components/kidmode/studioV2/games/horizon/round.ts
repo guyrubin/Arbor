@@ -345,6 +345,8 @@ export class EchoRound extends Base {
   face = 1;
   banks = 0;
   private touchingShadow = false;
+  private firstPickup = true;
+  private collecting = false;
   dropped = false;
   private course = 0;
   // A fresh route on replay, with the same five choices and gentle pace.
@@ -369,7 +371,10 @@ export class EchoRound extends Base {
     const steering = this.direction.x || this.direction.y;
     const goal = point ?? (steering ? null : this.target);
     if (!steering && (!goal || Math.hypot(goal.x - this.x, goal.y - this.y) < 10)) return false;
-    if (point) this.direction = { x: 0, y: 0 };
+    if (point) {
+      this.collecting = false;
+      this.direction = { x: 0, y: 0 };
+    }
     this.target = goal;
     this.recharge = this.cooldown;
     this.dashLeft = .29;
@@ -377,20 +382,38 @@ export class EchoRound extends Base {
     this.award("dash", this.x, this.y);
     return true;
   }
-  // With no heading, the Dash button finds the nearest gem, or the bank
-  // if carrying one. A double tap on the floor always picks its own heading.
+  // Dash accelerates a chosen route. Without a heading it starts a
+  // pickup, never an automatic return trip to the bank.
   quickDash() {
     if (this.target || this.direction.x || this.direction.y) return this.dash();
-    return this.dash(this.destination());
+    const gem = this.nextGem();
+    if (!gem) return false;
+    const started = this.dash(gem);
+    if (started) this.collecting = true;
+    return started;
   }
   destination() {
     if (this.carried) return { x: 480, y: 277 };
+    return this.nextGem() ?? { x: 480, y: 277 };
+  }
+  private nextGem() {
     const distance = (p: Point) => (p.x - this.x) ** 2 + (p.y - this.y) ** 2;
     let closest: Point | undefined;
     for (const d of this.diamonds) {
       if (!d.off && !d.blocked && (!closest || distance(d) < distance(closest))) closest = d;
     }
-    return closest ?? { x: 480, y: 277 };
+    return closest;
+  }
+  // A pickup and a deposit are different decisions, even with a keyboard.
+  // A route to another gem can cross the vault without cashing out a chain.
+  collect() {
+    const gem = this.nextGem();
+    if (!gem || this.done) return;
+    this.collecting = true;
+    this.target = gem;
+  }
+  bank() {
+    if (this.carried) this.action({ x: 480, y: 277 });
   }
   gems() {
     return maps[(this.course + this.banks) % maps.length].map(([x, y]) => ({
@@ -402,7 +425,9 @@ export class EchoRound extends Base {
   }
   diamonds = this.gems();
   action(p?: Point) {
-    if (!this.done) this.target = p ?? this.destination();
+    if (this.done) return;
+    this.collecting = false;
+    this.target = p ?? this.destination();
   }
   clear() {
     super.clear();
@@ -415,7 +440,7 @@ export class EchoRound extends Base {
       speed = (this.dashLeft > 0 ? 895 : 284) * step;
     this.dashLeft = Math.max(0, this.dashLeft - step);
     this.recharge = Math.max(0, this.recharge - step);
-    if (dx || dy) this.target = null;
+    if (dx || dy) { this.target = null; this.collecting = false; }
     else if (this.target) {
       dx = this.target.x - this.x;
       dy = this.target.y - this.y;
@@ -456,13 +481,16 @@ export class EchoRound extends Base {
       if (d.off || d.blocked || distance >= this.pickup) continue;
       // Readers can take as long as they need after a loss. Start the
       // recovery shield on the next pickup, not while reading the cue.
-      if (this.dropped) this.safe = Math.max(this.safe, 2.5);
+      // The opening Collect control introduces a second decision. Allow a
+      // full read of both controls before the first shadow can take a bag.
+      if (this.firstPickup || this.dropped) this.safe = Math.max(this.safe, this.firstPickup && this.collecting ? 4 : 2.5);
+      this.firstPickup = false;
       this.dropped = false;
       this.carried++;
       d.off = true;
       this.award("gem", d.x, d.y, 0, this.carried);
     }
-    if (this.carried && Math.hypot(this.x - 480, this.y - 277) <= (this.pace === "gentle" ? 80 : 58)) {
+    if (this.carried && !this.collecting && Math.hypot(this.x - 480, this.y - 277) <= (this.pace === "gentle" ? 80 : 58)) {
       this.award("bank", 480, 245, value(this.carried));
       this.banks++;
       this.total += this.carried;

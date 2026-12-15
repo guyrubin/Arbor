@@ -59,6 +59,7 @@ function readout(game: Round, he: boolean) {
             : "idle";
   return {
     ...info,
+    echoBag: game.id === "echo-heist" ? game.carried : 0,
     pose,
     power:
       game.id === "skyshift" ? !!game.rush : game.id === "echo-heist" ? game.dashLeft > 0 : !!game.ball?.puff,
@@ -157,7 +158,9 @@ function status(g: Round, he: boolean) {
           "אוספים יהלום ועוקבים אחרי הנקודות הביתה. הצל שלנו חבר!",
         )
       : g.carried
-        ? g.carried < 5
+        ? g.safe > 0 && !g.banks && g.carried === 1
+          ? line("Shield on. Bank now or collect another gem for 300.", "המגן פעיל. אפשר לשמור או לאסוף עוד יהלום בשביל 300.")
+          : g.carried < 5
           ? line("Gold saves your bag. One more gem makes it ", "הזהב שומר את התיק. עוד יהלום יביא את הערך ל־") + value(g.carried + 1) + "."
           : line("Follow the gold arrows home for 1,500.", "עוקבים אחרי החצים הזהובים הביתה בשביל 1,500.")
         : g.dropped && !g.target
@@ -201,7 +204,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
       ? l("Space to climb, C for camera.", "רווח לעלייה, C למצלמה.")
       : id === "flip-fever"
         ? l("Space to flip or puff.", "רווח להקפצה או לנשיפה.")
-        : l("Arrows to steer, Shift to dash, Space to collect or bank.", "חצים לתנועה, Shift לזינוק, רווח לאיסוף או לשמירה.");
+        : l("Arrows to steer, Shift to dash, Space to collect, Enter to bank.", "חצים לתנועה, Shift לזינוק, רווח לאיסוף, Enter לשמירה.");
   const ActionIcon = id === "skyshift" ? ChevronsUp : id === "flip-fever" ? CookingPot : Gem;
   const hero = useStudioHero();
   const sheet = useMemo(
@@ -222,6 +225,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
     camera: (value: boolean) => void;
     resume: () => void;
     act: (point?: Point) => void;
+    route: (kind: "gem" | "bank") => void;
     release: () => void;
     direction: (p: Point) => void;
   } | null>(null);
@@ -323,6 +327,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
         data.dashWait,
         data.power,
         data.aiming,
+        game.id === "echo-heist" ? data.hint : "",
       ].join("|");
       if (previous !== key) {
         previous = key;
@@ -372,7 +377,15 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
       game.release();
       if (game.id === "echo-heist") game.direction = { x: 0, y: 0 };
     }
-    controls.current = { pause, resume, act, release, direction, camera, dash };
+    function route(kind: "gem" | "bank") {
+      if (game.id !== "echo-heist" || game.done || active === "paused") return;
+      if (kind === "bank" && !game.carried) return;
+      if (active === "ready") { active = "play"; last = 0; }
+      if (kind === "gem") game.collect();
+      else game.bank();
+      refresh();
+    }
+    controls.current = { pause, resume, act, release, direction, camera, dash, route };
     const frame = (now: number) => {
       if (disposed) return;
       if (active === "play" && el.closest("[inert]")) pause();
@@ -472,7 +485,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
         dirty = true;
         refresh();
       }
-      if (game.id === "echo-heist" && active === "play") game.target = point(e);
+      if (game.id === "echo-heist" && active === "play") game.action(point(e));
     }
     function up(e: PointerEvent) {
       if (aimed?.id === e.pointerId) {
@@ -514,6 +527,11 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
       }
       if (id === "echo-heist" && (e.code === "ShiftLeft" || e.code === "ShiftRight")) {
         if (e.type === "keydown" && !e.repeat) dash();
+        return;
+      }
+      if (id === "echo-heist" && (e.code === "Space" || e.code === "Enter")) {
+        e.preventDefault();
+        if (e.type === "keydown" && !e.repeat) route(e.code === "Space" ? "gem" : "bank");
         return;
       }
       if (id === "echo-heist" && Object.hasOwn(arrows, e.code)) {
@@ -651,16 +669,16 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
           )}
           <div className="hzn__row">
             {id === "echo-heist" ? (
-              <button
-                className="hzn__primary"
-                onClick={() => {
-                  action();
-                  canvas.current?.focus({ preventScroll: true });
-                }}
-              >
-                <ActionIcon aria-hidden="true" />
-                {ui.action}
-              </button>
+              <>
+                <button type="button" className="hzn__primary" data-echo-collect="" disabled={ui.echoBag === 5}
+                  onClick={() => { controls.current?.route("gem"); canvas.current?.focus({ preventScroll: true }); }}>
+                  <Gem aria-hidden="true" />{l("Collect", "לאסוף")}
+                </button>
+                <button type="button" data-echo-bank="" disabled={!ui.echoBag}
+                  onClick={() => { controls.current?.route("bank"); canvas.current?.focus({ preventScroll: true }); }}>
+                  {ui.echoBag ? ui.action : l("Bank", "לשמור")}
+                </button>
+              </>
             ) : (
               <button
                 className="hzn__primary"

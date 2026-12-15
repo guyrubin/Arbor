@@ -21,7 +21,7 @@ import { garageDriveOffered, garageDriveOlder } from "../missions/garage/garageD
 import { garageDriveCopy } from "../missions/garage/garageDriveCopy";
 import "../studioBase.css";
 import "./studio3.css";
-import { trials, trialMet, trialWords, type GarageTrial } from "./garageTrials";
+import { trials, trialMet, trialRepair, trialWords, type GarageTrial } from "./garageTrials";
 import { GarageTrace, TrialCar } from "./GarageTrace";
 
 /** Wave 4: the build drives the real Wind-up Racer (missions/garage), loaded only when opened. */
@@ -125,10 +125,11 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
   // KS3-I B3: the run's honest result is heard once it lands (title, then its line).
   const heard = copy.result[outcome];
   const met = lab && trialMet(trial, build);
-  const verdict = lab && trial !== "free" ? met ? words.done : words[trial === "flag" ? "flagHint" : trial === "loop" ? "loopHint" : "bounceHint"] : "";
-  const explanation = met ? words[trial === "flag" ? "flagWin" : trial === "loop" ? "loopWin" : "bounceWin"] : heard.line;
+  const repair = lab ? trialRepair(trial, build, lang) : null;
+  const verdict = met ? words.done : repair?.hint ?? "";
+  const explanation = met ? words[trial === "flag" ? "flagWin" : trial === "loop" ? "loopWin" : "bounceWin"] : repair?.cause ?? heard.line;
   const line = verdict ? explanation + " " + verdict : explanation;
-  useGameVoice({ childId: childProfile.id, lang, text: [heard.title, line], cueKey: `run:${outcome}`, enabled: phase === "done" });
+  useGameVoice({ childId: childProfile.id, lang, text: [repair?.title ?? heard.title, line], cueKey: `run:${outcome}`, enabled: phase === "done" });
 
   // B-KID-180: the wind-up ratchet and the landing foley (file sound bank, one per mount).
   const bank = useRef<KidSoundBank | null>(null);
@@ -264,7 +265,7 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
       </div>
       {phase === "ready" && <div className="s3-run__go"><p className="s3-say">{copy.ready}</p><button type="button" className="studio-v2__action-button" data-studio3-go="" onClick={() => setPhase("driving")}>{copy.go}</button></div>}
       {phase === "done" && <div className="s3-result" role="status" data-studio3-outcome={outcome}>
-        <div className="s3-result__head"><span className="s3-result__crew" aria-hidden="true" data-studio3-crew-cheer=""><img src={STUDIO3_CAST.bebe.src360} alt="" draggable={false} /><img src={STUDIO3_CAST.gobgob.src360} alt="" draggable={false} /></span><h2>{result.title}</h2></div>
+        <div className="s3-result__head">{!repair && <span className="s3-result__crew" aria-hidden="true" data-studio3-crew-cheer=""><img src={STUDIO3_CAST.bebe.src360} alt="" draggable={false} /><img src={STUDIO3_CAST.gobgob.src360} alt="" draggable={false} /></span>}<h2>{repair?.title ?? result.title}</h2></div>
         <p>{explanation}</p>
         {lab && <>
           <GarageTrace build={build} previous={previous} lang={lang} />

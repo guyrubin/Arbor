@@ -42,3 +42,37 @@ describe("Echo Heist routes", () => {
     expect(new Set(starts).size).toBe(4);
   });
 });
+
+describe("Separate Echo commands", () => {
+  for (const pace of ["expert","classic","gentle"] as const) {
+    it(pace + " never deposits by repeatedly collecting, including through the centre", () => {
+      for (let route=0; route<4; route++) {
+        const g = new EchoRound(undefined, pace);
+        g.startCourse(route);
+        while (!g.done) { g.collect(); advance(g,.12); }
+        expect([g.banks, g.points]).toEqual([0,0]);
+      }
+    });
+    it(pace + " gives a complete first read window and rewards an intentional chain", () => {
+      const g = new EchoRound(undefined, pace);
+      g.collect();
+      while(!g.carried && !g.done) g.tick();
+      expect(g.safe).toBeGreaterThanOrEqual(4);
+      g.collect();
+      while(g.carried===1 && !g.done) g.tick();
+      expect(g.carried).toBe(2);
+      g.bank(); advance(g,1.8);
+      expect([g.total,g.banks,g.points]).toEqual([2,1,300]);
+    });
+  }
+});
+
+it("allows a first-time player three seconds to read before banking on every course", () => {
+  for (let route=0; route<4; route++) {
+    const g = new EchoRound();
+    g.startCourse(route); g.collect();
+    while (!g.carried && !g.done) g.tick();
+    advance(g, 3); g.bank(); advance(g, 1.5);
+    expect([g.points,g.total,g.banks]).toEqual([100,1,1]);
+  }
+});

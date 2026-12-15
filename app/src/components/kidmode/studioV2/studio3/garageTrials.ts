@@ -1,4 +1,4 @@
-import { garageOutcome, type GarageBuild } from "./garageRules";
+import { garageOutcome, garagePower, type GarageBuild } from "./garageRules";
 
 export const trials = ["flag", "bounce", "loop", "free"] as const;
 export type GarageTrial = typeof trials[number];
@@ -10,9 +10,10 @@ export const trialWords = {
     flagWin: "The spring and wheels carried the flag all the way.",
     bounceWin: "The bumper pushed the rover back from the dock.",
     loopWin: "The spring, soft wheels and wing made a full turn.",
-    flagHint: "A flag needs extra speed. Wind the spring and try big wheels.",
-    bounceHint: "Try the bumper and enough speed to reach the barrier.",
-    loopHint: "Try bouncy wheels, a wing and a fully wound spring.",
+    retry: "Another test", flagMissing: "The flag is still in the garage.", flagLow: "The flag needs more lift.",
+    bounceMissing: "The rover needs a bumper to bounce.", bounceLow: "The bumper stopped short.",
+    loopLow: "The rover needs a full turn.", flagFit: "Fit the flag.", bumper: "Fit the bumper.",
+    wing: "Fit the wing.", soft: "Use bouncy wheels.", wind: "Wind the spring once.", twice: "Wind the spring twice.",
   },
   he: {
     choose: "בחירת אתגר", flag: "נהר · מעבירים את הדגל", bounce: "רציף · קופצים חזרה מהמחסום",
@@ -21,9 +22,10 @@ export const trialWords = {
     flagWin: "הקפיץ והגלגלים העבירו את הדגל לגדה השנייה.",
     bounceWin: "הפגוש החזיר את הרכב מהרציף.",
     loopWin: "הקפיץ, הגלגלים הקפיציים והכנף השלימו סיבוב שלם.",
-    flagHint: "לדגל דרושה מהירות. מותחים את הקפיץ ומנסים גלגלים גדולים.",
-    bounceHint: "מנסים פגוש ומהירות שתספיק להגיע למחסום.",
-    loopHint: "מנסים גלגלים קפיציים, כנף וקפיץ מתוח עד הסוף.",
+    retry: "עוד ניסוי", flagMissing: "הדגל עדיין במוסך.", flagLow: "צריך עוד כוח כדי להעביר את הדגל.",
+    bounceMissing: "הרכב צריך פגוש כדי לקפוץ בחזרה.", bounceLow: "הפגוש לא הגיע למחסום.",
+    loopLow: "נשאר להשלים סיבוב באוויר.", flagFit: "מחברים את הדגל.", bumper: "מחברים פגוש.",
+    wing: "מחברים כנף.", soft: "בוחרים גלגלים קפיציים.", wind: "מותחים את הקפיץ פעם אחת.", twice: "מותחים את הקפיץ פעמיים.",
   },
 } as const;
 
@@ -32,6 +34,22 @@ export function trialMet(trial: GarageTrial, build: GarageBuild) {
   if (trial === "flag") return build.addon === "flag" && result === "jump";
   if (trial === "bounce") return result === "boing";
   return trial === "loop" && result === "loop";
+}
+
+// Describe only the missing requirements, accounting for power already
+// supplied by the fitted wheels. The spoken and printed answer share this.
+export function trialRepair(trial: GarageTrial, build: GarageBuild, lang: keyof typeof trialWords) {
+  if (trial === "free" || trialMet(trial, build)) return null;
+  const w = trialWords[lang];
+  const missing = build.addon !== (trial === "flag" ? "flag" : trial === "loop" ? "wing" : "bumper");
+  const cause = trial === "flag" ? missing ? w.flagMissing : w.flagLow
+    : trial === "bounce" ? missing ? w.bounceMissing : w.bounceLow : w.loopLow;
+  const changes: string[] = [];
+  if (missing) changes.push(trial === "flag" ? w.flagFit : trial === "loop" ? w.wing : w.bumper);
+  if (trial === "loop" && build.wheels !== "bouncy") changes.push(w.soft);
+  const turns = trial === "loop" ? 3 - build.winds : (trial === "flag" ? 3 : 2) - garagePower(build);
+  if (turns > 0) changes.push(turns === 1 ? w.wind : w.twice);
+  return { title: w.retry, cause, hint: changes.join(" ") };
 }
 
 // Each point is the middle of the axle at ground level in the course
