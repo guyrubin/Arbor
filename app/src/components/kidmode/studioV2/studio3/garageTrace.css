@@ -1,0 +1,57 @@
+.s3-garage__stage .s3-trial{
+  color:var(--studio-text);font:inherit;font-weight:800;min-block-size:44px;max-width:calc(100% - 24px);
+  border:2px solid var(--studio-teal);padding-inline:12px;background:var(--studio-surface);cursor:pointer
+}
+.s3-course[data-outcome] .s3-racer[data-trial-car]{animation:none!important;transform-origin:50% 82%}
+.s3-trace{margin:0;width:min(100%,355px);font-weight:700}
+.s3-trace svg{display:block;width:100%;height:70px;background:var(--studio-teal-soft);border-radius:12px}
+.s3-trace-bed{fill:var(--studio-line)}
+.s3-trace-water{fill:var(--studio-teal)}
+.s3-trace polyline{fill:none;stroke:var(--studio-ink,var(--studio-text));stroke-width:4;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.s3-trace figcaption{font-size:.88rem;line-height:1.25;margin-top:4px}
+.s3-result:has(.s3-trace){max-height:calc(100svh - 108px);overflow:auto;padding:12px;gap:7px}
+@media(max-height:580px) and (orientation:landscape){
+  .s3-result:has(.s3-trace){display:grid;grid-template-columns:1fr 1fr;max-inline-size:720px}
+  .s3-result:has(.s3-trace) .s3-result__crew{display:none}
+  .s3-result:has(.s3-trace) .s3-result__head{justify-content:center}
+  .s3-result:has(.s3-trace) .s3-result__actions{grid-column:1/-1}
+}
+
+.s3-trial-marker{
+  position:absolute;pointer-events:none;display:block;filter:drop-shadow(0 6px 4px var(--studio-shade));
+  --metal:linear-gradient(100deg,var(--studio-graphite),var(--studio-surface) 36%,var(--studio-graphite) 73%);
+}
+.s3-trial-marker[data-goal=flag]{left:73%;bottom:23%;width:.8%;height:26%;border-radius:8px;background:var(--metal)}
+.s3-trial-marker[data-goal=flag] i{position:absolute;left:82%;width:810%;height:42%;
+  background:linear-gradient(110deg,var(--studio-teal-ink),var(--studio-teal),var(--studio-teal-ink));
+  clip-path:polygon(0 0,100% 16%,68% 53%,100% 93%,0 82%)}
+.s3-trial-marker[data-goal=flag] i+i{top:5%;left:185%;background:var(--studio-surface);height:24%;width:220%;clip-path:polygon(0 0,100% 60%,0 100%)}
+.s3-trial-marker[data-goal=bounce]{left:35%;bottom:23%;height:18%;width:4.2%;background:var(--metal);border-radius:24%}
+.s3-trial-marker[data-goal=bounce] i{position:absolute;inset:4% 24% 8% -8%;border-radius:20%;
+  background:repeating-linear-gradient(-32deg,var(--studio-signal) 0 9%,var(--studio-surface) 10% 18%);
+  box-shadow:inset -6px -5px 6px var(--studio-shade)}
+.s3-trial-marker[data-goal=bounce] i+i{inset:89% -17% -1% -17%;background:var(--metal)}
+.s3-trial-marker[data-goal=loop]{left:42%;bottom:52%;width:16%;aspect-ratio:1;box-sizing:border-box;border-radius:50%;
+  border:1.4cqh dashed var(--studio-surface);box-shadow:0 0 0 .85cqh var(--studio-teal-ink),inset 0 0 0 .85cqh var(--studio-teal-ink)}
+.s3-trial-marker[data-goal=loop] i{position:absolute;left:47%;top:-12%;width:8%;height:17%;border-radius:4px;background:var(--metal)}
+.s3-trial-marker[data-goal=loop] i+i{top:95%}
+.s3-run[data-trial] .s3-result .s3-mission{border-radius:12px;line-height:1.25;padding:6px 10px}
+.s3-run[data-trial] .s3-result .s3-mission[data-done=false]{background:var(--studio-mist)}
+.s3-trace .s3-trace-last{stroke:var(--studio-teal-ink);stroke-dasharray:8 7;stroke-width:2.5;filter:drop-shadow(0 1px 0 var(--studio-surface))}
+@media(max-width:480px){.s3-garage__stage .s3-trial{font-size:14px;max-inline-size:calc(100% - 42px);padding-inline:8px}}
+
+/* The shared wheel uses transform for its centre. Individual rotate
+   precedes transform, so spinning that combination orbits the axle.
+   Translate first on this vehicle to pin the centre while it turns. */
+.s3-run[data-trial] [data-trial-car] .s3-car__wheel{transform:none;translate:-50% -50%}
+.s3-run[data-trial] .s3-result__crew{display:none}
+.s3-run[data-trial] .s3-result__head{justify-content:center}
+@media(max-height:540px) and (orientation:landscape){
+  .s3-run[data-trial]{min-block-size:0;block-size:100svh}
+  .s3-run[data-trial] .s3-result{padding:9px;gap:5px}
+}
+
+.s3-run[data-trial] [data-trial-car] .s3-car__addon[data-addon=flag],
+.s3-garage:has(.s3-trial) .s3-car__addon[data-addon=flag]{
+  inset-inline-start:14%;inset-block-start:-7%;inline-size:17%
+}

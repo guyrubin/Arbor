@@ -369,7 +369,7 @@ const steps = (dt: number) => Math.min(0.1, Math.max(0, finite(dt)));
 
 /* ── spread 1: the stream ─────────────────────────────────────────────────── */
 /** Where the boat waits on the bank and where it floats once launched (spread x, page y). */
-export const BOAT_BANK: Readonly<{ x: number; y: number }> = { x: 40, y: 246 };
+export const BOAT_BANK: Readonly<{ x: number; y: number }> = { x: 56, y: 246 };
 export const BOAT_STREAM: Readonly<{ x: number; y: number }> = { x: 78, y: 192 };
 /** A drag of the boat at least this far towards the water launches it; a
  * shorter one lets it drift back to the bank. A tap launches it too. */

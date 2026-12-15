@@ -151,6 +151,9 @@ export interface SneakState {
   fakeAt: number | null;
   /** L1's chant length: steady within a sitting, seeded per sitting. */
   steadyBeats: number;
+  /** Local replay contrast. Neither value is added to the practice record. */
+  priorChant?: number;
+  secondChant?: number;
   sunglasses: boolean;
   tellDur: number;
   /** Hero. */
@@ -194,6 +197,8 @@ export interface SneakState {
 
 export interface SneakView {
   phase: Phase;
+  holding: boolean;
+  destination: PrizeId;
   /** 0 = the back gate, 1 = at the watcher's stool. */
   progress: number;
   /** Increments on every lurch (the renderer squashes on change). */
@@ -251,6 +256,7 @@ export interface SittingOptions {
   intro?: boolean;
   /** Play again: the previous sitting's first prize; this one opens on another. */
   after?: PrizeId;
+  priorChant?: number;
 }
 
 export function startSitting(o: SittingOptions): SneakState {
@@ -272,6 +278,7 @@ export function startSitting(o: SittingOptions): SneakState {
     chantMs: 0,
     fakeAt: null,
     steadyBeats: 3,
+    priorChant: o.priorChant,
     sunglasses: false,
     tellDur: TIMING.tellMs[o.level],
     pos: 0,
@@ -342,6 +349,15 @@ function beginCounting(s: SneakState): void {
   const drawn = s.level === 1 ? s.steadyBeats : randInt(s, 2, 5);
   // The sitting's first chant is short: the first statue comes quickly.
   s.beats = s.round === 0 && s.looksThisRound === 0 ? TIMING.firstChantBeats : drawn;
+  // Keep the short, familiar opening. Change the first real listening
+  // challenge even if a new seed happened to draw the same number again.
+  if (s.round === 0 && s.looksThisRound === 1 && s.secondChant === undefined) {
+    if (s.priorChant === s.beats) {
+      s.beats = s.level === 1 ? (s.beats === 3 ? 4 : 3) : (s.beats === 5 ? 2 : s.beats + 1);
+      if (s.level === 1) s.steadyBeats = s.beats;
+    }
+    s.secondChant = s.beats;
+  }
   s.beatMs = TIMING.beatMs[s.level];
   s.beatIndex = 0;
   s.chantMs = 0;
@@ -488,6 +504,7 @@ function onPress(s: SneakState): void {
     case "intro":
       handOver(s);
       break;
+    case "ready":
     case "waiting":
       beginCounting(s); // lurches: holding is already true
       break;
@@ -751,6 +768,8 @@ export function view(s: SneakState): SneakView {
   return {
     phase: s.phase,
     progress: shownProgress(s),
+    holding: s.holding,
+    destination: s.prizeOrder[s.tags % s.prizeOrder.length],
     lurch: s.lurchSerial,
     heroPose: heroPoseOf(s),
     watcher: { pose: watcherPoseOf(s), sunglasses: shades, beat: s.phase === "counting" ? s.beatIndex : -1 },

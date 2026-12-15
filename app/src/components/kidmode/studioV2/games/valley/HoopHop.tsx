@@ -5,7 +5,9 @@ import { studioBopArt, studioMakerArt } from "../../../../../lib/kidThemeManifes
 import { kidSfx } from "../../../audio/kidAudio";
 import { Rounds, Stage, type RoundProps, type ValleyProps } from "./ValleyGameStage";
 import { gameWords } from "./gameCopy";
-import { FLOOR, HEIGHT, firstMiss, flight, hoopPattern, padX } from "./hoops";
+import { FLOOR, HEIGHT, firstMiss, flight, hoopPattern, nearestHeight, padX } from "./hoops";
+
+import { FlightRing } from "./FlightRing";
 
 const pads = ["pad-blue", "pad-amber", "pad-teal"];
 const arrows = [Minus, ChevronUp, ChevronsUp];
@@ -19,6 +21,8 @@ function Hops(props: RoundProps) {
   const [marked, setMarked] = useState(-1);
   const [phase, setPhase] = useState<"aim" | "fly" | "miss" | "catch">("aim");
   const ball = useRef<HTMLImageElement>(null);
+  const shadow = useRef<HTMLSpanElement>(null);
+  const drag = useRef<{ pointer: number; y: number; moved: boolean } | null>(null);
   const miss = firstMiss(aim, rings);
   const busy = phase === "fly", complete = phase === "catch";
   const line = complete ? words.caught : busy ? words.flight : miss < 0 ? words.ready
@@ -32,14 +36,23 @@ function Hops(props: RoundProps) {
     const animation = reduced ? undefined : ball.current?.animate?.(run.frames.map(({ x, y, ms }) => ({
       left: x + "%", top: y + "%", offset: ms / run.duration, rotate: ms / 2 + "deg",
     })), { duration: run.duration, fill: "forwards" });
+    const shade = reduced ? undefined : shadow.current?.animate?.(run.frames.map(({ x, y, ms }) => ({
+      left: x + "%", offset: ms / run.duration, opacity: .1 + .48 * y / FLOOR, scale: .48 + .52 * y / FLOOR,
+    })), { duration: run.duration, fill: "forwards" });
     const timer = window.setTimeout(() => {
       setMarked(run.miss);
       setPhase(run.miss < 0 ? "catch" : "miss");
       kidSfx(run.miss < 0 ? "finish" : "tap");
     }, reduced ? 0 : run.duration);
-    return () => { window.clearTimeout(timer); animation?.cancel(); };
+    return () => { window.clearTimeout(timer); animation?.cancel(); shade?.cancel(); };
   }, [busy, aim, level, replay]);
 
+  const setLift = (index: number, setting: number) => {
+    if (aim[index] === setting) return;
+    setAim(aim.map((height, j) => j === index ? setting : height));
+    setPhase("aim"); setMarked(-1);
+    kidSfx(setting === rings[index] ? "correct" : "tap");
+  };
   const missed = phase === "miss" && miss >= 0;
   const ballX = missed ? padX(miss + .5, rings.length) : complete ? 87 : 12;
   const ballY = missed ? FLOOR - HEIGHT[aim[miss]] : FLOOR;
@@ -64,15 +77,32 @@ function Hops(props: RoundProps) {
       {rings.map((target, i) => {
         const Arrow = arrows[aim[i]];
         return <div key={i}>
-          <div className="vg-hoop" data-aligned={aim[i] === target} aria-hidden="true"
-            style={{ left: padX(i + .5, rings.length) + "%", top: FLOOR - HEIGHT[target] + "%" }} />
+          <FlightRing aligned={aim[i] === target} x={padX(i + .5, rings.length)} y={FLOOR - HEIGHT[target]} />
           <button type="button" data-vg-pad={i} data-cue={i === marked} disabled={busy || complete}
             className="vg-pad" style={{ left: padX(i, rings.length) + "%" }}
             aria-label={[words.pads[i], words.heights[aim[i]], words.heights[target]].join(" → ")}
-            onClick={() => {
-              const next = aim.map((h,j) => i === j ? (h + 1) % 3 : h);
-              setAim(next); setPhase("aim"); setMarked(-1);
-              kidSfx(next[i] === target ? "correct" : "tap");
+            onPointerDown={event => {
+              if (!event.isPrimary || event.button !== 0) return;
+              drag.current = { pointer: event.pointerId, y: event.clientY, moved: false };
+              event.currentTarget.setPointerCapture(event.pointerId);
+            }}
+            onPointerMove={event => {
+              const gesture = drag.current;
+              if (!gesture || gesture.pointer !== event.pointerId || !event.buttons) return;
+              if (!gesture.moved && Math.abs(event.clientY - gesture.y) < 10) return;
+              gesture.moved = true;
+              const field = event.currentTarget.closest(".vg-jump")!.getBoundingClientRect();
+              setLift(i, nearestHeight(100 * (event.clientY - field.top) / field.height));
+            }}
+            onPointerCancel={() => { drag.current = null; }}
+            onKeyDown={event => {
+              if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+              event.preventDefault();
+              setLift(i, Math.min(2, Math.max(0, aim[i] + (event.key === "ArrowUp" ? 1 : -1))));
+            }}
+            onClick={event => {
+              if (!drag.current?.moved || !event.detail) setLift(i, (aim[i] + 1) % 3);
+              drag.current = null;
             }}>
             <img src={studioBopArt(pads[aim[i]])} alt="" draggable={false} />
             <Arrow aria-hidden="true" />
@@ -80,6 +110,7 @@ function Hops(props: RoundProps) {
         </div>;
       })}
       <img className="vg-dog" src={studioBopArt(complete ? "pep-happy" : "pep-idle")} alt="" draggable={false} />
+      <span ref={shadow} className="vg-ball-shadow" aria-hidden="true" style={{left: ballX + "%"}} />
       <img ref={ball} className="vg-ball" src={STUDIO3_TOYS.ball} draggable={false} alt=""
         style={{ left: ballX + "%", top: ballY + "%" }} />
     </div>

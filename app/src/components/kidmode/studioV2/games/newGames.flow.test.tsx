@@ -29,6 +29,7 @@ vi.mock("react", async original => {
 });
 vi.mock("../../../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: h.lang }) }));
 vi.mock("../../../../context/ArborContext", () => ({ useArborOptional: () => ({ childProfile: { id: h.childId } }) }));
+vi.mock("../../game/GameSessionContext", () => ({ useGameSession: () => null }));
 vi.mock("../../game/GameShell", () => ({ GameShell: () => null, GameFinish: () => null }));
 vi.mock("../../audio/kidAudio", () => ({ useKidReadAloudMuted: () => h.muted, kidSfx: h.sfx, kidSay: vi.fn(() => 0), onKidHush: () => () => {} }));
 vi.mock("../../../../lib/voice", () => ({ stopVoice: vi.fn(), isActive: () => false, voiceState: () => ({ speaking: false }), subscribeVoice: () => () => {} }));
@@ -107,6 +108,24 @@ describe("Puzzle Planet real play", () => {
 });
 
 describe("Sound Explorer real play", () => {
+  it("changes the first clue on replay without moving answers or auto-playing", () => {
+    component = SoundExplorer; h.muted = true;
+    for (const order of [
+      ["Footsteps", "A bell", "A soft landing"],
+      ["A bell", "A soft landing", "Footsteps"],
+      ["A soft landing", "Footsteps", "A bell"],
+    ]) {
+      for (const [i, choice] of order.entries()) {
+        const buttons = render().filter(node => node.props.className === "studio-sound-choice");
+        expect(buttons.map(textOf)).toEqual(["Footsteps", "A bell", "A soft landing"]);
+        clickText(choice);
+        clickText(i === 2 ? "Finish exploring" : "Next sound");
+      }
+      const done = render().find(node => node.type === GameFinish)!;
+      (done.props.onPlayAgain as () => void)();
+    }
+    expect(h.audio.play).not.toHaveBeenCalled();
+  });
   it("requires every correct source and supports an entirely silent session", () => {
     component = SoundExplorer; h.muted = true;
     expect(textButton("Hear the sound").props.disabled).toBe(true);

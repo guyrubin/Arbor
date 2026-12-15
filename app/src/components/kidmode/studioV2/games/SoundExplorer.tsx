@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Bell, Check, Feather, Footprints, Lightbulb, Volume2, Waves } from "lucide-react";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { useArborOptional } from "../../../../context/ArborContext";
+import { useGameSession } from "../../game/GameSessionContext";
 import { GameFinish, GameShell } from "../../game/GameShell";
 import { useKidReadAloudMuted } from "../../audio/kidAudio";
 import { useAnswerFeedback } from "../../game/answerFeedback";
@@ -11,6 +12,7 @@ import { GAME_COPY } from "./gameCopy";
 import { BopFriend, BopScene } from "./adventures/BopArt";
 import "./adventures/adventures.css";
 import "./studioGames.css";
+import "./soundDiscovery.css";
 
 const SOUND_GLYPHS = { steps: Footprints, bell: Bell, landing: Feather };
 
@@ -23,6 +25,11 @@ function ExplorerPlay({ childId }: { childId: string }) {
   const muted = useKidReadAloudMuted(childId);
   const audio = useRef<ExplorerAudio | null>(null);
   const [round, setRound] = useState(0);
+  // Keep the teaching round predictable. On replay, change the sound order
+  // while the three instruments stay in familiar, stable locations.
+  // Studio remounts this component after its own finish screen.
+  const [localReplay, setLocalReplay] = useState(0);
+  const replay = useGameSession()?.replay ?? localReplay;
   const roundRef = useRef(round);
   roundRef.current = round;
   const [clue, setClue] = useState(false);
@@ -37,7 +44,7 @@ function ExplorerPlay({ childId }: { childId: string }) {
     return () => { active = false; current.dispose(); if (audio.current === current) audio.current = null; };
   }, []);
   useEffect(() => { if (muted) audio.current?.stop(); }, [muted]);
-  const sound = EXPLORER_SOUNDS[Math.min(round, EXPLORER_SOUNDS.length - 1)];
+  const sound = EXPLORER_SOUNDS[(round + replay) % EXPLORER_SOUNDS.length];
   const clueText = sound === "steps" ? copy.stepClue : sound === "bell" ? copy.bellClue : copy.landingClue;
   const showClue = clue || muted || unavailable;
   const Glyph = matched ? SOUND_GLYPHS[sound] : Waves;
@@ -46,7 +53,13 @@ function ExplorerPlay({ childId }: { childId: string }) {
   // KS3-I B5: the host's face follows the answer seam: happy on a right answer, a curious
   // tilt (posture only, no new art) on a wrong one, resting otherwise.
   const hostMood = matched || feedback.mood === "happy" ? "happy" : feedback.mood === "curious" ? "curious" : "idle";
-  const reset = () => { audio.current?.stop(); feedback.clear(); setRound(0); setMatched(false); setHeard(false); setClue(false); setRetry(false); };
+  const reset = () => {
+    audio.current?.stop(); feedback.clear();
+    // The last sound from the previous game and its first sound
+    // both differ from this opening clue.
+    setLocalReplay(previous => previous + 1);
+    setRound(0); setMatched(false); setHeard(false); setClue(false); setRetry(false);
+  };
   const choose = (choice: ExplorerSound) => {
     if (matched) return;
     if (choice === sound) { audio.current?.stop(); setMatched(true); setRetry(false); feedback.answer(true, matchLine); }
@@ -62,7 +75,7 @@ function ExplorerPlay({ childId }: { childId: string }) {
           <BopScene scene="scene-band" />
           <div className="studio-sound-cast" data-host-mood={hostMood}>
             <BopFriend friend="chock" mood={hostMood === "happy" ? "happy" : "idle"} size={64} className="studio-sound-friend" />
-            <div className="studio-sound-emblem" aria-hidden="true"><Glyph /></div>
+            <div key={round + "-" + matched} className="studio-sound-emblem" data-source={matched ? sound : undefined} aria-hidden="true"><Glyph /></div>
           </div>
           <div className="studio-game-actions">
             <button type="button" className="studio-game-button studio-game-button--go" disabled={muted || matched} onClick={() => {
