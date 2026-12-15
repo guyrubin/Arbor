@@ -27,3 +27,21 @@
 @media (forced-colors: active) {
   .tiny-hit:focus-visible { outline: 3px solid Highlight; }
 }
+
+/* Keep the coaching sentence together. The five-step tracker sits beneath
+   it on narrow phones, leaving the turntable and both part rows free. */
+@container play (max-width: 470px) {
+  .tiny-stage .play-stage__hud {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "coach" "quest" "toast" "free" "dock";
+    row-gap: 4px;
+  }
+  .tiny-stage .play-quest { justify-self: center; }
+  .tiny-stage .play-quest[data-has-current] { min-inline-size: 0; padding-block: 6px; }
+  .tiny-stage .play-quest__step[data-state=now] .play-quest__label {
+    position: static;
+    min-block-size: 0;
+    max-inline-size: 90px;
+  }
+}
