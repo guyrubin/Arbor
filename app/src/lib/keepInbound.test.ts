@@ -67,6 +67,8 @@ describe("B-RESID-02 appLinkTarget — product-domain links open the app at the 
     expect(appLinkTarget("https://example.org/#/x")).toBeNull();
     expect(appLinkTarget("https://arborparentingapp.com/privacy")).toBeNull();
     expect(appLinkTarget("http://arborparentingapp.com/")).toBeNull();
+    expect(appLinkTarget("https://arborparentingapp.com:4000/app")).toBeNull();
+    expect(appLinkTarget("https://name@arborparentingapp.com/")).toBeNull();
   });
 });
 
@@ -163,5 +165,48 @@ describe("H26 the PWA share target keeps the words off the network", () => {
     const sw = readFileSync(new URL("../../public/sw.js", import.meta.url), "utf8");
     expect(sw).toMatch(/req\.mode === "navigate" && \/\^\\\/keep/);
     expect(sw).toContain("Response.redirect(`${self.location.origin}/#${url.pathname}${url.search}`, 303)");
+  });
+});
+
+describe("H26 · owner and switch checks on both sides of the inbox handoff", () => {
+  afterEach(() => { clearKeepInbound(null); vi.unstubAllGlobals(); });
+  it("only the registered route selects the source", () => {
+    expect(parseKeepUrl("arbor://keep?via=voice&text=test")?.via).toBe("share");
+    expect(parseKeepUrl("arbor://keep/plan?via=share&text=test")?.via).toBe("voice");
+    for (const origin of ["https://example.org", "https://arborparentingapp.com:456", "http://arborparentingapp.com"]) {
+      expect(parseKeepUrl(origin + "/keep?text=test")).toBeNull();
+    }
+  });
+  it("a stored admission cannot authorize a read, including on reload", () => {
+    const s = memStore();
+    s.setItem("arbor.keepInbound", JSON.stringify({ to:"plan", via:"share", text:MSG, at:NOW, admitted:true }));
+    expect(takeAdmittedPlan(NOW, s, "a")).toBeNull();
+    expect(admitKeepInbound(NOW, s, "a")).toBe(true);
+    expect(s.getItem("arbor.keepInbound")).toBeNull();
+    expect(takeAdmittedPlan(NOW, s, "b")).toBeNull();
+    expect(takeAdmittedPlan(NOW, s, "a")).toBeNull();
+  });
+  it("the pending message belongs to the first parent who saw it, including when waiting", () => {
+    const s = memStore();
+    holdKeepInbound({to:"plan", via:"share", text:MSG, at:NOW}, s);
+    expect(peekKeepInbound(NOW, s, "a")?.text).toBe(MSG);
+    expect(peekKeepInbound(NOW, s, "b")).toBeNull();
+    expect(s.getItem("arbor.keepInbound")).toBeNull();
+  });
+  it("turning off the switch while navigating discards a previously admitted item", () => {
+    vi.stubGlobal("localStorage",memStore());
+    const s = memStore();
+    holdKeepInbound({to:"plan", via:"share", text:MSG, at:NOW}, s);
+    expect(admitKeepInbound(NOW,s,"a")).toBe(true);
+    localStorage.setItem("arbor.phone",JSON.stringify({a:{share:{on:false}}}));
+    expect(takeAdmittedPlan(NOW,s,"a")).toBeNull();
+    expect(peekKeepInbound(NOW,s,"a")).toBeNull();
+  });
+  it("rejects stale, future or invalid source metadata", () => {
+    const s = memStore();
+    for (const fields of [{at:NOW+1}, {at:NOW-KEEP_INBOUND_TTL_MS}, {via:"unknown"}]) {
+      s.setItem("arbor.keepInbound",JSON.stringify({to:"plan", via:"share", text:MSG, at:NOW, ...fields}));
+      expect(peekKeepInbound(NOW,s,"a")).toBeNull();
+    }
   });
 });

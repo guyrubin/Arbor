@@ -23,7 +23,7 @@ import type { ChildProfile } from "../types";
 const fx = vi.hoisted(() => ({
   docs: new Map<string, Record<string, unknown>>(),
   failCollection: "",
-  serverErase: "ok" as "ok" | "offline",
+  serverErase: "ok" as "ok" | "offline" | "other-child" | "unbound",
   erased: { memoryEvents: 0, shares: 0, consents: 0, consultRequests: 0 },
   /** H05 S2: what the server erase reports it did to the household plan (absent: not reached). */
   familyPlan: null as null | { householdPlanDates: number; legacyPlanDates: number },
@@ -101,6 +101,13 @@ vi.mock("./api", () => ({
     }),
     privacyErase: async (childId: string) => {
       if (fx.serverErase === "offline") throw new Error("synthetic offline");
+      if (fx.serverErase === "other-child" || fx.serverErase === "unbound") {
+        return {
+          ...(fx.serverErase === "other-child" ? { childId: SIBLING } : {}),
+          erased: { ...fx.erased, storageFiles: 3 }, storage: { photos: 1, books: 2 },
+          familyPlan: { householdPlanDates: 77, legacyPlanDates: 77 },
+        };
+      }
       const photoPrefix = `users/synthetic-owner/children/${childId}/`;
       const bookPrefix = `children/${childId}/books/`;
       let photos = 0;
@@ -140,7 +147,7 @@ vi.mock("./bookAssetExport", () => ({
 
 import { CHILD_SUBCOLLECTIONS, HOUSEHOLD_PLAN_EXPORT_SCOPE, eraseEverything, exportChildData, mergeServerPlanSinks } from "./childData";
 import { childSinkIds, erasedRecordCount, OTHER_CHILD_SINKS, subcollectionSinkId } from "./childDataSinks";
-import { receiptFinished } from "./pendingErase";
+import { receiptFinished, readPendingErases, settlePendingErase, finishPendingErases } from "./pendingErase";
 import { parseErased } from "./scopeHomes";
 import { _setComicPageBackend, _resetComicPageStore, getComicPage, type ComicPageBackend, type ComicPageRecord } from "./comicPageStore";
 import { _setHeroRenderBackend, _resetHeroRenderFront, type HeroRenderBackend, type SavedHeroRender } from "./heroRenderStore";
@@ -596,6 +603,50 @@ describe("B-BOOK-20 · the receipt the parent reads reconciles with the ledger",
   const view = (r: Awaited<ReturnType<typeof eraseEverything>>) => receiptView(r.sinks, {
     memoryEvents: r.counts.memoryEvents, shares: r.counts.shares, consents: r.counts.consents ?? 0,
     consultRequests: r.counts.consultRequests ?? 0, storageFiles: r.counts.storageFiles ?? 0, clientDocs: r.counts.clientDocs ?? 0,
+  });
+
+  it.each(["comicPages", "heroRenders", "bookAssets"] as const)("keeps a failed %s device purge pending until only this child's files are gone", async (name) => {
+    const sibling = childRemains(SIBLING);
+    const failure = new Error("synthetic IndexedDB transaction aborted");
+    if (name === "comicPages") vi.spyOn(idb.comic, "delete").mockRejectedValueOnce(failure);
+    if (name === "heroRenders") vi.spyOn(idb.render, "delete").mockRejectedValueOnce(failure);
+    if (name === "bookAssets") vi.spyOn(idb.book, "deleteWhere").mockRejectedValueOnce(failure);
+
+    const first = await eraseEverything(UID, CHILD);
+    expect(childRemains(CHILD)).toHaveLength(1);
+    expect(Object.keys(first.sinks!)).toEqual(childSinkIds(CHILD_SUBCOLLECTIONS));
+    expect(Object.entries(first.sinks!).filter(([, v]) => v === "not-reached")).toEqual([[`device:${name}`, "not-reached"]]);
+    expect(view(first).rows.clientDocs).toBe("not-reached");
+    expect(view(first).finished).toBe(false);
+    expect(settlePendingErase(UID, first)).toBe(false);
+    expect(readPendingErases("other")).toEqual([]);
+    expect(JSON.stringify(readPendingErases(UID))).not.toContain(failure.message);
+
+    await finishPendingErases(UID, id => eraseEverything(UID, id));
+    expect(childRemains(CHILD)).toEqual([]);
+    expect(childRemains(SIBLING)).toEqual(sibling);
+    expect(readPendingErases(UID)).toEqual([]);
+  });
+
+  it.each(["other-child", "unbound"] as const)("leaves server sinks pending for a response marked %s", async response => {
+    const sibling = childRemains(SIBLING);
+    fx.serverErase = response;
+    const first = await eraseEverything(UID, CHILD);
+    expect(receiptFinished(first)).toBe(false);
+    expect(first.childId).toBe(CHILD);
+    for (const sink of OTHER_CHILD_SINKS.filter(s => s.kind === "server" || s.kind === "cloud-storage")) {
+      expect(first.sinks![sink.id], sink.id).toBe("not-reached");
+    }
+    expect(first.sinks!["household:planDates"]).toBe(0);
+    expect(first.sinks!["firestore:familyPlanDates"]).toBe(1);
+    expect(first.counts.memoryEvents).toBe(0);
+    expect(view(first).rows.storageFiles).toBe("not-reached");
+    fx.serverErase = "ok";
+    const finished = mergeErasureReceipts(first, await eraseEverything(UID, CHILD));
+    expect(receiptFinished(finished)).toBe(true);
+    expect(finished.counts.storageFiles).toBe(3);
+    expect(childRemains(CHILD)).toEqual([]);
+    expect(childRemains(SIBLING)).toEqual(sibling);
   });
 
   it("a clean run is finished: every row counts, the title is today's", async () => {

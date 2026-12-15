@@ -17,6 +17,7 @@ function transcript(results: RecognitionResult[]): string {
     .join(" ").replace(/\s+([.,!?;:])/g, "$1");
 }
 type Recognition = {
+  processLocally?: boolean;
   lang: string;
   interimResults: boolean;
   continuous: boolean;
@@ -45,6 +46,10 @@ export function speechSupported(): boolean {
 }
 
 export type DictationOpts = {
+  /** Never allow the browser's remote recognizer. Unsupported engines fail before start. */
+  localOnly?: boolean;
+  /** Discard even a final result and immediately release the microphone. */
+  signal?: AbortSignal;
   continuous?: boolean;
   /** Natural pause after the latest words. Defaults to 4.5s for continuous drafts. */
   silenceFinalizeMs?: number;
@@ -75,12 +80,14 @@ export function startDictation(handlers: DictationHandlers, lang = "en-US", opts
   const finish = (error?: string, release = false) => {
     if (done) return;
     done = true;
+    opts.signal?.removeEventListener("abort", discard);
     clearTimeout(timer);
     const rec = active;
     active = null;
     if (release) {
       try { rec?.abort(); } catch { /* already disconnected */ }
     }
+    if (opts.signal?.aborted) return;
     // A draft may keep the last visible words when the browser omits a final.
     // An unattended conversation turn or a failed recognition uses finals only.
     const text = opts.continuous && !error ? caption : finalText;
@@ -92,6 +99,7 @@ export function startDictation(handlers: DictationHandlers, lang = "en-US", opts
     }
     handlers.onEnd?.();
   };
+  const discard = () => finish(undefined, true);
   const awaitEnd = () => {
     stopping = true;
     clearTimeout(timer);
@@ -114,6 +122,11 @@ export function startDictation(handlers: DictationHandlers, lang = "en-US", opts
     try {
       const rec = new Ctor();
       active = rec;
+      if (opts.localOnly) {
+        if (!("processLocally" in rec)) { finish("unsupported"); return; }
+        rec.processLocally = true;
+        if (rec.processLocally !== true) { finish("unsupported"); return; }
+      }
       let heardAudio = false;
       const recording = () => {
         if (active !== rec || stopping || phase === "finishing") return;
@@ -183,6 +196,8 @@ export function startDictation(handlers: DictationHandlers, lang = "en-US", opts
         : name === "NotFoundError" || name === "NotReadableError" ? "audio-capture" : "start-failed", true);
     }
   };
+  if (opts.signal?.aborted) return stop;
+  opts.signal?.addEventListener("abort", discard, { once: true });
   if (typeof Ctor !== "function") finish("unsupported");
   else begin();
   return stop;

@@ -100,19 +100,23 @@ export async function eraseChildServerData(
   if (!stores.storageBucket) {
     storageNote = "skipped: no storage bucket configured";
   } else {
-    try {
-      const { getStorage } = await import("firebase-admin/storage");
-      const bucket = getStorage().bucket(stores.storageBucket);
-      const [photoFiles] = await bucket.getFiles({ prefix: `users/${uid}/children/${childId}/` });
+    const { getStorage } = await import("firebase-admin/storage");
+    const bucket = getStorage().bucket(stores.storageBucket);
+    // Only a missing bucket on the first listing is a clean no-op. A 404
+    // for one object says nothing about the rest of either prefix.
+    const listing = await bucket.getFiles({ prefix: `users/${uid}/children/${childId}/` }).catch((error: unknown) => {
+      if (error instanceof Error && "code" in error && error.code === 404
+        && /^The specified bucket does not exist\.?$/i.test(error.message)) return null;
+      throw error;
+    });
+    if (listing) {
+      const [photoFiles] = listing;
       await bucket.deleteFiles({ prefix: `users/${uid}/children/${childId}/` });
       const bookFiles = await eraseChildBookAssets(bucket as unknown as BookAssetBucket, childId);
       storageFiles = photoFiles.length + bookFiles;
       storage = { photos: photoFiles.length, books: bookFiles };
       storageNote = `storage prefixes users/{uid}/children/${childId}/ and children/${childId}/books/ removed`;
-    } catch (err: unknown) {
-      // A bucket that was never provisioned is a clean no-op, not a failure.
-      const message = err instanceof Error ? err.message : String(err);
-      if (!/not exist|notFound|404/i.test(message)) throw err;
+    } else {
       storageNote = "bucket not provisioned";
       storage = { photos: 0, books: 0 }; // checked: the bucket holds nothing
     }

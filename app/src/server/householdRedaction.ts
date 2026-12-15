@@ -4,9 +4,9 @@
  *
  * Contract (A2-13 design, 9 Dec 2026):
  *  - When no other child's name occurs in the parent's message lines, the
- *    request takes main's exact single-child path: the selected name, untouched,
- *    goes to `createRedaction` and REDACTION_DIRECTIVE is appended, so the prompt
- *    is byte-identical to before.
+ *    request keeps the single-child template and directive. The selected name
+ *    goes to `createRedaction` after contact masking. The output classifier sees
+ *    aliases even when a suffix directly touches a restored name.
  *  - Otherwise each name gets a lettered alias, `[Child A]` (the selected child,
  *    when there is one), `[Child B]`, …, applied to the message lines only (the
  *    prompt template is never rewritten). Every occurrence of every name is a
@@ -214,11 +214,26 @@ export type FamilyPlanPrivacy = {
 export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown, lines: readonly string[], uncut?: readonly string[]): FamilyPlanPrivacy {
   // Main's exact call: the raw selected name, never truncated.
   const single = createRedaction(typeof selectedRaw === "string" ? selectedRaw : undefined);
+  const contact = createRedaction(null);
+  const norm = (t: string) => t.replace(/\s+/g, " ").trim();
+  /** Restored text → the model's own text for it (aliases intact), per request only. */
+  const modelText = new Map<string, string>();
   const singlePath: FamilyPlanPrivacy = {
     lines: [...lines],
-    prompt: (p) => single.redact(p) + REDACTION_DIRECTIVE,
-    restoreReply: (r) => single.restoreDeep(r),
-    hide: (t) => t,
+    prompt: (p) => single.redact(contact.redact(p)) + REDACTION_DIRECTIVE,
+    restoreReply: (reply) => {
+      // Re-matching a name after restoration misses aliases next to digits or
+      // an underscore. Keep the original title for the second provider call.
+      const raw = reply as { familyPlanItems?: unknown; items?: unknown } | null;
+      const items = raw?.familyPlanItems ?? raw?.items;
+      if (Array.isArray(items)) {
+        for (const item of items) {
+          if (typeof item?.title === "string") modelText.set(norm(single.restore(item.title)), item.title);
+        }
+      }
+      return single.restoreDeep(reply);
+    },
+    hide: (t) => single.redact(contact.redact(modelText.get(norm(t)) ?? t)),
     household: false,
   };
 
@@ -241,7 +256,6 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
   }
   if (!listed.length) return singlePath;
 
-  const contact = createRedaction(null);
   // Emails and phone numbers first, so a name inside an address never splits it.
   const cutLines = lines.map((l) => contact.redact(l));
   const all = selected ? [selected, ...listed] : listed;
@@ -395,9 +409,6 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
     });
     return { text: out, lost };
   };
-  const norm = (t: string) => t.replace(/\s+/g, " ").trim();
-  /** Restored text → the model's own text for it (aliases intact). */
-  const modelText = new Map<string, string>();
   const restoreValue = (value: unknown, line: number | null, key?: string): { value: unknown; lost: boolean } => {
     if (typeof value === "string") {
       // Every field but a quote gets the profile name back, as on main.
@@ -463,7 +474,7 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
     return words.slice(1).map((_, k) => ({ i, re: new RegExp(`(?<![${WORD}])(${PREFIX}{0,3}?)${namePattern(words.slice(0, words.length - 1 - k).join(" "))}\\s*$`, "iu") }));
   }));
   // Text restore wrote is screened as the model wrote it; any other text is re-matched.
-  const hide = (text: string) => modelText.get(norm(text)) ?? trailing().reduce((t, { i, re }) => t.replace(re, (_m, prefix: string) => `${prefix}[Child ${LETTERS[i]}]`), alias(text, 0, null, true));
+  const hide = (text: string) => contact.redact(modelText.get(norm(text)) ?? trailing().reduce((t, { i, re }) => t.replace(re, (_m, prefix: string) => `${prefix}[Child ${LETTERS[i]}]`), alias(text, 0, null, true)));
 
   return { lines: aliasedLines, prompt, restoreReply, hide, household: true };
 }

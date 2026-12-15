@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as fs from "node:fs";
+import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { createTestConfig } from "../testConfig.js";
 import { PROMPT_VERSIONS } from "../ai/prompts.js";
@@ -239,6 +240,31 @@ describe("EVAL-6 — stale-suite prompt-version warnings", () => {
 
 // ── The real repo passes its own gate ───────────────────────────────────────
 describe("check:acceptance — the shipped evals/ tree is green", () => {
+  it("B-AI-11 fails the operator check if the companion suite disappears or a route pin is removed", () => {
+    const root = fs.mkdtempSync(path.join(tmpdir(), "arbor-companion-"));
+    try {
+      const evals = path.join(root, "evals");
+      fs.mkdirSync(evals);
+      fs.copyFileSync(path.join(REPO_ROOT, "evals/pinned-models.json"), path.join(evals, "pinned-models.json"));
+      expect(runOfflineAcceptance(root).globalErrors).toContain("companion-loop-v1 is missing (B-AI-11)");
+
+      for (const gate of ["app/src/routes/companionLoopEval.test.ts", "app/scripts/eval-judge.mts"]) {
+        fs.mkdirSync(path.dirname(path.join(root, gate)), { recursive: true });
+        fs.copyFileSync(path.join(REPO_ROOT, gate), path.join(root, gate));
+      }
+      const name = "companion-loop-v1.eval.json";
+      const suite = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "evals", name), "utf8"));
+      delete suite.routeModelPins.analysis_structured;
+      fs.writeFileSync(path.join(evals, name), JSON.stringify(suite));
+      const { reports, globalErrors } = runOfflineAcceptance(root);
+      expect(globalErrors).toEqual([]);
+      expect(reports[0].errors).toEqual(["companion-loop-v1 route model pin mismatch: analysis_structured"]);
+      expect(reports[0].liveScenarioCount).toBe(0);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("every authored suite passes schema + deterministic checks and pins are drift-free", () => {
     const { reports, globalErrors } = runOfflineAcceptance(REPO_ROOT);
     expect(globalErrors).toEqual([]);

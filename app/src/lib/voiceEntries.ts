@@ -42,6 +42,14 @@ export interface VoiceEntry {
 
 /** Every source file (relative to src/) that opens the microphone. */
 export const VOICE_ENTRIES: Readonly<Record<string, VoiceEntry>> = {
+  "components/familyPlan/VoiceNote.tsx": {
+    review: "draft-field",
+    evidence: {
+      "components/familyPlan/VoiceNote.tsx": ["localOnly: true", "onText(words)"],
+      "components/familyPlan/ReviewSheet.tsx": ["onClick={() => void read()}", "await plan.addDates(", "c.reviewKeepN", "c.reviewNotNow"],
+    },
+    why: "Parent-only on-device dictation fills the editable school message. Find dates drafts suggestions. Only the parent's choices join the household plan.",
+  },
   "components/care/r2/speech/ClipCoach.tsx": {
     review: "clip-notes",
     evidence: {
