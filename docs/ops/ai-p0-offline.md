@@ -27,7 +27,7 @@ Expect `PENDING` for live companion orchestration. Deterministic output cannot m
 
 ## B-AIOPS-02
 
-Only tests inject [MonthlyFamilyBudget](../../app/src/server/monthlyFamilyBudget.ts) through `LiveBudgetStore`. The application continues to select the daily policy. The single-process ledger serializes holds by server-resolved family and UTC month. One shared backend is required across the test clients. All prices and money ceilings are synthetic integer millionths of a US dollar. No monetary defaults are supplied.
+Only tests inject [MonthlyFamilyBudget](../../app/src/server/monthlyFamilyBudget.ts) through `LiveBudgetStore`. The application continues to select the daily policy. The single-process ledger serializes holds by server-resolved family and UTC month. One shared backend is required across the test clients. Queued reservations read the UTC month after acquiring the household. An interrupted transaction rolls back its changes, and a caller cannot change a committed hold through a retained reference. All prices and money ceilings are synthetic integer millionths of a US dollar. No monetary defaults are supplied.
 
 | Test boundary | Result required |
 | --- | --- |

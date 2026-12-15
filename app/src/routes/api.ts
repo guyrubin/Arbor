@@ -2612,6 +2612,12 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
     }
     // H12 · D3: after the trial the gate deferred its 402 here — after the crisis screen, before any model call.
     if (sendDeferredTrialEnded(req, res)) return;
+    // The parent sheet already enforces MESSAGE_MAX. At the HTTP boundary
+    // never turn a split contact or name at that limit into provider input.
+    if (text.length > MESSAGE_MAX) {
+      res.status(400).json({ error: "Message exceeds the length limit" });
+      return;
+    }
     const lines = messageLines(message);
     if (!lines.length) {
       res.status(400).json({ error: "A message (text) is required" });
@@ -2675,7 +2681,8 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
         res.status(504).json(DEADLINE_ERROR);
         return;
       }
-      logger.error("Arbor family-plan extract error", error, { requestId: requestIdOf(req) });
+      // A provider exception can echo the input in its message or stack.
+      logger.error("Arbor family-plan extract error", undefined, { requestId: requestIdOf(req) });
       res.status(500).json({ error: "Could not read the message" });
     }
   });

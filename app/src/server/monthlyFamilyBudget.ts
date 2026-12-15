@@ -44,25 +44,40 @@ type Hold = {
  * or throw. A backend supplies its own clock inside that transaction. With
  * no day argument, select the current month inside the same critical section. */
 export type MonthlyLedger = {
-  transact<T>(familyId: string, day: string | undefined, work: (holds: Map<string, Hold>, now: number) => T): Promise<T>;
+  transact<T>(familyId: string, day: string | undefined, work: (holds: Map<string, Hold>, now: number) => T | Promise<T>): Promise<T>;
 };
 
-/** Synthetic/single-process adapter. No await separates the read and commit.
- * Different route instances must share this backend. No durable store is
+/** Synthetic/single-process adapter. Different route instances must share
+ * this backend. Transactions queue by family, including across a UTC month
+ * boundary. Work must not re-enter the same family. No durable store is
  * registered, and the app's default quota factory does not import this file. */
 export class LocalMonthlyLedger implements MonthlyLedger {
   private readonly months = new Map<string, Map<string, Hold>>();
+  private readonly tails = new Map<string, Promise<void>>();
   constructor(private readonly clock = Date.now) {}
 
-  async transact<T>(familyId: string, day: string | undefined, work: (holds: Map<string, Hold>, now: number) => T) {
-    const now = this.clock();
-    if (!familyId.trim() || !count(now) || !Number.isFinite(new Date(now).valueOf())) throw new Error("Invalid family budget scope");
-    const period = day ?? liveBudgetDay(now);
-    const key = JSON.stringify([familyId, period.slice(0, 7)]);
-    const holds = new Map(this.months.get(key));
-    const result = work(holds, now);
-    this.months.set(key, holds);
-    return result;
+  async transact<T>(familyId: string, day: string | undefined, work: (holds: Map<string, Hold>, now: number) => T | Promise<T>) {
+    if (!familyId.trim()) throw new Error("Invalid family budget scope");
+    const previous = this.tails.get(familyId);
+    let release!: () => void;
+    const tail = new Promise<void>(resolve => { release = resolve; });
+    this.tails.set(familyId, tail);
+    try {
+      if (previous) await previous;
+      const now = this.clock();
+      if (!count(now) || !Number.isFinite(new Date(now).valueOf())) throw new Error("Invalid family budget scope");
+      const period = day ?? liveBudgetDay(now);
+      const key = JSON.stringify([familyId, period.slice(0, 7)]);
+      // Copy on both boundaries. A failed callback can mutate a hold, and a
+      // successful callback can retain a reference in its return value.
+      const holds = structuredClone(this.months.get(key) ?? new Map<string, Hold>());
+      const result = await work(holds, now);
+      this.months.set(key, structuredClone(holds));
+      return result;
+    } finally {
+      if (this.tails.get(familyId) === tail) this.tails.delete(familyId);
+      release();
+    }
   }
 }
 

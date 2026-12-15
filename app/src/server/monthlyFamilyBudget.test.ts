@@ -187,4 +187,59 @@ describe("integer money ceiling and trusted final settlement", () => {
     const outage = new MonthlyFamilyBudget({ transact: async () => { throw new Error("outage"); } }, () => policy);
     await expect(outage.reserve(member)).rejects.toThrow("outage");
   });
+
+  it("rolls back mutated holds even when a transaction fails after an await", async () => {
+    const h = granted(await budget.reserveTurn(turn));
+    await expect(ledger.transact(member.familyId, h.day, async (holds) => {
+      const saved = holds.get(h.id)!;
+      saved.billedMicros = 0;
+      await Promise.resolve();
+      holds.clear();
+      throw new Error("interrupted");
+    })).rejects.toThrow("interrupted");
+    expect(await snapshot()).toMatchObject({ committedMs: 30_000, committedMicros: 20 });
+  });
+
+  it("does not leak mutable references through the ledger result", async () => {
+    const h = granted(await budget.reserveTurn(turn));
+    const copy = await ledger.transact(member.familyId, h.day, (holds) => holds.get(h.id)!);
+    copy.billedMicros = 0;
+    expect(await snapshot()).toMatchObject({ committedMicros: 20 });
+  });
+
+  it("a pending transaction cannot lend uncommitted time or money to the next member", async () => {
+    policy.ceilingMicros = 20;
+    const h = granted(await budget.reserveTurn(turn));
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    let entered!: () => void;
+    const started = new Promise<void>(resolve => { entered = resolve; });
+    const first = ledger.transact(member.familyId, h.day, async (holds) => {
+      holds.clear();
+      entered();
+      await pending;
+      throw new Error("lost receipt");
+    });
+    await started;
+    const second = budget.reserveTurn({ ...turn, uid: member.uid });
+    release();
+    await expect(first).rejects.toThrow("lost receipt");
+    expect(await second).toMatchObject(resting);
+    expect(await snapshot()).toMatchObject({ committedMicros: 20 });
+  });
+
+  it("takes the UTC month after acquiring the household and does not stall another household", async () => {
+    now = Date.UTC(2032, 0, 31, 23, 58);
+    const h = granted(await budget.reserveTurn(turn));
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    const first = ledger.transact(member.familyId, h.day, () => pending);
+    const next = snapshot();
+    try {
+      expect(await budget.peek(other.familyId, other.plan)).toMatchObject({ committedMicros: 0 });
+      now = Date.UTC(2032, 1, 1);
+    } finally { release(); }
+    await first;
+    expect(await next).toMatchObject({ committedMicros: 0, resetAt: Date.UTC(2032, 2, 1) });
+  });
 });
