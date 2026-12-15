@@ -19,6 +19,7 @@ import ProgramKidWorldDoor from "./ProgramKidWorldDoor";
 import { programKidWorldDoor } from "./programKidWorld";
 import ProgramRunNow, { EnrolmentWriteLine, trackEnrolmentWrite, type EnrolmentWrite, type EnrolmentWriteKind } from "./ProgramRunNow";
 import { fmtDayV10 } from "../../lib/formatDate";
+import { programRenderable } from "../../content/pilotRenderable";
 import { programById, programMeta, programWeek } from "../../content/programs";
 import type { FamilyGoal } from "../../lib/goals";
 import {
@@ -646,7 +647,7 @@ export default function ProgramPage() {
       if (seen.has(e.programId)) continue;
       const program = programById(e.programId);
       const meta = programMeta(e.programId);
-      if (!program || !meta) continue;
+      if (!program || !meta || !programRenderable(program, now)) continue;
       seen.add(e.programId);
       out.push({ id: e.programId, name: lang === "he" ? meta.name.he : meta.name.en, status: e.status as "active" | "paused", week: programWeekAt(e, program, now) });
     }

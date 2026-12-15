@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderablePractices } from "../content/pilotRenderable";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
@@ -21,7 +22,7 @@ const tick = async () => { for (let index = 0; index < 12; index++) await Promis
 /** Exercise the actual hook with controlled effects and asynchronous I/O.
  * This follows the repository's callback harness pattern; it is not a claim
  * of browser-mounted React evidence. No Firebase or network call can escape. */
-function harness() {
+function harness(day = DAY) {
   const slots: any[] = [];
   let cursor = 0, dirty = false, disposed = false;
   let effects: (() => void)[] = [];
@@ -77,8 +78,9 @@ function harness() {
     "../context/LanguageContext": { useLanguage: () => language },
     "../lib/api": { authHeaders: async () => ({}) },
     "../lib/kpiEvents": { trackLoopContinued: vi.fn() },
-    "../practice/signals": { dayKey: () => DAY },
+    "../practice/signals": { dayKey: () => day },
     "../ai/journalContext": { WHY_MAX: 240 },
+    "../content/pilotRenderable": { renderablePractices },
     "../lib/pauseArbor": { isArborPaused: () => false, PAUSE_EVENT: "arbor:pause" },
   };
   const module = { exports: {} as { useTodaysFocus: typeof useTodaysFocus } };
@@ -108,6 +110,23 @@ beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date(`${DAY}T12:00:0
 afterEach(() => { vi.useRealTimers(); });
 
 describe("Today's Focus asynchronous scope and cache ownership", () => {
+  it("never renders a saved expired practice or writes a stale response from an old server", async () => {
+    vi.setSystemTime(new Date("2026-12-03T00:00:00Z"));
+    const item: Focus = { ...validFocus("Retired suggestion"), dateKey: "2026-12-03", generatedAt: "2026-12-02T23:59:59.999Z", practiceId: "pr-sleep-08", practiceVia: "ai" };
+    const h = harness("2026-12-03");
+    h.render();
+    h.reads[0].pending.resolve(snapshot(item));
+    await tick();
+    expect(h.render().focus).toBeNull();
+    await tick();
+    expect(h.fetches).toHaveLength(1);
+    h.fetches[0].pending.resolve({ ok: true, json: async () => item });
+    await tick();
+    expect(h.render().focus).toBeNull();
+    expect(h.setDoc).not.toHaveBeenCalled();
+    expect(h.fetch).toHaveBeenCalledTimes(1);
+    h.unmount();
+  });
   it("waits for a valid cache before deciding to generate, including a fresh home mount", async () => {
     const first = harness();
     expect(first.render()).toMatchObject({ focus: null, loading: true, error: false });
