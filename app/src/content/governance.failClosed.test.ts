@@ -1,7 +1,7 @@
 /**
  * Arbor 3.0 V15 E02 (lane C) — fail-closed negatives for every runtime consumer of
  * pilotWindow / pilotRelease / governance that lacked one: the exact pilot expiry
- * instant (2027-03-01T00:00:00+02:00 = 2027-02-28T22:00:00Z, no DST on that date),
+ * instant (2026-12-03T00:00:00Z),
  * the default wall-clock path (fixed with vi.setSystemTime), an unreadable clock,
  * draft/withdrawn/retired records, wrong locale, unknown or out-of-range age and
  * missing rights. Pure-function tests; synthetic fixtures only.
@@ -24,7 +24,7 @@ import { programSharedObjectOn } from "../lib/programs/sharedObject";
 import { canComposePlan, PATTERN_IDS } from "../lib/library/plans/planVisibility";
 import type { MilestoneExampleMedia } from "../types";
 
-const EXPIRY_UTC = Date.UTC(2027, 1, 28, 22, 0, 0, 0);
+const EXPIRY_UTC = Date.UTC(2026, 11, 3);
 const LAST = new Date(EXPIRY_UTC - 1);
 const AT = new Date(EXPIRY_UTC);
 const BAD = new Date(Number.NaN);
@@ -32,8 +32,8 @@ const hitting = () => hardMomentCards.find((card) => card.id === "hitting")!;
 const store = (v: string | null) => ({ getItem: () => v });
 afterEach(() => { vi.useRealTimers(); });
 
-describe("pilot expiry instant (+02:00, DST-free)", () => {
-  it("PILOT_BETA_UNTIL is exactly 2027-02-28T22:00:00.000Z, and every pilot release uses it", () => {
+describe("unsigned clinical cutoff (UTC)", () => {
+  it("PILOT_BETA_UNTIL is exactly 2026-12-03T00:00:00.000Z for hard moments", () => {
     expect(Date.parse(PILOT_BETA_UNTIL)).toBe(EXPIRY_UTC);
     expect(Date.parse(HARD_MOMENT_PILOT.expiresAt)).toBe(EXPIRY_UTC);
   });
@@ -46,7 +46,7 @@ describe("pilot expiry instant (+02:00, DST-free)", () => {
     expect(pilotBetaOpen()).toBe(false);
     expect(pilotFlagOn(null)).toBe(false);
     expect(pilotFlagOn(undefined)).toBe(false);
-    expect(pilotFlagOn("yes")).toBe(false); // only the literal "1" overrides the window
+    expect(pilotFlagOn("yes")).toBe(false);
   });
   it("an unreadable clock keeps every unset device flag dark", () => {
     expect(pilotFlagOn(null, BAD)).toBe(false);
@@ -69,20 +69,20 @@ describe("pilot expiry instant (+02:00, DST-free)", () => {
   });
 });
 
-describe("draft practices and programs have their own window (owner decision, Guy, 6 Dec 2026)", () => {
-  const P_EXPIRY_UTC = Date.UTC(2027, 7, 31, 21, 0, 0, 0); // 2027-09-01T00:00:00+03:00 (IDT)
-  it("PRACTICE_PILOT_UNTIL is exactly 2027-08-31T21:00:00.000Z, later than PILOT_BETA_UNTIL", () => {
+describe("draft practices and programs share the clinical ceiling", () => {
+  const P_EXPIRY_UTC = Date.UTC(2026, 11, 3);
+  it("PRACTICE_PILOT_UNTIL is exactly 2026-12-03T00:00:00.000Z", () => {
     expect(Date.parse(PRACTICE_PILOT_UNTIL)).toBe(P_EXPIRY_UTC);
-    expect(Date.parse(PRACTICE_PILOT_UNTIL)).toBeGreaterThan(Date.parse(PILOT_BETA_UNTIL));
+    expect(Date.parse(PRACTICE_PILOT_UNTIL)).toBe(Date.parse(PILOT_BETA_UNTIL));
   });
-  it("at the Learn/hard-moment instant drafts stay open; at their own instant and on a bad clock they close", () => {
+  it("drafts close at the hard-moment instant and on a bad clock", () => {
     const draft = PRACTICES.find((p) => p.reviewStatus === "draft")!;
-    expect(practiceRenderable(draft, AT)).toBe(true);
+    expect(practiceRenderable(draft, AT)).toBe(false);
     expect(practiceRenderable(draft, new Date(P_EXPIRY_UTC - 1))).toBe(true);
     expect(practiceRenderable(draft, new Date(P_EXPIRY_UTC))).toBe(false);
     expect(practiceRenderable(draft, BAD)).toBe(false);
     for (const program of PROGRAMS.filter((p) => p.reviewStatus === "draft")) {
-      expect(programRenderable(program, AT)).toBe(true);
+      expect(programRenderable(program, AT)).toBe(false);
       expect(programRenderable(program, new Date(P_EXPIRY_UTC - 1))).toBe(true);
       expect(programRenderable(program, new Date(P_EXPIRY_UTC))).toBe(false);
       expect(programRenderable(program, BAD)).toBe(false);

@@ -1,6 +1,6 @@
 /**
  * Arbor 3.0 V15 E02 (lane C) — the Learn editorial pilot at the exact expiry instant
- * (2027-03-01T00:00:00+02:00 = 2027-02-28T22:00:00Z), on the default wall clock.
+ * (2026-12-03T00:00:00+02:00 = 2026-12-02T22:00:00Z), on the default wall clock.
  * The live registry (learnCards.ts) is assembled at module load, so this pins the
  * gate it is assembled through; expiry takes effect on the next load by design.
  */
@@ -10,7 +10,7 @@ import { LEARN_CARDS_BATCH4B } from "./learnCardsBatch4b";
 import { LEARN_PILOT, isLearnPilotPublishable, publishedLearnPilotCards } from "./learnPilotRelease";
 
 const BATCH4 = [...LEARN_CARDS_BATCH4A, ...LEARN_CARDS_BATCH4B];
-const EXPIRY_UTC = Date.UTC(2027, 1, 28, 22, 0, 0, 0);
+const EXPIRY_UTC = Date.UTC(2026, 11, 2, 22);
 afterEach(() => { vi.useRealTimers(); });
 
 describe("LL-B4 pilot expiry boundary", () => {

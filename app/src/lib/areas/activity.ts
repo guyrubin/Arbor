@@ -76,7 +76,7 @@ export function nextPracticeOnShelf(p: Pick<Practice, "id" | "shelf" | "ageMonth
 const sourceLine = (src: { org: string; title: string; url?: string }): ActivitySourceLine =>
   ({ label: `${src.org} · ${src.title}`, ...(src.url ? { url: src.url } : {}) });
 
-export function practiceActivity(p: Practice, lang: ActivityLang, childName = "", gender?: ChildGenderish): AreaActivity {
+export function practiceActivity(p: Practice, lang: ActivityLang, childName = "", gender?: ChildGenderish, practices: readonly Practice[] = PRACTICES): AreaActivity {
   const featured = FEATURED_FIELDS[p.id];
   const tech = TECHNIQUE_FIELDS[p.evidence.technique];
   const adapt = PRACTICE_ADAPTATIONS[p.id];
@@ -85,7 +85,7 @@ export function practiceActivity(p: Practice, lang: ActivityLang, childName = ""
   const extra = loc(featured?.step, lang, gender);
   if (extra) steps.push(extra);
   const next = loc(featured?.next, lang, gender) ?? (() => {
-    const n = nextPracticeOnShelf(p);
+    const n = nextPracticeOnShelf(p, practices);
     return n ? practiceTryTitle(n, lang, childName, gender) : null;
   })();
   return {
