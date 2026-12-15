@@ -6,6 +6,7 @@ import { countOn } from './fiveFriendSunRules';
  * circle order: Sprout, Aya, Pep, Chock. */
 export const FIVE_FRIEND_SUN_COPY = {
   en: {
+    route: 'Or pick a hop. Each sun brings a friend.', pick: 'Pick a hop',
     hear: 'Hear it again',
     title: 'Five-Friend Sun', description: 'Count on. Make room.', instruction: 'Hop along the number path and bring every friend into the circle.',
     ready: 'Hop along the number path. Every friend who comes lights a ray of the sun.', start: 'Start',
@@ -24,6 +25,7 @@ export const FIVE_FRIEND_SUN_COPY = {
     farPad: 'Chock’s pad, far away. Tap to bring it into the circle.',
   },
   he: {
+    route: 'או בוחרים קפיצה. בכל שמש מצטרף חבר.', pick: 'בחירת קפיצה',
     hear: 'לשמוע שוב',
     title: 'שמש חמשת החברים', description: 'סופרים הלאה. מפנים מקום.', instruction: 'קופצים לאורך שביל המספרים ומביאים את כל החברים למעגל.',
     ready: 'קופצים לאורך שביל המספרים. עם כל חבר שמגיע נדלקת עוד קרן של השמש.', start: 'מתחילים',

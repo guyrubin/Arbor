@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Play, RotateCw } from 'lucide-react';
+import { ArrowUp, ChevronLeft, ChevronRight, Play, RotateCw, Sun } from 'lucide-react';
 import { selectionHaptic } from '../../../../../lib/native';
 import { useLanguage } from '../../../../../context/LanguageContext';
 import { useArborOptional } from '../../../../../context/ArborContext';
@@ -64,9 +64,19 @@ export default function FiveFriendSun() {
     if (next === 'sun') { setPhase('sun'); later(SUN_MS, () => setPhase('done')); return; }
     setPhase('hop'); later(JOIN_MS, () => settle(to, have + 1));
   };
-  const turn = () => {
+  const most = Math.min(spinMax(challenge), PATH_END - position);
+  const turn = (planned?: number) => {
     if (phaseRef.current !== 'spin') return;
-    const next = spinFor(challenge, position);
+    const next = planned ?? spinFor(challenge, position);
+    if (next > most) return;
+    if (planned) {
+      // A chosen hop goes straight to counting. Spinning remains an
+      // alternative for children who want a surprise.
+      void selectionHaptic(); kidSfx('tap');
+      setWheel(from => wheelTurn(from, next, spinMax(challenge)));
+      setSpin(next); setMisses(0); setWobble(0); setStatus(''); setPhase('count');
+      return;
+    }
     if (next < 1) return;
     // The wheel clicks as it turns; the hop is only named once it stops (B-GAME-46).
     void selectionHaptic(); kidSfx('tap'); setWheel(from => wheelTurn(from, next, spinMax(challenge))); setSpin(next); setMisses(0); setWobble(0); setStatus(''); setPhase('turning');
@@ -126,7 +136,7 @@ export default function FiveFriendSun() {
               </div>
               {SUN_SEATS.map((who, seat) => {
                 const sitting = seat < seated, glad = fresh === seat || phase === 'sun';
-                return <span key={who} className="sun-seat" data-seat={seat} data-here={sitting} data-fresh={fresh === seat} data-gap={seat === CHOCK_SEAT && phase === 'make-room'} aria-hidden="true">
+                return <span key={who} className="sun-seat" data-seat={seat} data-here={sitting} data-next={seat === seated && phase === 'spin'} data-fresh={fresh === seat} data-gap={seat === CHOCK_SEAT && phase === 'make-room'} aria-hidden="true">
                   {(sitting || seat !== CHOCK_SEAT) && <BopSprite name={SEAT_PADS[seat]} size={44} className="sun-seat__pad" />}
                   {sitting && (who === 'sprout' ? <AdventureSprout className="sun-seat__friend" size={48} speaking={guide.speaking} action={glad ? 'celebrate' : 'listen'} />
                     : who === 'hero' ? <StudioPlayHero className="sun-seat__friend" size={58} pose="cheer" celebrate />
@@ -142,7 +152,13 @@ export default function FiveFriendSun() {
               <span className="sun-mat" role="img" aria-label={w.mat} />
               {PADS.map(pad => {
                 const cell = padCell(pad);
-                return <button type="button" key={pad} className="bop-piece sun-pad" style={{ gridColumn: cell.column + 1, gridRow: 2 - cell.row }} data-pad={pad} data-row={cell.row} data-here={pad === at} data-hint={pad === hinted} data-wobble={pad === wobble} disabled={phase !== 'count'} aria-label={sunLine(pad === at ? w.padHero : w.pad, sunNumber(w, pad))} onClick={() => tapPad(pad)}>
+                const reachable = pad > position && pad <= position + most;
+                const meeting = pad === (seated + 1) * 2;
+                const Arrow = pad === 6 ? ArrowUp : (pad < 6) !== (lang === 'he') ? ChevronRight : ChevronLeft;
+                return <button type="button" key={pad} className="bop-piece sun-pad" style={{ gridColumn: cell.column + 1, gridRow: 2 - cell.row }} data-pad={pad} data-near={reachable} data-past={pad < at} data-meeting={meeting} data-row={cell.row} data-here={pad === at} data-hint={pad === hinted} data-wobble={pad === wobble} disabled={phase !== 'count'} aria-label={sunLine(pad === at ? w.padHero : w.pad, sunNumber(w, pad))} onClick={() => tapPad(pad)}>
+                  {pad > at && (meeting || reachable) && <span className="sun-next" aria-hidden="true">
+                    {meeting ? <Sun size={19} strokeWidth={2.7} /> : <Arrow size={20} strokeWidth={3} />}
+                  </span>}
                   <BopSprite name="pad-cream" size={50} flat />
                   <span className="bop-chip sun-pad__chip" data-dots={pad} aria-hidden="true">{Array.from({ length: pad }, (_, dot) => <i key={dot} />)}</span>
                   {pad === position && <span className="sun-pad__burst" key={position} aria-hidden="true">{Array.from({ length: 6 }, (_, ray) => <span key={ray} style={{ '--ray': ray } as CSSProperties} />)}</span>}
@@ -156,11 +172,14 @@ export default function FiveFriendSun() {
           {phase === 'sun' && <div className="sun-confetti" aria-hidden="true">{Array.from({ length: 14 }, (_, petal) => <span key={petal} style={{ '--petal': petal } as CSSProperties} />)}</div>}
         </div>
         {guide.muted && <p className="adventure-quiet">{w.quiet}</p>}
+        {phase === 'spin' && <span className="sun-plan">
+          {w.route}
+        </span>}
         <p className="adventure-status" role="status">{status}</p>
         <div className="adventure-actions">
           {phase === 'ready'
             ? <button type="button" className="studio-game-button-v2 studio-game-button-v2--primary adventure-go" onClick={() => setPhase('spin')}><Play size={21} aria-hidden="true" />{w.start}</button>
-            : <button type="button" className="sun-spinner" data-face={spin} data-ready={phase === 'spin'} data-faces={spinMax(challenge)} disabled={phase !== 'spin'} aria-label={phase === 'turning' ? w.turning : spin ? sunLine(w.spinnerShows, sunNumber(w, spin)) : w.spinner} onClick={turn}>
+            : <><button type="button" className="sun-spinner" data-face={spin} data-ready={phase === 'spin'} data-faces={spinMax(challenge)} disabled={phase !== 'spin'} aria-label={phase === 'turning' ? w.turning : spin ? sunLine(w.spinnerShows, sunNumber(w, spin)) : w.spinner} onClick={() => turn()}>
               {/* The wheel: one wedge per hop it can ask for, each marked with its dots. It turns, and the wedge under the pointer is the hop. */}
               <span className="sun-wheel" aria-hidden="true" style={{ '--wheel-turn': `${wheel}deg` } as CSSProperties}>
                 {Array.from({ length: spinMax(challenge) }, (_, wedge) => <span key={wedge} className="sun-wheel__wedge" style={{ '--wedge': wedge, '--wedges': spinMax(challenge) } as CSSProperties}>{Array.from({ length: wedge + 1 }, (_, dot) => <span key={dot} className="sun-wheel__dot" />)}</span>)}
@@ -168,7 +187,13 @@ export default function FiveFriendSun() {
               <span className="sun-spinner__hub" key={spin ? `hub-${wheel}` : 'hub-idle'}>
                 {spin ? <span className="sun-spinner__pips" aria-hidden="true">{Array.from({ length: spin }, (_, index) => <i key={index} />)}</span> : <RotateCw size={26} aria-hidden="true" />}
               </span>
-            </button>}
+            </button>
+            {phase === 'spin' && <div className="sun-options" role="group" aria-label={w.pick}>
+              {Array.from({ length: most }, (_, i) => <button type="button" key={i} data-plan={i + 1}
+                aria-label={w.hopFirst[i]} onClick={() => turn(i + 1)}>
+                {Array.from({ length: i + 1 }, (_, j) => <i key={j} aria-hidden="true" />)}
+              </button>)}
+            </div>}</>}
         </div>
       </section>}
   </GameShell>;

@@ -175,3 +175,5 @@
 @media (forced-colors: active) {
   .pb-toy:focus-visible { border: 2px solid ButtonText; }
 }
+
+.pb-root[data-spread="0"][data-pb-launched="false"] :is([data-pb-steer], [data-pb-wheel]) { display: none; }
