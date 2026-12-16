@@ -1,12 +1,10 @@
 /** The Lost Tune's beat clock: one clock for every piece (a piece turned on mid-loop joins on the
- *  very next step, in time), a drift-free schedule, a bounded show that ends on its own, strums
- *  past the sound bank's de-dupe, and every note in the Sound Workshop's own key and clips. */
+ *  very next step, in time), a drift-free schedule, a bounded show that ends on its own, distinct chord voices, and every note in the Sound Workshop's own key and clips. */
 import { describe, expect, it } from "vitest";
-import { DEDUPE_MS } from "../../../audio/kidSoundBank";
-import { STUDIO3_PENTATONIC, semitoneRate, studio3RoomSfx } from "../../studio3/studio3Sfx";
+import { STUDIO3_PENTATONIC, studio3RoomSfx } from "../../studio3/studio3Sfx";
 import {
-  BAND_BASS, BAND_BEAT, BAND_GAIN, BAND_MELODIES, BAND_SHOW_LOOPS, BAND_SPARKLE, BAND_STEPS, BAND_STEP_MS, BAND_STRUM_MS,
-  bandDelayTo, bandHits, bandLoopOf, bandOwnLine, bandSchedule, bandShowOver, bandStepOf,
+  BAND_BASS, BAND_BEAT, BAND_GAIN, BAND_MELODIES, BAND_SHOW_LOOPS, BAND_SPARKLE, BAND_STEPS, BAND_STEP_MS,
+  bandDelayTo, bandHits, bandLoopOf, bandOwnLine, bandShowOver, bandStepOf,
 } from "./bandClock";
 import { BAND_LAYERS, type BandLayer } from "./bandRules";
 
@@ -67,12 +65,11 @@ describe("the pieces' sound", () => {
   it("the melodies leave the sparkles' steps free", () => {
     BAND_SPARKLE.forEach((note, step) => { if (note !== null) { expect(BAND_MELODIES.valley[step]).toBeNull(); expect(BAND_MELODIES.hop[step]).toBeNull(); } });
   });
-  it("two notes on one clip in a step strum past the bank's de-dupe; different clips start together", () => {
-    const sched = bandSchedule(bandHits(ALL, 0, "valley"));
-    const drum = sched.filter((s) => s.hit.sfx === "drum-tap").map((s) => s.at);
-    expect(drum).toEqual([0, BAND_STRUM_MS]);
-    expect(BAND_STRUM_MS).toBeGreaterThan(DEDUPE_MS);
-    expect(sched.find((s) => s.hit.sfx === "chimes")?.at).toBe(0);
+  it("opens with three distinct voices and leaves each at its correct pitch", () => {
+    const hits = bandHits(ALL, 0, "valley");
+    expect(hits.map((h) => h.sfx)).toEqual(expect.arrayContaining(["drum-2", "marimba-g4", "harp-e5-1"]));
+    expect(hits.find((h) => h.layer === "bass")?.rate).toBe(0.5);
+    expect(hits.find((h) => h.layer === "melody")?.rate).toBe(1);
   });
   it("nothing is loud: every piece plays below full gain, the sparkles softest", () => {
     for (const layer of BAND_LAYERS) expect(BAND_GAIN[layer]).toBeLessThan(1);
@@ -80,10 +77,10 @@ describe("the pieces' sound", () => {
   });
   it("a kept melody plays note n on step n (star high, chimes middle, drum low); the rest rests", () => {
     const line = bandOwnLine([0, 1, 2]);
-    expect(line.map((n) => n.sfx)).toEqual(["chimes", "chimes", "drum-tap"]);
+    expect(line.map((n) => n.sfx)).toEqual(["harp-e5-1", "glass-a4-1", "drum-1"]);
     const hits = (step: number) => bandHits(["melody"], step, "mine", [0, 1, 2]);
-    expect(hits(0)[0].rate).toBeCloseTo(semitoneRate(STUDIO3_PENTATONIC[4]));
-    expect(hits(2)[0].sfx).toBe("drum-tap");
+    expect(hits(0)[0].rate).toBe(1);
+    expect(hits(2)[0].sfx).toBe("drum-1");
     expect(hits(3)).toEqual([]);
     // "mine" without a kept melody falls back to the valley's tune, never silence.
     expect(bandHits(["melody"], 0, "mine", null)).toEqual(bandHits(["melody"], 0, "valley"));

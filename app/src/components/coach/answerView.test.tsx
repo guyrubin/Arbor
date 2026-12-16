@@ -200,7 +200,7 @@ describe("S6 · the card's path", () => {
 
   it("the receipt is the ink bar: white 14 px words, mint tick and Undo, no Open; its words link to the place", () => {
     expect(rule(".answer-receipt")).toMatch(/background: var\(--arbor-ink\)/);
-    expect(css).toMatch(/\.answer-receipt \[data-receipt\] \{[^}]*font-size: 14px/);
+    expect(css).toMatch(/\.answer-receipt \[data-receipt\] \{[^}]*font-size: (14px|var\(--fs-sm\))/);
     expect(css).toMatch(/\.answer-receipt \[data-receipt\] > \.msr \{[^}]*background: var\(--answer-mint\)/);
     expect(css).toMatch(/\.answer-receipt \[data-receipt-row\] > button \{[^}]*color: var\(--answer-mint\)/);
     expect(css).toMatch(/\.answer-receipt \[data-testid=["']?receipt-open["']?\] \{[^}]*display: none/);

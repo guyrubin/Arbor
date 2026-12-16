@@ -178,6 +178,15 @@ describe("kid music bus", () => {
     expect(kidMusicNow()).toBe("story");
   });
 
+  it("mute ends both tracks synchronously during a room crossfade", () => {
+    setKidAudioChild("c1");
+    kidMusicPlay("story");
+    kidMusicPlay("trail");
+    setKidReadAloudMuted("c1", true);
+    expect(FakeAudio.made).toHaveLength(2);
+    for (const track of FakeAudio.made) expect(track.pause).toHaveBeenCalledOnce();
+  });
+
   it("a muted child never starts it", () => {
     setKidAudioChild("c1");
     setKidReadAloudMuted("c1", true);

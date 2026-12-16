@@ -95,7 +95,7 @@ export interface RepairItem {
   to?: { x: number; y: number };
   /** An alpha overlay (same box as the plate) shown once this item is done. */
   plateDetailAfter?: string;
-  /** A short sound on the tap (a public URL), when a file exists. */
+  /** A short sound on the tap (a Studio foley id or a public URL). */
   sound?: string;
   /** The line this tap adds to the page ("Off comes the helmet."), shown in
    *  tap order between the before-text and the after-text. */
@@ -109,6 +109,7 @@ export interface RepairItem {
  *  fail; when all are done the after-text (and `heroAfter`) shows. The page's
  *  `text` is the before-text. */
 export interface Repair {
+  description?: BookLabel;
   items: RepairItem[];
   /** The items must be done in their listed order: only the next one is
    *  tappable (p7b: helmet → sword → coat, so the coat never lies on the rug
@@ -124,6 +125,7 @@ export interface Repair {
  *  (x, y) = the bottom centre in master fractions; scale = height / plate
  *  height; aspect = width / height of its box (the image is drawn contain). */
 export interface PageOverlay {
+  motion?: "swing" | "settle" | "ripple";
   id: string;
   /** Public URL (alpha WebP). */
   file: string;
@@ -149,6 +151,8 @@ export interface PageOverlay {
   /** Shown only while a repair item is (not) done: the worn helmet hides when
    *  the helmet is tapped; the helmet on the heap appears. */
   showWhen?: { item: string; done: boolean };
+  /** On a rejoined page, render this illustration only for the committed branch. */
+  forChoices?: readonly string[];
 }
 
 /** A patch of the plate redrawn OVER the hero (p8: the water surface over the
@@ -170,6 +174,11 @@ export type ArtCue = "start" | { atFraction: number } | { atMs: number } | "audi
  *  flight → the dust → the quiet). State 0 is the page as authored; each
  *  state here comes after the previous one (lib/library/bookArtStates). */
 export interface ArtState {
+  /** Only a picture tap or Next reveals this state, even after the voice ends. */
+  waitForTap?: boolean;
+  /** Studio foley id played once in response to a reader action. */
+  sound?: string;
+  description?: BookLabel;
   id: string;
   /** A plate that cross-fades in over the page's plate. A state whose plate
    *  is not in the book's plate table is skipped. */
@@ -191,6 +200,7 @@ export interface ArtState {
 export type PageType = "facing" | "spread";
 
 export interface Page {
+  description?: BookLabel;
   id: string;
   plateId: string;
   /** "facing" (default) or "spread" (cover, decision, climax, ending). */
@@ -223,6 +233,8 @@ export type ChoiceType = "hard" | "easy" | "third";
 
 export interface Choice {
   id: string;
+  /** A short, local Studio sound for this material. */
+  sound?: string;
   /** Critic use only — never rendered, never stored. */
   type: ChoiceType;
   label: BookLabel;
@@ -274,6 +286,7 @@ export type BookKind = "canonical" | "mirror" | "plan";
 
 /** What every kind of book shares: identity, cover, pages, age, the parent panel. */
 export interface BookBase {
+  credits?: { logo: string; label: BookLabel; details: BookLabel };
   id: string;
   title: BookLabel;
   coverLine: BookLabel;

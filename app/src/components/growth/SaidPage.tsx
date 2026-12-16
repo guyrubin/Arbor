@@ -151,7 +151,7 @@ export default function SaidPage() {
         className="rounded-[20px] px-5 py-6 sm:px-8 sm:py-8"
         style={{ background: "var(--arbor-paper-elevated)", border: "1px solid var(--arbor-rule)" }}
       >
-        <h1 className="leading-tight" style={{ fontFamily: "var(--font-display)", fontSize: 28, color: "var(--arbor-ink)" }}>{title}</h1>
+        <h1 className="leading-tight" style={{ fontFamily: "var(--font-display)", fontSize: "var(--fs-h2)", color: "var(--arbor-ink)" }}>{title}</h1>
         <p className="mt-1 text-[14px]" style={{ color: "var(--arbor-muted)" }}>
           {first}, {age}{!underThree && shownMonth ? ` · ${monthLabel(shownMonth, lang)}` : ""}
         </p>

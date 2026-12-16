@@ -91,10 +91,18 @@ function fadeOut(l: Live): void {
   fading = { live: l, timer };
 }
 
+// Even a crossfade that has already handed off to a new live track must
+// immediately obey mute, hide, exit and child changes.
+const outgoing = new Map<Live, ReturnType<typeof setTimeout>>();
+function stopOutgoing(): void {
+  for (const [l, timer] of outgoing) { clearTimeout(timer); endNow(l); }
+  outgoing.clear();
+}
+
 function release(l: Live, seconds: number): void {
   if (seconds <= 0) { endNow(l); return; }
   ramp(l.gain, 0.0001, seconds);
-  setTimeout(() => endNow(l), seconds * 1000 + 50);
+  outgoing.set(l, setTimeout(() => { outgoing.delete(l); endNow(l); }, seconds * 1000 + 50));
 }
 
 function listenToVoice(): void {
@@ -192,12 +200,13 @@ onKidAudioBus({
   setting() {
     if (kidAudioAllowed()) { start(); return; }
     dropFading();
+    stopOutgoing();
     const l = live;
     live = null;
-    if (l) release(l, MUSIC_FADE_S); // keep `wanted`: Sound back on resumes it
+    if (l) endNow(l); // keep `wanted`: Sound back on resumes it
   },
   visibility(hidden) {
-    if (hidden) dropFading();
+    if (hidden) { dropFading(); stopOutgoing(); }
     if (!live) return;
     if (hidden) { try { live.el.pause(); } catch { /* ignore */ } }
     else start();
@@ -205,6 +214,7 @@ onKidAudioBus({
   close() {
     wanted = null;
     dropFading();
+    stopOutgoing();
     const l = live;
     live = null;
     if (l) release(l, 0); // before the shared context closes
@@ -217,6 +227,7 @@ onKidAudioBus({
 /** Test seam. */
 export function resetKidMusicForTests(): void {
   dropFading();
+  stopOutgoing();
   if (live) release(live, 0);
   live = null;
   wanted = null;

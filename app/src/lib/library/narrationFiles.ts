@@ -29,6 +29,11 @@ export const VOICE_FOLDERS: readonly VoiceFolder[] = ["en", "he-m", "he-f"];
 /** The shared (name-free, every-child) narration set of a book, by book id. */
 export const SHARED_NARRATION_SETS: Readonly<Record<string, string>> = {
   "five-smooth-stones": "shared-v3",
+  "festival-of-many-flowers": "studio-v1",
+  "best-thing-ever": "studio-v1",
+  "a-tiny-seed": "studio-v1",
+  "last-little-sound": "studio-v1",
+  "echo-map": "studio-v1",
 };
 
 export interface NarrationFile {

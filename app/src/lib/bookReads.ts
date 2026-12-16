@@ -43,11 +43,14 @@ export function catalogueBookId(book: AnyBook): string {
   return isPlanBook(book) ? book.pattern : book.id;
 }
 
-/** The ledger row of one finished read, or null for a non-catalogue id. */
+/** The ledger row of one finished read, or null for an invalid id or instant. */
 export function bookReadRow(bookId: string, lang: string, now: Date): BookRead | null {
   const id = catalogueId(bookId);
-  if (!id) return null;
-  return { id: `${id}--${now.getTime()}`, bookId: id, lang: lang === "he" ? "he" : "en", finishedAt: now.toISOString() };
+  const at = now.getTime();
+  // Do not throw on an invalid imported/device timestamp, or persist a row
+  // that the common ledger reader must reject as pre-epoch.
+  if (!id || !Number.isFinite(at) || at < 0) return null;
+  return { id: `${id}--${at}`, bookId: id, lang: lang === "he" ? "he" : "en", finishedAt: now.toISOString() };
 }
 
 /**

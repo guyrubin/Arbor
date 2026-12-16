@@ -8,6 +8,7 @@ import { providerRegion, routePolicyFor, selectProvider, type ProviderCandidate 
 import { AiProviderError, type AiAudience, type AiCapability, type AiDataClass, type AiEntitlement, type CapabilityRequest } from "./capabilities/contracts.js";
 import { buildCandidate, candidatesFor, defaultCandidateFor, imageCandidateFor } from "./capabilities/candidates.js";
 import { MockModelProvider } from "./mockProvider.js";
+import { hedgedCall, hedgeLocations, hedgePlanForRoute, joinSignals } from "./modelHedge.js";
 import { vertexApiEndpoint } from "./vertexEndpoint.js";
 
 export { withModelRetry, isAbortError, newAbortError, type ModelCallBudget } from "./modelRetry.js";
@@ -588,32 +589,60 @@ export class VertexGeminiProvider {
     return ordered.filter((location) => policy.allowedRegions.includes(providerRegion(location)));
   }
 
+  /** W11-AI: the Vertex locations a hedged text call may use (modelHedge.ts),
+   *  the configured text location first; every entry passes the route policy
+   *  region (EU-only in prod), so a hedge never moves family text out of region. */
+  textLocations(): string[] {
+    const policy = routePolicyFor(this.config);
+    return hedgeLocations(this.config.vertexLocation, (location) => policy.allowedRegions.includes(providerRegion(location)));
+  }
+
   async generateJson(options: GenerateJsonOptions) {
     const eligibility = requireEligibility(options);
     const modelId = modelForGeminiRequest(this.config, options.route, options.images, eligibility);
-    const model = await this.getModel(options.route, options.images, eligibility);
-    const timer = startCallTimer();
     const thinking = thinkingConfigForRoute(options.route, modelId);
-    const accounting = newRetryAccounting();
-    const meta = { route: options.route, provider: "vertex_gemini" as const, model: modelId, promptVersion: options.promptVersion };
-    // The @google-cloud/vertexai SDK exposes no per-call abort hook, so the
-    // call is RACED against the budget signal (frees the request; billing for
-    // an already-issued generation is bounded by maxOutputTokens).
-    let raw: unknown;
+    const locations = this.textLocations();
+    const metaFor = (leg: number): UsageMeta => ({ route: options.route, provider: "vertex_gemini", model: modelId, promptVersion: options.promptVersion, ...(leg > 0 ? { fallback: true } : {}) });
+    const request = {
+      contents: [{ role: "user", parts: buildVertexParts(options.prompt, options.images) }],
+      generationConfig: {
+        responseMimeType: "application/json",
+        responseSchema: options.schema,
+        temperature: options.temperature ?? 0.35,
+        maxOutputTokens: this.config.maxOutputTokens,
+        ...(thinking ? { thinkingConfig: thinking } : {})
+      } as any
+    };
+    // The @google-cloud/vertexai SDK exposes no per-call abort hook, so each
+    // leg is RACED against its signal (frees the request; billing for an
+    // already-issued generation is bounded by maxOutputTokens). W11-AI: a leg
+    // with no answer after the route's hedge delay gets a partner leg.
+    const { value: won } = await hedgedCall({
+      plan: hedgePlanForRoute(options.route),
+      budget: options.budget,
+      start: async ({ leg, signal }) => {
+        const legSignal = joinSignals(options.budget?.signal, signal);
+        const model = await this.getModel(options.route, options.images, eligibility, locations[leg % locations.length]);
+        const timer = startCallTimer();
+        const accounting = newRetryAccounting();
+        const meta = metaFor(leg);
+        try {
+          const result: any = await withModelRetry(() =>
+            raceWithAbort(model.generateContent(request), legSignal, lateUnaryUsage(meta, timer, accounting.retries)),
+            3, { ...options.budget, signal: legSignal }, accounting
+          );
+          return { result, timer, accounting, meta };
+        } catch (err) {
+          recordChargedFailures(meta, timer.finish(), accounting);
+          throw err;
+        }
+      },
+      // A second answer after the winner: one endedEarly receipt, content unread.
+      discard: ({ result, timer, accounting, meta }) => lateUnaryUsage(meta, timer, accounting.retries).resolved(result),
+    });
+    const { result, timer, accounting, meta } = won;
+    const raw: unknown = result.response?.usageMetadata;
     try {
-      const result: any = await withModelRetry(() =>
-        raceWithAbort(model.generateContent({
-          contents: [{ role: "user", parts: buildVertexParts(options.prompt, options.images) }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            responseSchema: options.schema,
-            temperature: options.temperature ?? 0.35,
-            maxOutputTokens: this.config.maxOutputTokens,
-            ...(thinking ? { thinkingConfig: thinking } : {})
-          } as any
-        }), options.budget?.signal, lateUnaryUsage(meta, timer, accounting.retries)), 3, options.budget, accounting
-      );
-      raw = result.response?.usageMetadata;
       const candidate = result.response?.candidates?.[0];
       const text = candidate?.content?.parts?.map((part: any) => part.text || "").join("") || "";
       const parsed = parseModelJson(text, candidate?.finishReason);
@@ -626,67 +655,92 @@ export class VertexGeminiProvider {
     }
   }
 
-  async *generateJsonStream(options: GenerateJsonOptions) {
+  async *generateJsonStream(options: GenerateJsonOptions): AsyncGenerator<string, void> {
     const eligibility = requireEligibility(options);
     const modelId = modelForGeminiRequest(this.config, options.route, options.images, eligibility);
-    const model = await this.getModel(options.route, options.images, eligibility);
-    const timer = startCallTimer();
     const thinking = thinkingConfigForRoute(options.route, modelId);
-    const accounting = newRetryAccounting();
-    const meta = { route: options.route, provider: "vertex_gemini" as const, model: modelId, promptVersion: options.promptVersion };
-    let result: any;
-    try {
-      result = await withModelRetry(() =>
-        raceWithAbort(model.generateContentStream({
-          contents: [{ role: "user", parts: buildVertexParts(options.prompt, options.images) }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            responseSchema: options.schema,
-            temperature: options.temperature ?? 0.35,
-            maxOutputTokens: this.config.maxOutputTokens,
-            ...(thinking ? { thinkingConfig: thinking } : {})
-          } as any
-        }), options.budget?.signal, lateStreamUsage(meta, timer, accounting.retries)), 3, options.budget, accounting
-      );
-    } catch (err) {
-      recordChargedFailures(meta, timer.finish(), accounting);
-      throw err;
-    }
-    recordChargedFailures(meta, timer.finish(), accounting);
-
-    yield* vertexStreamText(result, timer, options.budget?.signal, (usage, completed, chargedFailure) => {
-      recordUsage({ ...meta, retries: accounting.retries, chargedFailure, ...(!completed ? { endedEarly: true } : {}) }, usage, timer.finish());
+    yield* this.hedgedStream(options, modelId, (location) => this.getModel(options.route, options.images, eligibility, location), {
+      contents: [{ role: "user", parts: buildVertexParts(options.prompt, options.images) }],
+      generationConfig: {
+        responseMimeType: "application/json",
+        responseSchema: options.schema,
+        temperature: options.temperature ?? 0.35,
+        maxOutputTokens: this.config.maxOutputTokens,
+        ...(thinking ? { thinkingConfig: thinking } : {})
+      } as any
     });
   }
 
-  async *streamText(options: StreamTextOptions) {
+  async *streamText(options: StreamTextOptions): AsyncGenerator<string, void> {
     const eligibility = requireEligibility(options);
     const modelId = modelForRoute(this.config, options.route, eligibility);
-    const model = await this.getModel(options.route, undefined, eligibility);
-    const timer = startCallTimer();
     const thinking = thinkingConfigForRoute(options.route, modelId);
-    const accounting = newRetryAccounting();
-    const meta = { route: options.route, provider: "vertex_gemini" as const, model: modelId, promptVersion: options.promptVersion };
-    let result: any;
-    try {
-      result = await withModelRetry(() =>
-        raceWithAbort(model.generateContentStream({
-          contents: [{ role: "user", parts: [{ text: options.prompt }] }],
-          generationConfig: {
-            temperature: options.temperature ?? 0.5,
-            maxOutputTokens: this.config.maxOutputTokens,
-            ...(thinking ? { thinkingConfig: thinking } : {})
-          } as any
-        }), options.budget?.signal, lateStreamUsage(meta, timer, accounting.retries)), 3, options.budget, accounting
-      );
-    } catch (err) {
-      recordChargedFailures(meta, timer.finish(), accounting);
-      throw err;
-    }
-    recordChargedFailures(meta, timer.finish(), accounting);
-    yield* vertexStreamText(result, timer, options.budget?.signal, (usage, completed, chargedFailure) => {
-      recordUsage({ ...meta, retries: accounting.retries, chargedFailure, ...(!completed ? { endedEarly: true } : {}) }, usage, timer.finish());
+    yield* this.hedgedStream(options, modelId, (location) => this.getModel(options.route, undefined, eligibility, location), {
+      contents: [{ role: "user", parts: [{ text: options.prompt }] }],
+      generationConfig: {
+        temperature: options.temperature ?? 0.5,
+        maxOutputTokens: this.config.maxOutputTokens,
+        ...(thinking ? { thinkingConfig: thinking } : {})
+      } as any
     });
+  }
+
+  /**
+   * W11-AI: a stream leg WINS at its first text chunk; a leg with no chunk
+   * after the route's hedge delay gets a partner (modelHedge.ts). The winner
+   * is then read to the end on a signal that still follows the route budget;
+   * a loser is aborted, so its receipt is written once (endedEarly) by
+   * vertexStreamText / lateStreamUsage and its content is never yielded.
+   */
+  private async *hedgedStream(
+    options: { route: ModelRoute; promptVersion?: string; budget?: ModelCallBudget },
+    modelId: string,
+    modelAt: (location: string) => Promise<any>,
+    request: unknown,
+  ): AsyncGenerator<string, void> {
+    const locations = this.textLocations();
+    const { value: won } = await hedgedCall({
+      plan: hedgePlanForRoute(options.route),
+      budget: options.budget,
+      start: async ({ leg, signal }) => {
+        const legSignal = joinSignals(options.budget?.signal, signal);
+        const model = await modelAt(locations[leg % locations.length]);
+        const timer = startCallTimer();
+        const accounting = newRetryAccounting();
+        const meta: UsageMeta = { route: options.route, provider: "vertex_gemini", model: modelId, promptVersion: options.promptVersion, ...(leg > 0 ? { fallback: true } : {}) };
+        let result: any;
+        try {
+          result = await withModelRetry(() =>
+            raceWithAbort(model.generateContentStream(request), legSignal, lateStreamUsage(meta, timer, accounting.retries)),
+            3, { ...options.budget, signal: legSignal }, accounting
+          );
+        } catch (err) {
+          recordChargedFailures(meta, timer.finish(), accounting);
+          throw err;
+        }
+        recordChargedFailures(meta, timer.finish(), accounting);
+        const iterator = vertexStreamText(result, timer, legSignal, (usage, completed, chargedFailure) => {
+          recordUsage({ ...meta, retries: accounting.retries, chargedFailure, ...(!completed ? { endedEarly: true } : {}) }, usage, timer.finish());
+        })[Symbol.asyncIterator]();
+        const first = await iterator.next();
+        return { iterator, first };
+      },
+      discard: ({ iterator }) => { void Promise.resolve(iterator.return?.(undefined)).catch(() => {}); },
+    });
+    const { iterator, first } = won;
+    let done = first.done === true;
+    try {
+      if (!done) yield first.value;
+      while (!done) {
+        const next = await iterator.next();
+        if (next.done) { done = true; break; }
+        yield next.value;
+      }
+    } finally {
+      // The consumer stopped early: close the winner so its receipt says so.
+      // The winner is suspended at its yield here (or already finished), so this settles at once.
+      if (!done) await Promise.resolve(iterator.return?.(undefined)).catch(() => {});
+    }
   }
 
   async generateImage(options: GenerateImageOptions): Promise<GeneratedImage> {
@@ -742,8 +796,8 @@ export class VertexGeminiProvider {
     throw lastErr;
   }
 
-  private async getModel(route: ModelRoute, images?: ImagePart[], eligibility?: CallEligibility) {
-    const vertex = await this.getVertex(this.config.vertexLocation);
+  private async getModel(route: ModelRoute, images?: ImagePart[], eligibility?: CallEligibility, location = this.config.vertexLocation) {
+    const vertex = await this.getVertex(location);
     return vertex.getGenerativeModel({ model: modelForGeminiRequest(this.config, route, images, eligibility) });
   }
 

@@ -210,7 +210,8 @@ describe("LearnLibrary — both save shapes route through the shared bar", () =>
     expect(learn).toContain('track("learn_share"');
     expect(learn).toContain("seedCoach");
     expect(learn).toContain("onAddToday");
-    expect(learn).toContain("acceptTodayAction");
+    expect(learn).toContain('useReaderToday("card", card.id,');
+    expect(learn).not.toContain("acceptTodayAction(");
     expect(learn).toContain('track("learn_add_today"');
     expect(learn).toContain("onPulse(1)");
     expect(learn).toContain("onPulse(-1)");
@@ -219,7 +220,8 @@ describe("LearnLibrary — both save shapes route through the shared bar", () =>
     expect(learn).toContain("voice.supported");
     expect(learn).toContain('t("learn.copied")');
     // In-context "add to today" CTA retained in the try-today section.
-    expect(learn).toContain("disabled={todayTaken}");
+    expect(learn).toContain("disabled={today.saving}");
+    expect(learn).toContain("onClick={() => chooseToday(true)}");
   });
 
   it("why-lines moved into the shared slot with TrustLink ON (masterplan 3.1)", () => {

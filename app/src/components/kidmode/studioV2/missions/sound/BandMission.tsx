@@ -5,9 +5,9 @@ import { useKidReadAloudMuted } from "../../../audio/kidAudio";
 import type { KidSoundBank } from "../../../audio/kidSoundBank";
 import { useGameVoice } from "../../../game/useGameVoice";
 import { useConfirmedStudioCreations } from "../../studioCreations";
-import { pendingStrums } from "../../studio3/soundWorkshopModel";
+import { runBeatClock } from "../../../audio/beatClock";
 import { bandCopy } from "./bandCopy";
-import { BAND_STEP_MS, BAND_STEPS, bandDelayTo, bandHits, bandSchedule, bandShowOver, bandStepOf } from "./bandClock";
+import { BAND_STEP_MS, BAND_STEPS, BAND_SHOW_LOOPS, bandHits, bandStepOf } from "./bandClock";
 import { BAND_LAYERS, bandKeepMix, bandMixFor, bandOwnMelody, bandReady, bandReduce, bandResume, bandTuneFor, type BandAction, type BandLayer, type BandState } from "./bandRules";
 import { useMissionEscape, useReturnFocus, useStepFocus } from "../useStepFocus";
 import "./band.css";
@@ -43,8 +43,6 @@ function BandArt({ layer, hit }: { layer: BandLayer; hit: boolean }) {
     style={{ backgroundPosition: `${(at % 3) * 50}% ${Math.floor(at / 3) * 100}%` }} />;
 }
 
-const now = () => (typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now());
-
 /** The Lost Tune, played over the Sound Workshop: invite → build (bring the four pieces back on one
  *  shared beat clock) → perform (the loop plays for the band, then ends on its own) → finish (play
  *  again, mix it differently, back to the room). A close button on every stage. Nothing auto-plays:
@@ -74,35 +72,23 @@ export default function BandMission({ lang, childId, bank, onClose, next }: Band
   const tuneRef = useRef(tune); tuneRef.current = tune;
   const ownRef = useRef(own); ownRef.current = own;
   const mutedRef = useRef(muted); mutedRef.current = muted;
-  const [strums] = useState(pendingStrums);
   const clockOn = (stage === "build" && state.on.length > 0 && !state.held) || stage === "perform";
-  const sound = (k: number) => {
-    // The mute path: Sound off plays nothing (the bank is silent then too); the pictures carry it.
-    if (mutedRef.current) return;
-    const b = bank.current;
-    if (!b) return;
-    for (const { hit, at } of bandSchedule(bandHits(onRef.current, bandStepOf(k), tuneRef.current, ownRef.current))) {
-      const play = () => bank.current?.play(hit.sfx, { rate: hit.rate, pitched: true, gain: hit.gain });
-      if (at === 0) play(); else strums.later(play, at);
-    }
-  };
   useEffect(() => {
     if (!clockOn) { setN(-1); return; }
-    const startedAt = now();
-    let k = 0;
-    let id: ReturnType<typeof setTimeout> | null = null;
-    const tick = () => {
-      // The show ends on its own after its loops: a natural ending, never cut by a timer the child sees.
-      if (stage === "perform" && bandShowOver(k)) { setN(-1); setState((s) => bandReduce(s, { type: "end" })); return; }
-      setN(k);
-      sound(k);
-      k += 1;
-      id = setTimeout(tick, bandDelayTo(k, startedAt, now(), BAND_STEP_MS));
-    };
-    tick();
-    return () => { if (id !== null) clearTimeout(id); strums.clear(); };
-  }, [clockOn, stage, state.take]); // eslint-disable-line react-hooks/exhaustive-deps -- the pieces are read live through refs
-  useEffect(() => () => strums.clear(), []); // eslint-disable-line react-hooks/exhaustive-deps -- unmount only
+    return runBeatClock({
+      bank: bank.current,
+      stepMs: BAND_STEP_MS,
+      endStep: stage === "perform" ? BAND_STEPS * BAND_SHOW_LOOPS : Infinity,
+      onEnd() { setN(-1); setState((s) => bandReduce(s, { type: "end" })); },
+      draw: setN,
+      play(k, at) {
+        if (mutedRef.current) return;
+        for (const hit of bandHits(onRef.current, bandStepOf(k), tuneRef.current, ownRef.current)) {
+          bank.current?.play(hit.sfx, { rate: hit.rate, pitched: true, gain: hit.gain, part: hit.layer, at });
+        }
+      },
+    });
+  }, [clockOn, stage, state.take]);
 
   const step = bandStepOf(n);
   const hitsNow = clockOn && step >= 0 ? bandHits(state.on, step, tune, own) : [];

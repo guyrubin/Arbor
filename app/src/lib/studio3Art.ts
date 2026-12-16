@@ -13,6 +13,28 @@ const FILM = "/visuals/studio-v2/film";
  *  looping toy sprites. Provenance: docs/design/kids-studio-3-art.json (pack "rooms-v2"). */
 const K3V2 = "/visuals/studio-v2/kids3/rooms-v2";
 
+/** Original coastal environments commissioned for the arcade (December 2026).
+ * Generated without characters or text. Only the selected stage loads in full.
+ * The current hero stays on the client in a separate layer. */
+const ARCADE = "/visuals/studio-v2/horizon";
+export const STUDIO3_HORIZON = {
+  stage: {
+    skyshift: `${ARCADE}/skyshift-port.webp`,
+    "flip-fever": `${ARCADE}/flip-fever-port.webp`,
+    "echo-heist": `${ARCADE}/echo-heist-port.webp`,
+  },
+  cards: {
+    skyshift: `${ARCADE}/skyshift-card.webp`,
+    "flip-fever": `${ARCADE}/flip-fever-card.webp`,
+    "echo-heist": `${ARCADE}/echo-heist-card.webp`,
+  },
+  badges: {
+    skyshift: `${ARCADE}/skyshift.svg`,
+    "flip-fever": `${ARCADE}/flip-fever.svg`,
+    "echo-heist": `${ARCADE}/echo-heist.svg`,
+  },
+} as const;
+
 export type Studio3RoomId = "toybox" | "story" | "sound" | "trail" | "cozy";
 
 export interface Studio3Plate { src800: string; srcLarge: string; largeWidth: number; /** width / height of the picture */ aspect: number }

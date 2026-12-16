@@ -49,7 +49,7 @@ export interface PhoneTonight {
   /** Today's practice the parent saw and has not answered, or null. */
   practice: Parameters<typeof practiceText>[0] | null;
   practiceId: string | null;
-  onPractice: (answer: PracticeAnswer) => void;
+  onPractice: (answer: PracticeAnswer) => void | Promise<boolean | void>;
   gender?: Parameters<typeof practiceText>[3];
 }
 
@@ -181,8 +181,11 @@ export function usePhoneSurfaces(input: PhoneSurfacesInput): void {
       if (a.kind === "lookBack") { void lookBack.keep(a.answer as LookBackFeel); return; }
       const fresh = readTonightProgress(childId, dayKey(new Date()));
       if (a.kind === "practice") {
-        tonight.onPractice(a.answer as PracticeAnswer);
-        writeTonightProgress(childId, answerTonight(fresh, "practice", true));
+        void Promise.resolve(tonight.onPractice(a.answer as PracticeAnswer)).then(saved => {
+          if (saved === false || dayKey(new Date()) !== fresh.day) return;
+          const progress = readTonightProgress(childId, fresh.day);
+          writeTonightProgress(childId, answerTonight(progress, "practice", true));
+        }).catch(() => undefined);
       } else {
         void Promise.resolve(tonight.onNotice(a.answer as ObserveStatus)).catch(() => undefined);
         writeTonightProgress(childId, answerTonight(fresh, "notice", true));

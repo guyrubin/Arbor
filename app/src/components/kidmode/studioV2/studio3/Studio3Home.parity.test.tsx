@@ -1,9 +1,9 @@
+import { horizonFor, isHorizon } from "../games/horizon/catalogue";
 /**
  * Stream A (home parity hotfix): the Kids Studio 3.0 valley carries what the
- * legacy home's bottom rail did. A running Everyday Plan shows its title,
- * tonight's step in the child's words, Open my book and "I tried!"; in the
- * evening the plan line; no plan shows the cozy-corner quest entry; a child
- * with no hero sees the mascot and the "no hero" line.
+ * legacy home's bottom rail did. A running Everyday Plan keeps the step and title
+ * private in the book, with Open my book and "I tried!" on the valley; no plan shows the cozy-corner quest entry; a child
+ * with no hero sees the mascot and the active suggestion.
  *
  * Single owner: both homes use useStudioPlanRail, so "I tried!" is the same
  * control on either home; its write cases live in useStudioPlanRail.test.ts.
@@ -87,7 +87,7 @@ import { studioCopy, studioHomeCopy } from "../studioCopy";
 import { studio3Copy } from "./studio3Copy";
 import { originName } from "./studio3Origin";
 import { studio3SheetSections } from "./studio3Rooms";
-import { STUDIO_V2_WORLDS, studioMenuActivities } from "../studioCatalog";
+import { STUDIO_V2_WORLDS, isStudioMakerId, studioMenuActivities } from "../studioCatalog";
 import { translate } from "../../../../lib/i18n";
 import { sneakFreezeFlagOn } from "../../kidWorlds";
 import { readFileSync } from "node:fs";
@@ -123,14 +123,15 @@ describe("3.0 valley: Everyday Plan rail (checklist #5, #6, #7)", () => {
     expect(html).toContain('data-s3-rail="quest"');
   });
 
-  it("a running plan shows title, tonight's step in the child's words, Open my book and I tried!", () => {
+  it("a running plan offers the book and try without displaying the private title or step", () => {
     h.rows = [plan]; h.books = [entry];
     const html = valley();
     expect(html).toContain('data-kid-plan-rail="plan-poo-sit"');
     expect(html).toContain('data-s3-rail="plan"');
-    expect(html).toContain(def.title.en);
-    expect(strip(html)).toContain("Tonight: every evening, we sit calmly on the toilet for about five minutes.");
-    expect(html).toContain('data-kid-plan-open=""');
+    expect(strip(html)).not.toContain(def.title.en);
+    expect(strip(html)).toContain("Want to read our plan?");
+    expect(childFacing(html)).not.toContain("toilet");
+    expect(html.match(/data-kid-plan-open=""/g)).toHaveLength(1);
     // A2: the visible label is short so it never wraps on a phone; its full name stays its accessible name.
     expect(html).toContain('aria-label="Open my book"');
     expect(strip(html)).toContain("My book");
@@ -189,7 +190,8 @@ describe("3.0 valley: Everyday Plan rail (checklist #5, #6, #7)", () => {
     h.lang = "he"; h.rows = [plan]; h.books = [entry]; h.evening = true;
     const html = valley();
     expect(html).toContain('dir="rtl"');
-    expect(html).toContain(def.title.he);
+    expect(childFacing(html)).not.toContain(def.title.he);
+    expect(childFacing(html)).not.toContain("שירותים");
     expect(strip(html)).toContain("רוצה לקרוא את התוכנית שלנו?");
     expect(html).toContain('aria-label="לפתוח את הספר שלי"');
     expect(strip(html)).toContain("הספר שלי");
@@ -219,7 +221,8 @@ describe("3.0 valley: quest entry (checklist #8)", () => {
     const html = valley({ onQuest });
     expect(html).toContain('data-studio-open-quest=""');
     expect(strip(html)).toContain("A cozy corner");
-    expect(strip(html)).toContain("Keep going");
+    expect(html).toContain('data-fresh="true"');
+    expect(strip(html)).not.toContain("Keep going");
     button("data-studio-open-quest")!.onClick();
     expect(onQuest).toHaveBeenCalledTimes(1);
   });
@@ -251,6 +254,7 @@ describe("3.0 valley: quest entry (checklist #8)", () => {
     expect(text).not.toContain("MY COZY CORNER");
     expect(text.match(/A cozy corner/gi)).toHaveLength(1);
     expect(text).toContain("Choose a light");
+    expect(text).toContain("Keep going");
   });
   it("a finished quest reads 'Visit my corner'; no numeral at any stage (EN and HE)", () => {
     for (const lang of ["en", "he"] as const) {
@@ -267,16 +271,18 @@ describe("3.0 valley: quest entry (checklist #8)", () => {
 });
 
 describe("3.0 valley: hero fallback (checklist #2)", () => {
-  it("no hero: the mascot and Sprout's own hello to the child (a child line), EN and HE", () => {
+  it("no hero: one visual greeting, with a guide hint in the bubble, EN and HE", () => {
     h.hero = { name: "Noa", sheet: null, url: null };
     const html = valley();
     expect(html).toContain('data-avatar-source="mascot"');
     expect(html).toContain("data-mascot");
-    expect(strip(html)).toContain("Hi! I’m Sprout. Let’s play!");
+    expect(strip(html)).toContain("Hi Noa!");
+    expect(strip(html)).not.toContain("Hi! I’m Sprout. Let’s play!");
     expect(strip(html)).not.toContain("A place for your hero");
     h.lang = "he";
     const he = strip(valley());
-    expect(he).toContain("היי! אני נבט. בואו נשחק!");
+    expect(he).toContain(studio3Copy("he").hello("Noa"));
+    expect(he).not.toContain("היי! אני נבט. בואו נשחק!");
     expect(he.replace(/Noa/g, "")).not.toMatch(/[A-Za-z]{3}/);
   });
   it("a portrait hero shows the portrait, not the mascot", () => {
@@ -347,6 +353,7 @@ describe("3.0 valley: Continue my creation (BP H6) in the one today card", () =>
     expect(html).toContain("data-studio-open-quest");
   });
   it("the rhythm activity's own kind only: a tune without Hero Band, a dance with it", () => {
+    h.age = 6;
     h.made = [DANCE];
     expect(valley()).not.toContain("data-studio3-continue");
     h.made = [TUNE];
@@ -365,7 +372,7 @@ describe("3.0 valley: Continue my creation (BP H6) in the one today card", () =>
     expect(onActivity).toHaveBeenCalledWith("calm-builder");
     expect(peekStudio3Resume("calm-builder")).toBe(true);
     spendStudio3Resume();
-    h.buttons = []; h.band = true; h.made = [DANCE];
+    h.age = 6; h.buttons = []; h.band = true; h.made = [DANCE];
     valley({ onActivity });
     button("data-studio3-continue")!.onClick();
     expect(onActivity).toHaveBeenLastCalledWith("rhythm-garden");
@@ -376,6 +383,23 @@ describe("3.0 valley: Continue my creation (BP H6) in the one today card", () =>
     valley({});
     button("data-studio3-continue")!.onClick();
     expect(peekStudio3Resume("rhythm-garden")).toBe(false);
+  });
+  it("filters both the card and the guide by the sitting, even when the maker fits the child", () => {
+    h.age = 6;
+    h.made = [CLOTH, TUNE];
+    const sound = valley({ rooms: ["sound"] });
+    expect(sound).toContain('data-studio3-continue="melody"');
+    expect(sound).not.toContain(studio3Copy("en").today.waiting.textile);
+    const story = valley({ rooms: ["story"] });
+    expect(story).not.toContain("data-studio3-continue");
+    expect(story).not.toContain('data-studio3-play="continue"');
+    h.rows = [plan];
+    h.buttons = [];
+    valley({ rooms: ["story"] });
+    (h.buttons.find((b) => b.className === "s3-home__hero") as { onClick: () => void }).onClick();
+    expect(h.say.mock.calls.at(-1)?.[1]).toBe(studio3Copy("en").sprout.rooms.story);
+    h.age = 5; h.rows = []; h.made = [TUNE];
+    expect(valley()).not.toContain("data-studio3-continue");
   });
   it("several creations: textile, then bottle, then corner, then the tune", () => {
     h.made = [TUNE, CORNER, CLOTH];
@@ -401,27 +425,29 @@ describe("3.0 valley: Continue my creation (BP H6) in the one today card", () =>
     expect(html).toContain('data-s3-rail="pending"');
     expect(html).not.toContain("s3-rail ");
   });
-  it("a running plan keeps the card; the guide says tonight's step first, the creation is the first hint and Let's play continues it (no second Take me)", () => {
+  it("the primary action follows the discreet plan invitation, then the guide offers a waiting creation", () => {
     h.rows = [plan];
     h.made = [CLOTH];
-    const onActivity = vi.fn();
-    const html = valley({ onActivity });
+    const onActivity = vi.fn(), onOpenBook = vi.fn();
+    h.books = [entry];
+    const html = valley({ onActivity, onOpenBook });
     expect(html).toContain("data-kid-plan-rail");
     expect(html).not.toContain("data-studio3-continue");
     expect(html).not.toContain("data-studio3-take-me");
-    // Stage layout: tonight's step is the guide's first line; a tap brings the first hint (the cloth).
+    // The title and private steps stay in the plan reader.
     expect(html).toContain("data-s3-plan-line");
-    expect(readFileSync(path.join(__dirname, "Studio3Home.tsx"), "utf8")).toContain("if (planInBubble) { setGuided(true); return sproutHint.line; }");
-    expect(studio3Copy("en").today.waiting.textile).toBe("My cloth is waiting.");
-    expect(html).toContain('data-studio3-play="continue"');
+    expect(html).toContain('data-studio3-play="plan"');
     button("data-studio3-play")!.onClick();
-    expect(onActivity).toHaveBeenCalledWith("stitch-garden");
+    expect(onOpenBook).toHaveBeenCalledWith(plan.bookId);
+    expect(onActivity).not.toHaveBeenCalled();
+    (h.buttons.find((b) => b.className === "s3-home__hero") as { onClick: () => void }).onClick();
+    expect(h.say.mock.calls.at(-1)?.[1]).toBe(studio3Copy("en").today.waiting.textile);
   });
 });
 
 describe("3.0 valley: one primary, Let's play, with Take me folded in (KS3-I A5)", () => {
   // The DARK primaries only: Let's make is the white KidAction (KS-01's second big choice).
-  const actionButtons = (html: string) => html.match(/class="studio-v2__action-button"/g)?.length ?? 0;
+  const actionButtons = (html: string) => html.match(/class="(?:s3-rail__quest )?studio-v2__action-button"/g)?.length ?? 0;
   it("no creation: Let's play goes where Sprout suggests (a room); no second Take me", () => {
     const onRoom = vi.fn();
     const html = valley({ onRoom });
@@ -452,7 +478,7 @@ describe("3.0 valley: one primary, Let's play, with Take me folded in (KS3-I A5)
     expect(html).toContain('data-s3-say="no-hero"');
     expect(html.match(/data-mascot/g)?.length).toBe(1);
   });
-  it("exactly one dark primary on the valley: no plan, a plan, a creation; Let's make is the white second choice", () => {
+  it("exactly one dark primary on the valley: no plan, a plan, a creation; Make is a dock destination", () => {
     expect(actionButtons(valley())).toBe(1);
     h.rows = [plan]; h.books = [entry];
     expect(actionButtons(valley())).toBe(1);
@@ -462,7 +488,9 @@ describe("3.0 valley: one primary, Let's play, with Take me folded in (KS3-I A5)
     const html = valley();
     expect(actionButtons(html)).toBe(1);
     expect(html.match(/data-studio3-make/g)?.length).toBe(1);
-    expect(html).toMatch(/class="studio-v2__action-button studio-v2__action-button--alt" data-studio3-make=""/);
+    expect(html).toMatch(/class="s3-dock__mini" data-studio3-make=""/);
+    expect(html.match(/data-studio3-play=/g)).toHaveLength(1);
+
   });
 });
 
@@ -488,20 +516,23 @@ describe("3.0 valley: one tap-sound seam (KS3-I A10)", () => {
 });
 
 describe("3.0 valley: the dock (KS3-I A4/A5)", () => {
-  it("KS-01: two big choices then two labelled minis, EN and HE: Let's play, Let's make, Read, My creations; All games is the places' last card", () => {
+  it("four fixed destinations, no duplicate guide action or index, EN and HE", () => {
     for (const lang of ["en", "he"] as const) {
       h.lang = lang;
       const html = valley();
       const dock = html.slice(html.indexOf('class="s3-dock"'));
       const buttons = [...dock.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => strip(m[1]).replace(/\s+/g, " ").trim());
       const c = studio3Copy(lang);
-      expect(buttons).toEqual([c.dock.play, kidSessionCopy(lang).dock.make, c.dock.read, studioCopy(lang).collection]);
-      expect(dock).toContain("data-studio3-play");
+      expect(buttons).toEqual(lang === "he" ? ["משחקים", "ליצור", c.dock.read, "שלי"] : ["Games", "Make", c.dock.read, "Mine"]);
+      expect(dock).not.toContain("data-studio3-play");
       expect(dock).toContain("data-studio3-read");
       expect(dock).toContain("data-studio-open-collection");
-      const places = html.slice(html.indexOf('class="s3-home__places"'), html.indexOf("</nav>"));
-      expect(places).toMatch(/class="s3-place s3-place--all" data-studio3-all=""/);
-      expect(strip(places)).toContain(c.dock.all);
+      expect(dock).toContain(studioCopy(lang).collection);
+      expect(dock).toContain(kidSessionCopy(lang).dock.make);
+      expect(dock).toContain(c.dock.all);
+      expect(html.match(/data-studio3-all=/g)).toHaveLength(1);
+      expect(html.match(/data-studio3-play=/g)).toHaveLength(1);
+      expect(html.slice(0, html.indexOf("</nav>"))).not.toContain("data-studio3-all");
     }
   });
   it("one name per destination: My creations and My books read the same everywhere, EN and HE", () => {
@@ -522,6 +553,72 @@ describe("3.0 valley: the dock (KS3-I A4/A5)", () => {
 });
 
 describe("3.0 valley: All games is a picture index of the rooms (KS3-I A1)", () => {
+  it("the dock keeps a single index for each picker, books and creations when open", () => {
+    for (const lang of ["en", "he"] as const) {
+      h.lang = lang;
+      for (const initialSheetOpen of [false, true]) {
+        const html = valley({ initialSheetOpen });
+        expect(html).not.toContain("data-s3-index");
+        expect(html.match(/aria-controls="s3-all-games"/g)).toHaveLength(1);
+        expect(html.match(/aria-controls="s3-make"/g)).toHaveLength(1);
+        expect(html).toContain(`aria-expanded="${initialSheetOpen}" aria-controls="s3-all-games"`);
+        expect(html).toContain("data-studio3-read");
+        expect(html).toContain("data-studio-open-collection");
+      }
+    }
+  });
+  it("Make offers only the sitting's makers and creation games, with its own Back destination", () => {
+    for (const lang of ["en", "he"] as const) {
+      h.lang = lang;
+      h.age = 6;
+      h.buttons = [];
+      const onActivity = vi.fn(), onGarage = vi.fn();
+      const rooms = ["toybox", "cozy"] as const;
+      const html = valley({ rooms, onActivity, onGarage, initialMakeOpen: true });
+      expect(html).toContain('id="s3-make"');
+      expect(html).not.toContain('id="s3-all-games"');
+      const tiles = [...html.matchAll(/data-studio3-sheet-tile="([^"]+)"/g)].map((m) => m[1]);
+      expect(tiles).toEqual(expect.arrayContaining(["chaos-garage", "stitch-garden", "calm-builder"]));
+      expect(tiles.every(id => isStudioMakerId(id) || id === "chaos-garage" || id === "calm-builder")).toBe(true);
+      expect(html).not.toContain('data-studio3-sheet-room="story"');
+      for (const id of ["chaos-garage", "stitch-garden"]) {
+        (h.buttons.find(b => b["data-studio3-sheet-tile"] === id) as { onClick: () => void }).onClick();
+      }
+      expect(onActivity).toHaveBeenCalledWith("stitch-garden", { kind: "make" });
+      expect(onGarage).toHaveBeenCalledWith({ kind: "make" });
+      const cozy = valley({ rooms: ["cozy"], initialMakeOpen: true });
+      expect(cozy).toContain('data-studio3-sheet-tile="stitch-garden"');
+      expect(cozy).not.toContain('data-studio3-sheet-tile="chaos-garage"');
+    }
+  });
+  it("keeps the direct bridge invitation only when the sheet offers Sneak & Freeze", () => {
+    h.age = 6;
+    for (const lang of ["en", "he"] as const) {
+      h.lang = lang;
+      h.buttons = [];
+      const onActivity = vi.fn();
+      const offered = valley({ rooms: ["trail"], onActivity });
+      expect(offered).toContain('data-s3-hint="sneak"');
+      expect(offered).toContain('data-studio3-play="sneak"');
+      button("data-studio3-play")!.onClick();
+      expect(onActivity).toHaveBeenCalledWith("sneak");
+      expect(valley({ rooms: ["story"], onActivity })).not.toContain('data-s3-hint="sneak"');
+    }
+  });
+  it("a Story-only sitting at nine keeps Echo Heist and no maker index", () => {
+    h.age = 9;
+    const story = valley({ initialSheetOpen: true, rooms: ["story"] });
+    expect(story).toContain('data-horizon-game="echo-heist"');
+    expect(story).not.toContain("data-studio3-make");
+    expect(valley({ initialMakeOpen: true, rooms: ["story"] })).not.toContain('id="s3-make"');
+  });
+  it("a sitting with books and no games cannot restore an empty sheet", () => {
+    const html = valley({ initialSheetOpen: true, rooms: [] });
+    expect(html).toContain("data-studio3-read");
+    expect(html).not.toContain("data-studio3-all");
+    expect(html).not.toContain("data-s3-index");
+    expect(html).not.toContain('id="s3-all-games"');
+  });
   it("closed by default; initialSheetOpen opens it (Back from a sheet tile reopens it)", () => {
     expect(valley()).not.toContain('id="s3-all-games"');
     expect(valley({ initialSheetOpen: true })).toContain('id="s3-all-games"');
@@ -534,12 +631,14 @@ describe("3.0 valley: All games is a picture index of the rooms (KS3-I A1)", () 
       const child = { id: "kid", name: "Noa", gender: "girl", age, languages: ["English"] } as never;
       // KS-01 "Age 3–5": three places (Toybox, Story, Cozy); the others are absent, never locked.
       const sections = studio3SheetSections(child, lang, { sneakEnabled: sneakFreezeFlagOn() }).filter((sec) => roomsForAge(child).includes(sec.room));
-      expect(tiles).toEqual(sections.flatMap((sec) => sec.tiles.map((t) => t.kind === "activity" ? t.id : "chaos-garage")));
-      expect([...html.matchAll(/data-studio3-sheet-room="([^"]+)"/g)].map((m) => m[1])).toEqual(sections.map((sec) => sec.room));
+      const featured = [...html.matchAll(/data-horizon-game="([^"]+)"/g)].map(m => m[1]);
+      expect(featured).toEqual(horizonFor(child, roomsForAge(child)).map(g => g.id));
+      expect([...tiles, ...featured].sort()).toEqual(sections.flatMap((sec) => sec.tiles.map((t) => t.kind === "activity" ? t.id : "chaos-garage")).sort());
+      expect([...html.matchAll(/data-studio3-sheet-room="([^"]+)"/g)].map((m) => m[1])).toEqual(sections.filter(sec => sec.tiles.some(t => t.kind !== "activity" || !isHorizon(t.id))).map(sec => sec.room));
       const menu = STUDIO_V2_WORLDS.flatMap((world) => studioMenuActivities(world, child, lang, undefined, { sneakEnabled: sneakFreezeFlagOn() }).map((a) => a.id as string));
-      if (age >= 6) expect(new Set(tiles), `${age} ${lang}`).toEqual(new Set([...menu, "chaos-garage"]));
+      if (age >= 6) expect(new Set([...tiles, ...featured]), `${age} ${lang}`).toEqual(new Set([...menu, "chaos-garage"]));
       else {
-        expect(new Set([...menu, "chaos-garage"]), `${age} ${lang}`).toEqual(new Set([...menu, "chaos-garage", ...tiles]));
+        expect(new Set([...menu, "chaos-garage"]), `${age} ${lang}`).toEqual(new Set([...menu, "chaos-garage", ...tiles, ...featured]));
         expect([...html.matchAll(/data-studio3-sheet-room="([^"]+)"/g)].map((m) => m[1]).every((r) => ["toybox", "story", "cozy"].includes(r)), `${age} ${lang}`).toBe(true);
       }
       expect(html).not.toContain("data-studio3-world");
@@ -626,14 +725,15 @@ describe("3.0 valley: the greeting and the hero's tap speak (KS3-I A7)", () => {
 });
 
 describe("P0 age eligibility (6 Dec 2026): no room card or Sprout suggestion leads to a dead end", () => {
-  it("from 9 the valley shows only places with something to open (Toybox: Chaos Garage; Story Stage: the bookshelf)", () => {
+  it("from 9 the three arcade rooms open, with Chaos Garage still in Toybox", () => {
     for (const lang of ["en", "he"] as const) {
       h.age = 9; h.lang = lang;
       const html = valley({ initialSheetOpen: true });
-      expect([...html.matchAll(/data-studio3-portal="([^"]+)"/g)].map((m) => m[1]), lang).toEqual(["toybox", "story"]);
+      expect([...html.matchAll(/data-studio3-portal="([^"]+)"/g)].map((m) => m[1]), lang).toEqual(["toybox", "story", "trail"]);
       expect([...html.matchAll(/data-studio3-sheet-room="([^"]+)"/g)].map((m) => m[1]), lang).toEqual(["toybox"]);
       expect([...html.matchAll(/data-studio3-sheet-tile="([^"]+)"/g)].map((m) => m[1]), lang).toEqual(["chaos-garage"]);
-      expect(html).toContain('data-s3-places="2"');
+      expect([...html.matchAll(/data-horizon-game="([^"]+)"/g)].map(m => m[1]), lang).toEqual(["skyshift", "flip-fever", "echo-heist"]);
+      expect(html).toContain('data-s3-places="3"');
       expect(html).toContain("data-studio3-make");
     }
   });

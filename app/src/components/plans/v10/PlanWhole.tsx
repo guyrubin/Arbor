@@ -107,7 +107,7 @@ export function PlanWhole({ plan, todayStep, lang, composition }: { plan: Action
         <section className="vt x12" style={{ gap: 12 }} data-testid="plan-header" aria-label={plan.title}>
           <div className="line between" style={{ gap: 20, alignItems: "flex-start" }}>
             <div className="stack ds-col" style={{ gap: 4, maxWidth: 800 }}>
-              {working && <p dir="auto" style={{ fontSize: 14, lineHeight: 1.4, color: "var(--ink)" }}>{working}</p>}
+              {working && <p dir="auto" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.4, color: "var(--ink)" }}>{working}</p>}
               <p className="small" style={{ color: "var(--ink-soft)" }}>{t("elev.plans.hint")}</p>
             </div>
             <span className="line" style={{ gap: 8, flex: "none" }}>{del}</span>
@@ -127,7 +127,7 @@ export function PlanWhole({ plan, todayStep, lang, composition }: { plan: Action
   return (
     <div className="stack ds-col" style={{ gap: 10 }} data-testid="plan-header">
       <RouteHead title={c.wholePlan} />
-      <p style={{ fontSize: 13, lineHeight: 1.4, margin: 0 }} dir="auto">
+      <p style={{ fontSize: "var(--fs-sm)", lineHeight: 1.4, margin: 0 }} dir="auto">
         <b style={{ fontWeight: 600 }}>{plan.title}.</b>
         {working && <> {working}</>}
       </p>

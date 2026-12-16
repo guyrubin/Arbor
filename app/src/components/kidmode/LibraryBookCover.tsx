@@ -11,7 +11,8 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { libraryBookCoverUrl, type LibraryBookEntry } from "../../lib/bookAssets";
 import { fetchBookAsset } from "../../lib/bookAssetStore";
-import { pageWindowFractions, type FracRect, type SpriteAnchor } from "../../lib/library/bookPageLayout";
+import type { PageOverlay } from "../../lib/library/types";
+import { overlayRect, pageWindowFractions, type FracRect, type SpriteAnchor } from "../../lib/library/bookPageLayout";
 import { plateSources } from "../../lib/library/bookPlates";
 import { bookPlatesFor } from "../../lib/library/books";
 import { heroSheetOwnerKey, subscribeHeroSheetOwner } from "../../lib/heroSheetStore";
@@ -30,7 +31,7 @@ export function LibraryBookCover({ childId, entry }: { childId: string; entry: L
     let live = true;
     let url: string | null = null;
     setPrint(null);
-    if (owner !== "signed-out") {
+    if (!entry.stock && owner !== "signed-out") {
       void libraryBookCoverUrl(childId, entry.doc)
         .then((u) => {
           url = u;
@@ -43,10 +44,10 @@ export function LibraryBookCover({ childId, entry }: { childId: string; entry: L
       live = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [owner, childId, entry.doc, scope]);
+  }, [owner, childId, entry.doc, entry.stock, scope]);
   // B-BOOK-26: the child's own cover pose, from their approved sheet (same owner/child/edition scope as the print).
   const cover = entry.book.cover;
-  const own = coverHeroPose(entry);
+  const own = entry.stock ? null : coverHeroPose(entry);
   const pose = own?.pose ?? null;
   const poseFile = own?.rel ?? null;
   const [sprite, setSprite] = useState<ScopedBookCoverPrint | null>(null);
@@ -81,11 +82,11 @@ export function LibraryBookCover({ childId, entry }: { childId: string; entry: L
   );
   // B-BOOK-75 plates: a plan plate in shared storage is read through the signed-in route (blob: URL).
   const plateSrcs = usePlanPlateSrcs(plate ? plateSources(plate, { dev: false }) : []);
-  const printed = visibleBookCoverPrint(print, scope);
-  if (printed) return <img src={printed} alt="" aria-hidden="true" draggable={false} decoding="async" data-library-book-cover={entry.book.id} data-cover-hero="own-print" style={{ position: "absolute", inset: 0, inlineSize: "100%", blockSize: "100%", objectFit: "cover" }} />;
+  const printed = entry.stock ? null : visibleBookCoverPrint(print, scope);
+  if (printed) return <img key={printed} src={printed} onError={() => setPrint(current => current?.url === printed ? null : current)} alt="" aria-hidden="true" draggable={false} decoding="async" data-library-book-cover={entry.book.id} data-cover-hero="own-print" style={{ position: "absolute", inset: 0, inlineSize: "100%", blockSize: "100%", objectFit: "cover" }} />;
   const plateSrc = plateSrcs[0] ?? null;
   if (!plateSrc) return null;
-  return <CoverWindow bookId={entry.book.id} plateSrc={plateSrc} heroSrc={visibleBookCoverPrint(sprite, scope)} win={win} />;
+  return <CoverWindow key={scope} bookId={entry.book.id} plateSrc={plateSrc} heroSrc={entry.stock ? null : visibleBookCoverPrint(sprite, scope)} win={win} propsArt={entry.stock ? cover.overlays : undefined} />;
 }
 
 /** The child's own cover pose in their approved book sheet: the file (under
@@ -106,15 +107,27 @@ export function coverHeroPose(entry: Pick<LibraryBookEntry, "book" | "doc">): { 
 
 /** The cover's picture window: the plate, and the child's own hero where the
  *  book's layout puts it. Without the hero: the plate window alone (complete). */
-export function CoverWindow({ bookId, plateSrc, heroSrc, win }: { bookId: string; plateSrc: string; heroSrc: string | null; win: ReturnType<typeof pageWindowFractions> }) {
+export function CoverWindow({ bookId, plateSrc, heroSrc, win, propsArt }: { propsArt?: readonly PageOverlay[]; bookId: string; plateSrc: string; heroSrc: string | null; win: ReturnType<typeof pageWindowFractions> }) {
+  const [unavailable, setUnavailable] = useState<string>();
+  const [missingHero, setMissingHero] = useState<string>();
+  if (unavailable === plateSrc) return null;
+  const sprite = missingHero === heroSrc ? null : heroSrc;
   return (
-    <span aria-hidden="true" data-library-book-cover={bookId} data-cover-hero={heroSrc && win.hero ? "own" : "none"} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+    <span aria-hidden="true" data-library-book-cover={bookId} data-cover-hero={sprite && win.hero ? "own" : "none"} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       {/* The book's 3:4 picture window, centred (object-fit: cover of the window).
           Physical left: book art is never mirrored in Hebrew (bookPageLayout). */}
       <span style={{ position: "absolute", insetBlock: 0, left: "50%", blockSize: "100%", aspectRatio: "3 / 4", transform: "translateX(-50%)" }}>
-        <img src={plateSrc} alt="" draggable={false} decoding="async" style={fracStyle(win.plate)} />
-        {heroSrc && win.hero && (
-          <img src={heroSrc} alt="" draggable={false} decoding="async" data-cover-own-hero="" style={{ ...fracStyle(win.hero), objectFit: "contain", objectPosition: "50% 100%", transform: win.hero.flip ? "scaleX(-1)" : undefined }} />
+        <img key={plateSrc} src={plateSrc} alt="" onError={() => setUnavailable(plateSrc)} draggable={false} decoding="async" style={fracStyle(win.plate)} />
+        {propsArt?.filter(o => !o.forChoices && !o.showWhen).map(o => {
+          // Map the reader’s authored overlays into the shelf’s 3:4 crop.
+          const p = win.plate;
+          const box = overlayRect(o, { x: 3 * p.x, y: 4 * p.y, w: 3 * p.w, h: 4 * p.h });
+          return <img key={o.id} alt="" draggable={false} src={o.file} decoding="async" data-stock-cover-prop={o.id}
+            onError={(e) => { e.currentTarget.hidden = true; }}
+            style={fracStyle({ x: box.x / 3, y: box.y / 4, w: box.w / 3, h: box.h / 4 })} />;
+        })}
+        {sprite && win.hero && (
+          <img key={sprite} src={sprite} onError={() => setMissingHero(sprite)} alt="" draggable={false} decoding="async" data-cover-own-hero="" style={{ ...fracStyle(win.hero), objectFit: "contain", objectPosition: "50% 100%", transform: win.hero.flip ? "scaleX(-1)" : undefined }} />
         )}
       </span>
     </span>

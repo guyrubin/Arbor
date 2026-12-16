@@ -13,7 +13,7 @@
  *   window (the plate image is wider and clipped by the window).
  * - The hero sprite fills its box (the box IS the sprite when the sheet's
  *   manifest measured it; else contain, bottom centre), flipped by facing; it
- *   breathes (scale 1 → 1.012, 3.2 s) and enters in 280 ms; static under
+ *   takes one quiet breath (scale 1 → 1.012 → 1) and enters in 280 ms; static under
  *   reduced motion (bookReader.css).
  * - A missing sprite or plate never crashes: plates fall back through their
  *   sources (real → DEV placeholder), a missing sprite is hidden with one
@@ -22,7 +22,8 @@
  */
 import { useEffect, useState, type CSSProperties } from "react";
 import { Icon } from "../ui/Icon";
-import { overlayRect, type BookPageLayout, type Rect, type ShadowEllipse } from "../../lib/library/bookPageLayout";
+import { PointingHand } from "./BookParts";
+import { itemHitBox, overlayRect, type BookPageLayout, type Rect, type ShadowEllipse } from "../../lib/library/bookPageLayout";
 import type { PageOverlay, PlateOccluder } from "../../lib/library/types";
 
 export interface BookPageItem {
@@ -48,6 +49,7 @@ export interface BookPageProps {
   /** Foreground occluder (alpha), drawn over the hero. */
   fgSrc?: string;
   heroSrc: string | null;
+  onHeroFailed?: (src: string) => void;
   /** Changes when the page or pose changes (re-runs the enter motion). */
   heroKey: string;
   /** The plate's mean colour under the hero (grade). */
@@ -57,6 +59,9 @@ export interface BookPageProps {
   items?: readonly BookPageItem[];
   onItem?: (id: string) => void;
   onArtTap?: () => void;
+  artTapLabel?: string;
+  /** A hand marks a gesture the story waits for. Automatic cues stay quiet. */
+  waitingForTap?: boolean;
   pictureLabel: string;
   /** A missing shared picture can be retried without restarting the story.
    * No substitute scene or new child identity is fabricated. */
@@ -119,7 +124,7 @@ function featherMask(f: number, ft: number): CSSProperties {
   return { maskImage: `${v}, ${h}`, WebkitMaskImage: `${v}, ${h}`, maskComposite: "intersect", WebkitMaskComposite: "source-in" };
 }
 
-export function BookPage({ layout, plateSrcs, printed = false, statePlateSrcs = null, statePlateKey, fgSrc, heroSrc, heroKey, tint, overlays = [], occluders = [], items = [], onItem, onArtTap, pictureLabel, pictureRecovery }: BookPageProps) {
+export function BookPage({ layout, plateSrcs, printed = false, statePlateSrcs = null, statePlateKey, fgSrc, heroSrc, onHeroFailed, heroKey, tint, overlays = [], occluders = [], items = [], onItem, onArtTap, artTapLabel, waitingForTap, pictureLabel, pictureRecovery }: BookPageProps) {
   const { art, plate, hero, shadow } = layout;
   const plateKey = JSON.stringify([plateSrcs, pictureRecovery?.attempt ?? 0]);
   const [failedPlate, setFailedPlate] = useState<string | null>(null);
@@ -134,12 +139,30 @@ export function BookPage({ layout, plateSrcs, printed = false, statePlateSrcs = 
 
   // B-BOOK-26: the one overlay rule, shared with the canvas twin (lib/shareCard "bookPage").
   const overlayBox = (o: BookPageOverlay): Rect => overlayRect(o, plate);
+  // Hanging pieces share one pivot. A repaired felt piece travels from its
+  // painted location to its final box even after the viewport changes.
+  const hanging = overlays.filter((o) => o.motion === "swing" && !o.hidden).map(overlayBox);
+  const pivotX = (Math.min(...hanging.map((b) => b.x)) + Math.max(...hanging.map((b) => b.x + b.w))) / 2;
+  const pivotY = Math.min(...hanging.map((b) => b.y));
+  const motionStyle = (o: BookPageOverlay, b: Rect): CSSProperties => {
+    if (o.hidden) return {};
+    if (o.motion === "swing") return { transformOrigin: `${px(pivotX - b.x)} ${px(pivotY - b.y)}` };
+    if (o.motion !== "settle" || !o.showWhen?.done || !b.h) return {};
+    const before = overlays.find((prev) => prev.showWhen && !prev.showWhen.done && prev.showWhen.item === o.showWhen?.item);
+    if (!before) return {};
+    const from = overlayBox(before);
+    return {
+      "--bk-piece-x": px(from.x + from.w / 2 - b.x - b.w / 2),
+      "--bk-piece-y": px(from.y + from.h / 2 - b.y - b.h / 2),
+      "--bk-piece-size": from.h / b.h,
+    } as CSSProperties;
+  };
   const renderOverlay = (o: BookPageOverlay) => {
     const b = overlayBox(o);
     const ground = !o.hidden && o.shadow && o.anchor !== "center";
     const fw = b.w * 0.8;
     return (
-      <div key={o.id} className="bk-overlay-wrap" data-book-overlay={o.id} data-hidden={o.hidden ? "" : undefined} data-hop={o.hop ? "" : undefined}>
+      <div key={o.id} className="bk-overlay-wrap" data-book-overlay={o.id} data-hidden={o.hidden ? "" : undefined} data-hop={o.hop && !o.motion ? "" : undefined} data-motion={o.motion}>
         {ground && (
           <div
             className="bk-shadow"
@@ -147,7 +170,7 @@ export function BookPage({ layout, plateSrcs, printed = false, statePlateSrcs = 
             style={ellipseStyle({ cx: plate.x + o.x * plate.w, cy: plate.y + o.y * plate.h, rx: fw * 0.56, ry: Math.max(2, fw * 0.05), opacity: 0.8 * (o.shadow ?? 0), blur: Math.max(2, fw * 0.04) }, art)}
           />
         )}
-        <div className="bk-overlay" style={rel(b, art)}>
+        <div className="bk-overlay" style={{ ...rel(b, art), ...motionStyle(o, b) }}>
           <FallbackImg srcs={o.srcs} className="bk-fill-contain" style={o.rotate ? { transform: `rotate(${o.rotate}deg)` } : undefined} />
         </div>
       </div>
@@ -170,8 +193,8 @@ export function BookPage({ layout, plateSrcs, printed = false, statePlateSrcs = 
       : undefined;
 
   return (
-    <div className="bk-art" data-book-art="" data-printed={printed ? "" : undefined} data-picture-unavailable={pictureUnavailable ? "" : undefined} onClick={onArtTap} style={{ left: px(art.x), top: px(art.y), width: px(art.w), height: px(art.h) }}>
-      <div className="bk-plate" data-book-plate="" role="img" aria-label={pictureLabel} style={rel(plate, art)}>
+    <div className="bk-art" data-book-art="" data-printed={printed ? "" : undefined} data-picture-unavailable={pictureUnavailable ? "" : undefined} style={{ left: px(art.x), top: px(art.y), width: px(art.w), height: px(art.h) }}>
+      <div className="bk-plate" data-book-plate="" role="img" aria-label={pictureLabel} aria-live="polite" aria-atomic="true" style={rel(plate, art)}>
         {/* a print is drawn "cover" into the PLATE's rect (its 3:2 vs the plate's
             1.49 differs by < 1 %): the frame never jumps between print and composite */}
         <FallbackImg key={plateKey} srcs={plateSrcs} className={printed ? "bk-fill-cover" : "bk-fill"} onAllFailed={() => setFailedPlate(plateKey)} />
@@ -200,9 +223,13 @@ export function BookPage({ layout, plateSrcs, printed = false, statePlateSrcs = 
                   draggable={false}
                   className="bk-hero-img"
                   onError={() => {
+                    if (onHeroFailed) {
+                      onHeroFailed(heroSrc);
+                      return;
+                    }
                     if (!warned.has(heroSrc)) {
                       warned.add(heroSrc);
-                      console.warn(`[book] hero sprite missing: ${heroSrc} — the page renders without the hero`);
+                      console.warn("[book] hero sprite missing — the page renders without the hero");
                     }
                     setHeroMissing(true);
                   }}
@@ -239,8 +266,19 @@ export function BookPage({ layout, plateSrcs, printed = false, statePlateSrcs = 
         </div>
       )}
       {overlays.filter((o) => o.z !== "under").map(renderOverlay)}
+      {onArtTap && !pictureUnavailable && art.h > 0 && (
+        <button type="button" className="bk-art-action" data-book-art-action=""
+          data-wait-for-tap={waitingForTap ? "" : undefined}
+          aria-label={artTapLabel ?? pictureLabel} onClick={onArtTap}>
+          {waitingForTap && <span aria-hidden="true"><PointingHand /></span>}
+        </button>
+      )}
       {items.map((it) => {
         const at = { x: plate.x + it.x * plate.w - art.x, y: plate.y + it.y * plate.h - art.y };
+        // Wave 11: the focusable hit area sits wholly inside the picture, so a
+        // keyboard focus on an item at the picture's edge never scrolls it;
+        // the ring stays on the painted thing.
+        const hit = itemHitBox(at, art);
         return (
           <button
             key={it.id}
@@ -255,9 +293,9 @@ export function BookPage({ layout, plateSrcs, printed = false, statePlateSrcs = 
               e.stopPropagation();
               onItem?.(it.id);
             }}
-            style={{ left: px(at.x), top: px(at.y) }}
+            style={{ left: px(hit.x), top: px(hit.y) }}
           >
-            <span className="bk-item-ring" aria-hidden="true" />
+            <span className="bk-item-ring" aria-hidden="true" style={hit.dx || hit.dy ? { left: px(10 + hit.dx), top: px(10 + hit.dy), right: px(10 - hit.dx), bottom: px(10 - hit.dy) } : undefined} />
           </button>
         );
       })}

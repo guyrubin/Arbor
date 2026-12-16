@@ -22,6 +22,13 @@ export type BookStringKey =
   | "picture"
   | "picture.unavailable"
   | "picture.retry"
+  | "picture.reveal"
+  | "sound.replay"
+  | "sound.phrase"
+  | "sound.retry"
+  | "sound.unavailable"
+  | "credits"
+  | "credits.close"
   | "hearTitle"
   | "sound.on"
   | "sound.off"
@@ -65,6 +72,13 @@ const EN: Record<BookStringKey, string> = {
   picture: "The picture",
   "picture.unavailable": "We couldn’t open this picture.",
   "picture.retry": "Try the picture again",
+  "picture.reveal": "Tap the picture",
+  "sound.replay": "Hear this page again",
+  "sound.phrase": "Hear that part again",
+  "sound.retry": "Try again",
+  "sound.unavailable": "Couldn’t play the story. Try again.",
+  credits: "About this book",
+  "credits.close": "Back to the book",
   hearTitle: "Hear the title",
   "sound.on": "Sound is on",
   "sound.off": "Sound is off",
@@ -107,6 +121,13 @@ const HE: Record<BookStringKey, string> = {
   picture: "התמונה",
   "picture.unavailable": "לא הצלחנו לפתוח את התמונה.",
   "picture.retry": "לנסות שוב את התמונה",
+  "picture.reveal": "להקיש על התמונה",
+  "sound.replay": "לשמוע שוב את העמוד",
+  "sound.phrase": "לשמוע שוב את הקטע",
+  "sound.retry": "לנסות שוב",
+  "sound.unavailable": "לא הצלחנו להשמיע את הסיפור. אפשר לנסות שוב.",
+  credits: "על הספר",
+  "credits.close": "חזרה לספר",
   hearTitle: "לשמוע את השם",
   "sound.on": "הצליל פועל",
   "sound.off": "הצליל כבוי",

@@ -56,9 +56,9 @@ const started = Date.now();
 // ── Copy the journey reads (src/lib/i18n.ts, src/lib/i18nCompanion.ts, learn/learnCardsCore.ts).
 const COPY = {
   en: { query: 'tantrums', card: 'Tantrums are development, not defiance', close: 'Close conversation and return to the page',
-    add: 'Add to today', added: 'Added to today', tryToday: 'Next storm, try saying almost nothing.', readerBack: 'Back to library' },
+    add: 'Add to today', added: 'Added to today', view: 'View Today', tryToday: 'Next storm, try saying almost nothing.', readerBack: 'Back to library' },
   he: { query: 'התקפי זעם', card: 'התקפי זעם הם התפתחות, לא התרסה', close: 'סגירת השיחה וחזרה למסך',
-    add: 'הוספה להיום', added: 'נוסף להיום', tryToday: 'בסערה הבאה, נסו לומר כמעט כלום.', readerBack: 'חזרה לספרייה' },
+    add: 'הוספה להיום', added: 'נוסף להיום', view: 'למסך היום', tryToday: 'בסערה הבאה, נסו לומר כמעט כלום.', readerBack: 'חזרה לספרייה' },
 };
 const CELLS = [390, 1440].flatMap((w) => ['en', 'he'].map((lang) => ({ w, h: w < 768 ? 844 : 900, lang })));
 
@@ -214,21 +214,31 @@ try {
 
     // ── 4 · the card's owner action: write → receipt → visible where it lives
     const loops = () => page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('arbor.actionLoops.')).flatMap(([, v]) => { try { return JSON.parse(v); } catch { return []; } }));
-    const mine = (rows) => rows.filter((r) => r.source === 'learn-read' && String(r.recommendation).startsWith(L.tryToday));
+    const mine = (rows) => rows.filter((r) => r.source === 'learn-read' && (r.learnCardId === 'tantrums-development' || String(r.recommendation).startsWith(L.tryToday)));
+    const receipt = page.getByRole('status').filter({ hasText: L.added });
+    const viewToday = page.getByRole('button', { name: L.view, exact: true });
     assert.equal(mine(await loops()).length, 0, `${id} not on today before`);
-    assert.equal(await page.getByRole('button', { name: L.added }).count(), 0, `${id} no receipt before the write`);
+    assert.equal(await receipt.count(), 0, `${id} no receipt before the write`);
     const addButtons = page.getByRole('button', { name: L.add, exact: true });
     assert.ok(await addButtons.count() >= 1, `${id} the card offers its owner action`);
     await addButtons.last().click();
-    await page.getByRole('button', { name: L.added }).first().waitFor();
+    await receipt.waitFor({ state: 'visible' });
+    assert.equal(await receipt.count(), 1, `${id} one live receipt`);
+    assert.equal((await receipt.innerText()).trim(), L.added);
     const written = mine(await loops());
     assert.equal(written.length, 1, `${id} one owner write in the action loop`);
     assert.equal(written[0].status, 'accepted', `${id} accepted today`);
-    assert.ok(await page.getByRole('button', { name: L.added }).first().isDisabled(), `${id} the receipt holds (no second write)`);
-    await page.evaluate(() => { location.hash = '#/overview'; });
+    assert.equal(written[0].learnCardId, 'tantrums-development', `${id} stable Learn identity`);
+    assert.ok(written[0].recommendation.startsWith(L.tryToday), `${id} localized recommendation`);
+    const activeRows = await page.evaluate(() => JSON.parse(localStorage.getItem('arbor.actionLoops.' + localStorage.getItem('arbor.activeChildId')) ?? '[]'));
+    assert.deepEqual(mine(activeRows), written, `${id} written for the active child`);
+    assert.equal(await addButtons.count(), 0, `${id} no second add control`);
+    await viewToday.last().click();
+    await page.waitForURL(/#\/overview$/);
     const there = page.locator('main').getByText(L.tryToday, { exact: false }).first();
     await there.waitFor();
     assert.ok(await there.isVisible(), `${id} the new step is visible on Now`);
+    assert.deepEqual(mine(await loops()), written, `${id} viewing the step never writes it again`);
     await noOverflow('Now');
     await page.screenshot({ path: path.join(output, `${id}-now.png`) });
 

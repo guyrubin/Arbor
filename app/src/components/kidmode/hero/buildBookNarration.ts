@@ -17,7 +17,7 @@
  */
 import { authHeaders } from "../../../lib/api";
 import type { BookAssetsDoc } from "../../../lib/library/bookAssetPaths";
-import { getLibraryBook } from "../../../lib/library/books";
+import { personalBook } from "../../../lib/library/books";
 import { nameBearingFiles, type VoiceFolder } from "../../../lib/library/narrationFiles";
 import type { BookReaderChild } from "../../../lib/library/types";
 import { heroSheetOwnerKey } from "../../../lib/heroSheetStore";
@@ -58,7 +58,7 @@ const BUSY = new Set(["book_narration_busy", "network", "http_500", "http_502", 
 /** Render (or find) every name file of one voice folder. */
 export async function buildBookNarration(input: { childId: string; folder: VoiceFolder; bookId?: string }, deps: NarrationBuilderDeps): Promise<NarrationBuildResult> {
   const bookId = input.bookId ?? DEFAULT_SHEET_BOOK;
-  const book = getLibraryBook(bookId);
+  const book = personalBook(bookId);
   if (!book) return { status: "not-started", files: [], rendered: 0, stoppedBy: "no-book" };
   const files = nameBearingFiles(book, input.folder).filter((f) => f.endsWith(".mp3"));
   let rendered = 0;

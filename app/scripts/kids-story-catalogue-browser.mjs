@@ -11,7 +11,7 @@ import { canonicalBookPaintReady } from './kids-story-paint.mjs';
 import { inspectPlanFixturePng, observePlanFixturePaint } from './kids-story-pixels.mjs';
 
 const LEGACY = ['david-and-goliath', 'moses-and-pharaoh', 'noahs-ark', 'jonah-and-the-great-fish', 'joseph-and-his-brothers', 'jacob-wrestling-the-angel'];
-const BOOKS = ['five-smooth-stones', 'festival-of-many-flowers'];
+const BOOKS = ['five-smooth-stones', 'festival-of-many-flowers', 'best-thing-ever', 'a-tiny-seed', 'last-little-sound', 'echo-map'];
 const PLANS = ['plan-poo-sit', 'plan-sleep-alone', 'plan-dropoff', 'plan-big-feelings', 'plan-screen-end', 'plan-new-food', 'plan-toilet-start', 'plan-stay-in-bed'];
 const CHILD = 'catalogue-synthetic-review';
 const normalize = value => String(value ?? '').replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim();
@@ -30,7 +30,7 @@ export async function verifyStoryCatalogue({ browser, base, output }) {
   ]);
   const titles = [...LEGACY.map(id => ({ kind: 'legacy', id })), ...BOOKS.map(id => ({ kind: 'book', id })), ...PLANS.map(id => ({ kind: 'plan', id }))];
   const jobs = titles.flatMap(title => cells.map(cell => ({ title, cell, label: `${title.kind}-${title.id}-${cell.label}` })));
-  assert.equal(jobs.length, 128, 'the full catalogue keeps all 128 independent cells');
+  assert.equal(jobs.length, 160, 'the full catalogue keeps all 160 independent cells');
   assert.equal(new Set(jobs.map(job => job.label)).size, jobs.length, 'each cell owns a unique evidence folder');
   const results = new Array(jobs.length);
   const reportErrors = [];
@@ -191,10 +191,22 @@ export async function verifyStoryCatalogue({ browser, base, output }) {
       if (scroll) scroll.scrollTop = previous;
       return { text: element.textContent, lines: lines.length, reachable };
     }), scrollSelector);
-    const controls = async selector => page.locator(selector).evaluateAll(elements => elements.map(element => {
-      const box = element.getBoundingClientRect(), clip = window.storyCatalogueClip(element);
-      return { text: element.textContent, aria: element.getAttribute('aria-label'), disabled: element.disabled, x: box.x, y: box.y, width: box.width, height: box.height, visible: box.left >= clip.x - 1 && box.right <= clip.x + clip.width + 1 && box.top >= clip.y - 1 && box.bottom <= clip.y + clip.height + 1 };
-    }));
+    // A timed illustration removes its tap target and briefly disables Next
+    // when it settles. A list of nth() locators can switch to a different
+    // control halfway through that beat. Inspect every original node in a
+    // single browser task, including its initial size and final clip bounds.
+    const controls = async (selector, reach = false) => page.locator(selector).evaluateAll((elements, testReach) => {
+      const measure = element => {
+        const box = element.getBoundingClientRect(), clip = window.storyCatalogueClip(element);
+        return { x: box.x, y: box.y, width: box.width, height: box.height, visible: box.left >= clip.x - 1 && box.right <= clip.x + clip.width + 1 && box.top >= clip.y - 1 && box.bottom <= clip.y + clip.height + 1 };
+      };
+      const initial = elements.map(element => ({ text: element.textContent, aria: element.getAttribute('aria-label'), disabled: element.disabled, ...measure(element) }));
+      if (testReach) elements.forEach((element, index) => {
+        if (!measure(element).visible) element.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' });
+        initial[index].reached = measure(element);
+      });
+      return initial;
+    }, reach);
     const inspect = async ({ name, expected, legacy = false, capture = true }) => {
       const scroll = legacy ? page.locator('[data-catalogue-scroll]') : null;
       if (scroll) await scroll.evaluate(element => { element.scrollTop = 0; });
@@ -209,7 +221,7 @@ export async function verifyStoryCatalogue({ browser, base, output }) {
       }
       const viewport = legacy ? await scroll.boundingBox() : { x: 0, y: 0, width: cell.w, height: cell.h };
       const selector = legacy ? '[data-kid-book-reader] button:visible:enabled' : '[data-book-reader] button:visible:enabled';
-      const toys = await controls(selector);
+      const toys = await controls(selector, true);
       check(toys.every(toy => toy.width >= 44 && toy.height >= 44), `${name}: every active control clears 44px`);
       const initiallyVisible = toys.every(toy => toy.visible && inside(toy, viewport));
       const lines = legacy ? [] : await reachableLines(paras, '[data-reading-scroll]');
@@ -221,13 +233,9 @@ export async function verifyStoryCatalogue({ browser, base, output }) {
       } else {
         check(lines.every(line => line.reachable), `${name}: every authored text line is reachable at readable size`);
       }
-      for (const button of await page.locator(selector).all()) {
-        await button.scrollIntoViewIfNeeded();
-        check(inside(await button.boundingBox(), viewport), `${name}: every action is fully reachable`);
-        check(await button.evaluate(element => {
-          const box = element.getBoundingClientRect(), clip = window.storyCatalogueClip(element);
-          return box.left >= clip.x - 1 && box.right <= clip.x + clip.width + 1 && box.top >= clip.y - 1 && box.bottom <= clip.y + clip.height + 1;
-        }), `${name}: action is not hidden behind a paper clipping edge`);
+      for (const toy of toys) {
+        check(inside(toy.reached, viewport), `${name}: every action is fully reachable`);
+        check(toy.reached.visible, `${name}: action is not hidden behind a paper clipping edge`);
       }
       const images = await page.locator(legacy ? '[data-kid-book-reader] img' : '[data-book-reader] img').evaluateAll(elements => elements.map(img => ({ src: img.currentSrc, loaded: img.complete && img.naturalWidth > 0, width: img.naturalWidth, height: img.naturalHeight, opacity: Number(getComputedStyle(img).opacity), transform: getComputedStyle(img).transform })));
       check(images.every(img => img.loaded), `${name}: visible identity/art image bytes decode`);
@@ -430,7 +438,7 @@ export async function verifyStoryCatalogue({ browser, base, output }) {
             if (await page.locator('[data-book-choose]').count()) await page.locator('[data-book-choose]').click();
             if (await page.locator('[data-choice-card]').count()) {
               await inspect({ name: `${tag}-choices`, capture: n === 0 });
-              check(await page.locator('[data-choice-card]').count() === 3, `${tag}: all three authored choices reachable`);
+              check(await page.locator('[data-choice-card]').count() === spec.paths.length, `${tag}: all authored choices reachable`);
               check(await page.locator('[data-book-go]').isDisabled(), `${tag}: choice confirmation requires an actual selection`);
               await page.locator(`[data-choice-card="${branch.choice}"]`).click();
               check(await page.locator(`[data-choice-card="${branch.choice}"]`).getAttribute('aria-pressed') === 'true', `${tag}: selected choice is clear`);
@@ -530,7 +538,7 @@ export async function verifyStoryCatalogue({ browser, base, output }) {
   await reportWrites;
   assert.equal(results.filter(Boolean).length, jobs.length, 'every scheduled cell records a result');
   assert.deepEqual(results.map(result => result.label), jobs.map(job => job.label), 'final results retain all unique cells in deterministic catalogue order');
-  assert.equal(new Set(results.map(result => result.label)).size, 128, 'all 128 independent cells are retained');
+  assert.equal(new Set(results.map(result => result.label)).size, 160, 'all 160 independent cells are retained');
   await writeResults();
   const failed = results.filter(result => !result.passed);
   if (failed.length || reportErrors.length) throw new AggregateError([...failed.map(result => new Error(`${result.kind}/${result.title}/${result.viewport}/${result.gender}: ${result.issues.join('; ')}`)), ...reportErrors.map(error => new Error(error))], `Story catalogue failed ${failed.length}/${results.length} cells with ${reportErrors.length} reporting errors; every cell's progress and screenshots are retained in story-catalogue.`);

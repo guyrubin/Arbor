@@ -28,6 +28,7 @@ import LookBack from "./portrait/LookBack";
 import { recordSinceIso } from "../moments/momentsModel";
 import WaitingQueue from "../moments/WaitingQueue";
 import { journalCopy } from "../moments/journalCopy";
+import { PORTRAIT_COPY } from "./portraitCopy";
 import { Sheet } from "../ui/Sheet";
 import { Icon } from "../ui/Icon";
 import { fmtDayV10 } from "../../lib/formatDate";
@@ -96,6 +97,17 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
   const [areaSheet, setAreaSheet] = useState(false);
   const phoneScreen = desk ? null : parsePhoneScreen(query.get("screen"));
   const j = journalCopy(uiLang);
+  // DS-Spec › System states: while the record is still arriving the rings must not read as
+  // "nothing yet", and a failed read says so, keeps what was written and offers one retry.
+  const rc = PORTRAIT_COPY[lang];
+  const recordState = record.error ? (
+    <p className="pr-state" role="status" data-testid="portrait-record-failed">
+      <Icon name="info" size={18} />{rc.failed}
+      <button type="button" className="pr-link" onClick={record.reload}>{rc.retry}</button>
+    </p>
+  ) : record.loading && observations.length === 0 ? (
+    <p className="pr-state" role="status" data-testid="portrait-record-loading"><Icon name="history" size={18} />{rc.loading}</p>
+  ) : null;
 
   const exploreDomain = (domain: DomainId) => {
     const prompt = portraitDiscussionPrompt([domain], (area) => domainName(area, t), uiLang === "he");
@@ -142,6 +154,7 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
             return (
               <>
                 {header}
+                {recordState}
                 <div data-module="child-milestone-map">
                   <MilestoneMapView model={model} open={openDomain} selected={selected} name={name} ageWords={ageWords} copy={copy} leaves={leaves}
                     onArea={(d) => { setRow(null); onOpen(d); }} onRow={(r: MapRow) => { if (r.domain !== openDomain) onOpen(r.domain); setRow(r.milestone.id); }} compact={!desk} />
@@ -259,7 +272,8 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
           return (
             <>
               {header}
-              <div className="pr-grid">
+              {recordState}
+              <div className="pr-grid" aria-busy={record.loading && observations.length === 0 ? true : undefined}>
                 {left}
                 {desk && rail}
               </div>

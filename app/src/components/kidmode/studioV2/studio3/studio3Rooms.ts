@@ -1,9 +1,10 @@
+import { HORIZON, horizonFor, horizonRoom, isHorizon } from "../games/horizon/catalogue";
 /** Kids Studio 3.0: the five places of the valley and what each object in a room does.
  *  A room joins EXISTING activities (studioCatalog ids) into one picture; nothing here is a
  *  new game except Chaos Garage. Coordinates are percentages of the room plate
  *  (lib/studio3Art STUDIO3_ROOM_PLATES): x is the object's centre, y its foot line. */
-import type { AgedChild } from "../../../../lib/age/forChild";
-import type { Studio3RoomId, Studio3SpriteId, Studio3ToyId } from "../../../../lib/studio3Art";
+import { bandFor, type AgedChild } from "../../../../lib/age/forChild";
+import type { Studio3CastId, Studio3RoomId, Studio3SpriteId, Studio3ToyId } from "../../../../lib/studio3Art";
 import { studioActivityFits, type StudioActivityId, type StudioLanguage } from "../studioCatalog";
 
 export type Studio3Target =
@@ -113,6 +114,37 @@ export const STUDIO3_ROOMS: Record<Studio3RoomId, readonly Studio3Spot[]> = {
   ],
 };
 
+/** The five-year-old session has no Trail. Its single Sneak door is a little picture
+ * hanging in the Toybox window, above the sill (including the sideways phone layout).
+ * Keep the static room map canonical for the other bands and legacy callers. */
+const TOYBOX_SNEAK: Studio3Spot = {
+  key: "tiptoe", x: 37, y: 39, w: 10.5, h: 15, reaction: "wobble", target: { kind: "activity", id: "sneak" },
+};
+const sneakInToybox = (child?: AgedChild | null, now?: Date) => bandFor(child, now).id === "60m";
+
+/** Match a friend’s spoken lines (studio3CastCopy, in order) to the objects they
+ *  describe. Only doors actually in this sitting can be pointed out. An unlinked
+ *  line is just a chat. No suggestion ever counts as a first tap. */
+export const STUDIO3_CAST_CLUES: Record<Studio3RoomId, Partial<Record<Studio3CastId, readonly (string | null)[]>>> = {
+  toybox: { gobgob: ["blocks", "mouse", "chaosGarage"], pep: ["ball", null] },
+  story: { aya: ["stage", "books"], bebe: ["books", "boat"] },
+  sound: { gobgob: ["drum", "pad-blue"], aya: ["chimes", null] },
+  trail: { chock: ["bridge", "bush"], pep: ["bridge", "path"], bebe: ["crate", "magnifier"] },
+  cozy: { gobgob: ["cushion-blue", "calm"], aya: ["calm", "throw"] },
+};
+
+export function studio3CastClue(room: Studio3RoomId, who: Studio3CastId, spots: readonly Studio3Spot[], turn: number) {
+  const hints = STUDIO3_CAST_CLUES[room][who] ?? [];
+  const eligible = hints.flatMap((key, index) => {
+    const spot = spots.find((s) => s.key === key);
+    // An arcade badge can occupy the same space as the blocks or path. The old
+    // spoken line describes the object it replaced, not the available game.
+    if (spot?.target.kind === "activity" && isHorizon(spot.target.id)) return [];
+    return key === null || spot ? [{ index, spot }] : [];
+  });
+  return eligible.length ? eligible[turn % eligible.length] : null;
+}
+
 /** The Studio activities an object leads to: its own game, or the stage's Watch a story door. */
 export function studio3SpotActivities(s: Studio3Spot): StudioActivityId[] {
   return s.target.kind === "activity" ? [s.target.id] : s.target.kind === "storyStage" ? [s.target.watch] : [];
@@ -121,34 +153,47 @@ export function studio3SpotActivities(s: Studio3Spot): StudioActivityId[] {
 /** The objects this child may use: an activity the catalogue would not offer (age, language,
  *  the Sneak switch) is left out of the picture, never shown locked. */
 export function studio3Spots(room: Studio3RoomId, child: AgedChild | null | undefined, lang: StudioLanguage, options: { sneakEnabled?: boolean } = {}, now?: Date): Studio3Spot[] {
-  return STUDIO3_ROOMS[room].filter((s) => s.target.kind !== "activity" || studioActivityFits(s.target.id, child, lang, now, options));
+  // These apertures already have phone and tablet coordinates. Use the arcade artwork
+  // only when its own offer fits and the younger game does not. Leave all toys intact.
+  const game = HORIZON.find(g => horizonRoom(g, child, now) === room && studioActivityFits(g.id, child, lang, now, options));
+  const relocate = (room === "toybox" || room === "trail") && sneakInToybox(child, now);
+  const layout = relocate && room === "toybox" ? [...STUDIO3_ROOMS[room], TOYBOX_SNEAK] : STUDIO3_ROOMS[room];
+  return layout.flatMap((spot): Studio3Spot[] => {
+    if (relocate && spot.target.kind === "activity" && spot.target.id === "sneak" && room === "trail") return [];
+    if (spot.target.kind !== "activity" || studioActivityFits(spot.target.id, child, lang, now, options)) return [spot];
+    return game && spot.key === game.anchor ? [{ ...spot, target: { kind: "activity", id: game.id } }] : [];
+  });
 }
 
 /** P0 age eligibility (6 Dec 2026): a room offers this child something to OPEN when it holds an
  *  activity the catalogue offers (the real gate: studio3Spots → studioActivityFits), Chaos Garage's
  *  door or the bookshelf. Toys alone are not an offer: a room of toys and nothing to open is a dead
- *  end for that child (e.g. the curated activity tags stop at 6–8 y, so from 108 months the Sound
- *  Workshop, Mystery Trail and Cozy World hold no activity). Nothing here widens or retags a gate. */
+ *  end for that child (the arcade introduces a trail offer for older children). */
 export function studio3RoomHasOffer(room: Studio3RoomId, child: AgedChild | null | undefined, lang: StudioLanguage, options: { sneakEnabled?: boolean } = {}, now?: Date): boolean {
   return studio3Spots(room, child, lang, options, now).some((s) => s.target.kind !== "toy");
 }
 
 /** One tile of the All games sheet: an activity, or Chaos Garage (under the Toybox). */
 export type Studio3SheetTile = { kind: "activity"; id: StudioActivityId } | { kind: "chaosGarage" };
-/** KS3-I A1: the All games sheet is a picture index of the rooms. Each section is a room (in
- *  valley order) holding that room's activity spots this child is offered, plus Chaos Garage under
- *  the room whose wall opens it. A room with nothing to offer is left out. Every activity appears
- *  exactly once (each is placed in one room), so the sheet and the rooms always agree. */
+/** Each listing has a single room owner. The new games row is also available
+ * when the original room object is occupied. A physical shortcut never adds a second tile. */
 export function studio3SheetSections(child: AgedChild | null | undefined, lang: StudioLanguage, options: { sneakEnabled?: boolean } = {}, now?: Date): { room: Studio3RoomId; tiles: Studio3SheetTile[] }[] {
-  return STUDIO3_ROOM_ORDER.map((room) => ({
-    room,
-    tiles: studio3Spots(room, child, lang, options, now).flatMap((spot): Studio3SheetTile[] => spot.target.kind === "chaosGarage" ? [{ kind: "chaosGarage" }]
-      : studio3SpotActivities(spot).filter((id) => spot.target.kind === "activity" || studioActivityFits(id, child, lang, now, options)).map((id) => ({ kind: "activity" as const, id }))),
-  })).filter((section) => section.tiles.length > 0);
+  return STUDIO3_ROOM_ORDER.map(room => {
+    const tiles = studio3Spots(room, child, lang, options, now).flatMap((spot): Studio3SheetTile[] =>
+      spot.target.kind === "chaosGarage" ? [{ kind: "chaosGarage" }] :
+        studio3SpotActivities(spot)
+          .filter(id => !isHorizon(id) && (spot.target.kind === "activity" || studioActivityFits(id, child, lang, now, options)))
+          .map(id => ({ kind: "activity" as const, id })));
+    for (const game of horizonFor(child, [room], now)) tiles.push({ kind: "activity", id: game.id });
+    return { room, tiles };
+  }).filter(section => section.tiles.length > 0);
 }
 
 /** The room a Studio activity lives in on the valley (Back from a game returns there). */
-export function studio3RoomForActivity(id: string): Studio3RoomId | null {
+export function studio3RoomForActivity(id: string, child?: AgedChild | null, now?: Date): Studio3RoomId | null {
+  if (id === "sneak" && sneakInToybox(child, now)) return "toybox";
+  const arcade = HORIZON.find(game => game.id === id);
+  if (arcade) return child ? horizonRoom(arcade, child, now) : arcade.room;
   for (const room of STUDIO3_ROOM_ORDER) if (STUDIO3_ROOMS[room].some((s) => studio3SpotActivities(s).includes(id as StudioActivityId))) return room;
   return null;
 }
@@ -161,8 +206,8 @@ export function isStudio3Room(id: unknown): id is Studio3RoomId {
  *  and the spots' 56 px floors meet sooner on the sound and cozy plates (shorter: their tray sits
  *  below). On a tablet (STUDIO3_TABLET_MEDIA: 768 x 1024, 820 x 1180, 1024 x 768, 1180 x 820)
  *  these objects take a tablet place so no spot sits under the bar and no two hit areas overlap,
- *  each still on its object in the picture. Phones and desktop keep STUDIO3_ROOMS (and the cast
- *  and lantern places) exactly: the tablet place is only read through studio3.css's tablet query.
+ *  each still on its object in the picture. Phones and desktop never read the tablet place (W11:
+ *  desktop has its own, STUDIO3_DESKTOP_PLACES): it is only read through studio3.css's tablet query.
  *  Keys are spot keys, "cast:<who>" for the cast and "lantern" / "lamp" for those two objects. */
 export const STUDIO3_TABLET_MEDIA = "(min-width:700px) and (max-width:1199.98px) and (min-height:700px)";
 export type Studio3TabletPlace = Partial<{ x: number; y: number; h: number; w: number }>;
@@ -200,6 +245,26 @@ export function studio3TabletVars(room: Studio3RoomId, key: string, place: { x: 
   if (!tablet) return undefined;
   const p = { ...place, ...tablet };
   return { "--s3-tx": `${p.x}%`, "--s3-ty": `${p.y}%`, "--s3-th": `${p.h}%`, ...(p.w === undefined ? {} : { "--s3-tw": `${p.w}%` }) };
+}
+
+/** W11 (13 Dec 2026, tablets): W8 stood the Toybox shelf toys at 8 % of the plate on a tablet,
+ *  about half their own height, to keep them clear of the kid bar. They now take back as much of
+ *  their own height (STUDIO3_ROOMS: jack 16 %, crank 15 %, lantern 13 %) as fits between the bar
+ *  and the shelf: their foot stays on the shelf and their top no higher than
+ *  STUDIO3_TABLET_BAR_CLEAR px below the plate's top (the bar is 78.4 px). That is 106-140 px on a
+ *  tablet held upright (pre-W8 size where the room has it), 63-73 px on its side (the shelf is
+ *  143-153 px down there); never under W8's 8 % at the four tablet boxes. Only studio3.css's
+ *  tablet query reads it (with the W8 place, so x and y are the tablet ones); phones and
+ *  desktop never do. Each listed key also has a STUDIO3_TABLET_PLACES entry (its W8 floor). */
+export const STUDIO3_TABLET_BAR_CLEAR = 80;
+export const STUDIO3_TABLET_SHELF: Readonly<Partial<Record<Studio3RoomId, readonly string[]>>> = {
+  toybox: ["jack", "crank", "lantern"],
+};
+/** The CSS custom property that carries a shelf toy's tablet height (--s3-tsh), or nothing. */
+export function studio3TabletShelfVars(room: Studio3RoomId, key: string, place: { y: number; h: number }): Record<string, string> | undefined {
+  if (!STUDIO3_TABLET_SHELF[room]?.includes(key)) return undefined;
+  const p = { ...place, ...STUDIO3_TABLET_PLACES[room]?.[key] };
+  return { "--s3-tsh": `min(${place.h}%, calc(${p.y}% - ${STUDIO3_TABLET_BAR_CLEAR}px))` };
 }
 
 /** W9 (11 Dec 2026, phones): on a phone the kid bar (a transparent strip of 76-78 px over the top
@@ -297,4 +362,77 @@ export function studio3PhonePillVars(room: Studio3RoomId, key: string, place: { 
     vars[`${prefix}y`] = p.d ? `calc(${p.y + 1}% + ${p.d}px)` : `${p.y + 1}%`;
   }
   return vars;
+}
+
+/** W11 desk (13 Dec 2026, desktop and laptop screens): a screen 1200 px wide or more
+ *  (STUDIO3_DESKTOP_MEDIA: DEVICE_VIEWPORTS desktop 1280 x 800 and wide 1920 x 1080, and laptops
+ *  such as 1280 x 720, 1366 x 768, 1440 x 900) kept STUDIO3_ROOMS exactly, so the kid bar covered
+ *  the Toybox shelf toys and the chimes, Bebe stood on the paper-boat door, Chock on the bush and
+ *  more hit areas overlapped (the same as tablets before W8: a desktop sees the whole picture at
+ *  720-1080 px tall). On desktop these objects take a desktop place, each still on its object:
+ *  the W8 tablet places, plus the W9 phone fields where a short laptop (700-760 px) needs them.
+ *  Fields as STUDIO3_PHONE_PLACES; `clear`: the object stands no higher than this far below the
+ *  plate's top and as tall as fits up to its own height (the shelf toys: their pre-W8 size where
+ *  the screen has it). Such an object's hit area reaches below its foot only as far as the spot's
+ *  56 px floor needs (a few px on a 700 px laptop, none from about 740 px tall up), so the floor
+ *  never lifts it under the bar. Only studio3.css's desktop query reads them (--s3-d*);
+ *  phones and tablets never match it and keep their places. */
+export const STUDIO3_DESKTOP_MEDIA = "(min-width:1200px)";
+/** The spots' own floor (studio3.css .s3-spot min-block-size). */
+export const STUDIO3_SPOT_FLOOR = 56;
+/** Below the bar (78.4 px on desktop) plus a small gap: the W11 tablet shelf's. */
+const DESK_SHELF_CLEAR = 80;
+export const STUDIO3_DESKTOP_PLACES: Readonly<Partial<Record<Studio3RoomId, Readonly<Record<string, Studio3PhonePlace>>>>> = {
+  // The shelf toys keep their foot on the shelf (18.6 %) and stand as tall as fits below the bar.
+  toybox: { jack: { clear: DESK_SHELF_CLEAR }, crank: { clear: DESK_SHELF_CLEAR }, lantern: { clear: DESK_SHELF_CLEAR } },
+  story: {
+    stage: { y: 65, h: 40 }, // the theatre from its roof (the flag's foot) to its base, above the toys
+    clay: { x: 12.75, w: 21.5 }, // ends at the felt book
+    boat: { x: 79.25, y: 78, w: 20.5, h: 11 }, // the pond and its paper boat, above the books
+    "cast:bebe": { x: 94 }, // Bebe stands just past the pond's edge
+  },
+  sound: {
+    chimes: { clear: BAR_CLEAR }, // hangs from the same point, as long as fits below the bar
+    "pad-amber": { y: 91.5, h: 8 }, "pad-blue": { y: 91.5, h: 8 }, "pad-violet": { y: 91.5, h: 8 }, // the cushions' lower half
+    speakerBox: { w: 11.4 }, // ends where the amber cushion starts
+    // The drum, Aya and the little drum stand a step further back, behind the cushions' lower half.
+    drum: { y: 75.5, h: 28 }, drumtoy: { y: 75.5 }, "cast:aya": { y: 75.5 },
+  },
+  trail: {
+    bush: { y: 60.5, h: 34.5 }, // the bush above Chock
+    crate: { x: 40.5, w: 8 }, // ends where the barrel starts
+    dome: { clear: BAR_CLEAR }, // the dome's top below the bar on a short laptop
+  },
+  cozy: {
+    lamp: { h: 12 }, // a little shorter: between the bottles and the blue cushion, under the window
+    bottles: { x: 49.7, w: 8.6 },
+    "cushion-blue": { x: 69.75, w: 19.5 },
+    "cushion-amber": { x: 30.2, w: 19.4 }, // ends at the teacup
+    throw: { y: 93, h: 19 }, // starts where the blue cushion ends
+    calm: { y: 91, h: 17 }, // starts where the amber cushion ends
+  },
+};
+/** One desktop place as the CSS values its query sets (left, top, height, width, padding below):
+ *  with `clear`, the hit area reaches below the foot by what the 56 px floor lacks, if anything. */
+export function studio3DesktopCss(place: { x: number; y: number; h: number; w?: number }, desk: Studio3PhonePlace | undefined) {
+  const p = { ...place, ...desk };
+  const h = p.clear === undefined ? `${p.h}%` : `min(${p.h}%, calc(${p.y}% - ${p.clear}px))`;
+  // The padding's percentages would read the plate's width: the room's scroller is a size
+  // container as tall as the plate, so its cqh is the plate's height in every property.
+  const d = p.clear === undefined ? "0px" : `max(0px, calc(${STUDIO3_SPOT_FLOOR}px - min(${p.h}cqh, calc(${p.y}cqh - ${p.clear}px))))`;
+  return {
+    x: `${p.x}%`,
+    y: p.clear === undefined ? `${p.y}%` : `calc(${p.y}% + ${d})`,
+    h: p.clear === undefined ? h : `calc(${h} + ${d})`,
+    w: p.w === undefined ? undefined : `${p.w}%`,
+    d,
+  };
+}
+/** The CSS custom properties that carry an object's desktop place (studio3.css reads --s3-d* only
+ *  in its desktop query), or nothing when the object keeps its place on desktop. */
+export function studio3DesktopVars(room: Studio3RoomId, key: string, place: { x: number; y: number; h: number; w?: number }): Record<string, string> | undefined {
+  const desk = STUDIO3_DESKTOP_PLACES[room]?.[key];
+  if (!desk) return undefined;
+  const css = studio3DesktopCss(place, desk);
+  return { "--s3-dx": css.x, "--s3-dy": css.y, "--s3-dh": css.h, "--s3-dd": css.d, ...(css.w === undefined ? {} : { "--s3-dw": css.w }) };
 }

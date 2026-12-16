@@ -281,7 +281,8 @@ describe("FEAT-07 · the rows and the contract stamp", () => {
     props = { plan: routinePlan([0]), primaryProps: STAMP, now: NOW };
     const all = () => elements(render()).filter((el) => el.props["data-primary-move"] === "advance-plan-step").map((el) => el.props["data-testid"]);
     expect(all()).toEqual(["routine-run-current-done"]);
-    expect(byId("routine-run-current-done").props.style.background).toBe("var(--arbor-gradient-primary)");
+    // V16: the dark hero owns the button colours; the host stamp never repaints it.
+    expect(byId("routine-run-current-done").props.style.background).toBeUndefined();
     expect(steps().some((r) => "data-primary-move" in r.props)).toBe(false);
     // Without a host stamp the board carries no move at all.
     dispose(); props = { plan: routinePlan(), now: NOW };

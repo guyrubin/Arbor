@@ -53,6 +53,8 @@ export type ActionStatus = "accepted" | "completed" | "superseded";
 export interface ActionLoopEntry {
   /** Stable explicit accept identity for retry after interrupted profile completion. */
   acceptanceKey?: string;
+  /** Source identity is language-independent. Older Learn rows lack it. */
+  learnCardId?: string;
   /** An explicitly chosen observation question, never an intervention rating. */
   observation?: true;
   /** Explicitly selected parent question; references the existing action ledger. */

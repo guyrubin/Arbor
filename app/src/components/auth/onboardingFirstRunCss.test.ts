@@ -20,6 +20,6 @@ describe("first-run section heads", () => {
     expect(index).toMatch(/\.arbor-app h1,\s*\.arbor-app h2,\s*\.arbor-app h3 \{\s*font-family: var\(--font-display\) !important/);
   });
   it("the sans head rule is scoped under .arbor-app so it beats it", () => {
-    expect(css).toMatch(/\.arbor-app \.first-run-hd \{[^}]*font-family: var\(--font-sans\) !important[^}]*font-size: 10\.5px !important[^}]*font-weight: 700 !important[^}]*text-transform: uppercase/);
+    expect(css).toMatch(/\.arbor-app \.first-run-hd \{[^}]*font-family: var\(--font-sans\) !important[^}]*font-size: (10\.5px|var\(--fs-cap\)) !important[^}]*font-weight: 700 !important[^}]*text-transform: uppercase/);
   });
 });

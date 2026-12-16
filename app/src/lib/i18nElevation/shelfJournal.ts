@@ -90,7 +90,7 @@ export const en: Record<string, string> = {
   "elev.hearing.answer.older": "More than a year ago",
   "elev.hearing.answer.notSince": "Not since the newborn check",
   "elev.hearing.answer.notSure": "Not sure",
-  "elev.hearing.notSure": "A nurse or your paediatrician can check hearing. You can ask at the next visit.",
+  "elev.hearing.notSure": "A nurse or your pediatrician can check hearing. You can ask at the next visit.",
   "elev.hearing.kept": "Kept on {date}: {answer}",
   "elev.hearing.change": "Change",
   "elev.hearing.saveError": "That wasn't saved. Try again.",

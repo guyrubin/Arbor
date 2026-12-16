@@ -1,11 +1,13 @@
+import { horizonFor } from "../games/horizon/catalogue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { STUDIO3_GARAGE, STUDIO3_GLASS_SHELF, STUDIO3_PORTALS, STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, STUDIO3_VALLEY, studio3Host } from "../../../../lib/studio3Art";
+import { STUDIO3_GARAGE, STUDIO3_GLASS_SHELF, STUDIO3_PORTALS, STUDIO3_ROOM_CAST, STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, STUDIO3_VALLEY, studio3Host } from "../../../../lib/studio3Art";
 import { STUDIO_GAME_SELECTION, STUDIO_MAKER_IDS, STUDIO_V2_WORLDS, studioActivity, studioActivityFits, studioMenuActivities } from "../studioCatalog";
 import { studioCopy } from "../studioCopy";
-import { STUDIO3_ROOMS, STUDIO3_ROOM_ORDER, isStudio3Room, studio3RoomForActivity, studio3SheetSections, studio3SpotActivities, studio3Spots } from "./studio3Rooms";
+import { studio3CastCopy } from "./studio3CastCopy";
+import { STUDIO3_CAST_CLUES, studio3CastClue, STUDIO3_ROOMS, STUDIO3_ROOM_ORDER, isStudio3Room, studio3RoomForActivity, studio3SheetSections, studio3SpotActivities, studio3Spots } from "./studio3Rooms";
 import { studio3Copy } from "./studio3Copy";
 import { studio3SpotSfx } from "./studio3Sfx";
 import { kidHebrewGendersChild } from "../../../../lib/kidHebrewGenderFree";
@@ -23,12 +25,13 @@ const NOW = new Date(Date.UTC(2026, 11, 2));
 describe("KS3-I A1/A2: the All games sheet, the rooms and the menu offer the same set", () => {
   // Every age band the catalogue knows (36m, 48m, 60m, 6-8y) plus one below and one above it.
   const BANDS = [2, 3, 4, 5, 6, 9];
-  it.each(BANDS.flatMap((years) => (["en", "he"] as const).flatMap((lang) => [true, false].map((sneakEnabled) => [years, lang, sneakEnabled] as const))))("age %i, %s, sneak %s: sheet = room spots + garage = menu + garage", (years, lang, sneakEnabled) => {
+  it.each(BANDS.flatMap((years) => (["en", "he"] as const).flatMap((lang) => [true, false].map((sneakEnabled) => [years, lang, sneakEnabled] as const))))("age %i, %s, sneak %s: sheet = room spots + featured + garage = menu + garage", (years, lang, sneakEnabled) => {
     const sheet = studio3SheetSections(child(years), lang, { sneakEnabled }, NOW).flatMap((section) => section.tiles.map((t) => t.kind === "activity" ? t.id : "chaos-garage"));
     const spots = STUDIO3_ROOM_ORDER.flatMap((room) => studio3Spots(room, child(years), lang, { sneakEnabled }, NOW).flatMap((s) => s.target.kind === "chaosGarage" ? ["chaos-garage"] : studio3SpotActivities(s).filter((id) => studioActivityFits(id, child(years), lang, NOW, { sneakEnabled }))));
     const menu = STUDIO_V2_WORLDS.flatMap((world) => studioMenuActivities(world, child(years), lang, NOW, { sneakEnabled }).map((a) => a.id as string));
     expect(new Set(sheet).size).toBe(sheet.length);
-    expect([...sheet].sort()).toEqual([...spots].sort());
+    const featured = horizonFor(child(years), STUDIO3_ROOM_ORDER, NOW).map(g => g.id);
+    expect([...sheet].sort()).toEqual([...new Set([...spots, ...featured])].sort());
     expect([...sheet].sort()).toEqual([...menu, "chaos-garage"].sort());
     if (years >= 3 && years <= 8) expect(sheet).toContain("sound-explorer");
   });
@@ -379,5 +382,27 @@ describe("Kids Studio 3.0 room guide gives the room back (critic, 3 Dec 2026)", 
   it("phones get a compact bubble and short screens a smaller guide, still readable (14 px)", () => {
     expect(css).toMatch(/@media \(max-width:480px\),\(max-height:760px\)\{\s*\.s3-room \.s3-say\{max-inline-size:180px;[^}]*font-size:14px/);
     expect(css).toMatch(/@media \(max-height:760px\)\{\s*\.s3-room \.s3-host img\{block-size:clamp\(72px,13vh,110px\)\}/);
+  });
+});
+
+describe("Crew lines point only at real objects in this sitting", () => {
+  for (const room of STUDIO3_ROOM_ORDER) {
+    it(room, () => {
+      for (const { who } of STUDIO3_ROOM_CAST[room]) {
+        const clues = STUDIO3_CAST_CLUES[room][who]!;
+        for (const lang of ["en", "he"] as const) expect(clues.length).toBe(studio3CastCopy(lang).rooms[room][who]?.length);
+        clues.forEach((key, index) => {
+          const clue = studio3CastClue(room, who, STUDIO3_ROOMS[room], index);
+          expect(clue?.index).toBe(index);
+          expect(clue?.spot?.key ?? null).toBe(key);
+        });
+      }
+    });
+  }
+  it("the bridge clue disappears with the Sneak switch, and a door-only room points to a real door", () => {
+    const noBridge = STUDIO3_ROOMS.trail.filter(s => s.key !== "bridge");
+    expect(studio3CastClue("trail", "chock", noBridge, 0)?.spot?.key).toBe("bush");
+    const onlyGarage = STUDIO3_ROOMS.toybox.filter(s => s.target.kind === "chaosGarage");
+    expect(studio3CastClue("toybox", "gobgob", onlyGarage, 0)?.spot?.key).toBe("chaosGarage");
   });
 });

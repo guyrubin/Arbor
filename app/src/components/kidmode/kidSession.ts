@@ -51,8 +51,9 @@ export function roomsForChild(child: ChildAgeProfile | null | undefined, lang: "
 export function openRooms(child: ChildAgeProfile | null | undefined, chosen: readonly Studio3RoomId[] | null | undefined, lang: "en" | "he" = "en", now?: Date): Studio3RoomId[] {
   const byAge = roomsForChild(child, lang, now);
   if (!chosen) return byAge;
-  const narrowed = byAge.filter((r) => chosen.includes(r));
-  return narrowed.length ? narrowed : byAge;
+  // An old selection can become ineligible. Leave the independent bookshelf available
+  // until the adult chooses again, instead of silently enabling unrelated rooms.
+  return byAge.filter((r) => chosen.includes(r));
 }
 
 export interface KidSessionPlan {

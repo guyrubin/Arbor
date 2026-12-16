@@ -64,7 +64,7 @@ describe("OverviewTab — three blocks and one door (source pins)", () => {
   // NoticeCard answersAttrs), never on a wrapper around the whole card.
   it("one coordinator selects the lead from planToday, explicit Tonight and pending answers; stamps stay on real answers", () => {
     // The loop planner still decides evening eligibility; the coordinator protects in-flight answers.
-    expect(OV).toContain("const lead = selectNowLead({");
+    expect(OV).toContain("const selectedLead = selectNowLead({");
     expect(OV).toContain("chosen: !!chosen,");
     expect(OV).toContain("const currentSaveError = saveError && retryAction?.scope === scopeLease;");
     expect(OV).toContain("chosenPending: saving || currentSaveError,");

@@ -19,7 +19,8 @@ class FakeSource {
   started = 0;
   stopped = 0;
   connect = vi.fn();
-  start() { this.started++; }
+  at: number | undefined;
+  start(at?: number) { this.started++; this.at = at; }
   stop() { this.stopped++; }
 }
 const ctxs: FakeCtx[] = [];
@@ -250,6 +251,36 @@ describe("the kid audio gates", () => {
     bank.dispose();
     expect(ctx.sources.find((s) => s.buffer?.id === "he/statue1")?.stopped).toBe(1);
     expect(bank.play("turn")).toBe(false);
+  });
+
+  it("schedules independent chord parts together and cancels all scheduled notes on Stop", async () => {
+    const { bank, ctx } = await loaded();
+    ctx.currentTime = 0.5;
+    expect(bank.audioTime?.()).toBe(0.5);
+    bank.play("turn");
+    for (const part of ["beat", "bass", "melody"]) {
+      expect(bank.play("step1", { part, at: 0.56, pitched: true })).toBe(true);
+    }
+    expect(bank.play("step1", { part: "beat", at: 0.56, pitched: true })).toBe(false);
+    expect(ctx.sources.map((s) => s.at)).toEqual([0.5, 0.56, 0.56, 0.56]);
+    bank.stopNotes?.();
+    expect(ctx.sources.map((s) => s.stopped)).toEqual([0, 1, 1, 1]);
+    bank.dispose();
+    expect(ctx.sources.map((s) => s.stopped)).toEqual([1, 1, 1, 1]);
+  });
+
+  it("mute and a profile switch silence every remaining effect and scheduled note", async () => {
+    const { bank, ctx } = await loaded();
+    bank.play("turn");
+    bank.play("step1", { part: "beat", at: 0.05 });
+    setKidReadAloudMuted("c1", true);
+    expect(ctx.sources.map((s) => s.stopped)).toEqual([1, 1]);
+    expect(bank.audioTime?.()).toBeNull();
+    setKidReadAloudMuted("c1", false);
+    bank.play("turn");
+    setKidAudioChild("c2");
+    expect(ctx.sources[2].stopped).toBe(1);
+    bank.dispose();
   });
 
   it("the bank holds no file names of its own and never speaks through the device voice", async () => {

@@ -13,6 +13,7 @@
  * Static catalogue, no AI call at browse time, no child-data write beyond
  * the bookmark (card id only). TOKEN-DRIVEN styling; HE/RTL via logical CSS.
  */
+import { useReaderToday } from "./useReaderToday";
 import { useAskAbout } from "../coach/objects/askAbout";
 import { fmtDayV10 } from "../../lib/formatDate";
 import { useShellCrumb } from "../../lib/shellSlots";
@@ -90,8 +91,6 @@ export default function LearnLibrary() {
     behaviorLogs,
     pendingLearnRequest,
     consumeLearnRequest,
-    acceptTodayAction,
-    actionLoop,
     activeFamilyTopic,
     learnReadIds,
     markLearnRead,
@@ -266,9 +265,6 @@ export default function LearnLibrary() {
     // LL-A8 — context-rich ask: mention recent related logging only when true.
     const related = concernsContributed(open, recentConcerns);
     const askPrompt = pick(he, open.ask) + (related ? ` ${t("learn.askContext")}` : "");
-    const todayTaken = actionLoop.some(
-      (a) => a.source === "learn-read" && a.recommendation === pick(he, open.tryToday).trim()
-    );
     return (
       <LearnReader
         card={open}
@@ -284,11 +280,6 @@ export default function LearnLibrary() {
           const next = setLearnFeedback(open.id, feedback[open.id] === v ? null : v);
           setFeedback({ ...next });
           try { track("learn_pulse", { card: open.id, value: String(v) }); } catch { /* noop */ }
-        }}
-        todayTaken={todayTaken}
-        onAddToday={() => {
-          acceptTodayAction(pick(he, open.tryToday).trim(), "tiny", "learn-read");
-          try { track("learn_add_today", { card: open.id }); } catch { /* noop */ }
         }}
         t={t}
       />
@@ -791,8 +782,6 @@ function LearnReader({
   onAsk,
   pulse,
   onPulse,
-  todayTaken,
-  onAddToday,
   t,
 }: {
   card: LearnCard;
@@ -804,10 +793,18 @@ function LearnReader({
   onAsk: () => void;
   pulse: 1 | -1 | undefined;
   onPulse: (v: 1 | -1) => void;
-  todayTaken: boolean;
-  onAddToday: () => void;
   t: (k: string, vars?: Record<string, string | number>) => string;
 }) {
+  const [inlineReceipt, setInlineReceipt] = useState(false);
+  const today = useReaderToday("card", card.id, pick(he, card.tryToday), () => {
+    track("learn_add_today", { card: card.id });
+  });
+  // Both entry points share a request. Anchor one live receipt beside its opener.
+  const chooseToday = (inline: boolean) => {
+    setInlineReceipt(inline);
+    return today.onAddToday();
+  };
+  const receipt = <p role="status" aria-atomic="true" className="t-sm mt-2 empty:m-0">{today.status}</p>;
   const cat = learnCategoryById(card.category);
   const tone = PASTEL[cat.tone];
   const [copied, setCopied] = useState(false);
@@ -935,12 +932,11 @@ function LearnReader({
         actions={[
           {
             verb: "done",
-            onClick: onAddToday,
-            active: todayTaken,
-            disabled: todayTaken,
-            label: todayTaken ? t("learn.addedToday") : t("learn.addToday"),
-            icon: todayTaken ? "check_circle" : "add_task",
-            fill: todayTaken ? 1 : 0,
+            onClick: () => chooseToday(false),
+            disabled: today.saving,
+            label: today.label,
+            icon: today.icon,
+            fill: today.added ? 1 : 0,
           },
           {
             verb: "save",
@@ -975,6 +971,8 @@ function LearnReader({
           { id: "ask", label: t("nav.tab.coach"), icon: "forum", onClick: onAsk },
         ]}
       />
+
+      {!inlineReceipt && receipt}
 
       {/* Key points */}
       <section aria-label={t("learn.keyPoints")}>
@@ -1032,8 +1030,10 @@ function LearnReader({
         </p>
         {/* LL-A6 — one tap into the Today action loop, honest provenance */}
         <button
-          onClick={onAddToday}
-          disabled={todayTaken}
+          type="button"
+          onClick={() => chooseToday(true)}
+          disabled={today.saving}
+          aria-busy={today.saving}
           className="mt-3 inline-flex items-center gap-1.5 font-bold text-[13px] rounded-[14px] px-4 py-2.5 min-h-[44px] transition active:scale-[0.98] focus:outline-none focus-visible:ring-2 disabled:opacity-70"
           style={{
             background: "var(--arbor-paper-elevated)",
@@ -1041,9 +1041,10 @@ function LearnReader({
             border: "1px solid var(--arbor-rule)",
           }}
         >
-          <Icon name={todayTaken ? "check_circle" : "add_task"} size={16} fill={todayTaken ? 1 : 0} />
-          {todayTaken ? t("learn.addedToday") : t("learn.addToday")}
+          <Icon name={today.icon} size={16} fill={today.added ? 1 : 0} />
+          {today.label}
         </button>
+        {inlineReceipt && receipt}
       </section>
 
       {/* LL-A11 — helpful pulse: counts only, tunes this device's ranking */}

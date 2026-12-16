@@ -1,4 +1,5 @@
 import { acceptTodayAction as persistAcceptedTodayAction } from "../actionLoop/accept";
+import { ACTION_LOOP_WINDOW, commitLearnStep, learnWindowReady, type LearnActionRequest } from "../actionLoop/learnAction";
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo } from "react";
 import {
   ChildProfile,
@@ -434,7 +435,7 @@ function useArborState() {
   const actionLoopCol = useChildCollection<ActionLoopEntry>(childProfile.id, "actionLoops", {
     orderByField: "acceptedAt",
     orderDir: "desc",
-    max: 100,
+    max: ACTION_LOOP_WINDOW,
     trackConfirmation: true,
   });
   // Harbor voice proposals are an append/update audit ledger. Drafts remain
@@ -524,6 +525,12 @@ function useArborState() {
   const acceptScopeRef = useRef({ writer: actionLoopCol.upsert, sequence: 0 });
   if (acceptScopeRef.current.writer !== actionLoopCol.upsert) acceptScopeRef.current = { writer: actionLoopCol.upsert, sequence: 0 };
   const acceptScope = acceptScopeRef.current;
+  const commitLearnAction = (request: LearnActionRequest) => {
+    if (acceptScopeRef.current !== acceptScope) return Promise.resolve("conflict" as const);
+    const sequence = ++acceptScope.sequence;
+    return commitLearnStep(request, actionLoopCol, childProfile.id,
+      () => acceptScopeRef.current === acceptScope && sequence === acceptScope.sequence, undefined, activeFamilyTopic?.id);
+  };
   // B-STATUS-01: receipt callers opt in to acknowledgement of every write;
   // existing callers retain queued-write behaviour. The newest explicit choice
   // owns every unissued continuation. Already-issued writes are not rolled back;
@@ -598,12 +605,36 @@ function useArborState() {
   /** B-LOOP-09 — "Did it" / "Not today" on today's practice: ONE dose row per
    *  day on the actionLoops ledger (lib/practice/choosePractice). No streak,
    *  no count is derived from it on Today. */
-  const recordPracticeDose = (entry: ActionLoopEntry) => {
-    if (entry.source !== "practice") return;
-    void actionLoopCol.upsert({ ...entry, ...(activeFamilyTopic ? { topicId: activeFamilyTopic.id } : {}) });
-    // H37: an area's "How did it go?" row (areaTry.*) is not the daily dose; it emits no practice_dose event.
-    if (entry.id.startsWith("areaTry.")) return;
-    try { track("practice_dose", { answer: entry.outcome === "not_today" ? "not_today" : "did" }); } catch { /* noop */ }
+  const currentDose = (entry: ActionLoopEntry) => acceptScopeRef.current === acceptScope &&
+    entry.source === "practice" && entry.id === `practice.${childProfile.id}.${dayKey(new Date())}`;
+  const recordPracticeDose = (entry: ActionLoopEntry): Promise<void> => {
+    const operation = (async () => {
+      if (entry.source !== "practice") return;
+      const item = { ...entry, ...(!entry.topicId && activeFamilyTopic ? { topicId: activeFamilyTopic.id } : {}) };
+      // H37: areaTry is a separate, non-daily record and has no practice receipt.
+      if (entry.id.startsWith("areaTry.")) return actionLoopCol.upsert(item);
+      if (!currentDose(entry) || !actionLoopCol.confirmed) throw new Error("Practice is no longer current");
+      const previous = actionLoopCol.items.find(row => row.id === entry.id) ?? null;
+      // Tonight may add an outcome or turn count to this same accepted dose.
+      if (previous && (previous.source !== "practice" || previous.acceptedAt !== entry.acceptedAt || previous.practiceId !== entry.practiceId)) {
+        throw new Error("Practice already answered");
+      }
+      const saved = await actionLoopCol.replaceIfCurrent(previous, item, { valid: () => currentDose(entry) });
+      if (!saved || !currentDose(entry)) throw new Error("Practice changed");
+      if (!previous) {
+        try { track("practice_dose", { answer: entry.outcome === "not_today" ? "not_today" : "did" }); } catch { /* noop */ }
+      }
+    })();
+    // Older, receipt-free callers may ignore a promise. Never turn its
+    // rejection into a success for an awaiting caller.
+    void operation.catch(() => {});
+    return operation;
+  };
+  const undoPracticeDose = async (dose: ActionLoopEntry): Promise<void> => {
+    if (!currentDose(dose) || !actionLoopCol.confirmed ||
+      !await actionLoopCol.replaceIfCurrent(dose, null, { valid: () => currentDose(dose) })) {
+      throw new Error("Practice changed before Undo");
+    }
   };
   // B-ASKJB-33 — the second tap ("And {name}? Calmer · Same · Harder"):
   // stored on the same row for the visit packet; never feeds "last time".
@@ -1112,7 +1143,7 @@ function useArborState() {
       setMemoryReviewItems(outcome.items as MemoryReviewItem[]);
       setMemoryReviewError(false);
       setMemoryReviewErrorKind(null);
-      return;
+      return outcome.items as MemoryReviewItem[];
     }
     // ONE line per give-up, not one per attempt: the 65-error lane was the
     // absence of a ceiling, and a wall of identical warnings hides the rest.
@@ -2218,6 +2249,7 @@ function useArborState() {
     milestones,
     milestonesLoaded: milestonesCol.loaded,
     milestonesConfirmed: milestonesCol.confirmed,
+    practiceInputsCurrent: () => actionLoopCol.isCurrent() && milestonesCol.isCurrent(),
     // History freshness belongs to the raw collection, while its rendered
     // rows retain the catalogue fallback and retired-row read filtering.
     milestoneHistory: { items: milestones, sourceItems: milestonesCol.items },
@@ -2231,17 +2263,20 @@ function useArborState() {
     undoPlayCompletion,
     actionLoop,
     actionLoopConfirmed: actionLoopCol.confirmed,
+    learnSlotReady: (now: Date) => learnWindowReady(actionLoopCol.items, childProfile.id, now, actionLoopCol.remote),
     conversationChanges: conversationChangesCol.items,
     commitConversationProposal,
     undoConversationChange,
     activeTodayAction,
     actionLoopReady: actionLoopCol.loaded && !actionLoopCol.error,
     acceptTodayAction,
+    commitLearnAction,
     recordTodayOutcome,
     saveTodayOutcome,
     saveTodayObservation,
     removeTodayAction,
     recordPracticeDose,
+    undoPracticeDose,
     recordFromRecordAnswer,
     recordAnswerWrites,
     recordAnswersConfirmed: actionLoopCol.confirmed,
@@ -2354,6 +2389,7 @@ function useArborState() {
     memoryReviewError,
     memoryReviewErrorKind,
     retryMemoryReview,
+    refreshMemoryReview,
     milestoneAnalysisOfGaps,
     isAnalyzingMilestones,
     inlineCoRegulationScripts,

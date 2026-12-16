@@ -1,17 +1,18 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-const h = vi.hoisted(() => ({ items: [] as any[], questConfirmed: true }));
+const h = vi.hoisted(() => ({ items: [] as any[], questConfirmed: true, lang: "en", current: true,
+  library: [{ book: { id: "lib-synthetic-1", title: { en: "Our story", he: "הסיפור שלנו" }, replacesStory: "david-and-goliath" } }] }));
 vi.mock("../../../context/ArborContext", () => ({ useArbor: () => ({ childProfile: { id: "kid", age: 6, languages: ["English"] } }) }));
-vi.mock("../../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: "en" }) }));
-vi.mock("../rewards/useKidSouvenirs", () => ({ useKidSouvenirs: () => ({ items: h.items, loaded: true, isCurrent: () => true }) }));
+vi.mock("../../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: h.lang, aiLang: h.lang }) }));
+vi.mock("../rewards/useKidSouvenirs", () => ({ useKidSouvenirs: () => ({ items: h.items, loaded: true, isCurrent: () => h.current }) }));
 vi.mock("../rewards/KidSouvenir", () => ({ KidFinishMoment: ({ refId }: { refId: string }) => <span data-finish={refId} />, KidSouvenirSticker: ({ refId }: { refId: string }) => <span data-earned={refId} /> }));
 vi.mock("./StudioHome", () => ({ StudioPortrait: () => null, StudioSky: () => <div data-sky="" />, StudioPortalArt: () => <img alt="" src="neutral-library.webp" /> }));
 // KS3-I A11: the shared sky now lives in the shared shell (C's studioShell).
 vi.mock("./studioShell", async original => ({ ...await original<typeof import("./studioShell")>(), StudioSky: () => <div data-sky="" />, StudioPortalArt: () => <img alt="" src="neutral-library.webp" /> }));
 vi.mock("../../../context/AuthContext", () => ({ useAuth: () => ({ user: { uid: "owner" } }) }));
 vi.mock("../../../hooks/useKidTheme", () => ({ useKidTheme: () => "film3d" }));
-vi.mock("../useChildLibraryBooks", () => ({ useChildLibraryBooks: () => [] }));
+vi.mock("../useChildLibraryBooks", () => ({ useChildLibraryBooks: () => h.library }));
 vi.mock("../LibraryBookCover", () => ({ LibraryBookCover: () => null }));
 vi.mock("../../ui/ArborMascot", () => ({ ArborMascot: () => null }));
 vi.mock("./studioProgress", async original => ({ ...await original<typeof import("./studioProgress")>(), useStudioQuestProgress: () => ({ steps: ["spot", "pillows", "lights", "pause"], choices: {}, completed: h.questConfirmed, confirmed: h.questConfirmed, loaded: true }) }));
@@ -47,20 +48,72 @@ describe("Sky collection shell", () => {
     expect(card).toBeDefined(); card.props.onClick();
     expect(onOpenBook).toHaveBeenCalledWith("lib-synthetic-1"); expect(onActivity).not.toHaveBeenCalled();
   });
-  it("KS3-I A6: the empty page's button opens Chaos Garage on 3.0 and goes home on 2.0, and says so", () => {
+  afterEach(() => { h.lang = "en"; h.current = true; });
+  it("opens the right story reader and gives each book its own title, scene and focus target", () => {
+    h.items = ["moses-and-pharaoh", "joseph-and-his-brothers", "jonah-and-the-great-fish"].map(
+      id => souvenirToAward([], "book", id, new Date("2026-10-13"))!,
+    );
+    const props = { onOpenStory: vi.fn(), onOpenBook: vi.fn(), onActivity: vi.fn(), onHome: vi.fn() };
+    const html = render(props);
+    expect(html).toContain("Moses and Pharaoh");
+    expect(html).toContain("Joseph and His Brothers");
+    expect(html).toContain("Jonah and the Great Fish");
+    expect(html).not.toContain("A story keepsake");
+    const covers = [...html.matchAll(/class="studio-keepsakes__book"[^>]*>.*?<img [^>]*src="([^"]+)"/g)];
+    expect(new Set(covers.map(c => c[1])).size).toBe(3);
+    const card = nodes(StudioCollection(props)).find(n => n.props["data-kid-book"] === "moses-and-pharaoh");
+    card.props.onClick();
+    expect(props.onOpenStory).toHaveBeenCalledWith("moses-and-pharaoh");
+    h.current = false;
+    card.props.onClick();
+    expect(props.onOpenStory).toHaveBeenCalledTimes(1);
+    expect(props.onOpenBook).not.toHaveBeenCalled();
+    h.lang = "he";
+    expect(render(props)).toContain("משה ופרעה");
+    expect(render(props)).toContain('dir="rtl"');
+  });
+  it("groups a replacement with its old edition on screen only and opens the available book", () => {
+    h.items = ["david-and-goliath", "lib-synthetic-1"].map(id => souvenirToAward([], "book", id, new Date("2026-10-13"))!);
+    const saved = JSON.stringify(h.items);
+    const props = { onOpenStory: vi.fn(), onOpenBook: vi.fn(), onActivity: vi.fn(), onHome: vi.fn() };
+    const html = render(props);
+    expect(html).toContain('data-kid-library-book="lib-synthetic-1"');
+    expect(html.match(/data-studio-keepsake="book"/g)).toHaveLength(1);
+    expect(html).toContain("Our story");
+    expect(html.indexOf('data-studio-shelf="found"')).toBeLessThan(html.indexOf('data-studio-shelf="made"'));
+    nodes(StudioCollection(props)).find(n => n.props["data-kid-library-book"])!.props.onClick();
+    expect(props.onOpenBook).toHaveBeenCalledWith("lib-synthetic-1");
+    expect(props.onOpenStory).not.toHaveBeenCalled();
+    expect(JSON.stringify(h.items)).toBe(saved);
+  });
+  it("groups unresolvable books in a noninteractive keepsake without exposing imported ids", () => {
+    h.items = ["the-two-gifts", "unknown-private", "__proto__"].map(id => souvenirToAward([], "book", id, new Date("2026-10-13"))!);
+    const html = render({ onOpenStory: vi.fn() });
+    expect(html.match(/data-studio-unavailable/g)).toHaveLength(1);
+    expect(html).toContain("Unavailable now");
+    expect(html).not.toMatch(/unknown-private|__proto__|the-two-gifts|data-studio-keepsake="book"/);
+    h.lang = "he";
+    expect(render()).toContain("לא זמין כרגע");
+  });
+  it("opens a saveable maker in an allowed room, otherwise the independent bookshelf", () => {
     h.items = [];
-    const garage = render({ onMake: () => {} });
-    expect(garage).toContain('data-studio-keepsakes-make="chaos-garage"');
-    expect(garage).toContain("Let’s make something");
-    const home = render();
-    expect(home).toContain('data-studio-keepsakes-make="home"');
-    expect(home).toContain("Go to my sky");
-    expect(home).not.toContain("Let’s make something");
+    const first = (rooms: React.ComponentProps<typeof StudioCollection>["rooms"]) => render({ rooms, onBooks: vi.fn() });
+    expect(first(["cozy"])).toContain('data-studio-keepsakes-make="stitch-garden"');
+    expect(first(["toybox"])).toContain('data-studio-keepsakes-make="bottle-lab"');
+    expect(first(["story"])).toContain('data-studio-keepsakes-make="books"');
+    expect(first(["trail"])).not.toContain("chaos-garage");
+    expect(render()).toContain('data-studio-keepsakes-make="home"');
+  });
+  it("keeps a souvenir visible without a shortcut into a closed room", () => {
+    h.items = [{ id: "world:puzzle", kind: "world", refId: "puzzle", earnedAt: "2026-10-13T09:00:00Z" }];
+    expect(render({ rooms: ["cozy"] })).toContain('data-earned="puzzle"');
+    expect(render({ rooms: ["cozy"] })).not.toContain('data-studio-keepsake="world"');
+    expect(render({ rooms: ["trail"] })).toContain('data-studio-keepsake="world"');
   });
   it("does not invent silhouettes or owned rows for an empty collection", () => { h.items = []; expect(render()).not.toContain("data-earned"); });
   it("KS-09: an empty collection shows ONE empty state (the first page), not a lede and two empty shelves", () => {
     h.items = [];
-    const html = render({ onMake: () => {} });
+    const html = render({ rooms: ["cozy"] });
     expect(html).toContain("data-studio-keepsakes-first");
     expect(html).not.toContain("studio-keepsakes__lede");
     expect(html).not.toContain("data-studio-shelf");

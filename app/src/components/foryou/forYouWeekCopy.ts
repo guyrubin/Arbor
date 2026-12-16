@@ -251,7 +251,7 @@ const en = {
     restored: "Back as a suggestion · nothing is active until you try it",
     corrected: "Arbor's reading set aside · your words unchanged",
     uncorrected: "Arbor's reading is back",
-    failed: "Couldn't save that. Nothing changed; try again.",
+    failed: "Didn't save. Nothing changed; try again.",
   },
 };
 
@@ -487,7 +487,7 @@ const he: ForYouWeekCopy = {
     restored: "חזר כהצעה · שום דבר לא פעיל עד שתנסו",
     corrected: "הקריאה של ארבור הונחה בצד · המילים שלכם לא השתנו",
     uncorrected: "הקריאה של ארבור חזרה",
-    failed: "לא הצלחנו לשמור. שום דבר לא השתנה; נסו שוב.",
+    failed: "לא נשמר. שום דבר לא השתנה; נסו שוב.",
   },
 };
 

@@ -13,6 +13,7 @@
  * The pending card lives in memory only (no write, no network): KidExitRecap
  * offers it on exit, the provider shows it once Kid Mode is closed.
  */
+import type { FamilyIdeaId } from "../../studioFamilyIdea";
 import { useSyncExternalStore } from "react";
 import { dayKey } from "../../../../practice/signals";
 import { SNEAK_GAME_ID } from "./record";
@@ -44,6 +45,8 @@ export function reachedTheCatToday(
 export interface SneakHandBack {
   /** The exact account+child scope at exit; ephemeral, never written or shared. */
   scope: string;
+  /** Optional adult choice. Never part of saved or shared counts. */
+  familyIdea?: FamilyIdeaId;
   /** Current Kid Mode visit only: prevents an old on-device picture resurfacing. */
   sessionStartMs: number;
   childId: string;

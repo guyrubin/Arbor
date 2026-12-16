@@ -77,7 +77,7 @@ export default function AreaWheel({ counts, open, name, nothingYet, onArea, t }:
         const p = polar(NODE_R, i * step);
         return (
           <button key={d} type="button" tabIndex={-1} className="ar-wheel-node" data-tint={DOMAIN_TINT[d]} data-open={d === open || undefined}
-            style={{ left: p.x, top: p.y }} onClick={() => onArea(d)} title={domainName(d, t)} data-testid={`area-wheel-node-${d}`}>
+            style={{ left: p.x, top: p.y }} onClick={() => onArea(d)} title={domainName(d, t)} aria-label={domainName(d, t)} data-testid={`area-wheel-node-${d}`}>
             <Icon name={DOMAIN_ICONS[d]} size={14} />
           </button>
         );

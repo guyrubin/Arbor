@@ -35,7 +35,7 @@ const en = {
   },
   worried: {
     title: (name: string) => `Worried about how ${isolate(name)} is growing?`,
-    body: "Talk to the paediatrician or the Tipat Halav nurse. Arbor gathers what you noticed, with dates and your words, to bring along. It never assesses.",
+    body: "Talk to the pediatrician or the Tipat Halav nurse. Arbor gathers what you noticed, with dates and your words, to bring along. It never assesses.",
     cta: "Gather what I noticed",
   },
   safety: {
@@ -193,7 +193,7 @@ const en = {
   ledger: {
     title: (name: string) => `Shared about ${isolate(name)}`,
     live: (n: number) => (n ? `${n} with ongoing access` : "No ongoing access"),
-    kind: { shown: "Shown in the room", pdf: "PDF made", sent: "Sent once", access: "Ongoing access" },
+    kind: { shown: "Shown in the room", pdf: "PDF made", sent: "Sent once", access: "Access active", stopped: "Access stopped" },
     what: {
       "visit-screen": (n: number) => `The visit screen, ${n} ${plural(n, "line", "lines")}`,
       summary: (_: number) => "The one-page summary",
@@ -213,7 +213,10 @@ const en = {
     empty: "Nothing shared yet. A share appears here with its kind and time.",
     foot: "Family adults see family things, set once for the family under People and sharing.",
     people: "People and sharing ›",
-    unavailable: "Ongoing access could not be read just now.",
+    unavailable: "Arbor couldn’t load ongoing access. Nothing you shared changed.",
+    loading: "Checking ongoing access…",
+    retry: "Try again",
+    stoppedAt: (date: string) => `Stopped ${date}; they can no longer see it.`,
     who: { record: "Your record" },
   },
   sinceLast: {
@@ -359,7 +362,7 @@ const en = {
     nextVisit: "Next visit",
     between: "Between visits",
     questions: (n: number) => `Your questions · ${n}`,
-    prepare: "Prepare the visit screen",
+    prepare: "Prepare the visit",
     back: "Before the visit",
     screenTitle: "The visit screen",
     roomNote: "Show it in the room: full screen on your phone; it closes on Close, lock or leaving the app. Nothing is sent to them or kept by them.",
@@ -583,7 +586,7 @@ const he: CareR2Copy = {
   ledger: {
     title: (name) => `מה שותף על ${isolate(name)}`,
     live: (n) => (n ? (n === 1 ? "אחד עם גישה מתמשכת" : `${n} עם גישה מתמשכת`) : "אין גישה מתמשכת"),
-    kind: { shown: "הוצג בחדר", pdf: "נוצר PDF", sent: "נשלח פעם אחת", access: "גישה מתמשכת" },
+    kind: { shown: "הוצג בחדר", pdf: "נוצר PDF", sent: "נשלח פעם אחת", access: "הגישה פעילה", stopped: "הגישה נעצרה" },
     what: {
       "visit-screen": (n) => (n === 1 ? "מסך הביקור, שורה אחת" : `מסך הביקור, ${n} שורות`),
       summary: () => "הסיכום בעמוד אחד",
@@ -603,7 +606,10 @@ const he: CareR2Copy = {
     empty: "עדיין לא שותף כלום. כל שיתוף יופיע כאן עם הסוג והשעה שלו.",
     foot: "המבוגרים במשפחה רואים את מה ששייך למשפחה, לפי מה שהגדרתם פעם אחת באנשים ושיתוף.",
     people: "אנשים ושיתוף ›",
-    unavailable: "לא היה אפשר לקרוא עכשיו את הגישות המתמשכות.",
+    unavailable: "ארבור לא הצליח לטעון את הגישות המתמשכות. שום דבר ששיתפתם לא השתנה.",
+    loading: "בודקים גישות מתמשכות…",
+    retry: "לנסות שוב",
+    stoppedAt: (date) => `נעצרה ${date}; הם כבר לא יכולים לראות.`,
     who: { record: "הרשומה שלכם" },
   },
   sinceLast: {
@@ -747,7 +753,7 @@ const he: CareR2Copy = {
     nextVisit: "הביקור הבא",
     between: "בין הביקורים",
     questions: (n) => `השאלות שלכם · ${n}`,
-    prepare: "להכין את מסך הביקור",
+    prepare: "להכין את הביקור",
     back: "לפני הביקור",
     screenTitle: "מסך הביקור",
     roomNote: "להראות בחדר: מסך מלא בטלפון שלכם; הוא נסגר בסגירה, בנעילה או ביציאה מהאפליקציה. שום דבר לא נשלח ושום דבר לא נשמר אצל איש המקצוע.",

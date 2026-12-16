@@ -54,7 +54,7 @@ export interface RightNowTonight {
   practice: Practice | null;
   notice: Milestone | null;
   dayQuestion: { key: string; vars: Record<string, string> } | null;
-  onPractice: (answer: "did" | "not_today") => void;
+  onPractice: (answer: "did" | "not_today") => void | Promise<boolean | void>;
   /** The milestone's canonical three answers (SegmentedAnswers: Seen it / Not yet / Not sure). */
   onNotice: (status: ObserveStatus) => Promise<unknown> | unknown;
   /** Opens the full evening at its words step (the reviewed field writes). */
@@ -213,8 +213,22 @@ export function TonightAsk({ tonight, lang, t, queue, kept, busy, failed, copy, 
     detail = practiceText(tonight.practice, "do", lang, tonight.gender) || practiceText(tonight.practice, "say", lang, tonight.gender);
     yes = t("elev.loop.practice.didIt");
     no = t("elev.loop.practice.notToday");
-    onYes = () => { tonight.onPractice("did"); onDone("practice", true); };
-    onNo = () => { tonight.onPractice("not_today"); onDone("practice", true); };
+    const save = async (answer: "did" | "not_today") => {
+      if (busy) return;
+      setBusy(true);
+      setFailed(false);
+      try {
+        const result = tonight.onPractice(answer);
+        if (result && await result === false) setFailed(true);
+        else onDone("practice", true);
+      } catch {
+        setFailed(true);
+      } finally {
+        setBusy(false);
+      }
+    };
+    onYes = () => void save("did");
+    onNo = () => void save("not_today");
   } else if (question === "notice" && tonight.notice) {
     head = copy.tonightNoticeQ;
     detail = milestoneText(tonight.notice, "title", t, { gender: tonight.gender ?? null });

@@ -37,7 +37,7 @@ import { getApps, initializeApp, applicationDefault } from "firebase-admin/app";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import type { ArborConfig } from "../config/env.js";
 import { BOOK_ASSET_ID, bookAssetObject, childBookAssetPrefix, isBookAssetRel, type BookAssetsDoc } from "../lib/library/bookAssetPaths.js";
-import { getLibraryBook } from "../lib/library/books/index.js";
+import { personalBook } from "../lib/library/books/index.js";
 import { isHeroBookSheetId } from "../lib/library/bookSheet.js";
 import { bookNarrationFiles, isNameBearing, nameBearingFiles, VOICE_FOLDERS, type VoiceFolder } from "../lib/library/narrationFiles.js";
 import { bookTtsOf, NARRATION_VOICE, narrationTtsRequest } from "../lib/library/narrationTts.js";
@@ -262,7 +262,7 @@ export function createBookNarrationRouter(deps: BookNarrationDeps): express.Rout
       return refuse(res, 400, "book_narration_bad_request", "bookId, lang and file are required");
     }
     const folder = lang as VoiceFolder;
-    const book = getLibraryBook(bookId);
+    const book = personalBook(bookId);
     if (!book || !bookTtsOf(book)) return refuse(res, 400, "book_narration_bad_request", "Unknown book");
     const row = bookNarrationFiles(book, folder).find((f) => f.file === file);
     if (!row) return refuse(res, 400, "book_narration_bad_request", "Not a narration file of this book");
@@ -344,7 +344,7 @@ export function createBookNarrationRouter(deps: BookNarrationDeps): express.Rout
  *  remove an older name's set. Returns the new doc, or null (not complete yet). */
 export async function updateNarrationDoc(a: {
   bucket: BookAssetBucket; docs: BookAssetsDocStore; owner: string; childId: string; bookId: string;
-  doc: BookAssetsDoc; setId: string; folder: VoiceFolder; book: NonNullable<ReturnType<typeof getLibraryBook>>;
+  doc: BookAssetsDoc; setId: string; folder: VoiceFolder; book: NonNullable<ReturnType<typeof personalBook>>;
 }): Promise<BookAssetsDoc | null> {
   const prefix = `${childBookAssetPrefix(a.childId)}${a.bookId}/`;
   const [listed] = await a.bucket.getFiles({ prefix: `${prefix}narration/` });

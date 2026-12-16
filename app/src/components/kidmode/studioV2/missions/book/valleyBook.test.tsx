@@ -33,7 +33,8 @@ import { canonicalBookHandback } from "../../../../../lib/programs/canonicalBook
 import type { ReadMode } from "../../../../../lib/library/readMode";
 import type { BookLang, BookReaderChild } from "../../../../../lib/library/types";
 import { STUDIO3_ROOM_ORDER } from "../../studio3/studio3Rooms";
-import { VALLEY_BOOK_MISSION, valleyBookCopy, valleyBookHandoff } from "./valleyBook";
+import { clearValleyLaunch, festivalBookLaunchFor, launchValleyMission, VALLEY_LAUNCH_MS } from "../discover/valleyMissions";
+import { launchValleyBookMission, VALLEY_BOOK_MISSION, valleyBookCopy, valleyBookHandoff } from "./valleyBook";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.resolve(here, "..", "..", "..", "..", "..", "..", "public");
@@ -75,18 +76,21 @@ describe("The Festival of Many Flowers: a real, stock book of the existing reade
     expect(canonicalBookHandback(book, null)).toBeNull();
   });
 
-  it("tells the pack's beats in order: arrival → idea (the choice) → branch → room for more than one idea → making → show → ending", () => {
+  it("tells the pack's beats in order: arrival → idea (the choice) → branch → back row asks for a higher hoop → raising → show → ending", () => {
     expect(book.title).toEqual({ en: "The Festival of Many Flowers", he: "חגיגת הפרחים בעמק" });
     expect(book.pages.map((p) => p.id)).toEqual(["p1", "p2", "p4", "p5", "p6", "p7"]);
     expect(book.decision.pageId).toBe("p2");
     expect(book.rejoinPageId).toBe("p4");
     expect(book.pages[0].text.en).toMatch(/Aya/);
     expect(book.pages[1].text.en).toMatch(/GobGob found a round cloth/);
-    expect(book.pages[2].text.en).toBe("Bebe smiled. There was room for more than one good idea.");
-    expect(book.pages[4].text.en).toMatch(/^The curtain opened\./);
-    expect(book.pages[5].text.en).toMatch(/The stage was full of ideas\./);
+    expect(book.pages[0].text.en).toContain("Where’s the stage?");
+    expect(book.pages[2].text.en).toContain("Higher!");
+    expect(book.pages[4].text.en).toMatch(/Tap, tap, tap\. The curtain opened\. “There it is!”/);
+    expect(book.pages[5].text.en).toContain("back row");
     expect(book.decision.choices.map((c) => [c.id, c.type, c.branch.length])).toEqual([["a", "easy", 1], ["b", "hard", 1], ["c", "third", 1]]);
-    // the one finite interaction: three taps that cannot fail
+    // Every branch has a finite action. A voice ending cannot do the ring tap for the child.
+    expect(book.decision.choices[1].branch[0].artStates?.at(-1)).toMatchObject({ waitForTap: true, overlays: ["rings"] });
+    expect(book.decision.choices[2].branch[0].repair?.items).toHaveLength(4);
     expect(book.decision.choices[0].branch[0].repair?.items.map((i) => i.id)).toEqual(["flower-1", "flower-2", "flower-3"]);
   });
 
@@ -95,6 +99,7 @@ describe("The Festival of Many Flowers: a real, stock book of the existing reade
     lines.push({ id: "cover", line: book.cover.text }, { id: "askAfter", line: book.parent.askAfter });
     for (const { id, line } of lines) {
       expect(line.he.m, id).toBe(line.he.f);
+      expect(line.en + line.he.m, id).not.toMatch(/\{(?:name|hero)\}/);
       expect(GENDERED_YOU.test(line.he.m), `${id}: ${line.he.m}`).toBe(false);
     }
     for (const c of book.decision.choices) expect(GENDERED_YOU.test(c.label.he), c.id).toBe(false);
@@ -123,14 +128,14 @@ describe("The Festival of Many Flowers: a real, stock book of the existing reade
 describe("the shelf: offered to ages 5–8 only", () => {
   const offered = (m: number | null) => stockLibraryBookEntries(child(m), NOW).map((e) => e.book.id);
   it.each([60, 66, 72, 96, 107])("%i months: offered, as a stock entry with no private files", (m) => {
-    expect(offered(m)).toEqual([FESTIVAL_BOOK_ID]);
-    const [entry] = stockLibraryBookEntries(child(m), NOW);
+    expect(offered(m)).toContain(FESTIVAL_BOOK_ID);
+    const entry = stockLibraryBookEntries(child(m), NOW).find((e) => e.book.id === FESTIVAL_BOOK_ID)!;
     expect(entry.stock).toBe(true);
     expect(entry.doc.files).toEqual([]);
     expect(entry.doc.sheetManifest.poses).toEqual({});
   });
   it.each([36, 48, 59, 108, 120, null])("%s months: not offered (under five, nine and over, or no age)", (m) => {
-    expect(offered(m)).toEqual([]);
+    expect(offered(m)).not.toContain(FESTIVAL_BOOK_ID);
   });
   it("the stock stand-ins fetch nothing: an empty doc and empty assets", () => {
     expect(stockBookDoc(FESTIVAL_BOOK_ID)).toMatchObject({ bookId: FESTIVAL_BOOK_ID, files: [], bytes: 0 });
@@ -179,7 +184,45 @@ describe("the ending's one optional hand-off: the Valley Festival", () => {
     expect(night).not.toContain(valleyBookCopy(lang).make);
     expect(night).not.toContain("data-book-read-again");
     expect(night).toContain("data-book-end-close");
-    // the closing frame thanks the guest, by name, in the book's words
-    expect(night).toContain("Dana");
+    const closing = book.pages.at(-1)!.closing!;
+    expect(night).toContain(lang === "he" ? closing.he.f : closing.en);
+    expect(night).not.toContain("Dana");
+  });
+});
+
+describe("Book choice to Festival stage", () => {
+  it.each([
+    ["a", "flowers", ["bloom-start", "bloom-end", "bloom-middle"]],
+    ["b", "rings", ["ring-middle"]],
+    ["c", "both", ["ring-centre", "bloom-top", "bloom-left", "bloom-right", "bloom-bottom"]],
+  ] as const)("rejoins with %s and hands over only its design", (choiceId, motif, expected) => {
+    for (const lang of ["en", "he"] as const) {
+      const out = renderToStaticMarkup(
+        <BookReader book={book} lang={lang} child={{ id: "synthetic", name: "Dana", gender: "girl" }} onClose={() => {}} dev={false}
+          narration="off" initialState={{ at: "p6", choiceId, selected: null, repaired: [], dir: 1 }} initialBox={{ width: 375, height: 812 }} initialRevealed />
+      );
+      const shown = [...out.matchAll(/data-book-overlay="((?:bloom|ring)-[^"]+)"/g)].map((m) => m[1]);
+      expect(shown).toEqual(expected);
+      expect(out).not.toContain('data-hidden=""');
+    }
+    const open = vi.fn();
+    launchValleyBookMission("valley-festival", "synthetic", open, choiceId);
+    expect(open).toHaveBeenCalledWith("story");
+    expect(festivalBookLaunchFor("synthetic")).toEqual({ childId: "synthetic", motif });
+    expect(festivalBookLaunchFor("other")).toBeNull();
+    expect(festivalBookLaunchFor("synthetic", Date.now() + VALLEY_LAUNCH_MS + 1)).toBeNull();
+    clearValleyLaunch();
+    expect(festivalBookLaunchFor("synthetic")).toBeNull();
+  });
+  it("does not revive a motif on an ordinary launch, a different mission or an unrecognized branch", () => {
+    const open = vi.fn();
+    launchValleyBookMission("valley-festival", "a", open, "b");
+    launchValleyMission("valley-festival", "a", open);
+    expect(festivalBookLaunchFor("a")).toBeNull();
+    launchValleyBookMission("valley-festival", "a", open, "unknown");
+    expect(festivalBookLaunchFor("a")).toBeNull();
+    launchValleyBookMission("lantern-run", "a", open, "b");
+    expect(open).toHaveBeenCalledTimes(3);
+    clearValleyLaunch();
   });
 });

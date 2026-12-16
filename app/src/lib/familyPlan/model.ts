@@ -59,11 +59,16 @@ export interface FamilyPlanPrep {
 }
 
 /** A change read from a newer version of the message, waiting for the parent. */
-export interface FamilyPlanPendingChange {
+export interface DateChange {
+  title?: string;
+  kind?: FamilyPlanKind;
   date: string;
   time?: string;
   /** The new version's line, the parent's own source text. */
   sourceLine?: string;
+}
+
+export interface FamilyPlanPendingChange extends DateChange {
   receivedAt: string;
 }
 
@@ -436,7 +441,7 @@ export function answerRequest(
  */
 export function applyChange(
   item: FamilyPlanDate,
-  change: { date: string; time?: string; sourceLine?: string },
+  change: DateChange,
   byUid: string,
   nowIso: string,
   reaskNote: string,
@@ -478,17 +483,30 @@ export function applyChange(
     history: [...item.history, ...lines].slice(-HISTORY_MAX),
     updatedAt: nowIso,
   };
+  // A corrected name may contain the new pickup location. Keep the date's original child scope.
+  const title = clean(change.title, TITLE_MAX) || item.title;
+  const kind = isKind(change.kind) ? change.kind : item.kind;
+  if (title !== item.title || kind !== item.kind) {
+    next = withHistory(next, { at: nowIso, kind: "edited", by: byUid, version }, { title, kind });
+  }
   if (next.time === undefined) delete next.time;
   if (reaskTo) next = askAdult(next, byUid, reaskTo, reaskNote, nowIso);
   return next;
 }
 
 /** Hold a change read from a newer message until the parent decides (nothing else moves). */
-export function holdChange(item: FamilyPlanDate, change: { date: string; time?: string; sourceLine?: string }, nowIso: string): FamilyPlanDate {
+export function holdChange(item: FamilyPlanDate, change: DateChange, nowIso: string): FamilyPlanDate {
   if (!isDay(change.date)) throw new Error("invalid_date");
   if (change.time && !isTime(change.time)) throw new Error("invalid_time");
   const sourceLine = clean(change.sourceLine, SOURCE_LINE_MAX);
-  return { ...item, pendingChange: { date: change.date, ...(change.time ? { time: change.time } : {}), ...(sourceLine ? { sourceLine } : {}), receivedAt: nowIso }, updatedAt: nowIso };
+  const title = clean(change.title, TITLE_MAX);
+  const pendingChange = {
+    date: change.date, ...(change.time ? { time: change.time } : {}),
+    ...(title && title !== item.title ? { title } : {}),
+    ...(isKind(change.kind) && change.kind !== item.kind ? { kind: change.kind } : {}),
+    ...(sourceLine ? { sourceLine } : {}), receivedAt: nowIso,
+  };
+  return { ...item, pendingChange, updatedAt: nowIso };
 }
 
 /** The parent keeps the date as it is: the held change is let go. */
@@ -530,8 +548,11 @@ export function editDate(
   if (!title) throw new Error("invalid_title");
   const kind = patch.kind && isKind(patch.kind) ? patch.kind : item.kind;
   const moved = (patch.date !== undefined && patch.date !== item.date) || (patch.time !== undefined && (patch.time || undefined) !== item.time);
+  // Another adult's yes (or unanswered request) only covers the details they saw.
+  const revised = (title !== item.title || kind !== item.kind) &&
+    ((item.holder && item.holder.uid !== byUid) || item.request?.status === "asked");
   let next = item;
-  if (moved) next = applyChange(item, { date: patch.date ?? item.date, time: patch.time !== undefined ? patch.time : item.time }, byUid, nowIso, reaskNote);
+  if (moved || revised) next = applyChange(item, { date: patch.date ?? item.date, time: patch.time !== undefined ? patch.time : item.time }, byUid, nowIso, reaskNote);
   if (title !== item.title || kind !== item.kind) {
     next = withHistory(next, { at: nowIso, kind: "edited", by: byUid, version: next.version }, { title, kind });
   }
@@ -560,12 +581,27 @@ const lastLineAt = (item: FamilyPlanDate, kinds: readonly FamilyPlanHistoryKind[
 
 const lineKey = (l: FamilyPlanHistory) => `${l.at}|${l.kind}|${l.by ?? ""}|${l.version ?? ""}|${l.who ?? ""}`;
 
+// A title correction can now reissue an ask. It is not a change of time.
+// Two devices can independently create version N+1 from the same N. Preserve
+// the actual move or revised source alongside the other device's edit.
+function parallelRename(edit: FamilyPlanDate, move: FamilyPlanDate): boolean {
+  const prior = edit.previous?.at(-1);
+  const other = move.previous?.at(-1);
+  if (!prior || !other || edit.version !== move.version || prior.version !== other.version) return false;
+  const same = (v: FamilyPlanVersion | FamilyPlanDate) =>
+    v.date === prior.date && v.time === prior.time && v.sourceLine === prior.sourceLine;
+  return same(other) && same(edit) && !same(move) && lastLineAt(edit, ["edited"]) === prior.replacedAt;
+}
+
 export function mergeDateWrites(a: FamilyPlanDate, b: FamilyPlanDate): FamilyPlanDate {
   const [older, newer] = (a.updatedAt ?? "") > (b.updatedAt ?? "") ? [b, a] : [a, b];
   const out: FamilyPlanDate = { ...newer };
   const patch = out as unknown as Record<string, unknown>;
+  const move = parallelRename(newer, older) ? older : parallelRename(older, newer) ? newer : null;
   for (const g of FIELD_GROUPS) {
-    if (lastLineAt(older, g.kinds) <= lastLineAt(newer, g.kinds)) continue;
+    if (move && g.kinds.includes("changed")) {
+      if (move === newer) continue;
+    } else if (lastLineAt(older, g.kinds) <= lastLineAt(newer, g.kinds)) continue;
     for (const f of g.fields) {
       if (Object.prototype.hasOwnProperty.call(older, f)) patch[f] = (older as unknown as Record<string, unknown>)[f];
       else delete patch[f];
@@ -576,6 +612,19 @@ export function mergeDateWrites(a: FamilyPlanDate, b: FamilyPlanDate): FamilyPla
   out.history = [...lines.values()].sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : 0)).slice(-HISTORY_MAX);
   const ids = [...(Array.isArray(older.childIds) ? older.childIds : []), ...(Array.isArray(newer.childIds) ? newer.childIds : [])].filter((c): c is string => typeof c === "string" && !!c);
   if (Array.isArray(older.childIds) || Array.isArray(newer.childIds)) out.childIds = [...new Set(ids)];
+  if (move && out.status === "open") {
+    const edit = move === older ? newer : older;
+    // Keep the ask about the correct time, without overriding an explicit
+    // withdrawal, reassignment, or a later handoff.
+    if (edit.request?.status === "asked" && edit.request.askedAt === edit.previous?.at(-1)?.replacedAt &&
+        move.request?.status === "asked" && move.request.toUid === edit.request.toUid && out.request === edit.request) {
+      out.request = move.request;
+    }
+    // A yes for only one of the conflicting copies cannot cover the combined pickup.
+    if (out.holder && out.request?.status === "accepted" && out.holder.uid === out.request.toUid) {
+      return applyChange(out, { date: out.date, time: out.time }, out.request.fromUid, out.updatedAt, "");
+    }
+  }
   return out;
 }
 

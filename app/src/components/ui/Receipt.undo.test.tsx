@@ -228,11 +228,11 @@ const SITES: Site[] = [
   },
   {
     ops: 1,
-    name: "practice dose (PracticeCard on Now: useNowLoop.undoPractice → removeTodayAction of today's dose row)",
+    name: "practice dose (PracticeCard on Now: useNowLoop.undoPractice → undoPracticeDose of today's dose row)",
     make: (failures) => {
       const store = fakeStore([{ id: "dose-1" }], failures);
-      const removeTodayAction = (id: string) => store.remove(id); // ArborContext.removeTodayAction
-      const undoPractice = () => removeTodayAction("dose-1"); // useNowLoop
+      const undoPracticeDose = (row: { id: string }) => store.remove(row.id);
+      const undoPractice = () => undoPracticeDose({ id: "dose-1" });
       return { store, write: () => undoPractice(), kept: () => store.items.has("dose-1"), undone: () => !store.items.has("dose-1") };
     },
   },
@@ -388,7 +388,8 @@ describe("B-STATUS-01 · the remaining Receipt Undo callers return their write a
     // the practice dose: the write is returned, typed as a promise, and run through undoThen
     expect(src("context/ArborContext.tsx")).toContain("const removeTodayAction = (id: string) => actionLoopCol.remove(id);");
     expect(src("context/ArborContext.tsx")).not.toContain("void actionLoopCol.remove(id)");
-    expect(src("components/companion/useNowLoop.ts")).toContain("undoPractice: dose ? () => removeTodayAction(dose.id) : undefined");
+    expect(src("components/companion/useNowLoop.ts")).toContain("await undoPracticeDose(dose)");
+    expect(src("context/ArborContext.tsx")).toContain("await actionLoopCol.replaceIfCurrent(dose, null");
     const card = src("components/loop/PracticeCard.tsx");
     expect(card).toContain("onUndo?: () => Promise<void>;");
     expect(card).toContain('onUndo: undoThen(onUndo, () => undefined)');

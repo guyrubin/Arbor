@@ -17,6 +17,7 @@ vi.mock("../../context/ProfileContext", () => ({ useProfileOptional: () => null 
 vi.mock("./useFamilyWeek", () => ({ useFamilyWeek: () => state.fw }));
 
 import WeekAtGlance from "./WeekAtGlance";
+import WeekPillBadge from "./WeekPillBadge";
 import { WEEK_COPY } from "./weekCopy";
 import { familyWeek, type WeekChildInput } from "../../lib/week/weekAtGlance";
 import { createDate, takeIt, type FamilyPlanAdult } from "../../lib/familyPlan/model";
@@ -65,18 +66,20 @@ describe("H14 · Now › Week at a glance", () => {
     const c = WEEK_COPY[lang];
     // NOW-06 (AB-Week-D): every place follows the pair, and the week ends there (no children section);
     // the child's full report hangs off the My child card.
-    it(`${lang}: one h1, the range, the brief, needs you then coming up, every place — and nothing after`, () => {
+    it(`${lang}: one h1, the range, needs you then coming up, the brief, every place — and nothing after`, () => {
       const html = render(lang);
       expect(html.match(/<h1\b/g)).toHaveLength(1);
       expect(html).toContain(c.title.week[0]);
-      const order = ["week-eyebrow", "week-brief", "week-needs", "week-coming", "week-places", "week-report-link"].map((id) => html.indexOf(`data-testid="${id}"`));
+      const order = ["week-eyebrow", "week-needs", "week-coming", "week-brief", "week-places", "week-report-link"].map((id) => html.indexOf(`data-testid="${id}"`));
       expect(order.every((i) => i > 0)).toBe(true);
       expect([...order].sort((a, b) => a - b)).toEqual(order);
       expect(html).toContain(c.needsTitle);
       expect(html).not.toContain('data-testid="week-children"');
       expect(html).not.toContain('data-testid="week-child-line"');
-      // The report link sits with the My child card, the first place.
-      expect(html.indexOf('data-testid="week-report-link"')).toBeLessThan(html.indexOf('data-place="together"'));
+      // AB-Week-D: the five place cards stand level; the child's full report closes the section
+      // under them (after the last card), never stretching the My child card's column.
+      expect(html.indexOf('data-testid="week-report-link"')).toBeGreaterThan(html.indexOf('data-place="foryou"'));
+      expect(html).not.toContain("wk14-tilewrap");
       expect(html.match(/data-testid="week-place"/g)).toHaveLength(5);
       expect(html).toContain('aria-pressed="true"');
     });
@@ -124,7 +127,7 @@ describe("H14 · Now › Week at a glance", () => {
     const html = render("en");
     const who = [...html.matchAll(/data-who="([a-z]+)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]]);
     expect(who).toEqual([["adult", "You"], ["adult", "Yoav"], ["nobody", "Nobody yet"]]);
-    expect(text(html)).toContain("Nothing about Leni needs you.");
+    expect(text(html)).toContain("No family dates or visits to review for Leni.");
     expect(text(html)).toContain("One date in the next two weeks still needs an adult.");
   });
 
@@ -141,4 +144,31 @@ describe("H14 · Now › Week at a glance", () => {
     expect(text(html)).toContain("השבוע שלכם,");
     expect(html).toContain("⁨Dylan⁩");
   });
+});
+
+describe("V16 · the first decision", () => {
+  for (const lang of ["en", "he"] as const) {
+    it(`${lang}: one group, three notes, an explicit action before a brief with no dates`, () => {
+      const html = render(lang, [kid({ id: "c1", name: "Noa", active: true, notesToCheck: 3 })]);
+      const c = WEEK_COPY[lang];
+      expect(html).toContain(c.openN(1));
+      expect(html).toContain(c.reviewNotes(3));
+      expect(html.indexOf(c.reviewNotes(3))).toBeLessThan(html.indexOf(c.briefNoDates));
+      expect(html).toContain('aria-describedby="week-need-0"');
+      expect(html).toContain("Noa");
+      const badge = renderToStaticMarkup(<WeekPillBadge />);
+      expect(badge).toContain('aria-hidden="true">1</span>');
+      expect(badge).toContain(lang === "he" ? "פריט אחד לבדיקה" : "One item to review");
+      render(lang, [kid({ id: "c1", name: "Noa", active: true })]);
+      expect(renderToStaticMarkup(<WeekPillBadge />)).toBe("");
+    });
+    it(`${lang}: a practice day uses the singular, an unconfirmed ledger never renders a false zero`, () => {
+      const html = render(lang, [kid({ id: "c1", name: "Noa", active: true, practiceAts: [new Date(2026, 10, 17, 16).toISOString()] })]);
+      expect(html).toContain(WEEK_COPY[lang].practiceOne.week);
+      state.fw = { ...fw(FAMILY()), practicesConfirmed: false };
+      const care = renderToStaticMarkup(<WeekAtGlance />).split('data-place="care"')[1].split('</button>')[0];
+      expect(care).toContain(WEEK_COPY[lang].practiceUnknown);
+      expect(care).not.toContain('class="wk14-tile-n"');
+    });
+  }
 });

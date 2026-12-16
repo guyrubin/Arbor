@@ -40,4 +40,11 @@ describe("B-BOOK-51 exact duplicate finished reads", () => {
     ];
     expect(ledgerFinishes(rows, now).map(f => f.row)).toEqual([a]);
   });
+  it("refuses invalid or pre-epoch finish instants without throwing or inventing a row", () => {
+    expect(bookReadRow(bookId, "en", new Date(NaN))).toBeNull();
+    expect(bookReadRow(bookId, "he", new Date(-1))).toBeNull();
+    expect(bookReadRow(bookId, "he", new Date(0))).toEqual({
+      id: bookId + "--0", bookId, lang: "he", finishedAt: "1970-01-01T00:00:00.000Z",
+    });
+  });
 });

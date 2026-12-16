@@ -12,7 +12,7 @@ import StudioWorld from '../../src/components/kidmode/studioV2/StudioWorld';
 import StudioGame from '../../src/components/kidmode/studioV2/StudioGame';
 import StudioCollection from '../../src/components/kidmode/studioV2/StudioCollection';
 import { studio3Copy } from '../../src/components/kidmode/studioV2/studio3/studio3Copy';
-import { studio3RoomForActivity } from '../../src/components/kidmode/studioV2/studio3/studio3Rooms';
+import { STUDIO3_ROOM_ORDER, studio3RoomForActivity } from '../../src/components/kidmode/studioV2/studio3/studio3Rooms';
 import { studioCopy } from '../../src/components/kidmode/studioV2/studioCopy';
 import { studioSurfaceFor, type StudioActivityId, type StudioWorldId } from '../../src/components/kidmode/studioV2/studioCatalog';
 import type { Studio3RoomId } from '../../src/lib/studio3Art';
@@ -53,7 +53,7 @@ function Review() {
       {view.v === 'garage' && <ChaosGarage secret={view.secret} onBack={() => setView({ v: 'room', room: 'toybox' })} />}
       {view.v === 'game' && <StudioGame activityId={view.id} onBack={back} />}
       {view.v === 'world' && <StudioWorld worldId={view.id} onActivity={openGame} onBooks={home} />}
-      {view.v === 'collection' && <StudioCollection onActivity={openGame} onOpenBook={home} onQuest={home} onHome={home} onMake={() => setView({ v: 'garage' })} />}
+      {view.v === 'collection' && <StudioCollection onActivity={openGame} onOpenBook={home} onQuest={home} onHome={home} rooms={STUDIO3_ROOM_ORDER} />}
     </main>
     <footer className="review-tools" data-kid-studio=""><span>{uiLang === 'he' ? 'סטודיו 3.0 • תצוגת עיצוב עם ילד סינתטי' : 'Kids Studio 3.0 • design review with a synthetic child'}</span><button onClick={() => setUiLang(uiLang === 'he' ? 'en' : 'he')}><Languages size={18} />{uiLang === 'he' ? 'English' : 'עברית'}</button></footer>
   </>;

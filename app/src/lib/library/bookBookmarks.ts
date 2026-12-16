@@ -36,7 +36,11 @@ export function resumeBook(book: AnyBook, edition: string, value: unknown): Book
   const cover = initialBookFlow();
   if (!value || typeof value !== "object") return cover;
   const row = value as Partial<BookBookmark>;
-  if (row.v !== 1 || row.id !== book.id || row.edition !== edition || typeof row.pageId !== "string") return cover;
+  // The original Festival and the voiced version have identical page IDs
+  // and motifs. Carry only that specific transition, then validate the path.
+  const priorFestival = book.id === "festival-of-many-flowers" &&
+    row.edition === "v1-d79fa00a-564b02e2" && edition === "v1-6b739876-3fc7c98";
+  if (row.v !== 1 || row.id !== book.id || (row.edition !== edition && !priorFestival) || typeof row.pageId !== "string") return cover;
   const branch = row.branchId;
   const decision = decisionOf(book);
   // a plan book has no branch: a saved one is a stale or foreign row

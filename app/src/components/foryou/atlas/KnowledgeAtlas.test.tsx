@@ -2,7 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-/* V15 Lane A — For you › Knowledge map, rendered as the parent's browser gets
+/* V16 — For you › Knowledge map, rendered as the parent's browser gets
    it, walked R1 → R5 by following the real links the page draws (every level
    is an anchor in the For you hash, so Back returns), then back up by the
    page's own up path. Synthetic child only. */
@@ -12,6 +12,7 @@ vi.mock("../../../context/ArborContext", () => ({
   useArbor: () => ({
     childProfile: { id: "child-atlas", name: "Sam Example", gender: null, birthDate: "2023-06-01" },
     milestones: [], behaviorLogs: [], actionLoop: [], actionLoopConfirmed: true,
+    commitLearnAction: () => { h.writes += 1; return Promise.resolve("saved"); },
     seedCoach: () => {}, requestLearnRead: () => {}, acceptTodayAction: () => { h.writes += 1; return Promise.resolve(); },
   }),
 }));
@@ -40,22 +41,47 @@ function follow(html: string, testid: string): string {
 const level = (html: string) => Number(html.match(/data-level="(\d)"/)![1]);
 
 describe("Knowledge map — R1", () => {
-  it("shows the three layers and, beneath them, the person with five named links", () => {
-    const html = render("view=atlas");
+  it.each(["en", "he"] as const)("puts the five named links first in Myself and keeps one secondary catalogue (%s)", (lang) => {
+    const html = render("view=atlas", lang);
     expect(level(html)).toBe(1);
+    expect(html.indexOf('data-testid="atlas-person"')).toBeLessThan(html.indexOf('data-testid="atlas-catalogue"'));
+    expect(html).toMatch(/<details[^>]*data-testid="atlas-catalogue"/);
+    expect(html).not.toMatch(/<details[^>]* open/);
     for (const l of ["self", "family", "child"]) expect(html).toContain(`data-testid="atlas-layer-${l}"`);
-    const person = html.indexOf('data-testid="atlas-person"');
-    expect(person).toBeGreaterThan(html.indexOf('data-testid="atlas-layer-child"'));
-    for (const id of ["state", "emotion", "cognition", "identity", "relation"]) expect(html).toContain(`data-testid="atlas-figure-link-${id}"`);
-    // the drawing is decorative; the links are a real list
-    expect(html).toMatch(/<svg class="atl-fig-svg"[^>]*role="img"[^>]*aria-label="[^"]+"/);
-    expect(html).toContain(`<ol class="atl-fig-list" aria-label="${ATLAS_COPY.en.person.listTitle}"`);
+    const labels = [...html.matchAll(/data-testid="atlas-figure-link-([^"]+)"/g)].map((m) => m[1]);
+    expect(labels).toEqual(["state", "emotion", "cognition", "identity", "relation"]);
+    const svg = html.match(/<svg class="atl-fig-svg".*?<\/svg>/)?.[0];
+    expect(svg).toContain('role="img"');
+    expect(svg).not.toMatch(/<a[ >]|tabindex=|href=/i);
+    expect(html).toContain(`<ol class="atl-fig-list" aria-label="${ATLAS_COPY[lang].person.listTitle}"`);
   });
 
-  it("the lens foregrounds a layer", () => {
-    expect(render("view=atlas")).toMatch(/data-testid="atlas-layer-self" data-front="true"/);
-    expect(render("view=atlas&lens=child")).toMatch(/data-testid="atlas-layer-child" data-front="true"/);
-    expect(render("view=atlas&lens=family")).toMatch(/data-testid="atlas-layer-family" data-front="true"/);
+  it.each(["en", "he"] as const)("has only the selected lens's topics before All topics (%s)", (lang) => {
+    const topics = (lens: string) => {
+      const html = render(`view=atlas&lens=${lens}`, lang);
+      expect(html).not.toContain('data-testid="atlas-person"');
+      expect(html.match(/data-testid="atlas-search"/g)).toHaveLength(1);
+      expect(html.match(/data-testid="atlas-lens-/g)).toHaveLength(3);
+      return [...html.matchAll(/data-testid="atlas-node-([^"]+)"/g)].map((m) => m[1]);
+    };
+    expect(topics("child")).toEqual(["talking", "moving", "hands", "thinking", "playing", "feelings", "body", "family"].map((id) => `area-${id}`));
+    expect(topics("family")).toEqual(["caregiver", "responsive", "daily", "dynamics", "media"]);
+  });
+
+  it("assigns each path into a topic a distinct focus target", () => {
+    const overview = render("view=atlas&lens=child");
+    const result = render("view=atlas&lens=child&q=Talking");
+    const link = follow(overview, "atlas-node-area-talking");
+    expect(follow(overview, "atlas-catalogue-area-talking")).toBe(link);
+    expect(follow(result, "atlas-result-area-talking")).toBe(link);
+    expect(overview).toContain('data-atlas-key="d:area-talking"');
+    expect(overview).toContain('data-atlas-key="catalogue:area-talking"');
+    expect(result).toContain('data-atlas-key="result:d:area-talking"');
+    for (const page of [overview, result]) {
+      const keys = [...page.matchAll(/data-atlas-key="([^"]+)"/g)].map((m) => m[1]);
+      expect(new Set(keys).size).toBe(keys.length);
+    }
+    expect(link).not.toContain("q=");
   });
 
   it("a node in each lens opens its R2", () => {
@@ -81,7 +107,7 @@ describe("Knowledge map — R1", () => {
 
 describe("Knowledge map — R1 → R5 and back", () => {
   it("walks every resolution by its links and returns by the up path to the same selection", () => {
-    let q = "view=atlas&lens=child";
+    let q = "view=atlas";
     const r1 = render(q);
     q = follow(r1, "atlas-figure-link-emotion");
     const r2 = render(q);
@@ -116,7 +142,7 @@ describe("Knowledge map — R1 → R5 and back", () => {
     const up2 = follow(render(up3), "atlas-up");
     expect(level(render(up2))).toBe(2);
     const up1 = follow(render(up2), "atlas-up");
-    expect(up1).toBe("view=atlas&lens=child");
+    expect(up1).toBe("view=atlas");
   });
 
   it("each level marks the control that opened the next, so focus returns to it", () => {
@@ -134,6 +160,13 @@ describe("Knowledge map — R1 → R5 and back", () => {
 });
 
 describe("Knowledge map — search, Hebrew, phone", () => {
+  it.each(["Talking", "דיבור", "דִּיבּוּר"])("finds a child topic in either language without reflecting search terms into any new link (%s)", (q) => {
+    const html = render(`view=atlas&lens=child&q=${encodeURIComponent(q)}`, "he");
+    const link = follow(html, "atlas-result-area-talking");
+    expect(link).toBe("view=atlas&lens=child&d=area-talking");
+    expect(html).not.toMatch(/href="[^"]*[?&;]q=/);
+    expect(follow(render(link), "atlas-up")).toBe("view=atlas&lens=child");
+  });
   it("a question lists reads that jump straight to R4", () => {
     const html = render("view=atlas&q=why%20does%20my%20toddler%20wake%20so%20early");
     expect(html).toContain('data-testid="atlas-results"');

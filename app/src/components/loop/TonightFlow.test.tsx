@@ -47,8 +47,8 @@ const render = (step: TonightStep, lang: "en" | "he" = "en", over: Record<string
       childName="Noa"
       gender="girl"
       practice={pick}
-      onPracticeAnswer={(a) => calls.push(`dose:${a}`)}
-      onOutcome={(o) => calls.push(`outcome:${o}`)}
+      onPracticeAnswer={(a) => { calls.push(`dose:${a}`); }}
+      onOutcome={(o) => { calls.push(`outcome:${o}`); }}
       onWhatHappened={(t) => calls.push(`moment:${t}`)}
       dayQuestion={{ key: "elev.loop.tonight.day.generic", vars: {} }}
       onQuote={(t) => calls.push(`quote:${t}`)}

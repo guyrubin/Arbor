@@ -132,9 +132,12 @@ export function bookMode(book: Pick<Book, "childRole">): "CAST" | "COMPANION" | 
   return /^\s*CAST\b/.test(book.childRole) ? "CAST" : /^\s*COMPANION\b/.test(book.childRole) ? "COMPANION" : "OTHER";
 }
 
-/** The band a canonical book is written for: 3–4 only when every band is ≤ 48 months. */
+/** Keep the stricter preschool limits for stories that start at three
+ *  and include five-year-olds. A five-only or school-age title keeps 5–7. */
 export function manuscriptBand(book: Pick<Book, "ageBands">): ManuscriptBand {
-  return book.ageBands.length > 0 && book.ageBands.every((b) => b === "24m" || b === "30m" || b === "36m" || b === "48m") ? "3-4" : "5-7";
+  const bands = book.ageBands;
+  const includesThree = bands.includes("36m");
+  return bands.length > 0 && bands.every((b) => b === "24m" || b === "30m" || b === "36m" || b === "48m" || (includesThree && b === "60m")) ? "3-4" : "5-7";
 }
 
 /** Every automatic-fail hit on a canonical book's manuscript (empty = the critic may score it). */
@@ -219,6 +222,7 @@ export function lintManuscript(book: Book, opts: ManuscriptLintOptions = {}): Li
     const want = band === "3-4" ? [2, 3] : [3];
     if (!want.includes(choices.length)) hit("choice", decision.pageId, "en", `${choices.length} choices`, `want ${want.join(" or ")}`);
     const types = choices.map((c) => c.type).sort().join(",");
+    if (choices.length === 2 && types !== "easy,hard") hit("choice", decision.pageId, "en", types, "HARD / EASY, once each");
     if (choices.length === 3 && types !== "easy,hard,third") hit("choice", decision.pageId, "en", types, "HARD / EASY / THIRD, once each");
     for (const c of choices) {
       if (words(c.label.en) > 5) hit("choice", `${decision.pageId}-choice-${c.id}`, "en", c.label.en, "> 5 words");

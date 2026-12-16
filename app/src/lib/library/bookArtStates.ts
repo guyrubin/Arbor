@@ -11,7 +11,8 @@
  *   looked up first in the per-voice sidecar next to the file
  *   (`<file>.cues.json`, { flight: ms, boom: ms }); without a sidecar the
  *   cue's own fraction applies.
- * - Silent (Sound off, no file): each state comes `silentAfterMs` after the
+ * - A waitForTap state always waits for the reader, even when narration ends.
+ * - Silent (Sound off, no file): each timed state comes `silentAfterMs` after the
  *   previous one (the page show for the first).
  * - A Next press (or a tap on the picture) brings the next unseen state;
  *   Next turns the page only after the LAST state has held ART_STATE_HOLD_MS.
@@ -92,6 +93,7 @@ export const statePoseAt = (states: readonly ArtState[], n: number): string | nu
 /** A state's cue time in ms within this file, or null (not a point in time,
  *  or the duration is not known yet). The sidecar wins over the fraction. */
 export function cueMs(state: ArtState, durationMs: number, cues: CueTimes): number | null {
+  if (state.waitForTap) return null;
   if (state.cueKey && Number.isFinite(cues[state.cueKey])) return cues[state.cueKey];
   const c = state.cue;
   if (c === "start") return 0;
@@ -106,7 +108,7 @@ export function audioStage(states: readonly ArtState[], n: number, clock: Narrat
   let i = n;
   for (; i < states.length; i++) {
     const s = states[i];
-    if (typeof s.cue === "object" && "afterMs" in s.cue) break;
+    if (s.waitForTap || (typeof s.cue === "object" && "afterMs" in s.cue)) break;
     const at = cueMs(s, clock.durationMs, cues);
     const reached = clock.ended || (at != null && clock.positionMs >= at);
     if (!reached) break;
@@ -115,10 +117,10 @@ export function audioStage(states: readonly ArtState[], n: number, clock: Narrat
 }
 
 /** How long after reaching stage `n` the next state comes by a timer, or null
- *  (the narration brings it). Silent: always its `silentAfterMs`. */
+ *  (narration or a reader action brings it). */
 export function timerDelay(states: readonly ArtState[], n: number, silent: boolean): number | null {
   const s = states[n];
-  if (!s) return null;
+  if (!s || s.waitForTap) return null;
   if (silent) return s.silentAfterMs;
   if (s.cue === "start") return 0;
   if (typeof s.cue === "object" && "afterMs" in s.cue) return s.cue.afterMs;

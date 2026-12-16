@@ -104,6 +104,15 @@ export interface FamilyPlanCopy {
   reviewChecked: string;
   reviewCheckedNone: string;
   reviewChange: string;
+  reviewSaved: string;
+  reviewEarlier: string;
+  reviewIncoming: string;
+  reviewChoose: string;
+  reviewWaiting: string;
+  reviewSkip: string;
+  reviewInMessage: string;
+  reviewDecide: string;
+  reviewAskAgain: string;
   reviewIfApply: Fn<[string]>;
   reviewIfApplyNobody: string;
   reviewApply: string;
@@ -156,6 +165,7 @@ export interface FamilyPlanCopy {
   reviewError: string;
   reviewBlocked: string;
   reviewCrisis: string;
+  reviewTrialEnded: string;
   reviewQuota: string;
   reviewOffline: string;
   kinds: Record<"deadline" | "event" | "join" | "note", string>;
@@ -497,9 +507,18 @@ const en: FamilyPlanCopy = {
   reviewDuplicate: "Already in your plan: it will not be added twice.",
   reviewChecked: "Checked against your plan",
   reviewCheckedNone: "None of these is already in it.",
-  reviewChange: "One thing changed",
-  reviewIfApply: (who) => `If you apply it, ${who} is asked again for the new time and the old reminder stops.`,
-  reviewIfApplyNobody: "If you apply it, the old reminder stops and a new one waits for the new time.",
+  reviewChange: "Possible change",
+  reviewSaved: "In your plan",
+  reviewEarlier: "Earlier in this message",
+  reviewIncoming: "New message",
+  reviewChoose: "Which date should change?",
+  reviewWaiting: "This date has a change waiting for review. Resolve it before applying another.",
+  reviewSkip: "Skip this one",
+  reviewInMessage: "Already listed in this message",
+  reviewDecide: "Choose what to do with each possible change before saving.",
+  reviewAskAgain: "The other adult will need to accept these details again.",
+  reviewIfApply: (who) => `If you apply it, ${who} needs to confirm the new details. The old reminder stops.`,
+  reviewIfApplyNobody: "If you apply it, the reminder will follow the updated date.",
   reviewApply: "Apply the change",
   reviewApplyAsk: (who) => `Apply and ask ${who} again`,
   reviewKeepBoth: "Keep both dates",
@@ -548,6 +567,7 @@ const en: FamilyPlanCopy = {
   reviewError: "Arbor could not read the message just now. Try again, or add the dates yourself.",
   reviewBlocked: "Arbor could not safely draft from this message. Add the dates yourself.",
   reviewCrisis: "This message may need more than a plan. Safety & urgent help is in the top bar.",
+  reviewTrialEnded: "Your trial has ended. You can still add dates by hand. Reading a new message requires an active subscription.",
   reviewQuota: "Arbor has reached its limit for now. Add the dates yourself, or try again later.",
   reviewOffline: "You are offline. Add the dates yourself, or try again when you are back online.",
   kinds: { deadline: "Deadline", event: "Event", join: "A parent is asked to join", note: "Note" },
@@ -786,7 +806,7 @@ const en: FamilyPlanCopy = {
   usualSub: "entered once · repeats",
   usualRail: "Arbor suggests owners from this, never from anyone's calendar.",
   usualNoneYet: "Nothing entered yet",
-  briefingPreview: (time) => `${time} · Evening line, preview`,
+  briefingPreview: (time) => `${time} · Tonight’s evening line`,
   weekTitleA: "The family week,",
   weekTitleEm: "covered",
   suggestsTitle: "Arbor suggests",
@@ -901,9 +921,18 @@ const he: FamilyPlanCopy = {
   reviewDuplicate: "כבר בתוכנית שלכם: לא יתווסף פעמיים.",
   reviewChecked: "נבדק מול התוכנית שלכם",
   reviewCheckedNone: "אף אחד מאלה עוד לא נמצא בה.",
-  reviewChange: "דבר אחד השתנה",
-  reviewIfApply: (who) => `אם תעדכנו, ${who} יתבקש שוב לשעה החדשה והתזכורת הישנה תיעצר.`,
-  reviewIfApplyNobody: "אם תעדכנו, התזכורת הישנה תיעצר ותזכורת חדשה תחכה לשעה החדשה.",
+  reviewChange: "שינוי אפשרי",
+  reviewSaved: "בתוכנית שלכם",
+  reviewEarlier: "מוקדם יותר בהודעה הזו",
+  reviewIncoming: "הודעה חדשה",
+  reviewChoose: "איזה מועד לעדכן?",
+  reviewWaiting: "כבר יש שינוי שמחכה לבדיקה במועד הזה. בדקו אותו לפני עדכון נוסף.",
+  reviewSkip: "לדלג על הפריט הזה",
+  reviewInMessage: "כבר מופיע בהודעה הזו",
+  reviewDecide: "בחרו מה לעשות בכל שינוי אפשרי לפני השמירה.",
+  reviewAskAgain: "המבוגר השני יצטרך לאשר מחדש את הפרטים.",
+  reviewIfApply: (who) => `אם תעדכנו, נבקש מ${who} לאשר מחדש את הפרטים. התזכורת הישנה תיעצר.`,
+  reviewIfApplyNobody: "אם תעדכנו, התזכורת תותאם למועד המעודכן.",
   reviewApply: "עדכון השינוי",
   reviewApplyAsk: (who) => `לעדכן ולבקש שוב מ${who}`,
   reviewKeepBoth: "לשמור את שני התאריכים",
@@ -952,6 +981,7 @@ const he: FamilyPlanCopy = {
   reviewError: "ארבור לא הצליח לקרוא את ההודעה כרגע. נסו שוב, או הוסיפו את התאריכים בעצמכם.",
   reviewBlocked: "ארבור לא יכול לנסח בבטחה מההודעה הזאת. הוסיפו את התאריכים בעצמכם.",
   reviewCrisis: "ייתכן שההודעה הזאת צריכה יותר מתוכנית. בטיחות ועזרה דחופה נמצאים בסרגל העליון.",
+  reviewTrialEnded: "תקופת הניסיון הסתיימה. עדיין אפשר להוסיף תאריכים ידנית. כדי שארבור יקרא הודעה חדשה יש צורך במנוי פעיל.",
   reviewQuota: "ארבור הגיע למגבלה לעכשיו. הוסיפו את התאריכים בעצמכם, או נסו שוב מאוחר יותר.",
   reviewOffline: "אין חיבור. הוסיפו את התאריכים בעצמכם, או נסו שוב כשתחזרו לרשת.",
   kinds: { deadline: "מועד אחרון", event: "אירוע", join: "מבקשים שהורה יצטרף", note: "הערה" },
@@ -1190,7 +1220,7 @@ const he: FamilyPlanCopy = {
   usualSub: "מזינים פעם אחת · חוזר",
   usualRail: "ארבור מציע מי ייקח לפי זה, אף פעם לא לפי יומן של מישהו.",
   usualNoneYet: "עוד לא הוזן",
-  briefingPreview: (time) => `${time} · שורת הערב, תצוגה מקדימה`,
+  briefingPreview: (time) => `${time} · שורת הערב של היום`,
   weekTitleA: "השבוע המשפחתי,",
   weekTitleEm: "מכוסה",
   suggestsTitle: "ארבור מציע",

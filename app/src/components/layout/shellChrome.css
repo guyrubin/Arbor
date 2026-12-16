@@ -4,7 +4,7 @@
 /* ── H13 · the Kids Studio button (top right of every adult screen) ───────── */
 /* Polish 2 Dec (A-System §2, AB-Now-D): the night-violet button with its peach words and the
    buddy on a cream disc. Its inks are the button's own tokens (kidsStudioButton.css). */
-.kids-studio-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; border-radius: 999px; background: linear-gradient(160deg, var(--ks-night-a), var(--ks-night-b)); color: var(--ks-words); font-size: 13.5px; font-weight: 700; line-height: 1; white-space: nowrap; box-shadow: 0 10px 20px -12px color-mix(in srgb, var(--ks-night-a) 70%, transparent); transition: filter 150ms ease, transform 150ms ease; }
+.kids-studio-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; border-radius: 999px; background: linear-gradient(160deg, var(--ks-night-a), var(--ks-night-b)); color: var(--ks-words); font-size: var(--fs-sm); font-weight: 700; line-height: 1; white-space: nowrap; box-shadow: 0 10px 20px -12px color-mix(in srgb, var(--ks-night-a) 70%, transparent); transition: filter 150ms ease, transform 150ms ease; }
 .kids-studio-button.is-label { padding-block: 5px; padding-inline: 5px 16px; }
 .kids-studio-button.is-round { inline-size: 44px; block-size: 44px; padding: 0; background: transparent; box-shadow: none; }
 .kids-studio-button:hover { filter: brightness(1.12); }
@@ -33,7 +33,7 @@
 .arbor-app aside.shell-rail { background-color: transparent !important; border-inline-end-color: transparent !important; }
 .rail-mark { display: flex; margin-block-end: 14px; }
 .rail-mark img { border-radius: 12px; }
-.rail-place { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; inline-size: 68px; min-block-size: 60px; padding-block: 6px; padding-inline: 2px; border-radius: 18px; background: transparent; color: var(--arbor-muted); font-size: 12px; font-weight: 600; line-height: 1.2; text-align: center; transition: background-color 150ms ease, box-shadow 150ms ease, color 150ms ease; }
+.rail-place { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; inline-size: 68px; min-block-size: 60px; padding-block: 6px; padding-inline: 2px; border-radius: 18px; background: transparent; color: var(--arbor-muted); font-size: var(--fs-cap); font-weight: 600; line-height: 1.2; text-align: center; transition: background-color 150ms ease, box-shadow 150ms ease, color 150ms ease; }
 .rail-name { display: block; max-inline-size: 100%; overflow-wrap: anywhere; }
 .rail-place:hover { background: color-mix(in srgb, var(--arbor-paper-elevated) 60%, transparent); color: var(--arbor-ink); }
 /* The current place is the white tile (one lift), never a colour. */
@@ -59,19 +59,19 @@
 @media (prefers-reduced-motion: reduce) { .phone-tab { transition: none; } }
 
 /* ── H07 · the phone header row: the place's name between the chip and the buttons ── */
-.strip-place { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--arbor-muted); }
+.strip-place { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-cap); font-weight: 700; color: var(--arbor-muted); }
 
 /* ── Polish 2 Dec (AB-Now-D) · the band and the scope line ──────────────────
    The band: the home's pills as one white pill group at the inline start, Kids Studio at
    the end. Under it, the page opens with the scope chip and the day as its eyebrow. */
 .shell-band { padding-inline: 32px; background: transparent; }
 .shell-band-pills .ds-pillrow { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--arbor-paper-elevated) 75%, transparent); box-shadow: var(--arbor-shadow-card); }
-.shell-band-pills .pill { display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; padding-inline: 16px; border-radius: 999px; background: transparent; box-shadow: none; font-size: 15px; font-weight: 600; color: var(--arbor-ink-soft, var(--arbor-ink)); }
+.shell-band-pills .pill { display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; padding-inline: 16px; border-radius: 999px; background: transparent; box-shadow: none; font-size: var(--fs-body); font-weight: 600; color: var(--arbor-ink-soft, var(--arbor-ink)); }
 .shell-band-pills .pill.on { background: var(--arbor-ink); color: var(--arbor-on-accent); }
 .shell-band-pills .pill:not(.on):hover { background: var(--arbor-paper-deep); box-shadow: none; }
 .shell-scope-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-block-end: 6px; }
 /* NOW-10: the day and time is the DS .eyebrow (index.css): 12/700 tracked capitals, muted. */
-.shell-scope-line .ds-shellrow-when { white-space: nowrap; }
+.shell-scope-line .ds-shellrow-when { white-space: nowrap; display: inline-flex; align-items: center; min-height: 44px; }
 
 /* ── SHELL-09 · the Arbor line set in the chrome (components/ui/PlaceIcon) ── */
 .rail-place .place-icon, .phone-tab .place-icon { color: currentColor; }
@@ -94,11 +94,11 @@
 
 /* ── TOGETHER-03 · a tab's count (AB-Together-D .tab .c: 12/700 at .7) ──
    A count of family actions in that tab; never anything about a child. */
-.pill-count { font-size: 12px; font-weight: 700; opacity: .7; font-variant-numeric: tabular-nums; }
+.pill-count { font-size: var(--fs-cap); font-weight: 700; opacity: .7; font-variant-numeric: tabular-nums; }
 
 /* ── CHILD-05 · a place's tabs in its own head (PlaceTabs): the same white pill group ── */
 .place-tabs .ds-pillrow { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--arbor-paper-elevated) 78%, transparent); box-shadow: var(--arbor-shadow-card); }
-.place-tabs .pill { display: inline-flex; align-items: center; gap: 8px; min-block-size: 42px; padding-inline: 16px; border-radius: 999px; background: transparent; box-shadow: none; font-size: 14px; font-weight: 600; }
+.place-tabs .pill { display: inline-flex; align-items: center; gap: 8px; min-block-size: 42px; padding-inline: 16px; border-radius: 999px; background: transparent; box-shadow: none; font-size: var(--fs-sm); font-weight: 600; }
 .place-tabs .pill.on { background: var(--arbor-ink); color: var(--arbor-on-accent); }
 
 /* ── SHELL-11 · 768 px (DS-Spec §4): the rail collapses to icons; no tab bar ──
@@ -110,7 +110,7 @@
   .rail-mark { margin-block-end: 10px; }
   .rail-mark img, .rail-mark svg { inline-size: 32px; block-size: 32px; }
   .rail-place { position: relative; inline-size: 52px; min-block-size: 48px; padding: 0; border-radius: 16px; }
-  .rail-place .rail-name { position: absolute; inset-inline-start: calc(100% + 8px); inset-block-start: 50%; transform: translateY(-50%); z-index: 60; inline-size: max-content; max-inline-size: 180px; padding: 6px 10px; border-radius: 10px; background: var(--arbor-ink); color: var(--arbor-on-accent); font-size: 12px; font-weight: 700; pointer-events: none; opacity: 0; clip-path: inset(50%); }
+  .rail-place .rail-name { position: absolute; inset-inline-start: calc(100% + 8px); inset-block-start: 50%; transform: translateY(-50%); z-index: 60; inline-size: max-content; max-inline-size: 180px; padding: 6px 10px; border-radius: 10px; background: var(--arbor-ink); color: var(--arbor-on-accent); font-size: var(--fs-cap); font-weight: 700; pointer-events: none; opacity: 0; clip-path: inset(50%); }
   .rail-place:hover .rail-name, .rail-place:focus-visible .rail-name { opacity: 1; clip-path: none; }
   .rail-safety .rail-name { color: var(--arbor-on-accent); }
   .arbor-app .companion-workspace { padding-block-end: 0; }

@@ -485,7 +485,14 @@ function layoutFacing(c: Ctx): BookPageLayout {
     .filter((t, i, all) => i === 0 || geometry(t).textW > geometry(all[i - 1]).textW);
   // the reader measured the words taller than the estimate; start wider
   const skip = clamp(Math.round(c.widen), 0, allWidths.length - 1);
-  const widths = allWidths.slice(skip);
+  // Wave 11 (landscape tablets): a repair page keeps ONE text-page width — the
+  // widest any of its states needs — so the picture beside it never changes
+  // size when a piece is sewn on (the phones' wave-9 `repairStates` rule). Its
+  // width is not widened again by a measurement (`widenRoom` 0): a state whose
+  // real words run taller steps its type down instead.
+  const siblings = content.choices ? [] : content.repairStates ?? [];
+  const held = siblings.length ? Math.max(skip, ...siblings.map((s) => layoutFacing({ ...c, content: { ...s, repairStates: undefined } }).widthStep ?? skip)) : -1;
+  const widths = held >= 0 ? [allWidths[held]] : allWidths.slice(skip);
   for (const floor of c.floors) {
     for (const t of widths) {
       const { P, pm, plateH, plateW, artPageW, textW } = geometry(t);
@@ -536,8 +543,8 @@ function layoutFacing(c: Ctx): BookPageLayout {
         shadow: shadowFor(c.slot, art, hero, anchor),
         spine: dir === "ltr" ? "left" : "right",
         fits,
-        widthStep: skip + widths.indexOf(t),
-        widenRoom: allWidths.length - 1 - (skip + widths.indexOf(t)),
+        widthStep: allWidths.indexOf(t),
+        widenRoom: held >= 0 ? 0 : allWidths.length - 1 - allWidths.indexOf(t),
       };
       if (fits) return best;
     }
@@ -857,10 +864,15 @@ function layoutStacked(c: Ctx, artGive = 0): BookPageLayout {
   // estimated: the words and controls fit beside a picture this tall
   const fits = natural >= (short ? artH : floorArtH) - 0.5;
   // a short window keeps the 300 px width (never wider than the plate at this height)
-  const artW = short ? Math.floor(Math.min(colW, artH * aspect, Math.max(artH * PHONE_WINDOW, floors.minW))) : Math.floor(artH * PHONE_WINDOW);
+  // The chosen design is drawn on the plate. Use the full column available
+  // above the cards to keep its outer pieces in view, as on upright tablets.
+  // Compute this before a selection so the scene stays still between previews.
+  const preview = !!choosingPlan && artH > 0 && !!page.overlays?.some((o) => o.forChoices?.length);
+  const artW = preview ? Math.floor(Math.min(colW, artH * aspect))
+    : short ? Math.floor(Math.min(colW, artH * aspect, Math.max(artH * PHONE_WINDOW, floors.minW))) : Math.floor(artH * PHONE_WINDOW);
   const art: Rect = { x: Math.round((W - artW) / 2), y: 0, w: artW, h: artH };
   const plateDisplayW = artH * aspect;
-  const win = short ? widenWindow(phoneWindow(page, c.slot, c.plate, c.anchorOf), artW / plateDisplayW) : phoneWindow(page, c.slot, c.plate, c.anchorOf);
+  const win = short || preview ? widenWindow(phoneWindow(page, c.slot, c.plate, c.anchorOf), artW / plateDisplayW) : phoneWindow(page, c.slot, c.plate, c.anchorOf);
   // wave 8: no companion sprite (Gobgob on Festival p1/p4/p5) cut at the picture's edge
   const crop = wholeCastWindow(win, page, c.slot, aspect, c.anchorOf);
   const plate: Rect = { x: art.x - crop.x0 * plateDisplayW, y: 0, w: plateDisplayW, h: artH };
@@ -1179,4 +1191,20 @@ export function pageWindowFractions(page: Page, opts: Omit<LayoutOpts, "content"
   const a = l.art;
   const f = (r: Rect): FracRect => ({ x: (r.x - a.x) / a.w, y: (r.y - a.y) / a.h, w: r.w / a.w, h: r.h / a.h });
   return { plate: f(l.plate), hero: l.hero ? { ...f(l.hero), flip: l.hero.flip } : null };
+}
+
+/** A repair item's hit area (`.bk-item`: 76 px, centred on its point). */
+export const ITEM_HIT_PX = 76;
+
+/** Wave 11: the centre of a repair item's hit area, moved inside the picture
+ *  (`art`; `at` in the picture's own coordinates) by as little as needed that
+ *  the whole area (and a pixel of slack for rounding) is in it — a keyboard
+ *  focus then never scrolls the picture. `dx`/`dy` carry the ring back onto
+ *  the item's own point. */
+export function itemHitBox(at: { x: number; y: number }, art: { w: number; h: number }): { x: number; y: number; dx: number; dy: number } {
+  const r = ITEM_HIT_PX / 2 + 1;
+  const inside = (v: number, size: number) => (size < 2 * r ? size / 2 : Math.min(size - r, Math.max(r, v)));
+  const x = inside(at.x, art.w);
+  const y = inside(at.y, art.h);
+  return { x, y, dx: at.x - x, dy: at.y - y };
 }

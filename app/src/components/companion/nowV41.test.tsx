@@ -274,6 +274,15 @@ describe("Right now · tonight's answers go through Tonight's own seams", () => 
     expect(tonight.onPractice).toHaveBeenLastCalledWith("not_today");
   });
 
+  it("keeps an unconfirmed practice in Tonight's queue", async () => {
+    const a = ask(tonightProps({ onPractice: vi.fn(async () => false) }));
+    a.byId("now-right-now-yes").onClick();
+    expect(a.onDone).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(a.setFailed).toHaveBeenLastCalledWith(true));
+    expect(a.setBusy).toHaveBeenLastCalledWith(false);
+    expect(a.onDone).not.toHaveBeenCalled();
+  });
+
   it("the notice answer moves on only once it is saved; a failed save stays and says so", async () => {
     const tonight = tonightProps();
     const a = ask(tonight, ["practice"]);

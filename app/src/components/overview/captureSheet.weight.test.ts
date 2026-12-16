@@ -75,7 +75,9 @@ describe("B-ASKJB-47 — the capture sheet's save buttons are solid accent and n
   it("the AI-disclosure line at the sheet's foot (Talk's composer-foot class) is 12 px", () => {
     const css = read("companion/companionComposer.css");
     const rule = css.match(/\.companion-composer-foot\{[^}]*\}/)?.[0] ?? "";
-    expect(rule).toMatch(/font-size:12px/);
+    // v16: the cap step of the named scale is the 12 px floor (ds.css --fs-cap).
+    expect(rule).toMatch(/font-size:(12px|var\(--fs-cap\))/);
+    expect(read("../design/ds.css")).toMatch(/--fs-cap: 12px;/);
     expect(code(read("overview/QuickLogModal.tsx"))).toContain("<AiDisclosureLine ");
   });
 

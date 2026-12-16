@@ -25,6 +25,8 @@ import { boardGroupingOf } from "../../lib/familyPlan/board";
 import type { AdultIdentity } from "./adultTone";
 import type { PlanKid } from "./dateChildren";
 import { goToRoute, useHashQuery } from "../../hooks/useHashQuery";
+import { backToWeek } from "../week/weekNavigation";
+import { WEEK_COPY } from "../week/weekCopy";
 import { useVisitPlanSync } from "../care/r2/useVisitPlanSync";
 import { KEEP_PLAN_EVENT, takeAdmittedPlan, type KeepInbound } from "../../lib/keepInbound";
 import "./familyPlan.css";
@@ -87,6 +89,9 @@ export default function FamilyPlanView() {
   const query = useHashQuery();
   const view = familyPlanViewOf(query);
   const arrival = view === "weeks" && query.get("arrival") === "family";
+  // A Week decision opens this exact date, including on asynchronous loads.
+  // The board already owns its own ?date= selection.
+  const weekDate = view === "weeks" && query.get("from") === "week" ? query.get("date") : null;
   // H26 / H30: words shared from a chat app (or said to the voice assistant) open the review
   // once KeepInboundGate admits them; Arbor reads them and nothing joins until kept.
   const [inbound, setInbound] = useState<KeepInbound | null>(null);
@@ -106,6 +111,11 @@ export default function FamilyPlanView() {
   const openDate = (id: string) => setSheet({ at: "date", id });
   const ask = (id: string, prefer?: string) => setSheet({ at: "ask", id, ...(prefer ? { prefer } : {}) });
   const close = () => { setSheet(null); setInbound(null); setDraft([]); };
+  const linkedDate = weekDate ? byId(weekDate) : null;
+  const closeDate = () => {
+    if (!sheet && weekDate) backToWeek();
+    else close();
+  };
   // FAMILY-04: on desk a message is read inline on the inbox; from Next two weeks the inbox opens first.
   const inlineReview = desk && view === "inbox";
   const addMsg = () => {
@@ -153,7 +163,7 @@ export default function FamilyPlanView() {
       {receipt}
       {!inlineReview && review(false)}
       <AddDateSheet open={sheet?.at === "manual"} onClose={close} plan={plan} lang={lang} c={c} />
-      <DateSheet item={sheet?.at === "date" ? byId(sheet.id) : null} onClose={close} plan={plan} lang={lang} c={c} onAsk={ask} onCalendar={(items) => void addToCalendar(items)}
+      <DateSheet item={sheet?.at === "date" ? byId(sheet.id) : !sheet ? linkedDate : null} onClose={closeDate} plan={plan} lang={lang} c={c} onAsk={ask} onCalendar={(items) => void addToCalendar(items)}
         onBoard={view === "board" ? undefined : (id) => { close(); goToRoute("family-plan", { view: "board", date: id }); }} boardLabel={boardCopy[lang].seeOnBoard} />
       <AskSheet childName={childProfile.name} childId={childProfile.id} kids={kids} item={sheet?.at === "ask" ? byId(sheet.id) : null} prefer={sheet?.at === "ask" ? sheet.prefer ?? null : null} onClose={close} plan={plan} lang={lang} c={c} onInvite={() => { close(); setActiveTab("sharing"); }} />
     </>
@@ -166,6 +176,12 @@ export default function FamilyPlanView() {
   };
   return (
     <DsRoot composition={composition} className="fp" data-testid="family-plan" data-view={view}>
+      {weekDate && plan.loaded && !linkedDate && (
+        <div className="fp-col" data-testid="week-date-missing">
+          <p role="status">{WEEK_COPY[lang].stale}</p>
+          <button type="button" className="ds-link touch-target" onClick={backToWeek}>{WEEK_COPY[lang].back}</button>
+        </div>
+      )}
       <FamilyPlanViews view={view} c={c} boardLabel={boardCopy[lang].view} />
       <div className={desk ? undefined : "fp-col"} style={desk ? undefined : { marginInlineStart: 22 }}>
         {arrival && <FirstArrival plan={plan} lang={lang} c={c} childName={childProfile.name} kids={kids} identity={identity} stamp={stamp} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} onPortrait={() => { window.location.hash = "#/my-child"; }} />}

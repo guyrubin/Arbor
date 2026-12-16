@@ -17,7 +17,7 @@ class Element {
   querySelector(key: string) { return this.single[key] ?? null; }
   querySelectorAll(key: string) { return this.many[key] ?? []; }
 }
-function fixture(choice = false) {
+function fixture(choice = false, ids = ["a", "b", "c"]) {
   const reader = new Element(box(0, 0, 844, 390)), stage = new Element(box(0, 56, 844, 334));
   const current = new Element(stage.bounds), book = new Element(box(18, 77, 809, 293));
   const art = new Element(choice ? box(18, 77, 0, 0) : box(26, 85, 414, 276));
@@ -31,7 +31,7 @@ function fixture(choice = false) {
     '[data-book-plate] > img, [data-book-state-plate] > img': [base],
     '.bk-art, .bk-text, .bk-cover-title, .bk-state-plate': [art, text],
   };
-  const cards = ['a', 'b', 'c'].map((id, index) => {
+  const cards = ids.map((id, index) => {
     const x = 171 + index * 171, card = new Element(box(x, 89, 160, 172));
     card.attrs = { 'data-choice-card': id };
     const picture = new Element(box(x + 4, 93, 152, 116));
@@ -49,7 +49,7 @@ function fixture(choice = false) {
     defaultView: { getComputedStyle: (element: Element) => element.style },
     createRange: () => { let selected: Element; return { selectNodeContents: (element: Element) => { selected = element; }, getClientRects: () => [selected.bounds] }; },
   };
-  const ready = () => canonicalBookPaintReady({ expectedChoiceIds: ['a', 'b', 'c'] }, root as unknown as Document);
+  const ready = () => canonicalBookPaintReady({ expectedChoiceIds: ids }, root as unknown as Document);
   return { ready, reader, stage, current, book, art, text, base, group, cards, back, go };
 }
 
@@ -57,6 +57,15 @@ describe('actual canonical book paint predicate', () => {
   it('accepts an opaque decoded ordinary page and the actual full-choice spread', () => {
     expect(fixture().ready()).toBe(true);
     expect(fixture(true).ready()).toBe(true);
+  });
+  it('requires both quilt corners and never accepts two choices for a three-choice title', () => {
+    const f = fixture(true, ['a', 'b']);
+    expect(f.ready()).toBe(false);
+    f.base.currentSrc = 'http://fixture/visuals/books/last-little-sound/PLhidden.webp';
+    for (const card of f.cards) card.single['.bk-card-pic'].style.backgroundImage = 'url("' + f.base.currentSrc + '")';
+    expect(f.ready()).toBe(true);
+    f.cards.pop();
+    expect(f.ready()).toBe(false);
   });
   it('never accepts a blank or transparent ordinary base, art, text or turn', () => {
     for (const key of ['base', 'art', 'text', 'current'] as const) {
@@ -102,6 +111,39 @@ describe('actual canonical book paint predicate', () => {
     const dup = fixture(true); authored(dup, ['a', 'a', 'c']); expect(dup.ready()).toBe(false);
     const mix = fixture(true); authored(mix, ['a', 'b', 'c'], 1); expect(mix.ready()).toBe(false);
     const raw = fixture(true); authored(raw, ['a', 'b', 'c']); raw.cards[2].single['.bk-card-pic']!.many.img[0].naturalWidth = 0; expect(raw.ready()).toBe(false);
+  });
+  it('requires all nine Festival pieces, decoded and visible on the right linen cards', () => {
+    const layered = () => {
+      const f = fixture(true);
+      const cloth = 'http://fixture/visuals/books/festival-of-many-flowers/PLcloth.webp';
+      const bloom = 'http://fixture/visuals/studio-v2/bop/rover-bloom-open.webp';
+      const rug = 'http://fixture/visuals/studio-v2/bop/rover-rug.webp';
+      f.base.currentSrc = f.base.src = cloth;
+      const designs = [[bloom, bloom, bloom], [rug], [rug, bloom, bloom, bloom, bloom]];
+      const pictures = f.cards.map((card, index) => {
+        const picture = card.single['.bk-card-pic']!;
+        picture.style.backgroundImage = 'none';
+        picture.attrs['data-card-preview'] = '';
+        picture.many.img = [cloth, ...designs[index]].map((src, position) => {
+          const img = new Element(position ? box(picture.bounds.left + 20 * position, 110, 18, 18) : picture.bounds);
+          img.tagName = 'IMG'; img.currentSrc = img.src = src;
+          return img;
+        });
+        return picture;
+      });
+      return { ...f, pictures };
+    };
+    expect(layered().ready()).toBe(true);
+    for (const change of [
+      (p: Element[]) => { p[0].many.img.pop(); },
+      (p: Element[]) => { p[1].many.img[1].currentSrc = p[0].many.img[1].currentSrc; },
+      (p: Element[]) => { p[0].many.img[0].currentSrc = SOURCE; },
+      (p: Element[]) => { p[2].many.img[2].naturalWidth = 0; },
+      (p: Element[]) => { p[2].many.img[3].style.opacity = '0'; },
+      (p: Element[]) => { p[2].many.img[4].bounds = box(0, 0, 10, 10); },
+      (p: Element[]) => { p[2].many.img[5].bounds = p[2].many.img[4].bounds; },
+      (p: Element[]) => { delete p[0].attrs['data-card-preview']; },
+    ]) { const f = layered(); change(f.pictures); expect(f.ready()).toBe(false); }
   });
   it('retains the mandatory decoded and painted art-state plate guard', () => {
     const f = fixture(), state = new Element(box(26, 85, 414, 276)); state.tagName = 'IMG';

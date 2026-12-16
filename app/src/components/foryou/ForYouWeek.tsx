@@ -48,7 +48,7 @@ function writeStored(key: string, v: unknown | null) {
 
 /* ── The two tabs ─────────────────────────────────────────────────────────── */
 
-// V15 Lane A: a third view, the Knowledge map (`?view=atlas`); This week stays the default.
+// V15 Lane A: a third view, the Atlas (`?view=atlas`); This week stays the default.
 export type ForYouViewId = "week" | "playbook" | "atlas";
 export function forYouViewOf(q: URLSearchParams): ForYouViewId {
   if (q.get("view") === "atlas") return "atlas";
@@ -60,11 +60,12 @@ export function ForYouViews({ view, c, count }: { view: ForYouViewId; c: ForYouW
   const atlasTab = ATLAS_COPY[c === FOR_YOU_WEEK_COPY.he ? "he" : "en"].tab;
   return (
     <div className="fyw-views" role="group" aria-label={c.views} data-testid="foryou-views">
+      {/* AB-Atlas-D: This week · Atlas · Your playbook, one switch (not new tabs). */}
       <button type="button" aria-pressed={view === "week"} onClick={() => go("week")}>{c.tabWeek}</button>
+      <button type="button" aria-pressed={view === "atlas"} onClick={() => go("atlas")} data-testid="foryou-view-atlas">{atlasTab}</button>
       <button type="button" aria-pressed={view === "playbook"} onClick={() => go("playbook")}>
         {c.tabBook}{count > 0 && <span className="n">{count}</span>}
       </button>
-      <button type="button" aria-pressed={view === "atlas"} onClick={() => go("atlas")} data-testid="foryou-view-atlas">{atlasTab}</button>
     </div>
   );
 }

@@ -160,3 +160,85 @@ describe("a repair page keeps one picture on phones (wave 9)", () => {
     expect(repairStateParagraphs(festivalOfManyFlowers.cover, { lang: "en", gender: "f", choiceId: null })).toEqual([]);
   });
 });
+
+/**
+ * Wave 11 (13 Dec 2026): on a landscape tablet (1024x768, 1180x820) a repair
+ * page is the wide open book, and its text page took the width each state's
+ * words needed — the after-repair words of Five Smooth Stones p7b (EN) and
+ * Abram's Long Road p7b (HE) needed the widest page, so the picture beside it
+ * shrank (650 → 558 px) the moment the last piece went on. The page now holds
+ * ONE text-page width (the widest its states need), so the picture keeps its
+ * size and place; the whole plate stays in it (cast whole) and the words fit.
+ */
+describe("a repair page keeps one picture on landscape tablets (wave 11)", () => {
+  // the reader's stage under a bar of 0–72 px
+  const LANDSCAPE = [[1024, 768], [1180, 820]].flatMap(([w, h]) => [0, 56, 64, 72].map((bar) => ({ w, h: h - bar })));
+
+  it("every repair page, path, EN/HE and gender: the picture is the same in every repair state", () => {
+    for (const { w, h } of LANDSCAPE) for (const lang of ["en", "he"] as const) {
+      const box = { width: w, height: h };
+      for (const { book, page, choiceId } of repairPages) {
+        const plate = bookPlatesFor(book)[page.plateId];
+        for (const gender of ["m", "f"] as const) {
+          const shown = doneSets(page).map((done) => {
+            const all = done.length === page.repair!.items.length;
+            const slot = all && page.repair!.heroAfter ? page.repair!.heroAfter : page.hero;
+            return computeBookPageLayout(page, box, lang, { plate, slot, content: stateContent(page, lang, gender, choiceId, done) });
+          });
+          const tag = `${book.id}/${w}x${h}/${lang}/${page.id}/${choiceId}/${gender}`;
+          for (const l of shown) {
+            expect(l.mode, tag).toBe("wide");
+            expect(l.art, tag).toEqual(shown[0].art);
+            expect(l.plate, tag).toEqual(shown[0].plate);
+            expect(l.artPage, tag).toEqual(shown[0].artPage);
+            // the whole plate, never cropped or stretched: every cast member is whole
+            expect(l.crop, tag).toEqual({ x0: 0, x1: 1 });
+            expect(l.plate.w / l.plate.h, tag).toBeCloseTo(plate.width / plate.height, 2);
+            // a measurement never widens the page again (it would move the picture)
+            expect(l.widenRoom, tag).toBe(0);
+          }
+        }
+      }
+    }
+  });
+
+  it("the words still fit wherever they fit before, at the same type", () => {
+    for (const { w, h } of LANDSCAPE) for (const lang of ["en", "he"] as const) {
+      const box = { width: w, height: h };
+      for (const { book, page, choiceId } of repairPages) {
+        const plate = bookPlatesFor(book)[page.plateId];
+        for (const done of doneSets(page)) {
+          const was = computeBookPageLayout(page, box, lang, { plate, content: stateContent(page, lang, "f", choiceId, done, false) });
+          const now = computeBookPageLayout(page, box, lang, { plate, content: stateContent(page, lang, "f", choiceId, done) });
+          const tag = `${book.id}/${w}x${h}/${lang}/${page.id}/${done.join("+")}`;
+          if (was.fits) expect(now.fits, tag).toBe(true);
+          expect(now.typePx, tag).toBeGreaterThanOrEqual(was.typePx);
+          // the picture only ever yields to the words
+          expect(now.art.w, tag).toBeLessThanOrEqual(was.art.w);
+        }
+      }
+    }
+  });
+
+  it("the bug it fixes: Five Smooth Stones p7b (EN) and Abram's Long Road p7b (HE) shrank the picture when repaired", () => {
+    for (const [bookId, lang] of [["five-smooth-stones", "en"], ["abrams-long-road", "he"]] as const) {
+      const hit = repairPages.find((r) => r.book.id === bookId && r.page.id === "p7b")!;
+      const plate = bookPlatesFor(hit.book)[hit.page.plateId];
+      const ids = hit.page.repair!.items.map((it) => it.id);
+      const box = { width: 1024, height: 768 };
+      const at = (done: string[], withStates: boolean) => computeBookPageLayout(hit.page, box, lang, { plate, content: stateContent(hit.page, lang, "f", hit.choiceId, done, withStates) });
+      expect(at([], false).art, bookId).not.toEqual(at(ids, false).art);
+      expect(at([], true).art, bookId).toEqual(at(ids, true).art);
+    }
+  });
+
+  it("a page without repairs still widens its text page when the reader measures the words taller", () => {
+    const { book } = repairPages[0];
+    const page = readPath(book, bookChoices(book)[0].id).find((p) => !p.repair && p.type !== "spread")!;
+    const plate = bookPlatesFor(book)[page.plateId];
+    const l = computeBookPageLayout(page, { width: 1024, height: 712 }, "en", { plate, content: { paras: [120] } });
+    expect(l.widenRoom).toBeGreaterThan(0);
+    const wider = computeBookPageLayout(page, { width: 1024, height: 712 }, "en", { plate, content: { paras: [120] }, widen: (l.widthStep ?? 0) + 1 });
+    expect(wider.textPage.w).toBeGreaterThan(l.textPage.w);
+  });
+});

@@ -22,7 +22,7 @@ import { heroSheetOwnerKey, subscribeHeroSheetOwner } from "../../lib/heroSheetS
 import { bookSheetAssetScope, bookSheetOwnerScope, confirmedBookSheetDoc, confirmedScopedBookValue, visibleScopedBookValue, type ScopedBookValue } from "./bookSheetRenderScope";
 import { fetchBookAsset } from "../../lib/bookAssetStore";
 import type { BookAssetsDoc } from "../../lib/library/bookAssetPaths";
-import { getLibraryBook } from "../../lib/library/books";
+import { personalBook } from "../../lib/library/books";
 import { bookSheetDrawPoses, bookSheetId } from "../../lib/library/bookSheet";
 import { bookSheetRunning, browserBookBuilderDeps, DEFAULT_SHEET_BOOK, redrawBookPose } from "../kidmode/hero/buildBookSheet";
 import { PLAN_SHEET_TARGET, type SheetStripTarget } from "./sheetStripTargets";
@@ -32,7 +32,7 @@ import { useProfileReviewRequests } from "./useProfileReviewRequests";
 const muted: React.CSSProperties = { color: "var(--arbor-muted)" };
 const formKey = (base: string, gender?: ChildProfile["gender"]) => (gender === "boy" || gender === "girl" ? `${base}.${gender}` : base);
 
-const BOOK_TARGET: SheetStripTarget = { bookId: DEFAULT_SHEET_BOOK, poses: bookSheetDrawPoses(getLibraryBook(DEFAULT_SHEET_BOOK)!), keyBase: "elev.hero.sheet.book" };
+const BOOK_TARGET: SheetStripTarget = { bookId: DEFAULT_SHEET_BOOK, poses: bookSheetDrawPoses(personalBook(DEFAULT_SHEET_BOOK)!), keyBase: "elev.hero.sheet.book" };
 export { PLAN_SHEET_TARGET };
 export type { SheetStripTarget };
 

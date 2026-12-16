@@ -24,14 +24,14 @@ import { track } from "../lib/analytics";
 import { trackPlanDateCovered } from "../lib/arborEvents";
 import {
   USUAL_WEEK_ID, childrenNamedIn, isPlanDate, mergePlanWrites, isUsualWeek, setUsualWeek, addPrep, applyChange, askAdult, cancelDate, createDate, dropPendingChange, editDate, holdChange, isCovered, markDone, takeIt, togglePrep, withdrawAsk,
-  type FamilyPlanAdult, type FamilyPlanDate, type FamilyPlanKind, type FamilyUsualWeek, type NewDateInput,
+  type FamilyPlanAdult, type FamilyPlanDate, type FamilyPlanKind, type FamilyUsualWeek, type DateChange,
 } from "../lib/familyPlan/model";
 import {
   adultCounts, caughtCounts, clashes, datesInWindow, fortnight, lanes, openRequests, planCounts, planWindow, prepByDay, reminders,
   type CaughtCounts, type Fortnight, type PlanClash, type PlanCounts, type PlanReminder, type PlanWindow, type PrepDay, type Lane,
 } from "../lib/familyPlan/week";
 import { addDays, parseDay, SHARED_MESSAGE_PREFIX } from "../lib/familyPlan/model";
-import { matchDraft } from "../lib/familyPlan/match";
+import { prepareDates, type ReviewKeep } from "../lib/familyPlan/draft";
 import { carerUid } from "../lib/familyPlan/carerView";
 import type { ShareGrant } from "../types";
 
@@ -150,15 +150,7 @@ export interface FamilyPlanReceipt {
   undo?: () => Promise<void>;
 }
 
-export interface ReviewKeep {
-  kind: FamilyPlanKind;
-  title: string;
-  date: string;
-  time?: string;
-  sourceLine?: string;
-  sourceLineNo?: number;
-  prep?: string[];
-}
+export type { ReviewKeep } from "../lib/familyPlan/draft";
 
 export function useFamilyPlan(childId: string) {
   const week = useFamilyPlanDates(childId);
@@ -166,6 +158,7 @@ export function useFamilyPlan(childId: string) {
   const profiles = useProfileOptional()?.profiles;
   const kidsRef = useRef<{ id: string; name?: string | null }[]>([]);
   kidsRef.current = profiles?.length ? profiles.map((p) => ({ id: p.id, name: p.name })) : childId ? [{ id: childId }] : [];
+  const childrenForTitle = useCallback((title: string) => childrenNamedIn(title, kidsRef.current), []);
   const roster = useFamilyAdults(childId);
   const { collection } = week;
   const { me } = roster;
@@ -215,23 +208,22 @@ export function useFamilyPlan(childId: string) {
 
   const find = (id: string) => allRef.current.find((d) => d.id === id) ?? null;
 
-  /** Keep the reviewed rows. Duplicates of what is already in the plan are skipped (counted). */
+  /** Keep exactly what was reviewed. A changed match sends the whole selection back to review. */
   const addDates = useCallback(async (rows: ReviewKeep[], origin: "message" | "manual", via?: "share") => {
     const now = new Date().toISOString();
     // H26: a message shared to Arbor from a chat app groups under a `shared` id (the inbox names it).
     const messageId = origin === "message" ? newId(via === "share" ? SHARED_MESSAGE_PREFIX : "msg") : undefined;
-    const fresh: FamilyPlanDate[] = [];
-    let duplicates = 0;
-    for (const r of rows) {
-      if (matchDraft(r, [...allRef.current, ...fresh]).kind === "duplicate") { duplicates += 1; continue; }
-      const input: NewDateInput = { id: newId("fp"), kind: r.kind, title: r.title, date: r.date, time: r.time || undefined, sourceLine: r.sourceLine, sourceLineNo: r.sourceLineNo, messageId, origin, prep: r.prep, childIds: childrenNamedIn(r.title, kidsRef.current) };
-      fresh.push(createDate(input, me.uid, now));
+    const { inputs, duplicates, needsReview } = prepareDates(rows, allRef.current, childrenForTitle);
+    if (needsReview) {
+      setError(true);
+      return { added: 0, duplicates };
     }
+    const fresh = inputs.map((input) => createDate({ ...input, id: newId("fp"), messageId, origin }, me.uid, now));
     track("family_plan_dates_added", { count: fresh.length, duplicates_skipped: duplicates, source: via === "share" ? "share" : origin });
     if (!fresh.length) return { added: 0, duplicates };
     const ok = await commit("added", fresh);
     return { added: ok ? fresh.length : 0, duplicates };
-  }, [commit, me.uid]);
+  }, [childrenForTitle, commit, me.uid]);
 
   const take = useCallback(async (id: string) => {
     const item = find(id);
@@ -252,18 +244,24 @@ export function useFamilyPlan(childId: string) {
     return commit("asked", [askAdult(item, me.uid, to, note, new Date().toISOString())], 1);
   }, [commit, me.uid]);
 
-  const change = useCallback(async (id: string, to: { date: string; time?: string; sourceLine?: string }, reaskNote: string) => {
+  const change = useCallback(async (id: string, to: DateChange, reaskNote: string, version: number) => {
     const item = find(id);
-    if (!item) return false;
+    if (!item || item.status !== "open" || item.version !== version || item.pendingChange) {
+      setError(true);
+      return false;
+    }
     const next = applyChange(item, to, me.uid, new Date().toISOString(), reaskNote);
     track("family_plan_change_applied", { asked_again: next.request?.status === "asked", time_changed: (item.time ?? "") !== (to.time ?? ""), day_changed: item.date !== to.date });
     return commit("changed", [next], 1);
   }, [commit, me.uid]);
 
   /** A newer message moved a date and the parent has not decided yet: hold it ("One change to review"). */
-  const hold = useCallback(async (id: string, to: { date: string; time?: string; sourceLine?: string }) => {
+  const hold = useCallback(async (id: string, to: DateChange, version: number) => {
     const item = find(id);
-    if (!item) return false;
+    if (!item || item.status !== "open" || item.version !== version || item.pendingChange) {
+      setError(true);
+      return false;
+    }
     track("family_plan_change_held", {});
     return commit("held", [holdChange(item, to, new Date().toISOString())], 1);
   }, [commit]);
@@ -272,8 +270,8 @@ export function useFamilyPlan(childId: string) {
   const applyHeld = useCallback(async (id: string, reaskNote: string) => {
     const item = find(id);
     if (!item?.pendingChange) return false;
-    const { date, time, sourceLine } = item.pendingChange;
-    const next = applyChange(item, { date, time, sourceLine }, me.uid, new Date().toISOString(), reaskNote);
+    const { date, time } = item.pendingChange;
+    const next = applyChange(item, item.pendingChange, me.uid, new Date().toISOString(), reaskNote);
     track("family_plan_change_applied", { asked_again: next.request?.status === "asked", time_changed: (item.time ?? "") !== (time ?? ""), day_changed: item.date !== date });
     return commit("changed", [next], 1);
   }, [commit, me.uid]);
@@ -284,7 +282,12 @@ export function useFamilyPlan(childId: string) {
     if (!item?.pendingChange) return false;
     const now = new Date().toISOString();
     const p = item.pendingChange;
-    const twin = createDate({ id: newId("fp"), kind: item.kind, title: item.title, date: p.date, time: p.time, sourceLine: p.sourceLine, messageId: item.messageId, origin: item.origin, ...(item.childIds ? { childIds: item.childIds } : {}) }, me.uid, now);
+    const input = { kind: p.kind ?? item.kind, title: p.title ?? item.title, date: p.date, time: p.time, sourceLine: p.sourceLine };
+    // The parent already chose to keep the held proposal. Guard against another copy
+    // arriving in the meantime, without blocking a third distinct occurrence.
+    const { duplicates } = prepareDates([input], allRef.current.filter((d) => d.id !== id), () => item.childIds ?? []);
+    if (duplicates) { setError(true); return false; }
+    const twin = createDate({ ...input, id: newId("fp"), messageId: item.messageId, origin: item.origin, childIds: item.childIds }, me.uid, now);
     track("family_plan_dates_added", { count: 1, duplicates_skipped: 0, source: "kept_both" });
     return commit("added", [dropPendingChange(item, now), twin], 1);
   }, [commit, me.uid]);
@@ -394,6 +397,7 @@ export function useFamilyPlan(childId: string) {
     busy,
     error,
     clearError: () => setError(false),
+    childrenForTitle,
     addDates,
     take,
     ask,
