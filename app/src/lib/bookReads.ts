@@ -50,7 +50,7 @@ export function bookReadRow(bookId: string, lang: string, now: Date): BookRead |
   // Do not throw on an invalid imported/device timestamp, or persist a row
   // that the common ledger reader must reject as pre-epoch.
   if (!id || !Number.isFinite(at) || at < 0) return null;
-  return { id: `${id}--${at}`, bookId: id, lang: lang === "he" ? "he" : "en", finishedAt: now.toISOString() };
+  return { id: `${id}--${now.getTime()}`, bookId: id, lang: lang === "he" ? "he" : "en", finishedAt: now.toISOString() };
 }
 
 /**
