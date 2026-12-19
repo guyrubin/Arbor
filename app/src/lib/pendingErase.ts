@@ -30,7 +30,8 @@
  * Registered in ACCOUNT_DEVICE_KEYS.
  */
 import type { DeletionReceipt } from "../types";
-import { mergeErasureReceipts, receiptView } from "./childDataSinks";
+import { CHILD_SUBCOLLECTIONS } from "./childData";
+import { childSinkIds, mergeErasureReceipts, receiptView } from "./childDataSinks";
 
 export const PENDING_ERASE_KEY = "arbor.pendingErase";
 
@@ -84,7 +85,7 @@ export function receiptFinished(r: DeletionReceipt): boolean {
   return receiptView(r.sinks, {
     memoryEvents: r.counts.memoryEvents, shares: r.counts.shares, consents: r.counts.consents ?? 0,
     consultRequests: r.counts.consultRequests ?? 0, storageFiles: r.counts.storageFiles ?? 0, clientDocs: r.counts.clientDocs ?? 0,
-  }).finished;
+  }, childSinkIds(CHILD_SUBCOLLECTIONS)).finished;
 }
 
 /** Record an erase attempt: a finished one is forgotten, an unfinished one kept
@@ -106,7 +107,7 @@ export async function finishPendingErases(
   for (const p of readPendingErases(uid, storage)) {
     try {
       const r = await erase(p.childId);
-      if (r) settlePendingErase(uid, mergeErasureReceipts(p.receipt, r), storage);
+      if (r?.childId === p.childId) settlePendingErase(uid, mergeErasureReceipts(p.receipt, r), storage);
     } catch {
       /* stays pending; Your data offers it once a child exists again */
     }

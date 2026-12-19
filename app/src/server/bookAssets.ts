@@ -59,19 +59,14 @@ export async function defaultBookAssetBucket(bucketName: string | undefined): Pr
   return getStorage().bucket(bucketName) as unknown as BookAssetBucket;
 }
 
-/** Delete every book file of one child; returns how many were removed. A
- *  bucket that was never provisioned counts 0. */
+/** A caller that reached this prefix must not turn a failed listing or
+ *  partial deletion into a successful zero-file receipt. */
 export async function eraseChildBookAssets(bucket: BookAssetBucket | null, childId: string): Promise<number> {
   if (!bucket || !BOOK_ASSET_ID.test(childId)) return 0;
-  try {
-    const [files] = await bucket.getFiles({ prefix: childBookAssetPrefix(childId) });
-    await Promise.all(files.map((f) => f.delete()));
-    return files.length;
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
-    if (/not exist|notFound|404/i.test(message)) return 0;
-    throw err;
-  }
+  const [files] = await bucket.getFiles({ prefix: childBookAssetPrefix(childId) });
+  const deletions = await Promise.allSettled(files.map((f) => f.delete()));
+  if (deletions.some(d => d.status === "rejected")) throw new Error("Private book file deletion incomplete");
+  return files.length;
 }
 
 /** B-CAREPRO-50 (critic r1): the object's stored media type (GCS metadata),

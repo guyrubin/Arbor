@@ -416,10 +416,15 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
       try {
         const rows: unknown = JSON.parse(localStorage.getItem(key) || "[]");
         localStorage.removeItem(key);
-        sinks[subcollectionSinkId(name)] = Array.isArray(rows) ? rows.length : 0;
+        // A storage adapter can silently retain a key. Count only a verified removal.
+        sinks[subcollectionSinkId(name)] = localStorage.getItem(key) === null
+          ? (Array.isArray(rows) ? rows.length : 0) : "not-reached";
       } catch {
-        /* ignore */
-        try { localStorage.removeItem(key); sinks[subcollectionSinkId(name)] = "cleared"; } catch { sinks[subcollectionSinkId(name)] = "not-reached"; }
+        /* Malformed/unreadable rows may still be removable; verify the fallback too. */
+        try {
+          localStorage.removeItem(key);
+          sinks[subcollectionSinkId(name)] = localStorage.getItem(key) === null ? "cleared" : "not-reached";
+        } catch { sinks[subcollectionSinkId(name)] = "not-reached"; }
       }
     }
     // A2-03: the household's dates on this device, as above (the erase record written first).
@@ -487,9 +492,13 @@ export async function eraseEverything(uid: string | undefined, childId: string):
   let plan: PlanCounts | undefined;
   try {
     const res = await api.privacyErase(childId);
-    if (res?.erased) counts = res.erased;
-    recordServerSinks(sinks, res);
-    plan = res?.familyPlan; // H05 S2: merged below
+    // Bind the whole server response, including Storage and plan counts,
+    // to the child being erased. A missing or mismatched id leaves it pending.
+    if (res && "childId" in res && res.childId === childId) {
+      if (res.erased) counts = res.erased;
+      recordServerSinks(sinks, res);
+      plan = res.familyPlan;
+    }
   } catch {
     /* best effort: client wipe still proceeds, receipt reports zeros */
   }

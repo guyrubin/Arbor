@@ -42,6 +42,9 @@ function createIdbBackend(): BookAssetBackend {
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
+    }).catch(error => {
+      dbp = null;
+      throw error;
     }));
   const run = async <T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> => {
     const db = await open();
@@ -70,12 +73,14 @@ function createIdbBackend(): BookAssetBackend {
 }
 
 let backend: BookAssetBackend | null | undefined;
-function cache(): BookAssetBackend | null {
+function cache(forChildErase = false): BookAssetBackend | null {
   if (backend !== undefined) return backend;
   try {
     backend = typeof indexedDB !== "undefined" ? createIdbBackend() : null;
-  } catch {
-    backend = null;
+  } catch (error) {
+    // A blocked storage getter can recover. Do not remember it as an empty store.
+    if (forChildErase) throw error;
+    return null;
   }
   return backend;
 }
@@ -209,10 +214,11 @@ export async function purgeBookAssets(childId?: string): Promise<void> {
   if (childId === undefined) purgeEpoch++;
   else childEpochs.set(childId, (childEpochs.get(childId) ?? 0) + 1);
   try {
-    const c = cache();
+    const c = cache(childId !== undefined);
     await serialize(async () => { await c?.deleteWhere((rec) => childId === undefined || rec.childId === childId); });
-  } catch {
-    /* best effort */
+  } catch (error) {
+    // The per-child receipt must stay pending. Sign-out remains best effort.
+    if (childId !== undefined) throw error;
   }
 }
 
