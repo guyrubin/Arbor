@@ -572,6 +572,34 @@ describe("B-BOOK-20 · a synthetic child through export, then erase", () => {
     ]);
   });
 
+  it.each([
+    { label: "valid rows", payload: JSON.stringify([{ id: "fixture" }]), recovered: 1 },
+    { label: "malformed rows", payload: "{", recovered: "cleared" },
+  ])("sandbox: a silently retained registered key ($label) is not a successful erasure", async ({ payload, recovered }) => {
+    fx.firebaseEnabled = false;
+    fx.docs.clear();
+    fx.serverErase = "offline";
+    const target = `arbor.bookReads.${CHILD}`;
+    const sibling = `arbor.bookReads.${SIBLING}`;
+    local.setItem(target, payload);
+    local.setItem(sibling, JSON.stringify([{ id: "sibling-fixture" }]));
+    const removeItem = local.removeItem.bind(local);
+    local.removeItem = (key: string) => { if (key !== target) removeItem(key); };
+
+    const blocked = await eraseEverything(undefined, CHILD);
+    expect(blocked.sinks![subcollectionSinkId("bookReads")]).toBe("not-reached");
+    expect(blocked.sinks!["device:webStorage"]).toBe("not-reached");
+    expect(local.getItem(target)).toBe(payload);
+    expect(local.getItem(sibling)).toBe(JSON.stringify([{ id: "sibling-fixture" }]));
+    expect(receiptFinished(blocked)).toBe(false);
+
+    local.removeItem = removeItem;
+    const retried = await eraseEverything(undefined, CHILD);
+    expect(retried.sinks![subcollectionSinkId("bookReads")]).toBe(recovered);
+    expect(local.getItem(target)).toBeNull();
+    expect(local.getItem(sibling)).toBe(JSON.stringify([{ id: "sibling-fixture" }]));
+  });
+
   it("sandbox: the same walk on the device, the profile row included", async () => {
     fx.firebaseEnabled = false;
     fx.docs.clear();

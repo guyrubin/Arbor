@@ -416,10 +416,15 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
       try {
         const rows: unknown = JSON.parse(localStorage.getItem(key) || "[]");
         localStorage.removeItem(key);
-        sinks[subcollectionSinkId(name)] = Array.isArray(rows) ? rows.length : 0;
+        // A storage adapter can silently retain a key. Count only a verified removal.
+        sinks[subcollectionSinkId(name)] = localStorage.getItem(key) === null
+          ? (Array.isArray(rows) ? rows.length : 0) : "not-reached";
       } catch {
-        /* ignore */
-        try { localStorage.removeItem(key); sinks[subcollectionSinkId(name)] = "cleared"; } catch { sinks[subcollectionSinkId(name)] = "not-reached"; }
+        /* Malformed/unreadable rows may still be removable; verify the fallback too. */
+        try {
+          localStorage.removeItem(key);
+          sinks[subcollectionSinkId(name)] = localStorage.getItem(key) === null ? "cleared" : "not-reached";
+        } catch { sinks[subcollectionSinkId(name)] = "not-reached"; }
       }
     }
     // A2-03: the household's dates on this device, as above (the erase record written first).
