@@ -111,10 +111,28 @@ jobs:
           retention-days: 7
       - name: Verify interruption-safe updates with two browser clients
         run: node scripts/kids-update-browser.mjs
+
+  studio-scenes:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - name: Install Chromium for browser regression checks
+        run: npx playwright install --with-deps chromium
       - name: Build actual Kids components with synthetic data adapters
         run: npx vite build --config scripts/studio-v2-preview/vite.config.ts
-      - name: Verify Kids games, selected loading and audio cancellation (EN/HE)
-        run: node scripts/kids-performance-browser.mjs
       # KS3 Stream B: the default-on Kids Studio 3.0 home through the real Kid Mode overlay:
       # valley, five rooms (every object, all 20 menu activities), Chaos Garage, hold-to-exit
       # above every 3.0 surface, reload restore, ?studio3=0, the game cycles on the room path.
@@ -140,6 +158,30 @@ jobs:
           name: kids-wave-guard-evidence
           path: app/output/kids-wave-guard
           retention-days: 7
+
+  game-and-book-journeys:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - name: Install Chromium for browser regression checks
+        run: npx playwright install --with-deps chromium
+      - name: Build actual Kids components with synthetic data adapters
+        run: npx vite build --config scripts/studio-v2-preview/vite.config.ts
+      - name: Verify Kids games, selected loading and audio cancellation (EN/HE)
+        run: node scripts/kids-performance-browser.mjs
       - name: Retain synthetic Kids records and core browser evidence
         if: always()
         uses: actions/upload-artifact@v4
