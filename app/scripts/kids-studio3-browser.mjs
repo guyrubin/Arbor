@@ -419,7 +419,15 @@ async function part1Valley(cell, record) {
       await cell.press(make.locator('[data-studio3-sheet-tile="chaos-garage"]'));
     }
     await waitView(page, expected, `home ${name}`);
-    if (name === 'play') await waitForSceneArt(page, '[data-studio3-room="toybox"] .s3-room__plate > img');
+    if (name === 'play') {
+      // This fixture follows the guide's Lantern Run invitation. The Toybox
+      // route is active, but the invitation replaces its ordinary room plate.
+      const invite = '[data-lantern-stage="invite"]';
+      await page.locator(`${invite} [data-lantern-go]`).waitFor({ timeout: 15_000 });
+      for (const layer of ['room', 'rover', 'pep']) {
+        await waitForSceneArt(page, `${invite} img.lantern-scene__${layer}`);
+      }
+    }
     if (name === 'make') await waitForSceneArt(page, '[data-studio3-garage] .s3-garage__plate > img');
     if (name === 'read') {
       const library = page.locator('[data-kid-library-grid]');
