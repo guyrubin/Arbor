@@ -338,3 +338,40 @@ jobs:
           name: describe-voice-evidence
           path: app/output/describe-voice
           retention-days: 7
+
+  family-and-studio:
+    name: Family privacy and Studio interactions
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Exercise synthetic family notices, voice and erase retries
+        run: |
+          node scripts/family-notice-browser.mjs
+          node scripts/family-voice-browser.mjs
+          node scripts/kids-erase-cache-browser.mjs
+      - name: Build the local Studio preview
+        run: npx vite build --config scripts/studio-v2-preview/vite.config.ts
+      - name: Exercise all five game groups without a live provider
+        run: |
+          failed=0
+          for group in maker-controls older-play sneak-courtyard trail-toys valley-play; do
+            echo "::group::$group"
+            node "scripts/kids-$group-browser.mjs" || failed=1
+            echo "::endgroup::"
+          done
+          exit "$failed"

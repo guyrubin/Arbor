@@ -203,7 +203,7 @@ export default function Reports() {
     nowMs,
     copy: c,
   }).filter((row) => row.count > 0 || row.marks.length > 0); // a kind with no records yet prints no zero
-  // The page's one primary action (one tree per composition: placed once, by composition).
+  // The record has a single export action on both layouts.
   const saveButton = (
     <button
       type="button"
@@ -254,23 +254,15 @@ export default function Reports() {
               counts sentence and the quote card (the quote is offered once,
               in Visits). B-CAREPRO-NEW-2e: a second fact appears ONLY when new
               moments exist since the parent last opened the PDF. */}
-          {/* V77 phone composition (thumb order, as Play's and Stories' one action under their
-              header band): Save leads the ledger. Desktop keeps N-Records-D's order. Rendered once. */}
-          {!desk && saveButton}
+          {/* Keep export ahead of the variable-height ledger and clear of the floating composer. */}
+          {saveButton}
           <RecordLedger composition={composition} rows={ledger} copy={c} uiLang={uiLang} labelledBy="reports-h1" onOpen={setActiveTab} />
           {lastSaved && counts.moments > 0 ? (
             <p data-testid="reports-lead-new" className="t-xs leading-relaxed" style={{ color: "var(--arbor-muted)" }}>
               {t(counts.moments === 1 ? "elev.reports.lead.new.one" : "elev.reports.lead.new.other", { n: counts.moments, date: fmtDayV10(lastSaved, uiLang) })}
             </p>
           ) : null}
-          {desk ? (
-            <div className="line care-records-save">
-              {saveButton}
-              <span className="small care-ledger-note">{c.ledgerMarksNote}</span>
-            </div>
-          ) : (
-            <span className="small care-ledger-note">{c.ledgerMarksNote}</span>
-          )}
+          <span className="small care-ledger-note">{c.ledgerMarksNote}</span>
         </div>
         </CareStage>
         <SideRail id="records-docs" n={2} title={c.docsHead} titleId="records-docs-title" className={desk ? "x4 care-rail" : "care-rail"}>
