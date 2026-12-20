@@ -51,7 +51,7 @@ export const escalationCategories: {
     label: "abuse, violence, neglect, or unsafe home concern",
     resources: [
       "If a child is in immediate danger, call **112** (EU), **100** (Israel police) or **911** (US) now.",
-      "- 🇮🇱 Israel — Ministry of Welfare (family violence and child protection): **118** · Police emergencies: **100** · Israel Police, online harm to children: **105**",
+      "- 🇮🇱 Israel — Ministry of Welfare hotline (family violence and child protection): **118** · Police emergencies: **100** · Israel Police, online harm to children: **105**",
       "- 🇳🇱 Netherlands — Veilig Thuis (abuse & domestic violence): **0800-2000** (free, 24/7)",
       "- 🇧🇪 Belgium — **1712** (violence & abuse, NL) · SOS Enfants (FR)",
       "- 🇺🇸 US — Childhelp National Child Abuse Hotline: **1-800-422-4453**",
