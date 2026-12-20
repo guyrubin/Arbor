@@ -4,9 +4,9 @@
  *
  * Contract (A2-13 design, 9 Dec 2026):
  *  - When no other child's name occurs in the parent's message lines, the
- *    request takes main's exact single-child path: the selected name, untouched,
- *    goes to `createRedaction` and REDACTION_DIRECTIVE is appended, so the prompt
- *    is byte-identical to before.
+ *    request keeps the single-child template and directive. The selected name
+ *    is masked after contact details and split tokens. The output classifier sees
+ *    aliases even when a suffix directly touches a restored name.
  *  - Otherwise each name gets a lettered alias, `[Child A]` (the selected child,
  *    when there is one), `[Child B]`, …, applied to the message lines only (the
  *    prompt template is never rewritten). Every occurrence of every name is a
@@ -33,7 +33,7 @@
  *    names. An alias that cannot be restored drops that draft item: the worst
  *    case is a lost suggestion, never another child's name in a title.
  */
-import { createRedaction, REDACTION_DIRECTIVE } from "./redaction.js";
+import { CHILD_ALIAS, createRedaction, REDACTION_DIRECTIVE } from "./redaction.js";
 import { TITLE_MAX } from "./familyPlanExtract.js";
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -125,8 +125,6 @@ const startsUpper = (s: string) => s.charAt(0) !== s.charAt(0).toLocaleLowerCase
  */
 export const fold = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").replace(/ẞ/gu, "ß").toUpperCase().toLowerCase().replace(/ς/gu, "σ")
   .replace(/['’׳`]/gu, "'").replace(/["״]/gu, '"').replace(new RegExp(`${DASH}|\\s+`, "gu"), " ").replace(/ {2,}/g, " ");
-let foldedText = { text: "", folded: "" };
-const foldOf = (text: string) => (foldedText.text === text ? foldedText.folded : (foldedText = { text, folded: fold(text) }).folded);
 const cleanName = (raw: unknown): string | null => {
   if (typeof raw !== "string") return null;
   const n = raw.replace(/\s+/g, " ").trim();
@@ -149,9 +147,9 @@ type Candidate = { start: number; end: number; index: number; prefix: string; sp
  * (one to three letters) as separate candidates. Same word boundary as
  * createRedaction (a letter, mark, digit or `_` never touches the match).
  */
-const patternCache = new Map<string, { whole: RegExp; prefixed: RegExp[] }>();
+type PatternCache = Map<string, { whole: RegExp; prefixed: RegExp[] }>;
 /** A name's patterns, built once (the cache is bounded: names are capped and short). */
-const patternsFor = (name: string) => {
+const patternsFor = (name: string, patternCache: PatternCache) => {
   let p = patternCache.get(name);
   if (!p) {
     const body = namePattern(name);
@@ -162,7 +160,6 @@ const patternsFor = (name: string) => {
       // Any name, Hebrew or not, can follow a Hebrew prefix (לNoa).
       prefixed: [1, 2, 3].map((n) => new RegExp(`(${PREFIX}{${n}})(${body})`, "giu")),
     };
-    if (patternCache.size > 500) patternCache.clear();
     patternCache.set(name, p);
   }
   return p;
@@ -183,11 +180,11 @@ function* bounded(re: RegExp, text: string): Generator<RegExpExecArray> {
     if (m[0].length && boundedAt(text, m.index, end)) { yield m; re.lastIndex = end; } else re.lastIndex = m.index + ((text.codePointAt(m.index) ?? 0) > 0xffff ? 2 : 1);
   }
 }
-const occurrences = (text: string, name: string, index: number): Candidate[] => {
+const occurrences = (text: string, folded: string, name: string, index: number, cache: PatternCache): Candidate[] => {
   if (name.length < 2) return [];
-  if (!foldOf(text).includes(fold(name).trim())) return [];
+  if (!folded.includes(fold(name).trim())) return [];
   const out: Candidate[] = [];
-  const { whole, prefixed } = patternsFor(name);
+  const { whole, prefixed } = patternsFor(name, cache);
   for (const m of bounded(whole, text)) out.push({ start: m.index ?? 0, end: (m.index ?? 0) + m[0].length, index, prefix: "", spelling: m[1] });
   for (const re of prefixed) for (const m of bounded(re, text)) if (m[2]) out.push({ start: m.index ?? 0, end: (m.index ?? 0) + m[0].length, index, prefix: m[1], spelling: m[2] });
   return out;
@@ -214,11 +211,26 @@ export type FamilyPlanPrivacy = {
 export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown, lines: readonly string[], uncut?: readonly string[]): FamilyPlanPrivacy {
   // Main's exact call: the raw selected name, never truncated.
   const single = createRedaction(typeof selectedRaw === "string" ? selectedRaw : undefined);
+  const contact = createRedaction(null);
+  const norm = (t: string) => t.replace(/\s+/g, " ").trim();
+  /** Restored text → the model's own text for it (aliases intact), per request only. */
+  const modelText = new Map<string, string>();
   const singlePath: FamilyPlanPrivacy = {
     lines: [...lines],
-    prompt: (p) => single.redact(p) + REDACTION_DIRECTIVE,
-    restoreReply: (r) => single.restoreDeep(r),
-    hide: (t) => t,
+    prompt: (p) => single.redact(contact.redact(p)) + REDACTION_DIRECTIVE,
+    restoreReply: (reply) => {
+      // Re-matching a name after restoration misses aliases next to digits or
+      // an underscore. Keep the original title for the second provider call.
+      const raw = reply as { familyPlanItems?: unknown; items?: unknown } | null;
+      const items = raw?.familyPlanItems ?? raw?.items;
+      if (Array.isArray(items)) {
+        for (const item of items) {
+          if (typeof item?.title === "string") modelText.set(norm(single.restore(item.title)), item.title);
+        }
+      }
+      return single.restoreDeep(reply);
+    },
+    hide: (t) => single.redact(contact.redact(modelText.get(norm(t)) ?? t)),
     household: false,
   };
 
@@ -239,9 +251,10 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
     if (!haystack.includes(fold(n).trim())) continue;
     listed.push(n);
   }
-  if (!listed.length) return singlePath;
 
-  const contact = createRedaction(null);
+  // A name is sensitive even in a compiled pattern. Keep patterns with this
+  // request and never cache a message line or its folded form across requests.
+  const patterns: PatternCache = new Map();
   // Emails and phone numbers first, so a name inside an address never splits it.
   const cutLines = lines.map((l) => contact.redact(l));
   const all = selected ? [selected, ...listed] : listed;
@@ -266,7 +279,8 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
   const resolve = (text: string, names: readonly string[], restored = false, context = text, widened?: Set<number>): Candidate[] => {
     // A cut line's holidays are read from the words after the cut too ("Victoria D|ay").
     const spans = holidaySpans(context.startsWith(text) ? context : text);
-    const found = names.flatMap((n, i) => occurrences(text, n, i)).filter((c) => !rejected(c, text, spans, names, restored));
+    const folded = fold(text);
+    const found = names.flatMap((n, i) => occurrences(text, folded, n, i, patterns)).filter((c) => !rejected(c, text, spans, names, restored));
     const mine = found.filter((c) => isSelected(c.index));
     // Longest name first (a prefixed "ל+נועה אור" over a whole "אור" inside it), then whole before prefixed.
     const theirs = found.filter((c) => !isSelected(c.index)).sort((a, b) => (b.end - nameStart(b)) - (a.end - nameStart(a)) || (a.prefix ? 1 : 0) - (b.prefix ? 1 : 0) || a.prefix.length - b.prefix.length || a.start - b.start);
@@ -310,7 +324,9 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
   const contexts = cutLines.map((cut, n) => {
     const full = uncut?.[n];
     if (typeof full !== "string" || full.length <= lines[n].length || !full.startsWith(lines[n])) return cut;
-    return contact.redact(full.slice(0, lines[n].length + Math.max(reach, 40)));
+    // The end of a valid address can be further away than the name window.
+    // Mask within the bounded original message before limiting the context.
+    return contact.redact(full).slice(0, lines[n].length + Math.max(reach, 40));
   });
   const cleanLines = cutLines.map((cut, n) => {
     const wide = contexts[n];
@@ -332,7 +348,25 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
     for (const c of resolve(l, all, false, contexts[n], widened)) if (!isSelected(c.index)) named.add(c.index);
     for (const i of widened) if (!isSelected(i)) named.add(i);
   });
-  if (!named.size) return singlePath;
+  if (!named.size) {
+    // A single child still needs split-token protection and the same spelling
+    // rules as siblings, including a Hebrew prefix on a Latin name. Keep the
+    // original single-child directive, alias and restoration path.
+    const maskSelected = (text: string) => {
+      if (!selected) return text;
+      const matches = resolve(text, [selected]);
+      for (const m of matches.reverse()) {
+        text = text.slice(0, m.start) + m.prefix + CHILD_ALIAS + text.slice(m.end);
+      }
+      return text;
+    };
+    return {
+      ...singlePath,
+      lines: cleanLines,
+      prompt: (p) => maskSelected(contact.redact(p)) + REDACTION_DIRECTIVE,
+      hide: (t) => maskSelected(contact.redact(modelText.get(norm(t)) ?? t)),
+    };
+  }
   const others = listed.filter((_, k) => named.has(selected ? k + 1 : k)).slice(0, MAX_OTHER_CHILD_NAMES);
   const names = selected ? [selected, ...others] : others;
 
@@ -395,9 +429,6 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
     });
     return { text: out, lost };
   };
-  const norm = (t: string) => t.replace(/\s+/g, " ").trim();
-  /** Restored text → the model's own text for it (aliases intact). */
-  const modelText = new Map<string, string>();
   const restoreValue = (value: unknown, line: number | null, key?: string): { value: unknown; lost: boolean } => {
     if (typeof value === "string") {
       // Every field but a quote gets the profile name back, as on main.
@@ -463,7 +494,7 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
     return words.slice(1).map((_, k) => ({ i, re: new RegExp(`(?<![${WORD}])(${PREFIX}{0,3}?)${namePattern(words.slice(0, words.length - 1 - k).join(" "))}\\s*$`, "iu") }));
   }));
   // Text restore wrote is screened as the model wrote it; any other text is re-matched.
-  const hide = (text: string) => modelText.get(norm(text)) ?? trailing().reduce((t, { i, re }) => t.replace(re, (_m, prefix: string) => `${prefix}[Child ${LETTERS[i]}]`), alias(text, 0, null, true));
+  const hide = (text: string) => contact.redact(modelText.get(norm(text)) ?? trailing().reduce((t, { i, re }) => t.replace(re, (_m, prefix: string) => `${prefix}[Child ${LETTERS[i]}]`), alias(text, 0, null, true)));
 
   return { lines: aliasedLines, prompt, restoreReply, hide, household: true };
 }

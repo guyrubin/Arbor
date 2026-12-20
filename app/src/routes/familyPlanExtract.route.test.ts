@@ -23,6 +23,7 @@ import { createReferralStore } from "../server/referral.js";
 import { createConsultStore } from "../server/consultRequests.js";
 import { createAdminMetricsStore } from "../server/adminMetrics.js";
 import { createWaitlistStore } from "../server/waitlist.js";
+import { LINE_MAX, MESSAGE_MAX } from "../server/familyPlanExtract.js";
 import { logger } from "../server/logger.js";
 import type { ModelProvider } from "../ai/modelRouter.js";
 import { PROMPT_VERSIONS } from "../ai/prompts.js";
@@ -96,5 +97,50 @@ describe("family-plan extract: a note's text is redacted as main does (H05)", ()
       for (const call of spy.mock.calls) expect(JSON.stringify(call, (_k, v) => (v instanceof Error ? v.message : v))).not.toContain("7f3a");
       spy.mockRestore();
     }
+  });
+
+  it.each([
+    ["en", "Alexandra", "Alexa", "ndra brings a hat", "[Child]"],
+    ["he", "אביגיל", "ולאבי", "גיל יש חוג", "ול[Child]"],
+    ["en", "Amira", "secret777", "@example.invalid", "[email]"],
+    ["en", "Tali", "split987", "@" + "e".repeat(55) + ".invalid", "[email]"],
+    ["he", "טליה", "050-765", "-4321", "[phone]"],
+  ])("%s masks a split name or contact for %s before provider use", async (language, childName, part, tail, token) => {
+    const text = "z".repeat(LINE_MAX - 1 - part.length) + " " + part + tail + " afterCUT";
+    const res = await post({ text, childName, language, today: TODAY });
+    expect(res.status).toBe(200);
+    expect(prompts).toHaveLength(1);
+    expect(prompts[0].prompt).not.toContain(part);
+    expect(prompts[0].prompt).not.toContain("afterCUT");
+    expect(prompts[0].prompt).toContain(token);
+  });
+
+  it("rejects a request past the review limit rather than sending a clipped contact", async () => {
+    const text = "x ".repeat((MESSAGE_MAX - 10) / 2) + "split-note@example.invalid";
+    const res = await post({ text, language: "en" });
+    expect(res.status).toBe(400);
+    expect(prompts).toHaveLength(0);
+    expect(await res.text()).not.toContain("split-note");
+  });
+
+  it("hides a single Latin name with Hebrew prefixes before model use", async () => {
+    const res = await post({ text: "מחר יש טיול ולLiora יש חזרה", childName: "Liora", language: "he" });
+    expect(res.status).toBe(200);
+    expect(prompts[0].prompt).not.toContain("Liora");
+    expect(prompts[0].prompt).toContain("ול[Child]");
+  });
+
+  it.each([["en", "synthetic-note-774"], ["he", "דוגמה-פרטית-774"]])("keeps %s provider echoes out of logs and the reply", async (language, marker) => {
+    const out = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      reply = new Error("Provider echoed " + marker);
+      const res = await post({ text: marker, language });
+      expect(res.status).toBe(500);
+      expect(await res.json()).toEqual({ error: "Could not read the message" });
+      expect(out).toHaveBeenCalled();
+      const logs = JSON.stringify(out.mock.calls);
+      expect(logs).toContain("requestId");
+      expect(logs).not.toContain(marker);
+    } finally { out.mockRestore(); }
   });
 });

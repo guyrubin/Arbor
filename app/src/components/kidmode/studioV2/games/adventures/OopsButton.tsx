@@ -14,6 +14,7 @@ import { BopCheer, BopFriend, BopScene, BopSprite } from './BopArt';
 import { createBopTones, type BopTones } from './bopTones';
 import { OOPS_BUTTON_COPY, oopsLine } from './oopsButtonCopy';
 import { BLOOM_MS, OOPS_ROUNDS, OPEN_MS, PETALS, PETAL_ART, SETTLE_MS, WATCH_LEAD_MS, WOBBLE_MS, copyPress, orderFor, toyJams, undoCheck, undoHint, watchMs, type PetalId, IDLE_NUDGE_MS } from './oopsButtonRules';
+import { Petal, PetalCue } from './PetalToy';
 import './oopsButton.css';
 
 /** `jam` → pause → `undo` (petals back, last one first) → `reset` → restart → `watch` again. */
@@ -26,6 +27,10 @@ function orderPips(n: number, undo = false) {
     {Array.from({ length: n }, (_, i) => <i key={i} className="oops-pip" />)}
   </span>;
 }
+
+// Studio remounts the toy for Play again. Only retain the previous opening
+// colour in memory. There is no child identifier or persisted progress.
+let previousStart: PetalId | undefined;
 
 export default function OopsButton() {
   const { uiLang } = useLanguage(); const lang = uiLang === 'he' ? 'he' : 'en';
@@ -54,6 +59,7 @@ export default function OopsButton() {
   const [presses, setPresses] = useState(0);
   const phaseRef = useRef<Phase>(phase);
   /** The toy's own jam happens once a sitting; Play again allows one more. */
+  const opening = useRef<PetalId | undefined>(undefined);
   const jamUsed = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const tones = useRef<BopTones | null>(null);
@@ -80,7 +86,12 @@ export default function OopsButton() {
     later(watchMs(sequence.length) + SETTLE_MS, () => setPhase('copy'));
   };
   const startRound = (next: number, level: Challenge, previous: readonly PetalId[]) => {
-    const sequence = orderFor(level, next, Math.random, previous);
+    let sequence = orderFor(level, next, Math.random, previous);
+    if (next === 0) {
+      if (sequence[0] === (start.quick ? previousStart : opening.current)) sequence = [...sequence.slice(1), sequence[0]];
+      opening.current = sequence[0];
+      if (start.quick) previousStart = sequence[0];
+    }
     setRound(next); setOrder(sequence); setAttempt(0); showOrder(sequence);
   };
   const begin = () => {
@@ -92,6 +103,7 @@ export default function OopsButton() {
     if (phaseRef.current === 'copy') {
       const result = copyPress(order, opened, petal);
       if (result === 'again') return;
+      setIdle(false);
       void selectionHaptic(); setPresses(count => count + 1);
       const open = [...opened, petal]; setOpened(open);
       if (result === 'jam') {
@@ -188,6 +200,7 @@ export default function OopsButton() {
                 return <button type="button" key={petal} className="bop-piece oops-petal" style={{ '--petal': petal } as CSSProperties} data-petal={petal} data-open={open} data-half={half} data-wobble={wobble === petal || (phase === 'jam' && half)} data-hint={hinted === petal} disabled={phase !== 'copy' && phase !== 'undo'} aria-disabled={!live} aria-pressed={open} aria-label={oopsLine(half ? w.petalStuck : open ? w.petalOpen : w.petalClosed, w.petals[petal])} onClick={() => press(petal)}>
                   {open && <i className="oops-pop" aria-hidden="true" />}
                   <BopSprite name={PETAL_ART[petal]} size={54} className="oops-petal__art" flat />
+                  <Petal id={petal} angle={half ? .42 : open ? 1 : 0} />
                   {showing && orderPips(place + 1)}
                   {/* B-GAME-46: while the petals go back, each open one shows when it opened, so "biggest number first" can be seen. */}
                   {(phase === 'jam' || phase === 'undo') && open && orderPips(opened.indexOf(petal) + 1, true)}
@@ -200,11 +213,18 @@ export default function OopsButton() {
           </div>
         </div>
         {guide.muted && <p className="adventure-quiet">{w.quiet}</p>}
-        <p className="adventure-status" role="status">{status}</p>
+        <p className="adventure-status" role="status">{phase === 'copy' && hinted !== null ? oopsLine(w.undoFirst, w.petals[hinted].toLowerCase()) : status}</p>
         <div className="adventure-actions">
           {phase === 'ready'
             ? <button type="button" className="studio-game-button-v2 studio-game-button-v2--primary adventure-go" aria-label={w.start} onClick={begin}><Play size={21} aria-hidden="true" />{w.start}</button>
             : <>
+              {(phase === 'watch' || phase === 'copy' || phase === 'bloom' || phase === 'undo') &&
+                <PetalCue sequence={order} shown={phase === 'watch' ? shown : phase === 'undo' ? 0 : opened.length}
+                  help={phase === 'copy' ? () => {
+                    if (phaseRef.current !== 'copy') return;
+                    setIdle(true); tones.current?.play(order[opened.length]);
+                  } : undefined}
+                  label={w.hint} />}
               <button type="button" className="oops-control" data-control="oops-pause" data-ready={phase === 'jam'} disabled={phase !== 'jam'} aria-label={w.pause} onClick={pause}>
                 <span className="oops-control__pad"><BopSprite name="oops-pause" size={64} /></span><span className="oops-control__label">{w.pause}</span>
               </button>

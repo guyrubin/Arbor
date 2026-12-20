@@ -9,9 +9,18 @@ const BEDS = [
   { size: 4, paths: [[1, 5, 4, 8, 12], [1, 5, 6, 10, 11, 15]], twists: [5, 4, 8, 12, 6, 10, 11, 15] },
 ];
 
+// Replay changes the route itself. Path indices always advance east, west
+// or south, sharing the same irrigation fork at the start.
+const ORCHARD = [
+  { size: 3, paths: [[0, 3, 4, 7]], twists: [3, 4] },
+  { size: 3, paths: [[2, 1, 4, 3, 6]], twists: [2, 1, 4, 3] },
+  { size: 4, paths: [[2, 6, 5, 9, 8, 12], [2, 6, 10, 14]], twists: [6, 5, 9, 8, 10, 14] },
+  { size: 4, paths: [[1, 5, 4, 8, 12], [1, 5, 9, 13], [1, 5, 6, 7, 11, 15]], twists: [1, 4, 8, 12, 9, 13, 6, 7, 11, 15] },
+];
+
 export function brook(level: number, replay: number) {
-  const { size, paths, twists } = BEDS[level];
-  const mirror = (i: number) => replay % 2 ? i + size - 1 - 2 * (i % size) : i;
+  const { size, paths, twists } = (replay % 2 ? ORCHARD : BEDS)[level];
+  const mirror = (i: number) => replay % 4 >= 2 ? i + size - 1 - 2 * (i % size) : i;
   const source = mirror(paths[0][0]);
   const flowers = paths.map(p => mirror(p[p.length - 1]));
   const solution: number[] = Array(size * size).fill(0);
@@ -37,10 +46,15 @@ export function brook(level: number, replay: number) {
 export function flow(tiles: readonly number[], bed: ReturnType<typeof brook>) {
   const { size, source, flowers } = bed;
   const wet = new Set<number>();
-  if (tiles[source] & N) wet.add(source);
+  // Breadth-first arrival times let the rivulets spread out from the can.
+  const distance = new Map<number, number>();
+  if (tiles[source] & N) { wet.add(source); distance.set(source, 0); }
   for (const cell of wet) {
     const link = (a: number, b: number, other: number) => {
-      if ((tiles[cell] & a) && (tiles[other] & b)) wet.add(other);
+      if (!wet.has(other) && (tiles[cell] & a) && (tiles[other] & b)) {
+        wet.add(other);
+        distance.set(other, distance.get(cell)! + 1);
+      }
     };
     if (cell % size) link(W, E, cell - 1);
     if (cell % size < size - 1) link(E, W, cell + 1);
@@ -49,5 +63,5 @@ export function flow(tiles: readonly number[], bed: ReturnType<typeof brook>) {
   }
   const blooming = flowers.filter(cell => wet.has(cell) && (tiles[cell] & S));
   const hint = bed.order.find(cell => tiles[cell] !== bed.solution[cell]);
-  return { wet, blooming, hint, complete: blooming.length === flowers.length };
+  return { wet, distance, blooming, hint, complete: blooming.length === flowers.length };
 }

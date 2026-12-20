@@ -21,7 +21,7 @@ import type { Server } from "node:http";
 
 const docs = vi.hoisted(() => new Map<string, Record<string, unknown>>());
 const objects = vi.hoisted(() => new Set<string>());
-const storageFailures = vi.hoisted(() => ({ left: 0 }));
+const storageFailures = vi.hoisted(() => ({ left: 0, stage: "" }));
 const authDeleted = vi.hoisted(() => [] as string[]);
 
 vi.mock("firebase-admin/app", () => ({ getApps: () => [{}], initializeApp: vi.fn(), applicationDefault: vi.fn() }));
@@ -78,11 +78,21 @@ vi.mock("firebase-admin/firestore", () => {
 });
 vi.mock("firebase-admin/auth", () => ({ getAuth: () => ({ revokeRefreshTokens: async () => undefined, deleteUser: async (uid: string) => { authDeleted.push(uid); } }) }));
 vi.mock("firebase-admin/storage", () => {
-  const file = (name: string) => ({ name, delete: async () => { objects.delete(name); } });
+  const failAt = (stage: string) => {
+    if (storageFailures.stage !== stage) return;
+    storageFailures.stage = "";
+    throw Object.assign(new Error("404: synthetic object not found"), { code: 404 });
+  };
+  const file = (name: string) => ({ name, delete: async () => { failAt("delete-book"); objects.delete(name); } });
   const bucket = {
     file,
-    getFiles: async ({ prefix }: { prefix: string }) => [[...objects].filter((n) => n.startsWith(prefix)).map(file)],
+    getFiles: async ({ prefix }: { prefix: string }) => {
+      if (storageFailures.stage === "missing-bucket") throw Object.assign(new Error("The specified bucket does not exist."), { code: 404 });
+      failAt(prefix.startsWith("users/") ? "list-photos" : "list-books");
+      return [[...objects].filter((n) => n.startsWith(prefix)).map(file)];
+    },
     deleteFiles: async ({ prefix }: { prefix: string }) => {
+      failAt("delete-photos");
       if (storageFailures.left > 0) { storageFailures.left -= 1; throw new Error("synthetic transient Storage failure"); }
       for (const n of [...objects]) if (n.startsWith(prefix)) objects.delete(n);
     },
@@ -122,6 +132,7 @@ beforeEach(async () => {
   docs.clear();
   objects.clear();
   storageFailures.left = 0;
+  storageFailures.stage = "";
   authDeleted.length = 0;
   docs.set(`children/${CHILD}`, { childId: CHILD, familyId: FAMILY });
   docs.set(`children/${CHILD}/memoryEvents/e1`, { childId: CHILD });
@@ -217,6 +228,33 @@ describe("H05 S2 · /privacy/erase alone erases the child from the household pla
 });
 
 describe("B-GA-09 · a retried erase still passes the owner check", () => {
+  it("reports zero objects for an explicitly absent bucket on the first listing", async () => {
+    objects.clear();
+    storageFailures.stage = "missing-bucket";
+    const response = await erase(await serve());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ storage: { photos: 0, books: 0 }, storageNote: "bucket not provisioned" });
+  });
+
+  it.each(["list-photos", "delete-photos", "list-books", "delete-book"])("B-BOOK-20 · %s 404 cannot certify that the entire bucket is empty", async stage => {
+    const base = await serve();
+    const other = [`users/${OWNER}/children/${CHILD}b/photos/p1.jpg`, `children/${CHILD}b/books/synthetic-book/manifest.json`];
+    for (const path of other) objects.add(path);
+    storageFailures.stage = stage;
+    const partial = await erase(base);
+    expect(partial.status).toBe(500);
+    expect(await partial.json()).not.toHaveProperty("erased");
+    expect(objects.has(`children/${CHILD}/books/synthetic-book/manifest.json`)).toBe(true);
+    expect(docs.has(`children/${CHILD}`)).toBe(true);
+    expect((await erase(base, STRANGER)).status).toBe(403);
+
+    const retry = await erase(base);
+    expect(retry.status).toBe(200);
+    expect(await retry.json()).toMatchObject({ storage: { photos: stage.endsWith("photos") ? 1 : 0, books: 1 } });
+    expect([...objects]).toEqual(other);
+    expect(docs.has(`children/${CHILD}`)).toBe(false);
+  });
+
   it("Storage fails once: the anchor survives the failure, the retry passes the owner check and finishes", async () => {
     const base = await serve();
     storageFailures.left = 1;

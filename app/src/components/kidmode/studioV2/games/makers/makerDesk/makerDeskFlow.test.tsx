@@ -114,6 +114,12 @@ describe('Maker Desk', () => {
     expect(buttons.filter(n => n.props['data-spot']).map(n => n.props['data-spot']).sort()).toEqual(['chock', 'flower', 'lamp', 'pc', 'powerBar', 'shelf', 'tile-0', 'tile-1', 'tile-2', 'window']);
     expect(buttons.filter(n => n.props['data-tool']).map(n => n.props['data-tool'])).toEqual([...TOOLS]);
     for (const button of buttons) expect(typeof button.props['aria-label'] === 'string' && button.props['aria-label'].length > 2, JSON.stringify(button.props.className)).toBe(true);
+    expect(has(tree, n => n.props.role === 'group' && n.props['aria-label'] === en.tileSpot)).toBe(true);
+    const pads = buttons.filter(n => n.props.className === 'md-tile');
+    expect(pads.every(n => n.props['aria-keyshortcuts'] === 'ArrowLeft ArrowRight Home End')).toBe(true);
+    expect(pads.map(n => n.props.tabIndex)).toEqual([0, -1, -1]);
+    expect(new Set(pads.map(n => n.props['aria-label'])).size).toBe(3);
+    expect(buttons.filter(n => n.props['data-frost'] !== undefined)).toHaveLength(2); // one per CSS orientation
     // No form furniture: no labelled groups of options, no lists, no tabs.
     expect(has(tree, n => ['ul', 'ol', 'li', 'select', 'label', 'fieldset'].includes(n.type as string) || n.props.role === 'tab' || n.props.role === 'radio')).toBe(false);
   });

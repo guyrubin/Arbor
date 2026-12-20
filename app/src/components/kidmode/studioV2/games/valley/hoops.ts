@@ -5,7 +5,9 @@ export const FLOOR = 76;
 export const padX = (i: number, count: number) => 12 + i * 75 / count;
 export const flightY = (setting: number, u: number) => FLOOR - HEIGHT[setting] * 4 * u * (1 - u);
 export function hoopPattern(level: number, replay: number) {
-  return HOOPS[level].map(h => (h + replay) % HEIGHT.length);
+  // The first course teaches one bounce. Encore runs use longer paths.
+  const course = replay ? [[1, 2], [0, 2, 1], [2, 2, 0], [1, 0, 1]][level] : HOOPS[level];
+  return course.map((h, i) => (h + replay * (1 + i % 2)) % HEIGHT.length);
 }
 export function firstMiss(aim: readonly number[], rings: readonly number[]) {
   return rings.findIndex((h, i) => flightY(aim[i], 0.5) !== FLOOR - HEIGHT[h]);
@@ -28,4 +30,11 @@ export function flight(aim: readonly number[], rings: readonly number[]) {
     ms += duration;
   }
   return { frames, miss, duration: frames[frames.length - 1].ms };
+}
+
+/** Match a lifted pad to the closest apex in the field's own coordinates. */
+export function nearestHeight(yPercent: number) {
+  const lift = FLOOR - yPercent;
+  return HEIGHT.reduce((best, height, i) =>
+    Math.abs(height - lift) < Math.abs(HEIGHT[best] - lift) ? i : best, 0);
 }

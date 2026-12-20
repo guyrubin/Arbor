@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { AudioWaveform, Bell, Cog, Eye, Flower2, Hand, RotateCw, Wrench } from 'lucide-react';
+import { AudioWaveform, Bell, Cog, Eye, Flower2, Hand, RotateCcw, RotateCw, Wrench } from 'lucide-react';
 import { useLanguage } from '../../../../../../context/LanguageContext';
 import { selectionHaptic } from '../../../../../../lib/native';
 import { GameFinish, GameShell } from '../../../../game/GameShell';
@@ -220,8 +220,9 @@ function Bench({ w, lang, seed, onDone }: { w: Words; lang: Lang; seed: number; 
       if (d.t > 2.4) { S.demo = null; S.loose = true; S.looseHand = false; S.omega = 0; S.idle = 0; }
     } else if (S.pod) {
       S.motor = easeMotor(S.motor, RM ? SPEED_OMEGA.slow : SPEED_OMEGA.steady, dt); S.theta += S.motor * dt; S.omega = S.motor; moved(from, S.theta, 'motor');
-    } else if (S.calm > 0) {
-      const d = S.calm - SPEED_OMEGA.slow * dt < 1e-4 ? S.calm : SPEED_OMEGA.slow * dt; S.calm = Math.max(0, S.calm - d); S.theta += d; moved(from, S.theta, 'hand');
+    } else if (S.calm !== 0) {
+      const d = Math.sign(S.calm) * Math.min(Math.abs(S.calm), SPEED_OMEGA.slow * dt);
+      S.calm -= d; S.theta += d; moved(from, S.theta, 'hand');
     } else if (S.loose && !RM) {
       const n = swing({ theta: S.theta, omega: S.omega }, dt); S.theta = n.theta; S.omega = n.omega;
       moved(from, S.theta, S.looseHand ? 'hand' : 'quiet');
@@ -403,11 +404,15 @@ function Bench({ w, lang, seed, onDone }: { w: Words; lang: Lang; seed: number; 
     if (!L.out) { const at = toScreen(S.view, PUCK); L.out = true; L.x = at.x; L.y = at.y; L.tx = at.x; L.ty = at.y; L.grow = 0.1; L.cand = null; L.named = null; L.dwell = 0; play.current?.pick(); buzz(); }
     L.home = false; L.idle = 0; L.trail = null;
   };
-  const turn = () => {
+  const turn = (sign: 1 | -1 = 1) => {
     const S = sim.current; if (busy() || testing()) return;
     stir(); buzz();
     const pending = S.calm, spinning = S.loose ? S.omega : 0; handTakesOver();
-    if (reducedRef.current) S.calm = Math.min(TAU, pending + CALM_PUSH); else { S.omega = push(spinning); S.loose = true; S.looseHand = true; }
+    if (reducedRef.current) {
+      S.calm = sign * Math.min(TAU, Math.max(0, sign * pending) + CALM_PUSH);
+    } else {
+      S.omega = sign * push(sign * spinning); S.loose = true; S.looseHand = true;
+    }
   };
   const lookNext = () => {
     const S = sim.current; if (busy() || testing() || !lensFree || !S.view) return;
@@ -522,7 +527,8 @@ function Bench({ w, lang, seed, onDone }: { w: Words; lang: Lang; seed: number; 
     {/* The tag follows the lens across the picture, so it is placed in the picture's own (unmirrored) space. */}
     <div className="ck-tagbox" dir="ltr"><div ref={tagEl} className="ck-tag" data-show={!!tag && !showing} data-new={!!tag?.fresh}><p dir={lang === 'he' ? 'rtl' : 'ltr'} aria-live="polite">{partWords && <><strong>{partWords.name}</strong>{partWords.line}</>}</p></div></div>
     <HudDock label={w.dock}>
-      {!opening && (step === 'turnIt' || step === 'lookIn' || step === 'pickUp') && <HudButton label={w.turn} icon={<RotateCw />} tone={step === 'turnIt' ? 'go' : 'paper'} size={step === 'turnIt' ? 'l' : 'm'} cue={nudge && step === 'turnIt'} onClick={turn} data={{ 'data-crank-turn': '' }} />}
+      {!opening && step === 'turnIt' && <HudButton label={w.reverse} icon={<RotateCcw />} tone="paper" onClick={() => turn(-1)} data={{ 'data-crank-reverse': '' }} />}
+      {!opening && (step === 'turnIt' || step === 'lookIn' || step === 'pickUp') && <HudButton label={w.turn} icon={<RotateCw />} tone={step === 'turnIt' ? 'go' : 'paper'} size={step === 'turnIt' ? 'l' : 'm'} cue={nudge && step === 'turnIt'} onClick={() => turn()} data={{ 'data-crank-turn': '' }} />}
       {!opening && step === 'lookIn' && <HudButton label={w.look} icon={<Eye />} tone="go" size="l" cue={nudge} onClick={lookNext} data={{ 'data-crank-look': '' }} />}
       {!opening && step === 'testJoint' && <HudButton label={w.test} icon={<Wrench />} tone="go" size="l" cue={nudge} onClick={testJoint} data={{ 'data-crank-test': '' }} />}
       {!opening && ask && <HudButton label={w.placeIt[ask]} icon={<Hand />} tone="go" size="l" cue={nudge} onClick={() => { stir(); flyPart(ask); }} data={{ 'data-crank-place': '' }} />}

@@ -8,6 +8,7 @@ import { ChildProfile } from "../types";
 import type { FocusInputsUsed } from "../lib/todayFocus";
 import { trackLoopContinued } from "../lib/kpiEvents";
 import { dayKey } from "../practice/signals";
+import { renderablePractices } from "../content/pilotRenderable";
 import { WHY_MAX, type JournalRequest } from "../ai/journalContext";
 import { isArborPaused, PAUSE_EVENT } from "../lib/pauseArbor";
 
@@ -83,16 +84,16 @@ export function focusRefreshDecision(input: {
   return Number.isFinite(gen) && Number.isFinite(latest) && latest > gen ? "refresh" : "none";
 }
 
-/**
- * Cache-validity decision (pure, unit-tested): a cached focus survives only
- * while BOTH the day and the language still match the live session.
- */
+// Check older API responses and stored picks against the current catalogue.
+// The text and fallback line can carry the expired practice even without a title.
+const currentPick = (id?: string) => !id || renderablePractices().some(p => p.id === id);
+
 export function isFocusStale(
-  cached: { dateKey?: string; lang?: string } | null | undefined,
+  cached: { dateKey?: string; lang?: string; practiceId?: string } | null | undefined,
   day: string,
   lang: string
 ): boolean {
-  return !cached || cached.dateKey !== day || cached.lang !== lang;
+  return !cached || cached.dateKey !== day || cached.lang !== lang || !currentPick(cached.practiceId);
 }
 
 /**
@@ -130,7 +131,8 @@ export function useTodaysFocus(child: ChildProfile, signals: FocusSignals, journ
   const lease = scopeLease.current;
   const [cacheReadyScope, setCacheReadyScope] = useState<typeof lease | null>(null);
   const [storedFocus, setStoredFocus] = useState<{ scope: string; value: Focus | null }>({ scope, value: null });
-  const focus = cacheReadyScope === lease && storedFocus.scope === scope ? storedFocus.value : null;
+  const scoped = cacheReadyScope === lease && storedFocus.scope === scope ? storedFocus.value : null;
+  const focus = scoped && currentPick(scoped.practiceId) ? scoped : null;
   const setFocus = (value: Focus | null) => setStoredFocus({ scope, value });
   const [pending, setLoading] = useState(false);
   // Cache loading is loading too. This makes readiness a dependency of the
@@ -218,6 +220,7 @@ export function useTodaysFocus(child: ChildProfile, signals: FocusSignals, journ
       // only beside an AI pick (the server already screened and capped it).
       const practiceVia = data.practiceVia === "ai" || data.practiceVia === "chooser" ? (data.practiceVia as "ai" | "chooser") : undefined;
       const practiceId = practiceVia && typeof data.practiceId === "string" && data.practiceId.trim() ? data.practiceId.trim().slice(0, 80) : undefined;
+      if (!currentPick(practiceId)) return;
       const whyRaw = practiceVia === "ai" && practiceId ? String(data.why ?? "").replace(/[#*]/g, "").replace(/\s+/g, " ").trim() : "";
       const why = whyRaw && whyRaw.length <= WHY_MAX ? whyRaw : undefined;
       const inputsUsed: FocusInputsUsed | undefined =

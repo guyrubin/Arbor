@@ -387,3 +387,16 @@
   @keyframes hzn-score { 30% { transform: scale(1.18); color: var(--mk-white); } }
   @keyframes hzn-end { from { opacity: 0; transform: translateY(7px); } }
 }
+
+/* Fixed collection, deposit and boost targets. A changing bag value or an
+   appearing pause control cannot move another command under a finger. */
+.hzn[data-horizon="echo-heist"] .hzn__row {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, .85fr) 46px;
+  gap: 5px; width: min(100%, 440px); margin-inline: auto;
+}
+.hzn[data-horizon="echo-heist"] .hzn__row > button { min-width: 0; padding-inline: 2px; font-size: 14px; }
+.hzn[data-horizon="echo-heist"] .hzn__row > [data-echo-bank]:enabled { background: var(--mk-sun); color: var(--studio-deep-ink); }
+.hzn[data-horizon="echo-heist"] .hzn__row > button:disabled { opacity: .65; }
+@media (max-width: 430px), (max-height: 530px) {
+  .hzn[data-horizon="echo-heist"] .hzn__row > :is([data-echo-collect], [data-horizon-dash]) svg { display: none; }
+}

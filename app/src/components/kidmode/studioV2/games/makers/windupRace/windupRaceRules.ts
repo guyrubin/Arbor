@@ -440,3 +440,18 @@ export function nextChapter(index: number): number | null {
   const i = Number.isFinite(index) ? Math.trunc(index) : 0;
   return i + 1 < CHAPTERS.length ? Math.max(0, i + 1) : null;
 }
+
+/** Forecast the first straight only, where there is no steering or wind.
+ * Simulate a private copy of the current balls, including after a short run.
+ * Never change the live rover, trigger sound or predict the other courses. */
+export function straightReach(course: Course, start: number, clicks: number, balls?: RunState['balls']) {
+  if (course.id !== 'theStraight' || !clicks) return null;
+  const run = startRun(course, start, clicks, 'low', balls);
+  const events: RunEvent[] = [];
+  for (let i = 0; !run.done && i < Math.ceil(MAX_RUN_SECONDS / STEP) + 10; i++) {
+    events.length = 0;
+    stepRun(course, run, { lean: false, line: 'low' }, events);
+  }
+  return { distance: Math.min(1, Math.max(0, (run.reach - course.start) / (course.goal - course.start))),
+    place: run.goal ? 'flower' as const : placeReached(course, run.x) };
+}

@@ -14,7 +14,7 @@ describe("public guide social previews", () => {
     expect(html).toContain('<meta property="og:url" content="https://arborparentingapp.com/guides/waiting" />');
     expect(html).toContain('rel="canonical"');
     expect(html).toContain('src="/src/main.tsx"');
-    expect(html).toContain("2027-03-01");
+    expect(html).toContain("2026-12-03");
     expect(html).toContain("Pilot availability is checked when you open the guide.");
     expect(html).not.toContain('<title>Arbor — your child');
   });
