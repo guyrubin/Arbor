@@ -5,6 +5,7 @@ import { useLanguage } from "../../../context/LanguageContext";
 import { useChildCollection } from "../../../hooks/useChildCollection";
 import { useFamilyAdults, useFamilyPlanDates } from "../../../hooks/useFamilyPlan";
 import { DsRoot } from "../../../design/primitives";
+import { useShortCareViewport } from "../useShortCareViewport";
 import { useComposition } from "../../../design/useComposition";
 import { Icon } from "../../ui/Icon";
 import { ReceiptNoteLine, undoThen, useReceiptNote } from "../../ui/Receipt";
@@ -80,6 +81,7 @@ export function CareHome() {
   const c = careR2Copy(uiLang);
   const composition = useComposition();
   const phone = composition !== "desk";
+  const shortViewport = useShortCareViewport();
   const childId = childProfile.id;
   const name = (childProfile.name || "").split(" ")[0];
   const receipt = useReceiptNote();
@@ -516,8 +518,9 @@ export function CareHome() {
     <>
       {phoneHead}
       {stripCard}
+      {!shortViewport && phoneSummary}
       <button type="button" className="c2-btn fill wide c2-prep" onClick={() => setStep("screen")} data-testid="care-prepare-screen" {...moveStamp}>{c.phone.prepare}</button>
-      {phoneSummary}
+      {shortViewport && phoneSummary}
     </>
   ));
 

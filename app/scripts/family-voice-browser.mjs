@@ -252,6 +252,8 @@ try {
     assert.equal(await field.isVisible(),false);
     await page.evaluate(()=>window.kid(false));
     await field.waitFor();
+    // The field mounts before the pending share is delivered by the parent effect.
+    await page.waitForFunction(value => document.querySelector("#fp-message")?.value === value, body, {timeout: 5000});
     assert.equal(await field.inputValue(),body);
     assert.equal(await readCount(),beforeShare);
     await field.fill(source);

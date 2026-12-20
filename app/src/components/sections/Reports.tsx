@@ -21,6 +21,7 @@ import RecordLedger, { recordLedgerRows } from "../care/v10/RecordLedger";
 import { PastExports, pastExportRows } from "../care/CareShared";
 import { listExports } from "../../consult/exportHistory";
 import type { Appointment } from "../../lib/careTrack";
+import { useShortCareViewport } from "../care/useShortCareViewport";
 import { useComposition } from "../../design/useComposition";
 import { careCopy } from "../care/v10/careV10Copy";
 import "../care/v10/care.css";
@@ -191,6 +192,8 @@ export default function Reports() {
   const pastRows = React.useMemo(() => pastExportRows(listExports(childProfile.id)), [childProfile.id, lastSaved]);
 
   const desk = composition === "desk";
+  const shortViewport = useShortCareViewport();
+  const saveFirst = !desk || shortViewport;
   // Design V77 (N-Records): the record by kind, from what production already loads.
   const apptsCol = useChildCollection<Appointment>(childProfile.id, "appointments");
   const ledger = recordLedgerRows({
@@ -255,14 +258,21 @@ export default function Reports() {
               in Visits). B-CAREPRO-NEW-2e: a second fact appears ONLY when new
               moments exist since the parent last opened the PDF. */}
           {/* Keep export ahead of the variable-height ledger and clear of the floating composer. */}
-          {saveButton}
+          {saveFirst && saveButton}
           <RecordLedger composition={composition} rows={ledger} copy={c} uiLang={uiLang} labelledBy="reports-h1" onOpen={setActiveTab} />
           {lastSaved && counts.moments > 0 ? (
             <p data-testid="reports-lead-new" className="t-xs leading-relaxed" style={{ color: "var(--arbor-muted)" }}>
               {t(counts.moments === 1 ? "elev.reports.lead.new.one" : "elev.reports.lead.new.other", { n: counts.moments, date: fmtDayV10(lastSaved, uiLang) })}
             </p>
           ) : null}
-          <span className="small care-ledger-note">{c.ledgerMarksNote}</span>
+          {saveFirst ? (
+            <span className="small care-ledger-note">{c.ledgerMarksNote}</span>
+          ) : (
+            <div className="line care-records-save">
+              {saveButton}
+              <span className="small care-ledger-note">{c.ledgerMarksNote}</span>
+            </div>
+          )}
         </div>
         </CareStage>
         <SideRail id="records-docs" n={2} title={c.docsHead} titleId="records-docs-title" className={desk ? "x4 care-rail" : "care-rail"}>

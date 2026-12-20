@@ -11,10 +11,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { translate } from "../../../lib/i18n";
 
 const DAY = 86_400_000;
-const h = vi.hoisted(() => ({ locale: "en" as "en" | "he", composition: "desk" as "desk" | "phone", query: "", cols: {} as Record<string, unknown[]>, prefill: null as null | Record<string, unknown> }));
+const h = vi.hoisted(() => ({ short: false, locale: "en" as "en" | "he", composition: "desk" as "desk" | "phone", query: "", cols: {} as Record<string, unknown[]>, prefill: null as null | Record<string, unknown> }));
 
 vi.mock("../../../hooks/useHashQuery", () => ({ useHashQuery: () => new URLSearchParams(h.query), goToRoute: vi.fn() }));
 vi.mock("../../tabs/ConsultTab", () => ({ default: () => <div data-testid="the-builder" /> }));
+vi.mock("../useShortCareViewport", () => ({ useShortCareViewport: () => h.short }));
 vi.mock("../../../design/useComposition", () => ({ useComposition: () => h.composition }));
 vi.mock("../../../context/ArborContext", () => ({
   useArborOptional: () => null,
@@ -62,6 +63,7 @@ function seed() {
 }
 
 beforeEach(() => {
+  h.short = false;
   h.locale = "en"; h.composition = "desk"; h.query = ""; h.prefill = null;
   const store = new Map<string, string>();
   (globalThis as unknown as { localStorage: Storage }).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); }, removeItem: (k: string) => { store.delete(k); }, clear: () => store.clear(), key: () => null, get length() { return store.size; } } as Storage;
@@ -101,6 +103,16 @@ describe("H21 Care: the circle and one visit screen", () => {
     expect(html).toMatch(/<button[^>]*data-testid="care-show-room"[^>]*data-primary-move="show-visit-screen"/);
     expect(html).not.toMatch(/data-testid="care-home"[^>]*data-primary-move/);
   });
+  it.each(["en", "he"] as const)("%s: a short phone shows Prepare after the strip and keeps the questions below it", (lang) => {
+    h.composition = "phone"; h.locale = lang; h.short = true;
+    const html = renderToStaticMarkup(<CareHome />);
+    const at = (id: string) => html.indexOf(`data-testid="${id}"`);
+    const order = ["care-circle", "care-person", "care-strip", "care-prepare-screen", "care-from", "care-questions-summary"].map(at);
+    for (const i of order) expect(i).toBeGreaterThan(-1);
+    expect([...order].sort((x, y) => x - y)).toEqual(order);
+    expect(html.match(/data-testid="care-prepare-screen"/g)).toHaveLength(1);
+  });
+
   it("the phone draws the circle as one row of chips", () => {
     h.composition = "phone";
     const html = renderToStaticMarkup(<CareHome />);
