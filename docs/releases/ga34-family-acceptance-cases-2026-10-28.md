@@ -41,6 +41,23 @@ Run C1 to C13 in English. Then Settings → Language & appearance → App langua
 
 The voice latency and audio probe for B-GA-05 can be taken in the same session (`docs/releases/ga05-crisis-release-proof-2026-10-28.md`).
 
+## V16 and cross-device cases added 14 December 2026
+
+Use the build actually served during the pass. Keep C1–C13 above, recording the control names on that build where the older wording differs. Use authorized test profiles and invented examples only. Mark an unavailable, unsafe or unapproved action as **blocked**. Never place a test call. Do not initiate a release, trigger billed generation or change account access to run this list.
+
+| ID | Action | Evidence to check |
+|---|---|---|
+| V1 | Start in Now. Note Week's count, open For you → Atlas, try an empty search, clear it, choose a reading topic and open Ask | Search recovers. Only the chosen public topic appears in the editable draft. Remove the topic and close. No send, recording, or saved step occurs. |
+| V2 | Preview an idea. If a current step exists, compare, keep it, reopen and explicitly choose the new one | Pending shows no success. Acknowledgement replaces the preview label and offers View Today. Reopen. One receipt remains. The step in Today matches, including after Week → Today. A selection alone leaves Week's practice count unchanged. |
+| V3 | In an approved failure simulation, interrupt the write, reconnect, then retry once. Repeat with keyboard and touch, reduced motion and VoiceOver | Unconfirmed state is announced. Retry stays reachable without taking focus from another control. Reconnect alone initiates no new choice. Check Today before retrying. No double entry, hidden control under the dock, or sibling change. Record local fault injection separately from signed-in results. |
+| V4 | Run all six release journeys at 375 and 1440 in EN and HE with long labels, empty states and recovery. Include C1–C3 and C11–C12 | Record each journey by its release ID and each locale and width separately. Check reading order, RTL icons, keyboard navigation, touch targets and owner isolation. Distinguish responsive-browser evidence from the signed-in iPhone. |
+| V5 | On two separately signed-in phones, consenting adults A and B use a synthetic school notice. A reviews, B accepts, A changes the date, B reopens and accepts the new version | Prior acceptance clears before the new version can be accepted. Both see only their permitted version. |
+| V6 | With approved fixtures, enter the Studio 3.0 room, try the Sneak cat, read a book aloud, visit the 12 makers in both languages and check all seven maker scenes | Record each maker and scene separately. Check old and new book and game records, approved avatar, the English-letters name and the “Aya” line by ear. Include a native Hebrew reader and listener. |
+| V7 | Complete the adult B-VOICE-04 checks alongside C8–C10, including interruption, cancel and recovery | Record audible playback, language, mic release and fallback. Keep the separate B-GA-05 crisis and latency evidence. |
+| V8 | Leave a tab open across the next coordinated release, then return to it (B-GA-38) | Check the update experience and retained work. Reconcile frontend, worker, API and About after reopening. Record both builds and stop on a mismatch. |
+
+For V1–V3, a separate local rehearsal is available from `app/` using the seeded local mock server and `BASE_URL=http://localhost:3000 node scripts/v16-continuity-browser.mjs`. It rejects nonlocal targets. Keep all screenshots outside Git. This rehearsal cannot sign off B-GA-34.
+
 ## Receipt template (copy into the private ROS file)
 
 ```
@@ -49,5 +66,6 @@ Frontend SHA: <…>  Worker build: <…>  API version: <…>  About: <…>
 Device: <iPhone model / iOS / Safari or app / network>
 EN: C1 <pass|fail> · C2 … · C13 <…>
 HE: C1 … (cases marked HE)
+V1–V8: <case / journey / device or width / language / role A or B / pass, fail or blocked>
 Failures: <case — one line: what happened, no names, no record text>
 ```

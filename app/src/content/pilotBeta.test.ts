@@ -1,8 +1,3 @@
-/**
- * Pilot beta window (Guy, 1 Dec 2026) — features held dark for clinical review are ON for
- * the pilot until PILOT_BETA_UNTIL, each with a per-device "0" opt-out where it is a device
- * flag, and dark again after it. The pre-window suites pin the after-window behaviour.
- */
 import { describe, expect, it } from "vitest";
 import { PILOT_BETA_UNTIL, pilotBetaOpen, pilotFlagOn } from "./pilotWindow";
 import { hearingQuestionOn } from "../lib/hearingCheck";
@@ -11,7 +6,7 @@ import { programSharedObjectOn } from "../lib/programs/sharedObject";
 import { canComposePlan, PATTERN_IDS } from "../lib/library/plans/planVisibility";
 import { SLP_INTAKE_SCHEMA, slpIntakeLit, slpIntakeSigned } from "./consultPresets";
 
-const IN = new Date("2026-12-03T09:00:00+02:00");
+const IN = new Date("2026-12-02T09:00:00+02:00");
 const LAST = new Date(Date.parse(PILOT_BETA_UNTIL) - 1);
 const AFTER = new Date(PILOT_BETA_UNTIL);
 const store = (v: string | null) => ({ getItem: () => v });
@@ -25,8 +20,10 @@ describe("pilot beta window — the switch", () => {
     expect(pilotBetaOpen(AFTER)).toBe(false);
     expect(pilotBetaOpen(new Date(NaN))).toBe(false);
   });
-  it("a device flag: '1' always on, '0' always off, unset follows the window", () => {
-    expect(pilotFlagOn("1", AFTER)).toBe(true);
+  it("a device flag: preferences can narrow the clinical window only", () => {
+    expect(pilotFlagOn("1", AFTER)).toBe(false);
+    expect(pilotFlagOn("1", IN)).toBe(true);
+    expect(pilotFlagOn("true", IN)).toBe(false);
     expect(pilotFlagOn("0", IN)).toBe(false);
     expect(pilotFlagOn(null, IN)).toBe(true);
     expect(pilotFlagOn(undefined, AFTER)).toBe(false);

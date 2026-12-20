@@ -98,3 +98,25 @@ describe("B-GA-09 · pending erases are per account and nameless", () => {
     expect(ACCOUNT_DEVICE_KEYS[PENDING_ERASE_KEY]).not.toMatch(/name/);
   });
 });
+
+describe("B-BOOK-20 · a retry needs a complete ledger for the same child", () => {
+  it("keeps an attempt pending when any registered sink was omitted", () => {
+    for (const missing of ids) {
+      const device = new MemStore();
+      const partial = receipt("kid-a", true);
+      delete partial.sinks![missing];
+      expect(settlePendingErase("owner", partial, device), missing).toBe(false);
+      expect(readPendingErases("owner", device)).toHaveLength(1);
+      expect(readPendingErases("other", device)).toEqual([]);
+    }
+  });
+
+  it("never settles a sibling with the result of the wrong retry", async () => {
+    const device = new MemStore();
+    for (const id of ["kid-a", "kid-ab"]) settlePendingErase("owner", receipt(id, false), device);
+    await finishPendingErases("owner", async id => id === "kid-a" ? receipt("kid-ab", true) : null, device);
+    expect(readPendingErases("owner", device).map(p => p.childId)).toEqual(["kid-a", "kid-ab"]);
+    await finishPendingErases("owner", async id => receipt(id, true), device);
+    expect(readPendingErases("owner", device)).toEqual([]);
+  });
+});

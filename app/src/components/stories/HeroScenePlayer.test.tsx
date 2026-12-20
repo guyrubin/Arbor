@@ -317,3 +317,29 @@ describe("journey page keys carry the story, not the illustration seed", () => {
     expect(harness.generateComic).not.toHaveBeenCalled();
   });
 });
+
+describe("B-KID-143 legacy page identity", () => {
+  function page(heroAvatarUrl: string) {
+    harness.at = 0;
+    return nodes(HeroScenePlayer({
+      scene: { beatId: "call", title: "A wave", narration: "The sea", imagePrompt: "" },
+      layout: "book", textLang: "he", storyId: "jonah-and-the-great-fish", seed: "synthetic",
+      beatNumber: 1, beatTotal: 8, heroAvatarUrl, heroName: "Mia",
+    }));
+  }
+  it("keeps the book language and an accessible guide after a portrait fails", () => {
+    const a = "data:image/png;base64,AAAA", b = "data:image/png;base64,BBBB";
+    const first = page(a).find(n => n.props.src === a)!;
+    expect(first.props.alt).toBe(kidsStoriesText("journey.heroAlt", "he", { name: isolate("Mia", "he") }));
+    expect(first.props.referrerPolicy).toBe("no-referrer");
+    (first.props.onError as () => void)();
+    const missing = page(a);
+    expect(missing.some(n => n.props.src === a)).toBe(false);
+    expect(missing.filter(n => n.props["data-kid-book-portrait"] === "mascot")).toHaveLength(1);
+    expect(missing.filter(n => n.props["data-kid-book-text"] !== undefined)).toHaveLength(1);
+    const next = page(b);
+    expect(next.find(n => n.props.src === b)?.key).not.toBe(first.key);
+    expect(next.some(n => n.props["data-kid-book-portrait"] === "approved")).toBe(true);
+    expect(harness.generateComic).not.toHaveBeenCalled();
+  });
+});

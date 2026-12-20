@@ -80,6 +80,9 @@ export default function DescribeThread({ name, lang, session, onAnswer, onSkip, 
   const state = useSyncExternalStore(session.subscribe, session.snapshot, session.snapshot);
   const voice = useRef<QuestionVoice | null>(null);
   const spoken = useRef(new Set<string>());
+  // The answer box unmounts while sending. Remember the input method for
+  // this turn only, so Retry can prime a fresh voice inside its own gesture.
+  const micTurn = useRef<string | undefined>(undefined);
   useEffect(() => () => { voice.current?.cancel(); voice.current = null; }, []);
   const open = state.status === "asking" ? state.thread.find((turn) => turn.status === "open") : undefined;
   // The opening answer's voice was primed by the container's tap (onboarding's
@@ -101,13 +104,22 @@ export default function DescribeThread({ name, lang, session, onAnswer, onSkip, 
   const sendOnce = async (text: string, viaMic: boolean) => {
     // Inside the tap: prime the voice now, speak after the reply (autoplay rule).
     voice.current?.cancel();
-    const primed = viaMic ? primeQuestionVoice() : null;
+    const retryMic = state.error === "followUp" && open && micTurn.current === open.id && text.trim() === open.answer;
+    micTurn.current = viaMic || retryMic ? open?.id : undefined;
+    const primed = micTurn.current ? primeQuestionVoice() : null;
     voice.current = primed;
     await (onAnswer ? onAnswer(text) : session.answer(text));
     const after = session.snapshot();
     const next = after.status === "asking" ? after.thread.find((turn) => turn.status === "open") : undefined;
-    if (primed && next && !spoken.current.has(next.id)) { spoken.current.add(next.id); void primed.speak(next.question, next.lang ?? lang, next.ttsToken); }
-    else if (primed && !next) primed.cancel();
+    // A failure reopens the same turn. Never read it as a new question.
+    if (!primed || voice.current !== primed) return;
+    if (!next || next.id === open?.id || spoken.current.has(next.id)) {
+      primed.cancel();
+      voice.current = null;
+      return;
+    }
+    spoken.current.add(next.id);
+    void primed.speak(next.question, next.lang ?? lang, next.ttsToken);
   };
   const stopVoice = () => { voice.current?.cancel(); voice.current = null; };
   return <section className="describe-thread" data-testid="describe-thread" aria-live="polite">

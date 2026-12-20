@@ -13,7 +13,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createPlansRouter, mockPhrase, screenPhrasedLine, viewerOf } from "./plans";
 import { PLAN_POO_SIT } from "../lib/library/plans/patterns/planPooSit";
 
-// Pilot beta window (content/pilotWindow.ts, ends 1 Mar 2027): these cases pin the
+// Pilot beta window (content/pilotWindow.ts, ends 3 Dec 2026 UTC): these cases pin the
 // fail-closed behaviour once it ends; pilotWindow.test.ts and pilotBeta.test.ts cover it open.
 beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2027-03-02T00:00:00Z")); });
 afterAll(() => { vi.useRealTimers(); });

@@ -62,6 +62,26 @@ describe("FirestoreFamilyPlanCoParentSource", () => {
     expect(plan?.dates.map((d) => [d.id, d.state, d.request?.forYou])).toEqual([["visit", "asked", true]]);
   });
 
+  it("H05 · keeps source evidence out of a partial grant, including the answer response", async () => {
+    const source = new FirestoreFamilyPlanCoParentSource(createTestConfig());
+    const child = "users/" + owner.uid + "/children/";
+    db.rows.set(child + "child-2", { name: "Synthetic sibling" });
+    const sourceLine = "Trip at 09:00, sibling pickup at 10:00";
+    db.rows.set(HOUSEHOLD("visit"), {
+      ...db.rows.get(child + "child-1/familyPlanDates/visit"),
+      origin: "message", messageId: "voice-fixture", childIds: ["child-1"], sourceLine,
+    });
+    const partial = await source.list(grant, co.uid, "2026-11-14");
+    expect(partial?.dates[0]?.id).toBe("visit");
+    expect(partial?.dates[0]).not.toHaveProperty("sourceLine");
+    const response = await source.mutate(grant, co, "visit", (item, adult) => coParentAnswer(item, adult, "yes", 1, NOW));
+    expect(response.holderIsYou).toBe(true);
+    expect(response).not.toHaveProperty("sourceLine");
+    expect(db.rows.get(HOUSEHOLD("visit"))?.sourceLine).toBe(sourceLine);
+    const full = await source.list(grant, co.uid, "2026-11-14", ["child-1", "child-2"]);
+    expect(full?.dates[0]?.sourceLine).toBe(sourceLine);
+  });
+
   it("answers inside the transaction; an old per-child row is copied forward into the household (never deleted)", async () => {
     const source = new FirestoreFamilyPlanCoParentSource(createTestConfig());
     const view = await source.mutate(grant, co, "visit", (item, adult) => coParentAnswer(item, adult, "yes", 1, NOW));

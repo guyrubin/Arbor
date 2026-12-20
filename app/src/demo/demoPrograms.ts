@@ -9,7 +9,7 @@
  * writes ONE state into its throwaway context (`prog-*` cells on
  * #/development?view=program), and the seed's dry run lists every state's
  * enrolment row (scripts/seed-demo-family.mjs). Every document is built by
- * the app's own writers — enrolInProgram / syncCurrentWeek / captureBaseline
+ * the app's row format — enrolmentId / syncCurrentWeek / captureBaseline
  * (lib/programs/enrolment), practiceDoseEntry (lib/practice/choosePractice),
  * tonightOutcomeEntry + tonightSelfCountEntry (lib/loop/tonight),
  * recordRoutineTap + recordSleepDiaryNight (lib/sleepDiary) — and every
@@ -23,7 +23,7 @@ import type { CoachSessionDoc } from "../components/program/CoachSessions";
 import { PRACTICES } from "../content/practices";
 import { programById } from "../content/programs";
 import { ALL_MILESTONES } from "../lib/milestoneData";
-import { captureBaseline, dayKey, enrolInProgram, syncCurrentWeek, type ProgramEnrolment } from "../lib/programs/enrolment";
+import { captureBaseline, dayKey, enrolmentId, syncCurrentWeek, type ProgramEnrolment } from "../lib/programs/enrolment";
 import { practiceDoseEntry } from "../lib/practice/choosePractice";
 import { tonightOutcomeEntry, tonightSelfCountEntry } from "../lib/loop/tonight";
 import { recordRoutineTap, recordSleepDiaryNight } from "../lib/sleepDiary";
@@ -88,9 +88,15 @@ const words = (now: number, lang: DemoLang, daysAgo: readonly number[], prefix: 
   daysAgo.map((d, i) => ({ id: `${prefix}-${i + 1}`, timestamp: on(now, d, 18).toISOString(), language: lang === "he" ? "Hebrew" : "English", phrase: WORDS[lang][i % WORDS[lang].length] }));
 
 function enrolled(programId: string, now: number, daysAgo: number): ProgramEnrolment {
-  const r = enrolInProgram([], programId, on(now, daysAgo, 20));
-  if ("reason" in r) throw new Error(`B-PROG-12 seed: ${r.reason}`);
-  return syncCurrentWeek(r.enrolment, new Date(now));
+  // A historical fixture is a stored row, never permission to start a draft.
+  // It still passes through the same display and resumption gates as any row.
+  const day = on(now, daysAgo, 20);
+  const startedAt = dayKey(day);
+  return syncCurrentWeek({
+    id: enrolmentId(programId, startedAt), programId, startedAt,
+    enrolledAt: day.toISOString(), currentWeek: 1, status: "active",
+    baseline: { childProxy: null, capturedAt: null }, updatedAt: day.toISOString(),
+  }, new Date(now));
 }
 
 /** One named program state, deterministic for a given `now`. */

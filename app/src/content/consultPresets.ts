@@ -129,7 +129,7 @@ export const SLP_INTAKE_SCHEMA: SlpIntakeSchema = {
   ],
 };
 
-/** Pilot beta (content/pilotWindow.ts, Guy 1 Dec): lit when signed, or for the pilot until PILOT_BETA_UNTIL. */
+/** Bounded editorial permission (content/pilotWindow.ts): lit when signed, or for the pilot until PILOT_BETA_UNTIL. */
 export const slpIntakeLit = (schema: Pick<SlpIntakeSchema, "signedBy" | "signedOn"> = SLP_INTAKE_SCHEMA, now?: Date): boolean =>
   slpIntakeSigned(schema) || pilotBetaOpen(now);
 

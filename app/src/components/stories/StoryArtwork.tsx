@@ -65,7 +65,7 @@ function StoryArtworkImage({ art, lang, heroUrl, heroName, decision = false, gui
       style={{ left: `${art.heroSlot.centerX * 100}%`, bottom: `${(1 - art.heroSlot.bottom) * 100}%`, height: `${art.heroSlot.height * 100}%` }}
     >
       {heroUrl && failedHero !== heroUrl
-        ? <img src={heroUrl} alt={heroLabel} className="story-artwork-hero" onError={() => setFailedHero(heroUrl)} draggable={false} referrerPolicy="no-referrer" />
+        ? <img key={heroUrl} src={heroUrl} alt={heroLabel} className="story-artwork-hero" onError={() => setFailedHero(heroUrl)} draggable={false} referrerPolicy="no-referrer" />
         : <ArborMascot size={120} mood="wave" animate={false} className="story-artwork-hero" />}
     </div>}
     {unavailable && <div className="story-artwork-recovery" data-story-picture-recovery="">

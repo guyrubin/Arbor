@@ -44,6 +44,13 @@ describe("A2-13 household name redaction for the family-plan read", () => {
     expect(out.familyPlanItems.map((i) => i.title)).toEqual(["Maya and Noa trip", "Eli dentist", "Noa pickup", "Maya reading"]);
   });
 
+  it("hides a contact address before a matching name can split it and repeats masking for the classifier", () => {
+    const privacy = createFamilyPlanPrivacy("Maya", [], ["Maya: maya@example.test"]);
+    expect(sent(privacy)).toContain("[Child]: [email]");
+    expect(sent(privacy)).not.toContain("example.test");
+    expect(privacy.hide("Maya: maya@example.test")).toBe("[Child]: [email]");
+  });
+
   it("never rewrites the prompt template with a sibling's name", () => {
     const p = createFamilyPlanPrivacy("Maya", ["Template"], ["Template and Maya: trip"]);
     const s = sent(p);
@@ -169,10 +176,10 @@ describe("A2-13 household name redaction for the family-plan read", () => {
     expect(out.familyPlanItems[0]).toMatchObject({ quote: "Maya swim Friday 16:00", title: "Maya swim" });
   });
 
-  it("hides the household's names again for the output screen, and is the identity on the single-child path", () => {
+  it("hides household and single-child names again for the output screen", () => {
     const p = createFamilyPlanPrivacy("Maya", ["Noa"], ["Maya and Noa: trip"]);
     expect(p.hide("Noa's class trip with Maya")).toBe("[Child B]'s class trip with [Child A]");
-    expect(createFamilyPlanPrivacy("Maya", [], ["Maya: trip"]).hide("Maya's trip")).toBe("Maya's trip");
+    expect(createFamilyPlanPrivacy("Maya", [], ["Maya: trip"]).hide("Maya's trip")).toBe("[Child]'s trip");
   });
 
   it("caps, trims and deduplicates the names it accepts", () => {

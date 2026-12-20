@@ -15,6 +15,8 @@
 .atl-existing, .atl-note-selected { background: var(--well); box-shadow: none }
 .atl-linked-practice { border: 1px solid var(--rule); box-shadow: none }
 .atl-handoff-status { color: var(--ink-soft); font-weight: 600; font-size: var(--fs-sm); line-height: 1.45 }
+.atl-handoff .arbor-status { margin: 0; justify-self: start; max-inline-size: 100%; white-space: normal; padding-block: 4px }
+.atl-handoff .atl-step-actions .atl-btn { scroll-margin-block: 24px }
 .atl-handoff-status:empty { position: absolute; width: 1px; height: 1px; clip-path: inset(50%) }
 .atl-note-reader { display: grid; gap: 8px; justify-items: start }
 .atl-note-selected { width: 100%; box-sizing: border-box }

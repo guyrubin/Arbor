@@ -43,6 +43,7 @@ describe("eraseEverything network contract (CARE-1)", () => {
       calls.push({ url: String(url), init });
       return new Response(
         JSON.stringify({
+          childId: "child-42",
           erased: { memoryEvents: 4, shares: 2, consents: 1 },
           erasedAt: "2026-07-23T09:00:00.000Z",
         }),
