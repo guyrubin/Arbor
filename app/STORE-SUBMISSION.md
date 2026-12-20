@@ -36,6 +36,17 @@ The helper changes the Release configuration in a temporary sibling copy. It che
    - `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (=`arbor`), `ANDROID_KEY_PASSWORD`
 5. Confirm the Android Firebase configuration, native auth, Play signing fingerprint and RevenueCat offering. Verify the release AAB signature and version after **Android build**. The artifact also contains a debug APK. The workflow never uploads to Play. Use the signed AAB for the authorized internal track, then check restore, cancellation, links, account switching and erasure on real devices.
 
+### Local Android artifact checks
+
+Use the JDK 21 tools and an independently trusted [bundletool](https://developer.android.com/tools/bundletool) JAR. Pass the approved **upload** certificate fingerprint, which may differ from the Play App Signing certificate used for installed app links. The shell should have no signing credentials. Run in `app/`.
+
+```sh
+python3 -B scripts/play/test_bundle.py -v
+java scripts/play/VerifyBundle.java "$SIGNED_AAB" "$UPLOAD_CERT_SHA256" "$VERSION_CODE" "$VERSION_NAME" "$BUNDLETOOL_JAR"
+```
+
+The synthetic tests use a disposable JDK signing key and emulate the bundletool CLI. The real check reads every signed payload entry, invokes bundletool validation, checks the base manifest and returns the bundle digest. Record the digest with the approved source revision. Check version availability in Play, then verify an actual internal installation and the Play signing certificate on a device.
+
 ## 3. Listing draft for review
 
 **App name:** Arbor Family
@@ -56,7 +67,7 @@ The helper changes the Release configuration in a temporary sibling copy. It che
 
 **Privacy:** https://arborparentingapp.com/privacy.html
 
-Compare this draft with the actual build and both Fastlane metadata directories before upload. Capture screenshots from the signed candidate with synthetic family data only, including the parent journey and Kids Studio. Verify current format requirements in each console.
+Verify the English and Hebrew drafts in both Fastlane metadata directories against the actual build, app name availability, console locale codes, support and privacy pages. The English Play icon and feature graphic measure 512 × 512 and 1024 × 500 pixels respectively. Check branding and visual suitability separately. Capture screenshots from the signed candidate with synthetic family data only, including the parent journey and Kids Studio. Verify current format requirements in each console.
 
 ## 4. Submission checks
 
