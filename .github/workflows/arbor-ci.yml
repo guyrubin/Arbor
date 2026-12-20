@@ -5,6 +5,10 @@ on:
   pull_request:
   push:
     branches: ['claude/**', 'codex/**']
+# Superseded PR builds can release runners without interrupting production.
+concurrency:
+  group: arbor-quality-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   app-quality-gates:
     runs-on: ubuntu-latest
