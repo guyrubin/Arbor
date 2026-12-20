@@ -31,6 +31,7 @@ import { WEEK_COPY } from "../week/weekCopy";
 import { useVisitPlanSync } from "../care/r2/useVisitPlanSync";
 import { isKidModeActive, subscribeKidMode } from "../../lib/kidModeGate";
 import { subscribePhoneSettings } from "../../lib/phoneSettings";
+import { acknowledgeIOSShare, IOS_SHARE_CLEARED } from "../../lib/iosShare";
 import { KEEP_PLAN_EVENT, keepSwitchOn, takeAdmittedPlan, type KeepInbound } from "../../lib/keepInbound";
 import "./familyPlan.css";
 
@@ -116,6 +117,7 @@ export default function FamilyPlanView() {
     && (!inbound || keepSwitchOn(inbound, plan.me.uid)) : undefined;
   useEffect(() => {
     const take = () => {
+      if (sheet) return; // Never overwrite a review in progress.
       const item = takeAdmittedPlan(Date.now(), undefined, plan.me.uid);
       if (!item) return;
       setInbound({ ...item, owner: plan.me.uid });
@@ -124,7 +126,21 @@ export default function FamilyPlanView() {
     take();
     window.addEventListener(KEEP_PLAN_EVENT, take);
     return () => window.removeEventListener(KEEP_PLAN_EVENT, take);
-  }, [plan.me.uid, kidMode]);
+  }, [plan.me.uid, kidMode, sheet]);
+  useEffect(() => {
+    if (!inbound?.nativeId) return;
+    const revoke = () => {
+      setInbound(null);
+      setDraft([]);
+      setSheet(s => s?.at === "message" ? null : s);
+    };
+    window.addEventListener(IOS_SHARE_CLEARED, revoke);
+    return () => window.removeEventListener(IOS_SHARE_CLEARED, revoke);
+  }, [inbound?.nativeId]);
+  const reviewing = sheet?.at === "message" && intakeCurrent?.() ? inbound?.nativeId : undefined;
+  useEffect(() => {
+    if (reviewing) void acknowledgeIOSShare(plan.me.uid, reviewing);
+  }, [plan.me.uid, reviewing]);
   useEffect(() => {
     if (kidMode || !shareAllowed || (received && received.owner !== plan.me.uid)) {
       setInbound(null);
@@ -136,7 +152,10 @@ export default function FamilyPlanView() {
   const byId = (id: string) => plan.all.find((d) => d.id === id) ?? null;
   const openDate = (id: string) => setSheet({ at: "date", id });
   const ask = (id: string, prefer?: string) => setSheet({ at: "ask", id, ...(prefer ? { prefer } : {}) });
-  const close = () => { setSheet(null); setInbound(null); setDraft([]); };
+  const close = () => {
+    if (inbound?.nativeId) void acknowledgeIOSShare(plan.me.uid, inbound.nativeId);
+    setSheet(null); setInbound(null); setDraft([]);
+  };
   const linkedDate = weekDate ? byId(weekDate) : null;
   const closeDate = () => {
     if (!sheet && weekDate) backToWeek();

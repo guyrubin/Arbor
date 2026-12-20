@@ -1,6 +1,7 @@
 # Arbor iOS — App Store / TestFlight delivery (Fastlane).
 #
-# With ONLY an App Store Connect API key (ASC_KEY_ID / ASC_ISSUER_ID /
+# H26 blocks both legacy lanes before keychain, portal or upload actions.
+# Legacy host-only behavior follows. With ONLY an App Store Connect API key (ASC_KEY_ID / ASC_ISSUER_ID /
 # ASC_KEY_CONTENT) Fastlane creates the distribution certificate + app-store
 # provisioning profile, builds a SIGNED .ipa, and uploads it to TestFlight —
 # no Mac, no manual cert export. Run from CI (.github/workflows/ios.yml) or
@@ -8,6 +9,11 @@
 default_platform(:ios)
 
 platform :ios do
+  # The host-only lanes must not provision or transfer a two-target build.
+  before_all do
+    UI.user_error!("H26 requires two distribution profiles. See app/STORE-SUBMISSION.md.")
+  end
+
   desc "Build a signed app-store IPA and upload to TestFlight"
   lane :beta do
     setup_ci # creates an ephemeral keychain on CI runners
