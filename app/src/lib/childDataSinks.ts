@@ -133,6 +133,13 @@ export const OTHER_CHILD_SINKS = [
     erasedBy: "purgeBookAssets(childId)",
   },
   {
+    id: "device:keepShare",
+    kind: "device",
+    where: "H26 iOS only, one protected backup-excluded App Group draft for the signed-in adult, readable for up to 30 minutes",
+    exportedAs: "not exported, an unconfirmed share with no assigned child or saved record",
+    erasedBy: "clearIOSShare (lib/iosShare.ts) on any child erase, sign-out and sharing disable",
+  },
+  {
     id: "device:phoneSurfaces",
     kind: "device",
     where: "native shells only (H27/H28): Android SharedPreferences arbor_phone, iOS App Group UserDefaults; the active child's evening snapshot (plan or routine titles, tonight's question, the newest moment's words, never the name unless chosen) and answers tapped on the lock screen or a widget",

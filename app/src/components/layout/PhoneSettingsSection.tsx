@@ -17,8 +17,8 @@
  *  - Lock screen and widgets need the ArborPhone plugin (lib/phoneSurfaces
  *    phoneSurfacesAvailable): Android ships it, the iOS targets are not built,
  *    so everywhere else the row says "In the Arbor app for Android".
- *  - Keep to Arbor from the share sheet: an iPhone has no share extension
- *    yet, so the row says "Not on iPhone yet". Shares are text only.
+ *  - iOS shares require an embedded extension and its private container.
+ *    Safari and binaries without that channel have no switch.
  *  - Phone alerts: in a store app (lib/push pushSupport "native-pending")
  *    nothing can arrive yet, so the row says it comes with the next update.
  *  - Health, watch and car listening are "not on this phone yet" rows.
@@ -28,6 +28,7 @@
  */
 import React, { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "../ui/Icon";
+import { iosShareAvailable } from "../../lib/iosShare";
 import { useLanguage } from "../../context/LanguageContext";
 import { useArbor } from "../../context/ArborContext";
 import { useAuth } from "../../context/AuthContext";
@@ -113,7 +114,7 @@ export interface PhoneSettingsProps {
   native?: boolean;
   /** The ArborPhone plugin is in this binary (lock screen and widgets can draw). */
   surfaces?: boolean;
-  /** An iPhone or iPad, where Keep to Arbor is not in the share sheet yet. */
+  /** An iPhone or iPad, including Safari. */
   ios?: boolean;
   /** Whether this device can receive phone alerts (lib/push). */
   push?: PushSupport;
@@ -289,7 +290,7 @@ export default function PhoneSettingsSection({ native = isNativePlatform, surfac
         </div>
       )}
       <Row icon="ios_share" title={c.share.title} sub={c.share.sub} testId="settings-phone-share">
-        {iphone
+        {iphone && !(native && iosShareAvailable())
           ? appOnly("settings-phone-share-not-yet", c.share.notOnIphone)
           : <Switch on={s.share.on} label={c.share.title} onChange={(v) => set("share", { on: v })} testId="settings-phone-share-switch" />}
       </Row>
