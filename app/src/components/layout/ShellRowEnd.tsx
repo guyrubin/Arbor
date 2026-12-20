@@ -31,7 +31,7 @@ export function ShellRowEndView({ now, uiLang, end }: { now: Date; uiLang: "en" 
     <span className="ds-shellrow-end line" style={{ gap: 12, flex: "none" }}>
       <span className="eyebrow ds-shellrow-when" data-testid="shell-now" dir="auto">{when}</span>
       {end?.action && (
-        <button type="button" className="btn ghost sm inline-flex items-center gap-1.5 min-h-[44px]" data-testid={end.action.testId ?? "shell-row-action"} onClick={end.action.onClick}>
+        <button type="button" className="btn ghost sm" style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 44 }} data-testid={end.action.testId ?? "shell-row-action"} onClick={end.action.onClick}>
           {end.action.icon && <Icon name={end.action.icon} size={18} />}
           {end.action.label}
         </button>
