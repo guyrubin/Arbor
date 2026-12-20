@@ -754,10 +754,20 @@ export function createPainter(c, art, actors, he, low) {
       glow(bx, by, 60, "#ffd653ab");
       star(bx, by, 17, "#fff9b3");
     }
-    if (lit && g.pace === "gentle") {
-      for (let i = 1; i < 8; i++) {
-        const p = at(g.x + ((480 - g.x) * i) / 8, g.y + ((277 - g.y) * i) / 8);
-        dot(p.x, p.y, 4, "#fff68d");
+    // A projected route to the first pickup, then back to the real bank.
+    // The line of chevrons remains readable with motion and sound off.
+    const goal = g.destination();
+    if (lit || (!g.target && !g.direction.x && !g.direction.y)) {
+      const a = at(g.x, g.y), b = at(goal.x, goal.y);
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      if (len > 90) {
+        const u = (b.x-a.x)/len, v = (b.y-a.y)/len;
+        for (let k = 46 + (low ? 0 : clock * 43 % 32); k < len - 31; k += 32) {
+          const x = a.x + k*u, y = a.y + k*v;
+          const arrow = [x-u*8-v*7,y-v*8+u*7,x,y,x-u*8+v*7,y-v*8-u*7];
+          line(arrow, "#101b46", 9);
+          line(arrow, lit ? "#ffe287" : "#adfff6", 5);
+        }
       }
     }
     label(
@@ -779,6 +789,10 @@ export function createPainter(c, art, actors, he, low) {
       oval(p.x, p.y + 5, 29 * p.k, 11 * p.k, "#021635a0", "#2ffadacc", 2);
       glow(p.x, p.y - 17, 60, "#27ffee8a");
       crystal3D(c, p.x, p.y - 22 + (low ? 0 : 4 * sin(phase)), 1.28 * p.k, clock * 1.6 + i);
+      if (!d.blocked && (g.carried || d === goal)) {
+        const offset = Math.abs(d.x-480) < 90 ? 63 : 0;
+        label("+" + (g.carried + 1) * 100, p.x + offset, p.y + (offset ? 16 : 36), 28, "#c3fff8", "Turbo", "#101430");
+      }
       if (!low && sin(phase) > 0.64) star(p.x + 15, p.y - 38, 10 * (sin(phase) - 0.64) * 2.8, "#ffffff");
       end();
     }
@@ -795,7 +809,23 @@ export function createPainter(c, art, actors, he, low) {
         continue;
       }
       const p = at(a.x, a.y);
-      const near = Math.hypot(a.x - g.x, a.y - g.y) < 108 && g.pace !== "gentle" && g.safe <= 0;
+      // Show the next 0.55 s of actual recorded travel. The leading
+      // double ring marks the crossing before the shadow reaches it.
+      if (g.pace !== "gentle") {
+        let from = p;
+        const head = g.history.length - j * g.echoDelay - 1;
+        for (let n = 11; n <= 66; n += 11) {
+          const future = g.history[head + n];
+          const to = at(future.x, future.y);
+          line([from.x,from.y,(from.x+to.x)*.5,(from.y+to.y)*.5], "#ffd0f8", 4);
+          from = to;
+        }
+        if (Math.hypot(p.x - from.x, p.y - from.y) > 32) {
+          oval(from.x,from.y,17,12,null,"#ffd0f8",3);
+          oval(from.x,from.y,10,7,null,"#ffd0f8",2);
+        }
+      }
+      const near = g.carried > 0 && Math.hypot(a.x - g.x, a.y - g.y) < 108 && g.pace !== "gentle" && g.safe <= 0;
       glow(p.x, p.y - 21, 63, near ? "#ff446bbb" : "#f644ec77");
       oval(p.x, p.y, 33 * p.k, 18 * p.k, null, near ? "#ff876f" : "#e795ff", 3);
       move(j, p.x, p.y - 36 * p.k, 0.99 * p.k, a.f, 0, 0.68);

@@ -202,3 +202,65 @@
   .sun-wheel { forced-color-adjust: none; border: 2px solid ButtonText; }
   .sun-rays, .sun-burst, .sun-pad__burst, .sun-confetti { display: none; }
 }
+
+/* Keep the count on nearby stones. A two-row route reverses with the
+   reading direction. The marker is always the next meeting, never a score. */
+.sun-board .sun-pad:is([data-near=false][data-here=false]) .sun-pad__chip { visibility: hidden; }
+.sun-board .sun-pad[data-past=true] .bop-sprite { opacity: .45; }
+.sun-board .sun-pad[data-near=true] .sun-pad__chip { background: var(--bop-teal-ink); }
+.sun-board .sun-pad[data-near=true] .sun-pad__chip > i { background: var(--arbor-on-accent); }
+.sun-next { position: relative; z-index: 1; align-self: start; margin-block-start: 8px; color: var(--bop-teal-ink); }
+.sun-pad[data-meeting=true] .sun-next { display: grid; place-items: center; border-radius: 50%; inline-size: 24px; block-size: 24px; background: var(--bop-amber); color: var(--studio-deep-ink); }
+.sun-seat[data-next=true] .sun-seat__pad { filter: drop-shadow(0 3px 0 var(--bop-teal-ink)); }
+.adventure--sun .sun-plan { display: block; text-align: center; color: var(--studio-deep-ink); font: 800 15px/1.25 var(--studio-font); margin: 6px auto; }
+.adventure--sun .sun-plan + .adventure-status { display: none; }
+.adventure--sun .adventure-actions { gap: 22px; }
+.sun-options { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.adventure--sun .sun-options > button { flex: none; display: flex; gap: 3px; align-items: center; justify-content: center; min-inline-size: 48px; min-block-size: 50px; padding: 0; border-radius: 16px; background: var(--bop-teal-ink); box-shadow: 0 4px 0 var(--studio-deep-ink); }
+.sun-options > button > i { display: block; inline-size: 9px; block-size: 9px; border-radius: 50%; background: var(--arbor-on-accent); }
+.sun-options > button:focus-visible { outline: 3px solid var(--studio-deep-ink); outline-offset: 4px; }
+@media (forced-colors: active) { .sun-options > button > i, .sun-board .sun-pad .sun-pad__chip > i { background: ButtonText; } }
+
+.adventure--sun .sun-plan { grid-column: 2; }
+@media (min-width: 800px) {
+  .adventure--sun .adventure-actions .sun-spinner { inline-size: 82px; block-size: 82px; min-block-size: 82px; }
+  .adventure--sun .adventure-actions { gap: 16px; }
+}
+
+/* Short landscape screens keep the toy and the action in view at once. */
+@media (min-width: 650px) and (max-height: 540px) {
+  .arbor-play .adventure--sun {
+    display: grid; grid-template-columns: minmax(270px, .88fr) minmax(288px, 1fr);
+    grid-template-rows: repeat(5, min-content); gap: 5px 12px;
+    padding: 6px 10px; align-items: center; margin-block-start: -10px;
+  }
+  .arbor-play .adventure--sun .sun-stage { grid-column: 1; grid-row: 1 / 6; justify-self: center; align-self: start; margin: 0; inline-size: min(100%, 280px); }
+  .adventure--sun .sun-board { zoom: .86; }
+  .adventure--sun .adventure-toolbar { grid-column: 2; grid-row: 1; justify-content: center; gap: 4px; margin: 0; }
+  .adventure--sun .adventure-challenge button { min-block-size: 44px; font-size: 13px; padding: 5px 7px; }
+  .adventure--sun .adventure-challenge + .adventure-steps { display: none; }
+  .adventure--sun .adventure-prompt { grid-column: 2; grid-row: 2; margin: 0; }
+  .arbor-play .adventure--sun .adventure-heading { font-size: 17px !important; min-block-size: 44px; padding-block: 6px; }
+  .adventure--sun .adventure-quiet { grid-column: 2; grid-row: 3; margin: 0; font-size: 12px; }
+  .adventure--sun .adventure-status, .adventure--sun .sun-plan { grid-column: 2; grid-row: 4; min-block-size: 0; padding: 3px; margin: 0; font-size: 14px; }
+  .adventure--sun .adventure-status:empty { display: none; }
+  .adventure--sun .adventure-actions { grid-column: 2; grid-row: 5; align-items: center; min-block-size: 62px; margin: 0; padding: 6px 0; }
+  .adventure--sun .adventure-actions .sun-spinner { inline-size: 76px; block-size: 76px; min-block-size: 76px; }
+}
+@media (min-width: 800px) and (max-height: 540px) { .arbor-play .adventure--sun { margin-block-start: -22px; } }
+
+@media (max-width: 649px) and (max-height: 748px) {
+  .arbor-play .adventure--sun { padding-block: 5px; }
+  .adventure--sun .sun-stage { inline-size: min(100%, 276px); }
+  .adventure--sun .adventure-challenge + .adventure-steps { display: none; }
+  .arbor-play .adventure--sun .adventure-heading { min-block-size: 46px; font-size: 17px !important; padding-block: 5px; }
+  .adventure--sun .adventure-status { padding: 1px; margin-block: 1px; min-block-size: 22px; font-size: 14px; }
+  .adventure--sun .adventure-actions { min-block-size: 86px; }
+  .adventure--sun .sun-plan { font-size: 14px; }
+  .adventure--sun .adventure-actions .sun-spinner { inline-size: 76px; block-size: 76px; min-block-size: 76px; }
+}
+
+/* A planned stride is readable immediately. Only random turns spin. */
+.adventure--sun:not([data-phase=turning]) .sun-wheel { transition: none; }
+.adventure--sun:not([data-phase=turning]) .sun-spinner[data-face] .sun-spinner__hub { animation: none; }
+.adventure--sun .sun-spinner .sun-spinner__hub { inline-size: 38px; block-size: 38px; }

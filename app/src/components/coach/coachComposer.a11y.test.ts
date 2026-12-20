@@ -121,8 +121,10 @@ describe("AI-04 · what is actually wired for a typed turn", () => {
   });
 
   it("its only feed is still voice-only — pinned so the gap stays visible", () => {
-    const calls = coach.match(/void deriveConversationProposals\(/g) ?? [];
+    const calls = coach.match(/\bderiveConversationProposals\(/g) ?? [];
     expect(calls).toHaveLength(2); // onTranscript + the live onUserTurn
+    expect(coach).toContain("const proposalScreen = deriveConversationProposals(text, attempt)");
+    expect(coach).toContain("void deriveConversationProposals(text, attempt)");
     // If a typed-send path ever calls it, this count changes and the reader is
     // sent back to the FOLLOW-UP that explains the cost of doing so.
     const send = coach.slice(coach.indexOf("const handleChatSend"), coach.indexOf("const handleChatSend") + 2000);

@@ -9,7 +9,7 @@ import { predictRhythm } from "../../rhythm/predict";
 import { ageYearsOf, comparisonMonthsOf } from "../../lib/age/forChild";
 import { storyFitsChild } from "../../lib/age/playGate";
 import { HERO_STORIES } from "../../lib/heroJourneys";
-import { PRACTICES } from "../../content/practices";
+import { renderablePractices } from "../../content/pilotRenderable";
 import { choosePractice, practiceDoseEntry, recentPracticeIds, restedShelves, todayDose, todaysCandidates, type PracticeAnswer } from "../../lib/practice/choosePractice";
 import { buildJournalRequest } from "../../ai/journalContext";
 import { selectNextMilestones } from "../../lib/milestoneData";
@@ -111,7 +111,7 @@ export function useNowLoop({ aiPracticeId, now, questionShelves }: {
   // B-LOOP-13: the journal the focus route chooses from (ids and counts only).
   const journal = useMemo(() => {
     if (comparisonMonths === null) return undefined;
-    const base = { childId: childProfile.id, milestones, comparisonMonths, practices: PRACTICES, coverage, today: now, recentPracticeIds: recentIds, candidateFilter: questionFilter, program };
+    const base = { childId: childProfile.id, milestones, comparisonMonths, practices: renderablePractices(now), coverage, today: now, recentPracticeIds: recentIds, candidateFilter: questionFilter, program };
     return buildJournalRequest({
       childId: childProfile.id,
       dateKey: dayKey(now),
@@ -136,7 +136,7 @@ export function useNowLoop({ aiPracticeId, now, questionShelves }: {
       childId: childProfile.id,
       milestones,
       comparisonMonths,
-      practices: PRACTICES,
+      practices: renderablePractices(now),
       coverage,
       today: now,
       recentPracticeIds: recentIds,

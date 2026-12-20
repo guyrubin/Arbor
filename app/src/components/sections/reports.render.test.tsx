@@ -21,8 +21,10 @@ const harness = vi.hoisted(() => ({
   locale: "en" as "en" | "he",
   logs: [] as { id: string; timestamp: string; behaviorType: string; notes?: string; trigger?: string }[],
   openSettings: vi.fn(),
+  short: false,
   composition: "phone" as "phone" | "desk",
 }));
+vi.mock("../care/useShortCareViewport", () => ({ useShortCareViewport: () => harness.short }));
 vi.mock("../../design/useComposition", async (orig) => ({
   ...(await orig<typeof import("../../design/useComposition")>()),
   useComposition: () => harness.composition,
@@ -59,6 +61,7 @@ vi.mock("../layout/settingsBus", () => ({ requestOpenSettings: harness.openSetti
 import Reports, { reportsLeadCounts, keptThisWeek } from "./Reports";
 
 beforeEach(() => {
+  harness.short = false;
   harness.locale = "en";
   harness.composition = "phone";
   harness.logs = [
@@ -257,6 +260,16 @@ describe("V77 · where Save sits", () => {
     it(`${locale}: phone — Save comes before the ledger, once; the marks note stays after the ledger`, () => {
       harness.locale = locale;
       harness.composition = "phone";
+      const o = order(renderToStaticMarkup(<Reports />));
+      expect(o.save).toBeGreaterThan(0);
+      expect(o.save).toBeLessThan(o.ledger);
+      expect(o.note).toBeGreaterThan(o.ledger);
+      expect(o.stamps).toBe(1);
+    });
+    it(`${locale}: short desktop keeps a single Save above the ledger and the note below it`, () => {
+      harness.locale = locale;
+      harness.composition = "desk";
+      harness.short = true;
       const o = order(renderToStaticMarkup(<Reports />));
       expect(o.save).toBeGreaterThan(0);
       expect(o.save).toBeLessThan(o.ledger);

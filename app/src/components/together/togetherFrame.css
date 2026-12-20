@@ -76,8 +76,7 @@
 /* The lede's one link stays inline (no 44 px line box breaking the sentence); its hit area reaches 44 px through ::after. */
 .ds .tgf-inline{position:relative}
 .ds .tgf-inline::after{content:"";position:absolute;inset:-14px -4px}
-.ds .tgf-more{position:relative;display:inline-flex;align-items:center;gap:2px;padding:0 2px;border:0;background:none;font:600 var(--fs-body, 15px)/1.5 var(--font-sans) !important;color:var(--sapphire-deep);cursor:pointer;vertical-align:baseline}
-.ds .tgf-more::after{content:"";position:absolute;inset:-12px -4px}
+.ds .tgf-more{min-height:44px;display:inline-flex;align-items:center;gap:2px;padding:0 2px;border:0;background:none;font:600 var(--fs-body, 15px)/1.5 var(--font-sans) !important;color:var(--sapphire-deep);cursor:pointer;vertical-align:baseline}
 .ds .tgf-stones{display:flex;gap:4px}
 .ds .tgf-stones i{display:block;height:6px;flex:1;border-radius:3px;background:var(--rule)}
 .ds .tgf-stones i.d{background:var(--k-plan)}

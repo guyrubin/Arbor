@@ -4,7 +4,7 @@
  * flag off (the default) nothing changes. Real router, stub provider, a ledger
  * with an active Talk Together enrolment (the words shelf). Synthetic data.
  * Old code fails the on-shelf clauses: no route ever opened with the script. */
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import express from "express";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -74,8 +74,8 @@ async function mount(flag: boolean): Promise<string> {
 }
 let on = "";
 let off = "";
-beforeAll(async () => { on = await mount(true); off = await mount(false); });
-afterAll(async () => { for (const s of servers) await new Promise<void>((done) => s.close(() => done())); });
+beforeAll(async () => { vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 1) }); on = await mount(true); off = await mount(false); });
+afterAll(async () => { vi.useRealTimers(); for (const s of servers) await new Promise<void>((done) => s.close(() => done())); });
 
 const chat = async (base: string, message: string, language: "en" | "he" = "en") => {
   const res = await fetch(`${base}/api/chat`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message, childProfile: PROFILE, childId: CHILD, language }) });

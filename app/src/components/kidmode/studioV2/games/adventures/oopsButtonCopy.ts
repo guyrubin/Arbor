@@ -6,6 +6,7 @@
  * the petal (its colour), and the order stays on the petals themselves, as dots. */
 export const OOPS_BUTTON_COPY = {
   en: {
+    hint: 'Hint',
     hear: 'Hear it again',
     title: 'Oops Button', description: 'Pause. Put back. Try again.', instruction: 'Copy the flower. If it gets stuck, press Oops, put the petals back and start again.',
     ready: 'A toy flower! Watch it open, then copy it.', readyNext: 'Press Start, then watch.', start: 'Start',
@@ -22,6 +23,7 @@ export const OOPS_BUTTON_COPY = {
     petalOpen: '{0}, open', petalClosed: '{0}, closed', petalStuck: '{0}, stuck halfway',
   },
   he: {
+    hint: 'רמז',
     hear: 'לשמוע שוב',
     title: 'כפתור אופס', description: 'עוצרים. מחזירים. מנסים שוב.', instruction: 'חוזרים אחרי הפרח. אם הוא נתקע, לוחצים על אופס, מחזירים את העלים ומתחילים שוב.',
     ready: 'פרח צעצוע! מסתכלים איך הוא נפתח, ואז חוזרים אחריו.', readyNext: 'לוחצים על מתחילים ומסתכלים.', start: 'מתחילים',

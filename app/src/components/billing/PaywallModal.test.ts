@@ -129,7 +129,7 @@ describe("PaywallModal.tsx wiring (source contract)", () => {
     expect(modal).toMatch(/disclosureText\(t, nativePlatform, cadence\)/);
     expect(modal).toContain("<LegalLinks");
     // B-GA-12: the skeleton is the LOADING branch only; an unavailable offering renders a dash.
-    expect(modal).toMatch(/row\.price === null \? \(\s*offeringStatus === "unavailable" \? <span[^>]*>—<\/span> : <Skeleton/);
+    expect(modal).toMatch(/row\.price === null \? \(\s*offeringStatus !== "loading" \? <span[^>]*>—<\/span> : <Skeleton/);
   });
 
   it("tokens only — no #fff / hex literals (the old CTAs carried color: '#fff')", () => {

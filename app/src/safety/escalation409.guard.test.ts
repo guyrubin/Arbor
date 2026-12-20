@@ -136,7 +136,9 @@ const SCREENED_409: Readonly<Record<string, { calls: readonly string[]; sites: R
   } },
   "/conversation/proposals": { calls: ["api.extractConversationProposals"], sites: {
     "components/tabs/CoachTab.tsx": { handling: "card",
-      branch: { "components/tabs/CoachTab.tsx": "if (error instanceof EscalationRequiredError) setProposalCrisis(true);" },
+      // lineCrisis.wiring.test.ts also pins stopVoice → raiseLineCrisis → setProposalCrisis
+      // inside this branch before the review card appears.
+      branch: { "components/tabs/CoachTab.tsx": "if (error instanceof EscalationRequiredError) {" },
       render: { "components/tabs/CoachTab.tsx": "{proposalCrisis &&" } },
   } },
   "/explain": { calls: ['"/api/explain"'], sites: {

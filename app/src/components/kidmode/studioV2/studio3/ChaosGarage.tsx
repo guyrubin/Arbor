@@ -21,6 +21,8 @@ import { garageDriveOffered, garageDriveOlder } from "../missions/garage/garageD
 import { garageDriveCopy } from "../missions/garage/garageDriveCopy";
 import "../studioBase.css";
 import "./studio3.css";
+import { trials, trialMet, trialRepair, trialWords, type GarageTrial } from "./garageTrials";
+import { GarageTrace, TrialCar } from "./GarageTrace";
 
 /** Wave 4: the build drives the real Wind-up Racer (missions/garage), loaded only when opened. */
 const GarageDrive = lazy(() => import("../missions/garage/GarageDrive"));
@@ -81,6 +83,11 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
   const copy = studio3Copy(lang).garage;
   const months = knownAgeMonthsOf(childProfile);
   const young = months !== null && months < 60;
+  const lab = months !== null && months >= 108;
+  const words = trialWords[lang];
+  const [trial, setTrial] = useState<GarageTrial>("flag");
+  // Only in this open garage. The existing per-child build draft is unchanged.
+  const [previous, setPrevious] = useState<GarageBuild | null>(null);
   const addons = young ? GARAGE_ADDONS_YOUNG : GARAGE_ADDONS;
   const [build, setBuild] = useState<GarageBuild>(() => {
     // The ball's secret is a fresh car with bouncy wheels; any other open picks up this tab's build.
@@ -117,7 +124,12 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
   };
   // KS3-I B3: the run's honest result is heard once it lands (title, then its line).
   const heard = copy.result[outcome];
-  useGameVoice({ childId: childProfile.id, lang, text: [heard.title, heard.line], cueKey: `run:${outcome}`, enabled: phase === "done" });
+  const met = lab && trialMet(trial, build);
+  const repair = lab ? trialRepair(trial, build, lang) : null;
+  const verdict = met ? words.done : repair?.hint ?? "";
+  const explanation = met ? words[trial === "flag" ? "flagWin" : trial === "loop" ? "loopWin" : "bounceWin"] : repair?.cause ?? heard.line;
+  const line = verdict ? explanation + " " + verdict : explanation;
+  useGameVoice({ childId: childProfile.id, lang, text: [repair?.title ?? heard.title, line], cueKey: `run:${outcome}`, enabled: phase === "done" });
 
   // B-KID-180: the wind-up ratchet and the landing foley (file sound bank, one per mount).
   const bank = useRef<KidSoundBank | null>(null);
@@ -175,10 +187,11 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
       setPhase("done");
       const landing = GARAGE_OUTCOME_SFX[outcome];
       if (landing) bank.current?.play(landing);
-      kidSfx(garageMissionDone(outcome) ? "correct" : "tryAgain");
+      if (lab) kidSfx(trial === "free" ? "tap" : met ? "correct" : "tryAgain");
+      else kidSfx(garageMissionDone(outcome) ? "correct" : "tryAgain");
     }, prefersReducedMotion() ? 150 : GARAGE_RUN_MS[outcome]);
     return () => clearTimeout(id);
-  }, [phase, outcome]);
+  }, [phase, outcome, lab, trial, met]);
 
   const change = (next: GarageBuild, source: "part" | "spring" = "part") => {
     if (next.wheels === build.wheels && next.winds === build.winds && next.addon === build.addon) return;
@@ -237,23 +250,30 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
 
   if (phase !== "build") {
     const result = copy.result[outcome];
-    return <section className="studio-v2 s3-run" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-run={phase} onPointerDownCapture={onGamePiecePointerDown}>
+    return <section className="studio-v2 s3-run" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-run={phase} data-trial={lab ? trial : undefined} onPointerDownCapture={onGamePiecePointerDown}>
       <div className="s3-course" data-outcome={phase === "ready" ? undefined : outcome} data-settled={phase === "done"}>
         <div className="s3-course__shake">
           <div className="s3-course__world">
             <img src={STUDIO3_GARAGE.course.src} srcSet={`${STUDIO3_GARAGE.course.src1000} 1000w, ${STUDIO3_GARAGE.course.src} 2000w`} sizes="200vw" alt="" draggable={false} decoding="async" />
-            <span className="s3-racer"><GarageRover build={build} driving={phase === "driving"} alt={copy.carAlt} /></span>
+            {lab && trial !== "free" && <span className="s3-trial-marker" data-goal={trial} aria-hidden="true"><i /><i /></span>}
+            {lab ? <TrialCar build={build} phase={phase}>
+              <GarageRover build={build} driving={phase === "driving"} alt={copy.carAlt} />
+            </TrialCar> : <span className="s3-racer"><GarageRover build={build} driving={phase === "driving"} alt={copy.carAlt} /></span>}
             <span className="s3-fx s3-fx--dust" /><span className="s3-fx s3-fx--drop" />
           </div>
         </div>
       </div>
       {phase === "ready" && <div className="s3-run__go"><p className="s3-say">{copy.ready}</p><button type="button" className="studio-v2__action-button" data-studio3-go="" onClick={() => setPhase("driving")}>{copy.go}</button></div>}
       {phase === "done" && <div className="s3-result" role="status" data-studio3-outcome={outcome}>
-        <div className="s3-result__head"><span className="s3-result__crew" aria-hidden="true" data-studio3-crew-cheer=""><img src={STUDIO3_CAST.bebe.src360} alt="" draggable={false} /><img src={STUDIO3_CAST.gobgob.src360} alt="" draggable={false} /></span><h2>{result.title}</h2></div>
-        <p>{result.line}</p>
-        {!young && garageMissionDone(outcome) && <p className="s3-mission" data-done="true"><i aria-hidden="true" />{copy.missionDone}</p>}
+        <div className="s3-result__head">{!repair && <span className="s3-result__crew" aria-hidden="true" data-studio3-crew-cheer=""><img src={STUDIO3_CAST.bebe.src360} alt="" draggable={false} /><img src={STUDIO3_CAST.gobgob.src360} alt="" draggable={false} /></span>}<h2>{repair?.title ?? result.title}</h2></div>
+        <p>{explanation}</p>
+        {lab && <>
+          <GarageTrace build={build} previous={previous} lang={lang} />
+          {verdict && <p className="s3-mission" data-done={met} data-trial-result={trial}>{verdict}</p>}
+        </>}
+        {!lab && !young && garageMissionDone(outcome) && <p className="s3-mission" data-done="true"><i aria-hidden="true" />{copy.missionDone}</p>}
         <div className="s3-result__actions">
-          <button type="button" className="studio-v2__action-button" data-studio3-again="" onClick={() => setPhase("build")}>{copy.tryAgain}</button>
+          <button type="button" className="studio-v2__action-button" data-studio3-again="" onClick={() => { if (lab) setPrevious(build); setPhase("build"); }}>{copy.tryAgain}</button>
           <button type="button" className="s3-tray__undo" onClick={onBack} data-studio3-garage-back="">{backLabel ?? copy.backToRoom}</button>
         </div>
       </div>}
@@ -276,14 +296,17 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
         </div>
         <span className="s3-garage__car" data-changed={changed > 0}><GarageRover build={build} alt={copy.carAlt} /></span>
       </div>
-      {!young && <p className="s3-mission"><i aria-hidden="true" />{copy.mission}</p>}
+      {lab ? <select className="s3-mission s3-trial" data-garage-trial="" aria-label={words.choose} value={trial}
+        onChange={event => { setTrial(event.target.value as GarageTrial); setSay(null); }}>
+        {trials.map(key => <option key={key} value={key}>{words[key]}</option>)}
+      </select> : !young && <p className="s3-mission"><i aria-hidden="true" />{copy.mission}</p>}
       <div className="s3-host" data-studio3-crew="">
         <span className="s3-crew" style={{ pointerEvents: "auto" }}>
           {(["bebe", "gobgob"] as const).map((who) => <button key={who} type="button" data-who={who} data-studio3-crew-member={who} data-hop={crewHop?.who === who ? crewHop.n : undefined} aria-label={castCopy.talkTo(castCopy.names[who])} onClick={() => crewTalk(who)}>
             <img key={crewHop?.who === who ? crewHop.n : 0} src={STUDIO3_CAST[who].src360} srcSet={`${STUDIO3_CAST[who].src360} 1x, ${STUDIO3_CAST[who].src} 2x`} alt="" draggable={false} decoding="async" />
           </button>)}
         </span>
-        <p className="s3-say" aria-live="polite" key={say ?? outcome}>{say ?? copy.tip[outcome]}</p>
+        <p className="s3-say" aria-live="polite" key={say ?? outcome}>{say ?? (lab && trial !== "free" ? words[trial] : copy.tip[outcome])}</p>
       </div>
     </div>
     <div className="s3-tray">

@@ -11,7 +11,7 @@ import { relatedPractice } from "./atlasPractice";
 import { AtlasHandoff } from "./AtlasHandoff";
 import { handoffCopy } from "./atlasHandoffCopy";
 
-const now = new Date(2026, 11, 13, 12);
+const now = new Date(2026, 10, 13, 12);
 const child = { id: "fixture", name: "Sam", birthDate: "2024-06-01" } as ChildProfile;
 const read = learnCardById("reading-aloud", now)!;
 const row: ActionLoopEntry = {
@@ -57,11 +57,23 @@ describe("Atlas preview and the selected Learn step", () => {
     h.rows = [{ ...row, learnCardId: "other-card", recommendation: read.tryToday.en }];
     expect(render("en")).toContain(handoffCopy.en.compare);
     expect(render("en")).not.toContain("atlas-replace-today");
-    const past = new Date(2026, 11, 12);
+    const past = new Date(2026, 10, 12);
     for (const inactive of [
       { ...row, id: todayActionId(child.id, past) }, { ...row, id: todayActionId("other", now) },
       { ...row, status: "completed" as const }, { ...row, status: "superseded" as const },
     ]) expect(learnSlot([inactive], true, child.id, now, read.id).kind).toBe("empty");
+  });
+
+  it.each(["en", "he"] as const)("replaces the preview with one confirmed step in %s", lang => {
+    h.rows = [row];
+    const html = render(lang);
+    expect(html).toContain(handoffCopy[lang].current);
+    expect(html).not.toContain(handoffCopy[lang].preview + " ·");
+    expect(html.match(/data-state="ack"/g)).toHaveLength(1);
+    expect(html).toContain("atlas-view-today");
+    expect(html).not.toContain("atlas-add-today");
+    h.confirmed = false;
+    expect(render(lang)).not.toContain('data-state="ack"');
   });
 
   it("offers View Today for uncertain, duplicate and unsupported legacy steps", () => {
@@ -114,7 +126,7 @@ describe("Atlas private note and practice eligibility", () => {
     expect(takePracticeGuideRequest(child.id, "unknown", now)).toBe(false);
     request();
     expect(takePracticeGuideRequest(child.id, "linked", new Date(now.getTime() + 60_000))).toBe(false);
-    requestPracticeGuide(child.id, "linked", new Date(2026, 11, 13, 23, 59, 59));
-    expect(takePracticeGuideRequest(child.id, "linked", new Date(2026, 11, 14))).toBe(false);
+    requestPracticeGuide(child.id, "linked", new Date(2026, 10, 13, 23, 59, 59));
+    expect(takePracticeGuideRequest(child.id, "linked", new Date(2026, 10, 14))).toBe(false);
   });
 });

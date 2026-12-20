@@ -123,7 +123,7 @@ panel and the paywall footer.
 
 ## Keep to Arbor, voice keeps and app links (H26, H30, B-RESID-02)
 
-One route takes words from outside the app: `arbor://keep[/plan|/voice]?text=…`, or the same path on `https://arborparentingapp.com/keep…`. `src/lib/keepInbound.ts` parses it and holds the words in the tab; `components/keep/KeepInboundGate.tsx` opens them for a parent only (never in Kid Mode, and only when the way in is switched on in Settings › On your phone). A share becomes family-plan drafts (Family › Inbox, the review sheet reads it; nothing joins the plan until **Keep**). `/voice` opens the "Keep in Arbor" sheet (CAP-Device 1): the words as heard, in pencil, Keep or Another area. `/plan` goes to the family plan.
+One route takes words from outside the app: `arbor://keep[/plan|/voice]?text=…`, or the same path on `https://arborparentingapp.com/keep…`. `src/lib/keepInbound.ts` parses it and holds the words in the tab; `components/keep/KeepInboundGate.tsx` opens them for a parent only (never in Kid Mode, and only when the way in is switched on in Settings › On your phone). A share opens as editable text in Family › Inbox. **Find the dates** sends the reviewed text for extraction. The parent selects dates and confirms with **Keep**. `/voice` opens the "Keep in Arbor" sheet (CAP-Device 1): the words as heard, in pencil, Keep or Another area. `/plan` goes to the family plan.
 
 | Way in | Where it is |
 |---|---|

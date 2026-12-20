@@ -1,11 +1,13 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 /* H17 · H37 (Arbor 2.0, board CAP-Areas) — My child › an area renders the
    six lanes in order for every area, EN and HE, with Do today in full (why,
    you need, change it, source, tried it), the moment offered from the
    parent's own words, one filled button, and no verdict. Synthetic data. */
+
+afterEach(() => { vi.useRealTimers(); });
 
 const state = vi.hoisted(() => ({
   lang: "en" as "en" | "he",
@@ -70,6 +72,7 @@ describe("H17 · My child › an area", () => {
   });
 
   it("Talking: three catalogue items with their source, Do today in full with the five fields and Tried it", () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 1) });
     state.lang = "en"; state.area = "talking";
     const html = render();
     expect((html.match(/class="ar-notice-item/g) ?? []).length).toBe(3);
@@ -232,6 +235,7 @@ describe("H17 · My child › an area", () => {
   });
 
   it("V15: the Program lane reads the real enrolment — paused says paused (dots too), finished never shows as a running week", () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 1) });
     const base = { programId: "talk-together", enrolledAt: "2026-10-01T08:00:00.000Z", currentWeek: 1, baseline: { childProxy: null, capturedAt: null }, updatedAt: "2026-10-01T08:00:00.000Z" };
     state.area = "talking"; state.comp = "desk";
     state.programs = [{ ...base, id: "talk-together.2026-10-01", startedAt: "2026-10-01", status: "paused", pausedAt: "2026-10-16" }];
