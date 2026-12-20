@@ -432,6 +432,7 @@ export function CareHome() {
         kind={role === "teacher" ? "sent" : "shown"} lines={lines} switches={roleSwitches}
         onSwitch={(id, on) => setSwitches({ ...switches, [role]: { ...roleSwitches, [id]: on } })}
         ledger={ledger} sinceIso={sinceIso} fromLabel={fromLabel} toLabel={toLabel} sinceLabel={sinceLabel} hasClips={lines.some((l) => l.id === "clips")} primaryMoveStamp={moveStamp} />
+      {shortViewport && stripCard}
       {fromSide}
     </>
   );
@@ -527,7 +528,8 @@ export function CareHome() {
   const main = (
     <>
       {head}
-      {stripCard}
+      {/* In short desktop layouts keep the review and its action together above the composer. */}
+      {(!shortViewport || phase !== "before" || !person || !role) && stripCard}
       {phaseRow}
       {phase === "before" ? before : after}
       {!person && <section className="c2-card"><p className="c2-body">{c.circle.empty(name)}</p></section>}

@@ -107,12 +107,33 @@ describe("B-GA-12 · failed / missing offering is a named state, EN + HE", () =>
     expect(paywallCta({ rows: ready, selected: "plus", cadence: DEFAULT_CADENCE, isNative: true, platform: "ios", t, status: "ready" }).disabled).toBe(false);
   });
 
+  it("a monthly-only offering ends annual loading without changing the parent's choice", () => {
+    const nativePrices: NativePriceMap = { plus: { monthly: { priceString: "₪69.90", amount: 69.9, currencyCode: "ILS" } }, family: {} };
+    for (const platform of ["ios", "android"]) {
+      for (const cadence of ["annual", "monthly"] as const) {
+        const rows = buildPlanRows({ isNative: true, nativePrices, cadence, fmtCurrency: fmt });
+        const cta = paywallCta({ rows, selected: "plus", cadence, isNative: true, platform, t, status: "ready" });
+        const gate = offeringGate({ isNative: true, status: "ready", nativePrices, plan: "plus", cadence, platform, t });
+        expect(cta.loading).toBe(false);
+        expect(cta.disabled).toBe(cadence === "annual");
+        expect(gate.blocked).toBe(cta.disabled);
+        if (cadence === "annual") {
+          expect(cta.label).toContain("pricesUnavailable");
+          expect(gate.notice).toBe(cta.label);
+        } else {
+          expect(cta.label).toContain("₪69.90");
+          expect(gate.notice).toBeNull();
+        }
+      }
+    }
+  });
+
   it("settings gate: web never blocks; native blocks without a price for THIS cadence and names loading vs unavailable", () => {
     expect(offeringGate({ isNative: false, status: "web", nativePrices: null, plan: "plus", cadence: "annual", platform: "web", t })).toEqual({ blocked: false, notice: null });
     expect(offeringGate({ isNative: true, status: "ready", nativePrices: STORE, plan: "plus", cadence: "annual", platform: "ios", t })).toEqual({ blocked: false, notice: null });
     const monthlyMissing = offeringGate({ isNative: true, status: "ready", nativePrices: STORE, plan: "plus", cadence: "monthly", platform: "ios", t });
     expect(monthlyMissing.blocked).toBe(true);
-    expect(monthlyMissing.notice).toContain("pricesLoading");
+    expect(monthlyMissing.notice).toContain("pricesUnavailable");
     const gone = offeringGate({ isNative: true, status: "unavailable", nativePrices: null, plan: "plus", cadence: "annual", platform: "ios", t });
     expect(gone.blocked).toBe(true);
     expect(gone.notice).toContain("elev.storeshell.pw.pricesUnavailable{store=elev.storeshell.store.ios}");

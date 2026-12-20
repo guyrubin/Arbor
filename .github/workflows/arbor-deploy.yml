@@ -225,9 +225,16 @@ jobs:
             --project "$PROJECT_ID" \
             --non-interactive
 
-      # OPS-A3 promote: shift 100% traffic to the exact revision recorded by the successful smoke job.
-      # Rollback = re-run `update-traffic --to-revisions=<prev>=100` (prior revision held
-      # 100% until this step, so it is the live rollback target).
+      # Restrict stale clients before moving API traffic. A later failure must
+      # leave the expiry restrictions in place, including during recovery.
+      - name: Deploy reviewed Firestore rules before traffic
+        run: |
+          npx --yes firebase-tools deploy \
+            --only firestore:rules \
+            --project "$PROJECT_ID" \
+            --non-interactive
+
+      # Restore only a revision that retains the clinical and privacy guards.
       - name: Promote candidate to 100%
         env:
           CANDIDATE_REVISION: ${{ needs.deploy-candidate.outputs.revision }}
@@ -240,13 +247,13 @@ jobs:
       # Credentials: GOOGLE_APPLICATION_CREDENTIALS from "Firebase auth preflight" above
       # (federated when keyless, the SA key file on the fallback). The deploy SA must
       # hold Firebase Admin / Hosting Admin (arbor-deployer does).
-      - name: Deploy Hosting + Firestore
+      - name: Deploy Hosting
         env:
           WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
         run: |
           node -e "const fs=require('fs');const p=process.env.GOOGLE_APPLICATION_CREDENTIALS||'';const want=process.env.WIF_PROVIDER?'external_account':'service_account';const k=p&&fs.existsSync(p)?JSON.parse(fs.readFileSync(p,'utf8')):{};if(k.type!==want){console.error('::error::Firebase ADC is '+(k.type||'missing')+', expected '+want+' (keyless needs auth-wif; the fallback needs the GCP_SA_KEY secret)');process.exit(1)}const who=k.client_email||String(k.service_account_impersonation_url||'').replace(/^.*\/serviceAccounts\//,'').replace(':generateAccessToken','');console.log('✓ ADC via '+k.type+' for '+who)"
           npx --yes firebase-tools deploy \
-            --only hosting,firestore \
+            --only hosting \
             --project "$PROJECT_ID" \
             --non-interactive
 

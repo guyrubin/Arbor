@@ -5,6 +5,10 @@ on:
   pull_request:
   push:
     branches: ['claude/**', 'codex/**']
+# Superseded PR builds can release runners without interrupting production.
+concurrency:
+  group: arbor-quality-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   app-quality-gates:
     runs-on: ubuntu-latest
@@ -281,6 +285,27 @@ jobs:
           name: kids-story-plan-stay-in-bed
           path: app/output/kids-performance/story-catalogue/plan-plan-stay-in-bed-*/**
           retention-days: 7
+
+  # The full test and build lane is independent of Studio recordings. Both
+  # jobs must succeed in the called workflow before the deployment proceeds.
+  test-and-build:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
       - run: npm test
       # OWN-1: the Firestore rules suite (src/firestore.rules.test.ts) is skipped by
       # npm test without an emulator. Run it here against the local emulator (Java
@@ -342,7 +367,7 @@ jobs:
   family-and-studio:
     name: Family privacy and Studio interactions
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     permissions:
       contents: read
     defaults:

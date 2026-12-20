@@ -150,6 +150,17 @@ firebase deploy --only hosting,firestore --project <PROD_PROJECT_ID>
 
 ## 5. Rollback
 
+**Clinical expiry and privacy.** The 14 December build predates expiry enforcement.
+Do not restore it or its service worker. Require a recovery build with the same
+expired content exclusions, child-specific erase retries and household isolation.
+Test the API and guides with synthetic records, including stale clients, before
+switching traffic. Keep restrictive rules active even when promotion fails.
+The automated rollout applies indexes, then rules, then API traffic and Hosting.
+If the rules step fails, stop before the traffic switch. If Hosting fails, keep
+the safe API revision and retry only the verified Hosting release after checking
+the live version and account cleanup. Never repeat an uncertain deletion.
+Use the commands below only for a verified recovery build.
+
 Before promotion, record the live API revision and traffic percentages, the
 Firebase Hosting site, release and version identifiers, the full commit SHA and
 the matching stamped service worker artifact. Check that the previous Hosting

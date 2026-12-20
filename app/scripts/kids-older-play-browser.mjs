@@ -146,6 +146,17 @@ async function exercise(cell) {
     const vault = await bank.boundingBox();
     await page.waitForTimeout(1650);
     assert.ok(await bank.isVisible());
+    if (cell.id.startsWith("landscape-")) {
+      const buttons = await game.locator(".hzn__row > button").evaluateAll(nodes => nodes.map(el => ({
+        text: el.textContent, width: el.clientWidth, content: el.scrollWidth,
+        target: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height,
+      })));
+      assert.equal(buttons.length,4);
+      for (const b of buttons) {
+        assert.ok(b.target >= 44 && b.height >= 44, `${cell.id}: undersized Echo control ${b.text}`);
+        assert.ok(b.content <= b.width + 1, `${cell.id}: clipped Echo label ${b.text}`);
+      }
+    }
     assert.ok(before.x + before.width <= vault.x || vault.x + vault.width <= before.x);
     assert.equal(await points.innerText(),"0");
     await press(bank);

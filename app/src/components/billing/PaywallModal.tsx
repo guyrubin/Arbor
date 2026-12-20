@@ -156,7 +156,7 @@ export default function PaywallModal() {
                 <span className="text-end text-xs font-semibold" style={{ color: "var(--arbor-ink)" }}>
                   {row.price === null ? (
                     // B-GA-12: a failed/missing offering is not "loading" — no perpetual skeleton.
-                    offeringStatus === "unavailable" ? <span aria-hidden="true">—</span> : <Skeleton className="h-4 w-20" />
+                    offeringStatus !== "loading" ? <span aria-hidden="true">—</span> : <Skeleton className="h-4 w-20" />
                   ) : (
                     <>
                       <span className="block">{row.price}/{t(periodKey(cadence))}</span>
