@@ -600,6 +600,40 @@ describe("B-BOOK-20 · a synthetic child through export, then erase", () => {
     expect(local.getItem(sibling)).toBe(JSON.stringify([{ id: "sibling-fixture" }]));
   });
 
+  it.each(["profile", "household:planDates"] as const)("sandbox: a refused %s rewrite stays pending until verified", async (sink) => {
+    fx.firebaseEnabled = false;
+    fx.docs.clear();
+    fx.serverErase = "offline";
+    const profileKey = "arbor.children";
+    const planKey = "arbor.householdPlanDates.@household";
+    const profiles = [{ id: CHILD, name: "Synthetic" }, { id: SIBLING, name: "Synthetic sibling" }];
+    const plans = [
+      { id: "own", childIds: [CHILD] },
+      { id: "shared", childIds: [CHILD, SIBLING] },
+      { id: "sibling", childIds: [SIBLING] },
+      { id: "family" },
+    ];
+    local.setItem(profileKey, JSON.stringify(profiles));
+    local.setItem(planKey, JSON.stringify(plans));
+    const refusedKey = sink === "profile" ? profileKey : planKey;
+    const before = local.getItem(refusedKey);
+    const setItem = local.setItem.bind(local);
+    local.setItem = (key: string, value: string) => { if (key !== refusedKey) setItem(key, value); };
+
+    const blocked = await eraseEverything(undefined, CHILD);
+    expect(blocked.sinks![sink]).toBe("not-reached");
+    expect(local.getItem(refusedKey)).toBe(before);
+    expect(receiptFinished(blocked)).toBe(false);
+
+    local.setItem = setItem;
+    const retry = await eraseEverything(undefined, CHILD);
+    expect(retry.sinks![sink]).toBe(sink === "profile" ? 1 : 2);
+    expect(JSON.parse(local.getItem(profileKey)!)).toEqual([profiles[1]]);
+    expect(JSON.parse(local.getItem(planKey)!)).toEqual([
+      { id: "shared", childIds: [SIBLING] }, plans[2], plans[3],
+    ]);
+  });
+
   it("sandbox: the same walk on the device, the profile row included", async () => {
     fx.firebaseEnabled = false;
     fx.docs.clear();
