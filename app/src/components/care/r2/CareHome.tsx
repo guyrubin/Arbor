@@ -516,8 +516,8 @@ export function CareHome() {
     <>
       {phoneHead}
       {stripCard}
-      {phoneSummary}
       <button type="button" className="c2-btn fill wide c2-prep" onClick={() => setStep("screen")} data-testid="care-prepare-screen" {...moveStamp}>{c.phone.prepare}</button>
+      {phoneSummary}
     </>
   ));
 

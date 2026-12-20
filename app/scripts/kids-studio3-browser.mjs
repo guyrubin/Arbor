@@ -286,6 +286,18 @@ async function minTarget(locator, where) {
   const boxes = await locator.evaluateAll(elements => elements.map(element => { const box = element.getBoundingClientRect(); return { w: box.width, h: box.height, name: element.getAttribute('aria-label') || element.textContent.trim() }; }));
   for (const box of boxes) assert.ok(box.w >= 44 && box.h >= 44, `${where}: "${box.name}" is at least 44 px (${Math.round(box.w)}x${Math.round(box.h)})`);
 }
+// A view change can precede the lazy component and its responsive artwork.
+// Wait for the actual scene, never the outgoing valley or a loading fallback.
+// Scope this check to the required plate; unrelated offstage art can stay lazy.
+async function waitForSceneArt(page, selector) {
+  const plate = page.locator(selector);
+  await plate.waitFor({ state: 'visible', timeout: 15_000 });
+  await page.waitForFunction(css => {
+    const img = document.querySelector(css);
+    return img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0;
+  }, selector, { timeout: 15_000 });
+  await plate.evaluate(img => img.decode());
+}
 async function shot(cell, name) {
   await cell.page.screenshot({ path: path.join(output, `${cell.viewport.id}-${name}.png`), animations: 'disabled' });
 }
@@ -407,6 +419,8 @@ async function part1Valley(cell, record) {
       await cell.press(make.locator('[data-studio3-sheet-tile="chaos-garage"]'));
     }
     await waitView(page, expected, `home ${name}`);
+    if (name === 'play') await waitForSceneArt(page, '[data-studio3-room="toybox"] .s3-room__plate > img');
+    if (name === 'make') await waitForSceneArt(page, '[data-studio3-garage] .s3-garage__plate > img');
     if (name === 'read') {
       const library = page.locator('[data-kid-library-grid]');
       await library.waitFor();
@@ -415,6 +429,9 @@ async function part1Valley(cell, record) {
         img.getBoundingClientRect().top < innerHeight).map(img => img.decode())));
     }
     if (name === 'mine') {
+      await page.locator('[data-studio-collection]').waitFor({ timeout: 15_000 });
+      const strip = '[data-studio-collection] .studio-keepsakes__strip img[data-studio-plate="stories"]';
+      if (await page.locator(strip).isVisible()) await waitForSceneArt(page, strip);
       const roomForLabel = await page.locator('.studio-v2-bar [data-kid-exit-caption]').evaluate(el =>
         el.closest('header').getBoundingClientRect().bottom - el.getBoundingClientRect().bottom);
       assert.ok(roomForLabel >= -0.5, 'My creations must leave the exit instruction above the artwork');
@@ -595,6 +612,7 @@ async function part2Rooms(cell, record) {
   assert.deepEqual(await page.locator('[data-studio3-portal]').evaluateAll(els => els.map(el => el.dataset.studio3Portal)), roomsFor(cell.months), `The valley shows the places a ${cell.months}-month-old is given`);
   for (const room of roomsFor(cell.months)) {
     await portal(cell, room);
+    await waitForSceneArt(page, `[data-studio3-room="${room}"] .s3-room__plate > img`);
     await noOverflow(page, `room ${room}`);
     await shot(cell, `room-${room}`);
     if (room === 'sound') await soundWorkshopBeat(cell);
