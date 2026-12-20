@@ -273,7 +273,7 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
   useEffect(() => { if (!kidMode && !isKidModeActive()) void hydrateHeroRenders(childProfile.id); }, [childProfile.id, kidMode]);
   useEffect(() => {
     if (kidMode || isKidModeActive()) return;
-    for (const doc of rendersCol.items) adoptSavedRender({ ...doc, childId: childProfile.id });
+    for (const doc of rendersCol.items) adoptSavedRender(doc, childProfile.id);
   }, [rendersCol.items, childProfile.id, kidMode]);
   // Retire pending parent work on any gate change or unmount, even if the
   // parent door opens again before that earlier request finishes.

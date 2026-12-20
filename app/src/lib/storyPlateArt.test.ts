@@ -2,13 +2,14 @@ import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { getStorySpec } from "./heroJourneys";
-import { JOSEPH_STORY_ART, JOSEPH_STORY_ID, STORY_ART_BEATS, storyBookArt, storyPageArt } from "./storyPlateArt";
+import { gapsAtReview, plateCoverage } from "../../scripts/story-plate-coverage";
+import { KID_SHELF_STORIES, getStorySpec } from "./heroJourneys";
+import { STORY_PLATE_SETS, JOSEPH_STORY_ART, JOSEPH_STORY_ID, STORY_ART_BEATS, storyBookArt, storyPageArt } from "./storyPlateArt";
 import { storyCoverArt } from "./kidThemeManifest";
 import type { HeroBeatId } from "../types";
 
 const REPO = path.resolve(__dirname, "../../..");
-const ART_FOLDER = `app/public/visuals/stories/v2/${JOSEPH_STORY_ID}`;
+const ART_FOLDER = "app/public/visuals/stories/v2";
 const digest = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 function webpDimensions(bytes: Buffer): { width: number; height: number } {
   expect(bytes.toString("ascii", 0, 4)).toBe("RIFF");
@@ -55,16 +56,31 @@ describe("B-BOOK-83 complete existing Joseph art contract", () => {
     expect(storyPageArt("film3d", JOSEPH_STORY_ID, "toString" as HeroBeatId)).toBeNull();
     expect(storyCoverArt("storybook", JOSEPH_STORY_ID)).toBeNull();
   });
+});
 
-  it("ships exactly eighteen reviewed WebPs: nine distinct scenes, both derivative sizes, real dimensions and matching manifest digests", () => {
-    const manifest = JSON.parse(readFileSync(path.join(REPO, "docs/design/story-art-v2.json"), "utf8"));
-    const ordered = [JOSEPH_STORY_ART.cover, ...STORY_ART_BEATS.map(beat => JOSEPH_STORY_ART.pages[beat])];
-    expect(manifest.storyId).toBe(JOSEPH_STORY_ID);
+describe("H23 · every shelf set must be complete and reviewed", () => {
+  it("ships only registered sets", () => {
+    expect(readdirSync(path.join(REPO, ART_FOLDER)).sort()).toEqual(Object.keys(STORY_PLATE_SETS).sort());
+  });
+
+  it.each(Object.entries(STORY_PLATE_SETS))("%s: distinct scenes, matching WebPs, crop and review", (id, set) => {
+    expect(KID_SHELF_STORIES.some(s => s.id === id), id).toBe(true);
+    expect(storyCoverArt("film3d", id)).toBe(set.cover);
+    expect(getStorySpec(id)!.beats.map(beat => beat.id)).toEqual(STORY_ART_BEATS);
+    expect(Object.keys(set.pages).sort()).toEqual([...STORY_ART_BEATS].sort());
+    const filename = id === JOSEPH_STORY_ID ? "story-art-v2.json" : `story-art-v2-${id}.json`;
+    const manifest = JSON.parse(readFileSync(path.join(REPO, "docs/design", filename), "utf8"));
+    const ordered = [set.cover, ...STORY_ART_BEATS.map(beat => set.pages[beat])];
+    expect(manifest.storyId).toBe(id);
+    expect(ordered.map(art => art.id)).toEqual(["cover", ...STORY_ART_BEATS]);
     expect(manifest.assets.map((asset: { beat: string }) => asset.beat)).toEqual(ordered.map(art => art.id));
-    expect(readdirSync(path.join(REPO, ART_FOLDER)).sort()).toEqual(ordered.flatMap(art => [path.basename(art.src), path.basename(art.src480)]).sort());
-    const largeHashes = new Set<string>(), sourceHashes = new Set<string>();
+    expect(readdirSync(path.join(REPO, ART_FOLDER, id)).sort()).toEqual(ordered.flatMap(art => [path.basename(art.src), path.basename(art.src480)]).sort());
+    const largeHashes = new Set<string>(), smallHashes = new Set<string>(), sourceHashes = new Set<string>();
     let actualTotalBytes = 0;
     for (const art of ordered) {
+      expect(art).toMatchObject({ childFree: true, textFree: true, hasHero: false });
+      expect(art.src).toBe(`/visuals/stories/v2/${id}/${art.id}.webp`);
+      expect(art.src480).toBe(art.src.replace(".webp", "-480.webp"));
       const asset = manifest.assets.find((entry: { beat: string }) => entry.beat === art.id);
       expect(asset, art.id).toBeTruthy();
       expect(asset.path).toBe(`app/public${art.src}`);
@@ -87,8 +103,13 @@ describe("B-BOOK-83 complete existing Joseph art contract", () => {
       expect(right, `${art.id}: frame ends inside the inspected empty master area`).toBeLessThanOrEqual(clear.x + clear.width + .0001);
       expect(top, art.id).toBeGreaterThanOrEqual(clear.y - .0001);
       expect(bottom, art.id).toBeLessThanOrEqual(clear.y + clear.height + .0001);
-      expect(asset.source.provider).toBe("OpenAI");
-      expect(asset.source.tool).toBe("image_gen.imagegen");
+      if (id === JOSEPH_STORY_ID) {
+        expect(asset.source.provider).toBe("OpenAI");
+        expect(asset.source.tool).toBe("image_gen.imagegen");
+      } else {
+        expect(asset.source.provider.trim()).toBeTruthy();
+        expect(asset.source.tool.trim()).toBeTruthy();
+      }
       expect(asset.source.native.width).toBeGreaterThanOrEqual(art.width);
       expect(asset.source.native.height).toBeGreaterThanOrEqual(art.height);
       expect(asset.source.native.sha256).toMatch(/^[0-9a-f]{64}$/);
@@ -107,12 +128,17 @@ describe("B-BOOK-83 complete existing Joseph art contract", () => {
           expect(dimensions).toEqual({ width: art.width, height: art.height });
           expect(asset.sha256).toBe(file.sha256);
           largeHashes.add(file.sha256);
-        } else expect(dimensions).toEqual({ width: 480, height: art.id === "cover" ? 640 : 320 });
+        } else {
+          expect(dimensions).toEqual({ width: 480, height: art.id === "cover" ? 640 : 320 });
+          smallHashes.add(file.sha256);
+        }
       }
     }
     expect(largeHashes.size).toBe(9);
+    expect(smallHashes.size).toBe(9);
     expect(sourceHashes.size).toBe(9);
     expect(manifest.totalBytes).toBe(actualTotalBytes);
+    if (id !== JOSEPH_STORY_ID) return;
     // These are native 1536px legacy-reader plates, not an unearned claim of
     // canonical 2K composition, private poses, or a BookReader migration.
     expect(manifest.canonicalBookApproval).toBe(false);
@@ -121,24 +147,21 @@ describe("B-BOOK-83 complete existing Joseph art contract", () => {
   });
 });
 
-import { STORY_PLATE_SETS, STORY_ART_BEATS as BEATS, shelfPaintStatus } from "./storyPlateArt";
-import { existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { KID_SHELF_STORIES } from "./heroJourneys";
-
-describe("H23 · every painted shelf book is a complete child-free set", () => {
-  const pub = fileURLToPath(new URL("../../public", import.meta.url));
-  it.each(Object.entries(STORY_PLATE_SETS))("%s: cover + all eight beats, child-free, text-free, files on disk", (_id, set) => {
-    for (const art of [set.cover, ...BEATS.map((b) => set.pages[b])]) {
-      expect(art, "a beat without a plate").toBeTruthy();
-      expect(art.childFree && art.textFree && !art.hasHero).toBe(true);
-      for (const src of [art.src, art.src480]) expect(existsSync(`${pub}${src}`), src).toBe(true);
+describe("H23 · review inventory and current shelf", () => {
+  it("reconciles every historical page without counting shared scenes or exposing held books", () => {
+    const { gaps, historical, shelf } = plateCoverage();
+    expect(Object.keys(gapsAtReview)).toHaveLength(13);
+    expect(new Set(gaps.map(g => g.id + "/" + g.beat)).size).toBe(53);
+    // Update these totals deliberately when a whole reviewed book joins the shelf.
+    expect(historical).toEqual({ total: 104, gaps: 53, registered: 1, awaiting: 6, held: 46 });
+    expect(shelf.pages).toBe(48);
+    expect(shelf.painted).toEqual([JOSEPH_STORY_ID]);
+    expect([...shelf.painted, ...shelf.awaiting].sort()).toEqual(KID_SHELF_STORIES.map(story => story.id).sort());
+    for (const gap of gaps) {
+      expect(gap.title.trim(), gap.id).not.toBe("");
+      expect(gap.titleHe?.trim(), gap.id).toBeTruthy();
+      if (gap.status === "registered") expect(gap.src).toBe(`/visuals/stories/v2/${gap.id}/${gap.beat}.webp`);
+      else expect(storyPageArt("film3d", gap.id, gap.beat)).toBeNull();
     }
-  });
-  it("the shelf status names the painted and the waiting books (no partial book counts as painted)", () => {
-    const ids = KID_SHELF_STORIES.map((s) => s.id);
-    const { painted, awaiting } = shelfPaintStatus(ids);
-    expect(painted).toEqual(ids.filter((id) => Object.hasOwn(STORY_PLATE_SETS, id)));
-    expect([...painted, ...awaiting].sort()).toEqual([...ids].sort());
   });
 });

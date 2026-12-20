@@ -404,7 +404,10 @@ export default function ArborLine({
           value={chatInput}
           placeholder={placeholder}
           onChange={(e) => { setChatInput(e.target.value); setOpen(true); }}
-          onFocus={() => setOpen(true)}
+          // B-ASKJB-49: returning focus from Talk must leave the helplines
+          // clear. A tap, typing or ArrowDown can still open the menu.
+          onFocus={() => { if (!crisis) setOpen(true); }}
+          onClick={() => { if (crisis) setOpen(true); }}
           onKeyDown={onKeyDown}
         />
         {/* H31: offline nothing is asked, so the Line drops what a request would carry (CAP-Device). */}

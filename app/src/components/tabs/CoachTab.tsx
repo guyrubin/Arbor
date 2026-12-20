@@ -53,7 +53,8 @@ import { UrgentSupport } from "../safety/UrgentSupport";
 import { screenForImmediateEscalation } from "../../safety/escalation";
 import type { ComposerAttachment } from "../../lib/companionAttachments";
 import { requestCompanionConsentReview } from "../../lib/companionConsent";
-import { raiseLineCrisis } from "../../lib/lineCrisis";
+import { clearLineCrisis, raiseLineCrisis, useLineCrisis } from "../../lib/lineCrisis";
+import { screenLiveVoice, waitForVoiceScreen } from "../../lib/voiceHandoff";
 import { COMPANION_CONVERSATION_EVENT, consumeConversationPanelRequest, consumeConversationSendRequest, consumeConversationVoiceRequest, conversationVoiceRequestPending, type CompanionConversationRequest } from "../../lib/companionConversation";
 import { api, streamVoice, getAiLanguage, ApiError, EscalationRequiredError, PaywallError, isLiveResting, isLiveRenewalInvalid, VoiceNoticeRequiredError } from "../../lib/api";
 import { acknowledgeVoiceNotice, liveNoticeIdFrom, runtimeVoiceNoticeId, voiceNoticeAcknowledged, voiceNoticeShortLine, voiceNoticeTap } from "../../lib/voiceProviderNotice";
@@ -698,6 +699,7 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
   // transcript: the review shows the crisis card (never a failure line, and
   // the microphone stays off: the card renders only with voice off).
   const [proposalCrisis, setProposalCrisis] = useState(false);
+  const voiceCrisis = useLineCrisis(childProfile.id);
   const clearVoiceReview = () => {
     setReviewInChat(false);
     reviewableAttempts.current = new WeakSet();
@@ -726,8 +728,9 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
   };
 
   const deriveConversationProposals = async (transcript: string, attempt: VoiceAttempt | null = voiceLifetimeRef.current.current) => {
-    if (!attempt?.isCurrent()) return;
+    if (!attempt?.isCurrent()) return false;
     const sessionId = voiceSessionIdRef.current;
+    const requestLang = getAiLanguage();
     const turnId = "turn-" + (++voiceTurnRef.current) + "-" + Date.now();
     // Only an explicit Stop carries an in-flight draft into review. A safety
     // halt, child/thread change, new session or discard never adopts it.
@@ -736,27 +739,32 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
     setProposalPending(count => count + 1);
     try {
       const result = await api.extractConversationProposals({
-        transcript, childProfile, language: getAiLanguage(),
+        transcript, childProfile, language: requestLang,
         milestones: milestones.map(({ id, title, checked, observationStatus }) => ({ id, title, checked, observationStatus })),
       });
-      if (!mayReview()) return;
+      if (!mayReview()) return false;
       const normalized = normalizeConversationProposals(result.proposals, {
-        sessionId, turnId, childId: childProfile.id, language: getAiLanguage(),
+        sessionId, turnId, childId: childProfile.id, language: requestLang,
       });
       const checked = attachProposalConflicts(normalized, { behaviorLogs, milestones, committedChanges: conversationChanges });
       if (checked.length) setConversationProposals((current) => mayReview() ? [...current, ...checked].slice(-8) : current);
+      return true;
     } catch (error) {
-      if (!mayReview()) return;
-      // Extraction failure is non-blocking: conversation continues and
-      // nothing is saved. B-ASKJB-49: a 409 is not a failure, it is the
-      // crisis card in the review (helplines in the request's language).
+      if (!mayReview()) return false;
+      // No automatic restart on an unverified answer. Keep the transcript
+      // and let the parent continue by typing or explicitly retrying.
       // H03 · B-ASKJB-49: the helplines also wait on the Arbor Line once the panel closes.
-      if (error instanceof EscalationRequiredError) raiseLineCrisis({ childId: childProfile.id, requestLang: getAiLanguage() });
-      if (error instanceof EscalationRequiredError) setProposalCrisis(true);
-      else {
+      if (error instanceof EscalationRequiredError) {
+        // A proposal may finish before or after the spoken answer. Retire its
+        // own live/recognition attempt before a late callback can re-arm it.
+        if (attempt.isCurrent()) stopVoice(false);
+        raiseLineCrisis({ childId: childProfile.id, requestLang });
+        setProposalCrisis(true);
+      } else {
         setProposalFailed(true);
         console.warn("Harbor proposal extraction unavailable", error);
       }
+      return false;
     } finally {
       if (sessionId === voiceSessionIdRef.current) setProposalPending(count => Math.max(0, count - 1));
     }
@@ -818,7 +826,9 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
 
   // A streaming voice turn: stream the answer token-by-token and speak each
   // sentence the moment it completes (real-time, not wait-then-speak).
-  const streamVoiceTurn = async (text: string) => {
+  const streamVoiceTurn = async (text: string, proposalScreen: Promise<boolean>) => {
+    const requestLang = getAiLanguage();
+    let receivedDone = false;
     const attempt = voiceLifetimeRef.current.current;
     if (!attempt?.isCurrent()) return;
     setVoicePhase("thinking");
@@ -833,7 +843,7 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
           message: text,
           childProfile,
           ...(activeFamilyTopic ? { topicId: activeFamilyTopic.id } : {}),          scholarLens: selectedLens,
-          language: getAiLanguage(),
+          language: requestLang,
           // AI-02: a spoken turn is the SAME conversation as a typed one — it
           // now carries this thread's settled turns, so a spoken follow-up
           // resolves against what the parent just heard instead of arriving
@@ -882,17 +892,33 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
               stopLoop: () => { voiceOnRef.current = false; },
               appendMarkdown: (md) => appendVoiceAiDelta(`\n\n${md}`),
               // H03 · B-ASKJB-49: the /voice loop's server escalation also waits on the Line.
-              onEscalation: () => raiseLineCrisis({ childId: childProfile.id, requestLang: getAiLanguage() }),
+              onEscalation: () => raiseLineCrisis({ childId: childProfile.id, requestLang }),
             });
+            receivedDone = true;
           },
         },
       );
+      if (!ownsTurn()) return;
+      // The parallel proposal request can still return a crisis 409 after a
+      // short voice answer. Hold only the automatic re-listen, never a redirect.
+      if (voiceOnRef.current && (!receivedDone || !await waitForVoiceScreen(proposalScreen, controller.signal))) {
+        if (!ownsTurn()) return;
+        voiceOnRef.current = false;
+        setVoiceNotice(microphoneRecovery("connection", uiLang));
+      }
       if (!ownsTurn()) return;
       if (voiceBufRef.current.trim()) enqueueSpeak(voiceBufRef.current);
       voiceBufRef.current = "";
       streamDoneRef.current = true;
       pumpTts();
     } catch (err) {
+      // /voice returns a status-bearing ApiError before SSE starts. A
+      // safety response must never end up in the transport retry path.
+      if (ownsTurn() && (err instanceof EscalationRequiredError || (err instanceof ApiError && err.status === 409))) {
+        stopVoice(false);
+        raiseLineCrisis({ childId: childProfile.id, requestLang });
+        return;
+      }
       // B-AIOPS-02: the family's voice time for today is spent on the fallback
       // loop too. Same resting card as the Live mint: voice off, no re-listen
       // loop; the typed composer and the crisis door stay where they are.
@@ -901,14 +927,11 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
         setVoiceResting(true);
         return;
       }
-      // COACH-2: keep the partial caption on abort/error — the parent keeps
-      // whatever was already said instead of the turn vanishing.
-      // AI-V2(a): an ABORT is always driven by bargeInVoice/stopVoice, which
-      // already settled the caption + phase (barge-in is synchronously back
-      // in "listening") — only a genuine stream failure recovers here.
+      // A failed stream has no authoritative done event. The parent can
+      // still type or retry deliberately. Leave interrupted turns alone.
       if (ownsTurn()) {
-        finalizeVoiceAiTurn();
-        if (voiceOnRef.current) startListening(); else setVoicePhase("off");
+        stopVoice(false);
+        setVoiceNotice(microphoneRecovery("connection", uiLang));
       }
     } finally {
       if (voiceAbortRef.current === controller) voiceAbortRef.current = null;
@@ -947,8 +970,8 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
         // COACH-2: persist the dictated turn through the existing
         // chat-message write seam before asking.
         appendVoiceUserTurn(text);
-        void deriveConversationProposals(text, attempt);
-        void streamVoiceTurn(text);
+        const proposalScreen = deriveConversationProposals(text, attempt);
+        void streamVoiceTurn(text, proposalScreen);
       },
       onFatal: (reason) => {
         if (!attempt.isCurrent()) return;
@@ -1143,7 +1166,8 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
     // client seeds each new socket with the talk itself) — and the same
     // acknowledged notice. A renewal names the slice it renews (`renewOf`).
     const talkContext = buildVoiceContext(voiceMessagesRef.current, childProfile.id);
-    const mintLive = (renewOf?: string) => api.liveToken({ ...(activeFamilyTopic ? { topicId: activeFamilyTopic.id } : {}), language: getAiLanguage(), childId: childProfile.id, childProfile, ...talkContext, noticeAck: noticeId, ...(renewOf ? { renewOf } : {}) }, { signal: attempt.signal });
+    const requestLang = getAiLanguage();
+    const mintLive = (renewOf?: string) => api.liveToken({ ...(activeFamilyTopic ? { topicId: activeFamilyTopic.id } : {}), language: requestLang, childId: childProfile.id, childProfile, ...talkContext, noticeAck: noticeId, ...(renewOf ? { renewOf } : {}) }, { signal: attempt.signal });
     type MintedLive = Awaited<ReturnType<typeof mintLive>>;
     const usageFor = (minted: MintedLive) => minted.usageSessionId
       ? (event: "opened" | "heartbeat" | "closed" | "failed") => api.liveUsage(minted.usageSessionId!, event)
@@ -1257,7 +1281,7 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
               },
               screenTurn: async (role, text) => {
                 if (!attempt.isCurrent() || liveClosed) throw new DOMException("Stale voice turn", "AbortError");
-                const verdict = await api.liveTurn({ role, text, language: getAiLanguage(), childId: childProfile.id });
+                const verdict = await screenLiveVoice(api.liveTurn({ role, text, language: requestLang, childId: childProfile.id }));
                 if (!attempt.isCurrent() || liveClosed) throw new DOMException("Stale voice verdict", "AbortError");
                 return verdict;
               },
@@ -1286,7 +1310,7 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
                   v.resourcesMarkdown ?? renderEscalationMarkdown(escalationMatchForCategory(v.category)),
                 );
                 // H03 · B-ASKJB-49: the helplines also wait on the Arbor Line once the panel closes.
-                raiseLineCrisis({ childId: childProfile.id, requestLang: getAiLanguage() });
+                raiseLineCrisis({ childId: childProfile.id, requestLang });
                 finalizeVoiceAiTurn();
                 if (v.spokenText) speak(v.spokenText);
                 setVoicePhase("off");
@@ -1323,6 +1347,11 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
         releaseMic();
         if (!attempt.isCurrent()) return;
         clearLiveRefs();
+        if (err instanceof EscalationRequiredError) {
+          stopVoice(false);
+          raiseLineCrisis({ childId: childProfile.id, requestLang });
+          return;
+        }
         if (err instanceof PaywallError) {
           attempt.end();
           setVoicePhase("off");
@@ -1712,6 +1741,15 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
             onAttachmentsChange={setComposerFiles}
             onHardMoment={composerHardMoment} footAction={composerFoot} voiceResting={voiceResting}
             placeholder={composerPlaceholder} wellAccessory={composerLineAccessory} />
+          {visible && voiceCrisis && !voiceReviewOpen && (
+            <div className="arbor-line-crisis mt-2 max-h-[38dvh] overflow-y-auto">
+              <UrgentSupport testId="voice-crisis-support" className="arbor-line-crisis-lines"
+                requestLang={voiceCrisis.requestLang} lead={t("elev.safety.paused")}
+                onSafety={() => { clearLineCrisis(); setActiveTab("safety"); }} />
+              <button type="button" className="arbor-line-crisis-close" onClick={clearLineCrisis}
+                aria-label={t("companion.line.crisis-close")}><Icon name="close" size={18} /></button>
+            </div>
+          )}
           {composerCrisis && (
             <UrgentSupport
               testId="coach-composer-urgent-support"
@@ -2482,7 +2520,7 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
         {voiceTalkEnded && !voiceResting && <p role="status" data-testid="voice-review-ended" className="text-xs leading-relaxed pb-2" dir="auto" style={{ color: "var(--arbor-ink)" }}>
           {t("elev.aierrors.voiceTalkEnded")}
         </p>}
-        {proposalCrisis && <UrgentSupport testId="voice-review-urgent-support" requestLang={getAiLanguage()} lead={t("elev.safety.paused")} onSafety={() => { discardVoiceReview(); setActiveTab("safety"); }}
+        {proposalCrisis && <UrgentSupport testId="voice-review-urgent-support" requestLang={voiceCrisis?.requestLang ?? getAiLanguage()} lead={t("elev.safety.paused")} onSafety={() => { discardVoiceReview(); setActiveTab("safety"); }}
           className="mb-2 min-w-0 rounded-xl border border-[var(--arbor-rule-strong)] bg-[var(--arbor-paper-deep)] px-3 py-2 text-xs leading-relaxed text-[var(--arbor-ink)]" />}
         <ConversationProposalTray
           inline

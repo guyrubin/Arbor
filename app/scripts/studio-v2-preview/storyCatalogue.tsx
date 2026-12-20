@@ -15,6 +15,8 @@ import { HoldExitButton } from '../../src/components/kidmode/HoldExitButton';
 import { setKidAudioChild, setKidReadAloudMuted, closeKidAudio } from '../../src/components/kidmode/audio/kidAudio';
 import { Icon } from '../../src/components/ui/Icon';
 import { setAuthTokenProvider } from '../../src/lib/api';
+import { storyBookArt } from '../../src/lib/storyPlateArt';
+import { storySceneArt } from '../../src/lib/kidThemeManifest';
 import { KID_SHELF_STORIES } from '../../src/lib/heroJourneys';
 import { authoredScene, authoredChoice } from '../../src/lib/heroJourneyRender';
 import { stockBookAssets } from "../../src/lib/bookAssets";
@@ -85,7 +87,14 @@ export function mountStoryCatalogueReview(root: HTMLElement): void {
     configurePreviewChild(profile);
     const choices = (story.beats.find(b => b.id === 'decision')?.choices ?? []).map(c => authoredChoice(c, lang, profile));
     const paths = choices.map(choice => ({ choice: choice.id, label: choice.label, pages: story.beats.map(beat => ({ id: beat.id, text: beat.id === 'consequence' ? choice.consequence : authoredScene(beat, lang, undefined, profile).narration })) }));
-    Object.assign(window, { storyCatalogueFixture: { ...evidence, title: lang === 'he' ? story.titleHe : story.title, paths, artwork: id === 'joseph-and-his-brothers' ? 'reviewed static cover and eight plates' : 'existing title card and seeded illustration; no new page art' } });
+    const set = storyBookArt("film3d", id);
+    const scene = storySceneArt(id);
+    const artwork = set ? "reviewed static cover and eight plates" : "shared scene, no per-beat plates";
+    const pictures = Object.fromEntries(["cover" as const, ...story.beats.map(beat => beat.id)].map(beat => {
+      const art = set ? (beat === "cover" ? set.cover : set.pages[beat]) : scene;
+      return [beat, art ? [art.src, art.src480] : []];
+    }));
+    Object.assign(window, { storyCatalogueFixture: { ...evidence, title: lang === 'he' ? story.titleHe : story.title, paths, artwork, pictures } });
     view = <LegacyReview storyId={id} />;
   } else {
     const book = kind === 'book' ? LIBRARY_BOOKS[id] : kind === 'plan' ? PLAN_FIXTURE_BOOKS[`${id}--demo`] : undefined;

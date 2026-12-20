@@ -50,6 +50,7 @@ import { cleanPrefs, createPushTokenStore, isPushPlatform, isPushToken, phoneAle
 import { createPhoneAlertSenderFromEnv } from "../server/phoneAlertSender.js";
 import { createPlanDateSource, familyAdultsFromShares, runPhoneAlertsJob, type PlanDateSource } from "../server/phoneAlertsJob.js";
 import { TEST_ALERT_TEXT } from "../lib/phoneAlerts.js";
+import { practicePilotOpen } from "../content/pilotRenderable.js";
 import { assembleCompanionContext, createCompanionLedgerSource, lastRatedAction, practiceMaterial, practiceSayLine, programEcho, programPromptLine, renderWhyLine, renderApprovedFactLines, todayPracticeLine, type CompanionLedgerSource, type CompanionPurpose } from "../server/companionContext.js";
 import { firstSentence, gradesTheChild, oneSayableSentence, sanitizeJournalRequest, sayRelatesTo, stepFitsPractice, whyReasonFor } from "../ai/journalContext.js";
 import { buildDevelopmentalFrameworkPrompt, type FrameworkDefinition } from "../services/framework.js";
@@ -2612,6 +2613,12 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
     }
     // H12 · D3: after the trial the gate deferred its 402 here — after the crisis screen, before any model call.
     if (sendDeferredTrialEnded(req, res)) return;
+    // The parent sheet already enforces MESSAGE_MAX. At the HTTP boundary
+    // never turn a split contact or name at that limit into provider input.
+    if (text.length > MESSAGE_MAX) {
+      res.status(400).json({ error: "Message exceeds the length limit" });
+      return;
+    }
     const lines = messageLines(message);
     if (!lines.length) {
       res.status(400).json({ error: "A message (text) is required" });
@@ -2659,8 +2666,9 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       budget.settle();
       const items = finalizeFamilyPlanDraft(privacy.restoreReply(raw), lines, day);
       // Screen what the model wrote (titles); the lines and quotes are the parent's own message.
-      // A2-13: the household's names stay hidden from the screen's model too (identity on the single-child path).
-      const verdict = await screenStructuredModelOutput(modelProvider, items.map((i) => privacy.hide(i.title)));
+      // A2-13: check restored titles locally too. Only masked titles reach the output classifier.
+      const local = screenModelOutputLexical(items.map((i) => i.title).join("\n"));
+      const verdict = local.flagged ? local : await screenStructuredModelOutput(modelProvider, items.map((i) => privacy.hide(i.title)));
       if (verdict.flagged) {
         res.status(422).json({ error: "Arbor could not safely complete this draft. Please try a different request.", outputBlocked: true, blockedCategory: verdict.category });
         return;
@@ -2674,7 +2682,8 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
         res.status(504).json(DEADLINE_ERROR);
         return;
       }
-      logger.error("Arbor family-plan extract error", error, { requestId: requestIdOf(req) });
+      // A provider exception can echo the input in its message or stack.
+      logger.error("Arbor family-plan extract error", undefined, { requestId: requestIdOf(req) });
       res.status(500).json({ error: "Could not read the message" });
     }
   });
@@ -2862,7 +2871,9 @@ Finalized parent transcript: ${privacy.redact(transcript.trim())}${REDACTION_DIR
   // stores only payloads that already passed the screen (it is written
   // strictly AFTER the verdict).
   const focusDateKey = () => new Date().toISOString().slice(0, 10);
-  const focusCache = new Map<string, Record<string, unknown>>();
+  // The parent's accepted day can span the UTC cutoff. A pin, prior dose
+  // or program can inform the text without a practiceId on the response.
+  const focusCache = new Map<string, { payload: Record<string, unknown>; pilotContext: boolean }>();
   const FOCUS_CACHE_MAX = 1000;
 
   /** B-TODAY-24: the step card's Say-this line is one short sentence. */
@@ -2908,9 +2919,10 @@ Finalized parent transcript: ${privacy.redact(transcript.trim())}${REDACTION_DIR
       : "-";
 
     const cacheKey = `${actorOf(req).uid}:${childProfile?.id ?? "none"}:${dateKey}:${lang}:${rev}:${journalKey}`;
+    const pilotOpen = practicePilotOpen();
     const cached = focusCache.get(cacheKey);
-    if (cached) {
-      res.json(cached);
+    if (cached && (!cached.pilotContext || pilotOpen)) {
+      res.json(cached.payload);
       return;
     }
 
@@ -2942,6 +2954,7 @@ Finalized parent transcript: ${privacy.redact(transcript.trim())}${REDACTION_DIR
         ...(journalInput ? { journal: journalInput } : {}),
       }), budget.signal);
       const journal = companion.journal ?? null;
+      const pilotContext = pilotOpen && !!(companion.program || journal?.practice || journal?.candidates.length || journal?.nightAnswers.length);
       // The AI may pick only when nothing is set today (no dose row, no pin)
       // and there are candidates to pick from.
       // Round 2: the model may choose only inside the FIRST TIER of the
@@ -3074,6 +3087,13 @@ Finalized parent transcript: ${privacy.redact(transcript.trim())}${REDACTION_DIR
         return;
       }
 
+      // Generation and screening can cross the cutoff. Never serve or
+      // cache the old context, even if the resulting pick has no ID.
+      if (pilotContext && !practicePilotOpen()) {
+        res.status(422).json({ error: "Arbor couldn't draft a focus for today. Please try again later.", blocked: "expired" });
+        return;
+      }
+
       // AI-19: provenance of the inputs the focus was built from — an integer
       // count, the parent-tagged category label, and the parent-reported
       // outcome enum. Never intensity, never a percentage, never note text.
@@ -3095,7 +3115,7 @@ Finalized parent transcript: ${privacy.redact(transcript.trim())}${REDACTION_DIR
         const oldest = focusCache.keys().next().value;
         if (oldest !== undefined) focusCache.delete(oldest);
       }
-      focusCache.set(cacheKey, payload);
+      focusCache.set(cacheKey, { payload, pilotContext });
       res.json(payload);
     } catch (error: any) {
       budget.settle();

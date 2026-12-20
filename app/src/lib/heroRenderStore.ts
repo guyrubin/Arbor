@@ -116,7 +116,10 @@ function tx<T>(db: IDBDatabase, mode: IDBTransactionMode, run: (store: IDBObject
 
 function createIdbBackend(): HeroRenderBackend {
   let dbPromise: Promise<IDBDatabase> | null = null;
-  const db = () => (dbPromise ??= openDb());
+  const db = () => (dbPromise ??= openDb().catch(error => {
+    dbPromise = null;
+    throw error;
+  }));
   return {
     async get(id) { return (await tx<SavedHeroRender | undefined>(await db(), "readonly", (s) => s.get(id) as IDBRequest<SavedHeroRender | undefined>)) ?? undefined; },
     async put(record) { await tx(await db(), "readwrite", (s) => s.put(record)); },
@@ -130,12 +133,31 @@ let backend: HeroRenderBackend | null | undefined;
 const front = new Map<string, SavedHeroRender>();
 const hydrated = new Set<string>();
 
-function resolveBackend(): HeroRenderBackend | null {
+// A pending read or parent response may resolve after a child erase or
+// sign-out. A new request for the same id must not revive the old request.
+const lifetimes = new Map<string, symbol>();
+function currentRenderScope(childId: string): () => boolean {
+  const token = lifetimes.get(childId) ?? Symbol();
+  lifetimes.set(childId, token);
+  return () => lifetimes.get(childId) === token;
+}
+
+// Writes that already started must finish before a purge can report success.
+let mutations = Promise.resolve();
+function mutate(run: () => Promise<void>): Promise<void> {
+  const result = mutations.then(run);
+  mutations = result.catch(() => {});
+  return result;
+}
+
+function resolveBackend(forChildErase = false): HeroRenderBackend | null {
   if (backend !== undefined) return backend;
   try {
     backend = typeof indexedDB !== "undefined" ? createIdbBackend() : null;
-  } catch {
-    backend = null;
+  } catch (error) {
+    // A blocked storage getter can recover. Do not remember it as an empty store.
+    if (forChildErase) throw error;
+    return null;
   }
   return backend;
 }
@@ -143,6 +165,7 @@ function resolveBackend(): HeroRenderBackend | null {
 /** Test hook: inject a backend (null = none). Clears the memory front. */
 export function _setHeroRenderBackend(b: HeroRenderBackend | null): void {
   backend = b;
+  lifetimes.clear();
   front.clear();
   hydrated.clear();
 }
@@ -164,9 +187,13 @@ export function getSavedRender(childId: string, storyId: string, lang: "en" | "h
 export async function hydrateHeroRenders(childId: string): Promise<void> {
   if (hydrated.has(childId)) return;
   hydrated.add(childId);
+  const current = currentRenderScope(childId);
   try {
     const all = (await resolveBackend()?.getAll()) ?? [];
-    for (const rec of all) if (rec.childId === childId && !front.has(rec.id)) front.set(rec.id, rec);
+    if (!current()) return;
+    for (const rec of all) {
+      if (rec.childId === childId && rec.id === heroRenderDeviceId(childId, rec.storyId, rec.lang) && !front.has(rec.id)) front.set(rec.id, rec);
+    }
   } catch {
     /* durability is an enhancement, never a dependency */
   }
@@ -177,8 +204,10 @@ export async function loadSavedRender(childId: string, storyId: string, lang: "e
   const hit = getSavedRender(childId, storyId, lang, sig);
   if (hit) return hit;
   try {
-    const rec = await resolveBackend()?.get(heroRenderDeviceId(childId, storyId, lang));
-    if (rec && rec.sig === sig) {
+    const current = currentRenderScope(childId);
+    const id = heroRenderDeviceId(childId, storyId, lang);
+    const rec = await resolveBackend()?.get(id);
+    if (current() && rec?.id === id && rec.childId === childId && rec.storyId === storyId && rec.lang === lang && rec.sig === sig) {
       front.set(rec.id, rec);
       return rec.render;
     }
@@ -196,48 +225,52 @@ export function saveRender(childId: string, storyId: string, lang: "en" | "he", 
   front.set(rec.id, rec);
   const b = resolveBackend();
   if (b) {
-    void (async () => {
-      try {
-        await b.put(rec);
-        const all = await b.getAll();
-        if (all.length > MAX_RENDERS) {
-          const old = [...all].sort((x, y) => (x.savedAt < y.savedAt ? -1 : x.savedAt > y.savedAt ? 1 : 0)).slice(0, all.length - MAX_RENDERS);
-          for (const o of old) { await b.delete(o.id); front.delete(o.id); }
-        }
-      } catch {
-        /* best effort */
+    void mutate(async () => {
+      await b.put(rec);
+      const all = await b.getAll();
+      if (all.length > MAX_RENDERS) {
+        const old = [...all].sort((x, y) => (x.savedAt < y.savedAt ? -1 : x.savedAt > y.savedAt ? 1 : 0)).slice(0, all.length - MAX_RENDERS);
+        for (const o of old) { await b.delete(o.id); front.delete(o.id); }
       }
-    })();
+    }).catch(() => {});
   }
   return rec;
 }
 
 /** Remember a render that arrived through the child collection (another
  *  device) in the memory front + device store, without re-uploading it. */
-export function adoptSavedRender(rec: SavedHeroRender): void {
-  const id = heroRenderDeviceId(rec.childId, rec.storyId, rec.lang);
+export function adoptSavedRender(rec: SavedHeroRender, childId = rec.childId): void {
+  // Older account rows use an empty id and inherit their collection scope.
+  if (!childId || (rec.childId !== "" && rec.childId !== childId)) return;
+  const id = heroRenderDeviceId(childId, rec.storyId, rec.lang);
   const cur = front.get(id);
   if (cur && cur.savedAt >= rec.savedAt) return;
-  const local = { ...rec, id };
+  const local = { ...rec, childId, id };
   front.set(id, local);
-  void resolveBackend()?.put(local).catch(() => {});
+  const b = resolveBackend();
+  if (b) void mutate(() => b.put(local)).catch(() => {});
 }
 
 /** Erase: this child's saved renders leave the device. */
 export async function purgeHeroRenders(childId: string): Promise<void> {
+  lifetimes.delete(childId);
   for (const id of [...front.keys()]) if (id.startsWith(`${childId}|`)) front.delete(id);
   hydrated.delete(childId);
-  const b = resolveBackend();
+  const b = resolveBackend(true);
   if (!b) return;
-  const all = await b.getAll();
-  for (const rec of all) if (rec.childId === childId) await b.delete(rec.id);
+  await mutate(async () => {
+    const all = await b.getAll();
+    for (const rec of all) if (rec.childId === childId) await b.delete(rec.id);
+  });
 }
 
 /** Sign-out / account deletion: every saved render leaves the device. */
 export async function purgeAllHeroRenders(): Promise<void> {
+  lifetimes.clear();
   front.clear();
   hydrated.clear();
-  await resolveBackend()?.clear();
+  const b = resolveBackend();
+  if (b) await mutate(() => b.clear());
 }
 
 /**
@@ -260,8 +293,9 @@ export async function resolvePersonalisedRender(args: {
   /** A parent request retired by navigation must not read, generate or persist. */
   isCurrent?: () => boolean;
 }): Promise<{ render: HeroJourneyRender; source: "device" | "account" | "generated" }> {
+  const current = currentRenderScope(args.childId);
   const assertCurrent = () => {
-    if (args.isCurrent && !args.isCurrent()) throw new Error("Story request retired");
+    if (!current() || (args.isCurrent && !args.isCurrent())) throw new Error("Story request retired");
   };
   assertCurrent();
   const sig = renderSignature(args.firstName, args.story);
@@ -269,9 +303,10 @@ export async function resolvePersonalisedRender(args: {
     const local = await loadSavedRender(args.childId, args.story.id, args.lang, sig);
     assertCurrent();
     if (local) return { render: local, source: "device" };
-    const acct = args.remote.find((r) => r.storyId === args.story.id && r.lang === args.lang && r.sig === sig);
+    const acct = args.remote.find((r) => (r.childId === args.childId || r.childId === "")
+      && r.storyId === args.story.id && r.lang === args.lang && r.sig === sig);
     if (acct) {
-      adoptSavedRender({ ...acct, childId: args.childId });
+      adoptSavedRender(acct, args.childId);
       return { render: acct.render, source: "account" };
     }
   }

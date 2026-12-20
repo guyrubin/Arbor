@@ -106,6 +106,8 @@ let server: Server;
 let base: string;
 
 beforeAll(async () => {
+  // Keep the positive control inside the editorial window.
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 1) });
   await consentStore.set(buildConsent({ childId: CHILD, purpose: "companion_attachments", granted: true, actorUid: UID }));
   // H18: the clip coach needs a voice grant given under its own disclosure.
   await consentStore.set(buildConsent({ childId: CHILD, purpose: "voice_processing", granted: true, actorUid: UID, clipCoach: true }));
@@ -125,7 +127,7 @@ beforeAll(async () => {
   server = await new Promise<Server>((done) => { const s = app.listen(0, "127.0.0.1", () => done(s)); });
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
-afterAll(async () => { await new Promise<void>((done) => server.close(() => done())); });
+afterAll(async () => { vi.useRealTimers(); await new Promise<void>((done) => server.close(() => done())); });
 beforeEach(() => { calls.length = 0; loadLedger.mockClear(); });
 
 async function post(route: string, body: unknown) {

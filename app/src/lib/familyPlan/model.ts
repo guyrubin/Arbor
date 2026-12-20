@@ -260,7 +260,11 @@ const withHistory = (item: FamilyPlanDate, line: FamilyPlanHistory, patch: Parti
   updatedAt: line.at,
 });
 
-/** H26: the messageId prefix of a message shared to Arbor from a chat app (no schema change: the id names it). */
+/** H05 / H26: the message ID identifies the source without a schema change. */
+export const EMAIL_MESSAGE_PREFIX = "email";
+export const isEmailMessageId = (id: string | undefined): boolean => !!id && id.startsWith(EMAIL_MESSAGE_PREFIX + "-");
+export const VOICE_MESSAGE_PREFIX = "voice";
+export const isVoiceMessageId = (id: string | undefined): boolean => !!id && id.startsWith(`${VOICE_MESSAGE_PREFIX}-`);
 export const SHARED_MESSAGE_PREFIX = "shared";
 export const isSharedMessageId = (id: string | undefined): boolean => !!id && id.startsWith(`${SHARED_MESSAGE_PREFIX}-`);
 

@@ -63,3 +63,16 @@
    ground shadow, the title on the top plate. Tokens only. */
 .kid-book-cover__ground{position:absolute;inset-inline:22%;inset-block-end:5%;block-size:7%;border-radius:50%;background:var(--studio-shade);filter:blur(5px)}
 .kid-book-cover__figure{position:absolute;inset-block-end:6%;inset-inline-start:50%;translate:-50% 0;block-size:62%;inline-size:auto;max-inline-size:80%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 6px 6px var(--studio-shade))}
+
+/* H23 · the disc shrinks with the art leaf. Constrain both fixed-size
+   HeroAvatar wrappers so the whole portrait stays inside it in landscape. */
+.arbor-play [data-kid-book-titlecard] > [data-kid-book-own-hero] {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.arbor-play [data-kid-book-titlecard] > [data-kid-book-own-hero] > div > div {
+  max-inline-size: 100%;
+  max-block-size: 100%;
+}
+.arbor-play [data-kid-book-titlecard] > [data-kid-book-own-hero] img {
+  object-fit: contain;
+}

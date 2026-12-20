@@ -62,6 +62,15 @@ export class PlanError extends Error {
 
 const adultOf = (grant: ShareGrant, actor: Identity): FamilyPlanAdult => ({ uid: actor.uid, role: "co_parent", email: actor.email.toLowerCase(), grantId: grant.id });
 
+// A single reviewed message line can mention siblings whose names are absent
+// from the title. Keep the existing date grant and only include that evidence
+// when live grants cover the full household. Never edit the owner's record.
+function grantedDateView(item: FamilyPlanDate, uid: string, grants: readonly string[], kids: readonly string[]) {
+  const view = coParentDateView(item, uid);
+  if (!kids.length || !kids.every(id => grants.includes(id))) delete view.sourceLine;
+  return view;
+}
+
 export class FirestoreFamilyPlanCoParentSource implements FamilyPlanCoParentSource {
   private readonly db;
   constructor(config: ArborConfig) {
@@ -85,7 +94,7 @@ export class FirestoreFamilyPlanCoParentSource implements FamilyPlanCoParentSour
     return {
       childName: text(child.data()?.name, 120),
       ownerEmail: grant.ownerEmail,
-      dates: rows.filter(isPlanDate).filter(sees).filter((d) => d.date >= fromDay).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 60).filter((d) => d.status !== "cancelled").map((d) => coParentDateView(d, actorUid)),
+      dates: rows.filter(isPlanDate).filter(sees).filter((d) => d.date >= fromDay).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 60).filter((d) => d.status !== "cancelled").map((d) => grantedDateView(d, actorUid, grantedChildIds, kids)),
     };
   }
   async mutate(grant: ShareGrant, actor: Identity, dateId: string, change: Parameters<FamilyPlanCoParentSource["mutate"]>[3], grantedChildIds: readonly string[] = [grant.childId]): Promise<CoParentPlanDate> {
@@ -105,7 +114,7 @@ export class FirestoreFamilyPlanCoParentSource implements FamilyPlanCoParentSour
       const result = change(item, adultOf(current, actor));
       if ("error" in result) throw new PlanError(result.error);
       if (result.changed) tx.set(ref, JSON.parse(JSON.stringify(result.item)));
-      return coParentDateView(result.item, actor.uid);
+      return grantedDateView(result.item, actor.uid, grantedChildIds, kids);
     });
   }
 }

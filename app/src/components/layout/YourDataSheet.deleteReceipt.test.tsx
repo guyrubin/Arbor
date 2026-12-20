@@ -131,6 +131,28 @@ describe.each(["en", "he"] as const)("delete receipt (%s)", (lang) => {
     expect(byTestId(tree, "delete-receipt-ledger")).toBeUndefined();
   });
 
+  it.each(["initial", "retry"])("rejects a sibling's receipt on the %s attempt", async (attempt) => {
+    h.lang = lang;
+    const sibling = { ...receipt(ledger()), childId: "child-ab" };
+    let tree = await eraseWith(attempt === "initial" ? sibling : receipt(ledger({ "storage:books": "not-reached" })));
+    if (attempt === "retry") {
+      h.deleteChild = vi.fn(async () => sibling);
+      await byTestId(tree, "delete-receipt-retry").props.onClick();
+      await tick();
+      tree = render();
+    }
+    expect(titleOf(tree)).toBe(t("elev.learnCare.receipt.unfinishedTitle"));
+    expect(device.getItem("arbor.pendingErase")).not.toContain("child-ab");
+    byTestId(tree, "delete-receipt-save").props.onClick();
+    expect((h.downloads[0][1] as DeletionReceipt).childId).toBe("child-a");
+    h.deleteChild = vi.fn(async () => receipt(ledger()));
+    await byTestId(tree, "delete-receipt-retry").props.onClick();
+    await tick();
+    expect(h.deleteChild).toHaveBeenCalledWith("child-a");
+    expect(titleOf(render())).toBe(t("sec.sharing.receipt.title"));
+    expect(device.getItem("arbor.pendingErase")).toBeNull();
+  });
+
   it("a missing registered store cannot show the finished receipt", async () => {
     h.lang = lang;
     const missing = ledger();
@@ -216,6 +238,26 @@ describe.each(["en", "he"] as const)("an unfinished erase survives close and reo
   const unfinished = () => receipt(ledger({ "server:memoryEvents": "not-reached", "server:familyChildRef": "not-reached" }), { memoryEvents: 0 });
   const buttonWith = (tree: any, label: string) => elements(byTestId(tree, "delete-receipt")).find((e) => e.type === "button" && text(e.props.children).includes(label));
   const menuItems = (tree: any) => elements(byTestId(tree, "your-data-sheet").props.children).filter((e) => e.type === "button" || e.type === "p");
+
+  it("B-BOOK-20: an omitted book cache remains actionable after the sheet closes", async () => {
+    h.lang = lang;
+    const partial = ledger();
+    delete partial["device:bookAssets"];
+    let tree = await eraseWith(receipt(partial));
+    expect(titleOf(tree)).toBe(t("elev.learnCare.receipt.unfinishedTitle"));
+    byTestId(tree, "delete-receipt-close").props.onClick();
+    render(false);
+    const offer = byTestId(render(true), "finish-erase-btn");
+    expect(text(offer.props.children).trim()).toBe(t("elev.learnCare.receipt.finish"));
+    expect(device.getItem("arbor.pendingErase")).not.toContain("Synthetic");
+    h.deleteChild = vi.fn(async () => receipt(ledger()));
+    await offer.props.onClick();
+    await tick();
+    tree = render();
+    expect(h.deleteChild).toHaveBeenCalledWith("child-a");
+    expect(titleOf(tree)).toBe(t("sec.sharing.receipt.title"));
+    expect(device.getItem("arbor.pendingErase")).toBeNull();
+  });
 
   it("close → reopen: the offer comes first, one nameless line, its own icon; the retry completes and the offer is gone", async () => {
     h.lang = lang;

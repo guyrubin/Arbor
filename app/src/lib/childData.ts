@@ -416,10 +416,15 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
       try {
         const rows: unknown = JSON.parse(localStorage.getItem(key) || "[]");
         localStorage.removeItem(key);
-        sinks[subcollectionSinkId(name)] = Array.isArray(rows) ? rows.length : 0;
+        // A storage adapter can silently retain a key. Count only a verified removal.
+        sinks[subcollectionSinkId(name)] = localStorage.getItem(key) === null
+          ? (Array.isArray(rows) ? rows.length : 0) : "not-reached";
       } catch {
-        /* ignore */
-        try { localStorage.removeItem(key); sinks[subcollectionSinkId(name)] = "cleared"; } catch { sinks[subcollectionSinkId(name)] = "not-reached"; }
+        /* Malformed/unreadable rows may still be removable; verify the fallback too. */
+        try {
+          localStorage.removeItem(key);
+          sinks[subcollectionSinkId(name)] = localStorage.getItem(key) === null ? "cleared" : "not-reached";
+        } catch { sinks[subcollectionSinkId(name)] = "not-reached"; }
       }
     }
     // A2-03: the household's dates on this device, as above (the erase record written first).
@@ -431,7 +436,10 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
       const { rewrite, remove } = householdAfterChildErase(rows, childId);
       if (remove.length + rewrite.length > 0) {
         const changed = new Map(rewrite.map((r) => [r.id, r] as const));
-        localStorage.setItem(key, JSON.stringify(rows.filter((r) => !remove.includes(r.id)).map((r) => changed.get(r.id) ?? r)));
+        const expected = JSON.stringify(rows.filter((r) => !remove.includes(r.id)).map((r) => changed.get(r.id) ?? r));
+        localStorage.setItem(key, expected);
+        // A silent storage refusal must not turn into a successful household erase.
+        if (localStorage.getItem(key) !== expected) throw new Error("household erase write not verified");
       }
       sinks["household:planDates"] = remove.length + rewrite.length;
     } catch {
@@ -444,7 +452,11 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
       const list: unknown = JSON.parse(localStorage.getItem(SANDBOX_PROFILES_KEY) || "[]");
       const rows = Array.isArray(list) ? list : [];
       const kept = rows.filter((p) => !(p && typeof p === "object" && (p as { id?: unknown }).id === childId));
-      if (kept.length !== rows.length) localStorage.setItem(SANDBOX_PROFILES_KEY, JSON.stringify(kept));
+      if (kept.length !== rows.length) {
+        const expected = JSON.stringify(kept);
+        localStorage.setItem(SANDBOX_PROFILES_KEY, expected);
+        if (localStorage.getItem(SANDBOX_PROFILES_KEY) !== expected) throw new Error("profile erase write not verified");
+      }
       sinks.profile = rows.length - kept.length;
     } catch {
       sinks.profile = "not-reached";
@@ -487,9 +499,13 @@ export async function eraseEverything(uid: string | undefined, childId: string):
   let plan: PlanCounts | undefined;
   try {
     const res = await api.privacyErase(childId);
-    if (res?.erased) counts = res.erased;
-    recordServerSinks(sinks, res);
-    plan = res?.familyPlan; // H05 S2: merged below
+    // Bind the whole server response, including Storage and plan counts,
+    // to the child being erased. A missing or mismatched id leaves it pending.
+    if (res && "childId" in res && res.childId === childId) {
+      if (res.erased) counts = res.erased;
+      recordServerSinks(sinks, res);
+      plan = res.familyPlan;
+    }
   } catch {
     /* best effort: client wipe still proceeds, receipt reports zeros */
   }

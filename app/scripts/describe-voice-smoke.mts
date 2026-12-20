@@ -32,6 +32,33 @@ const TOKEN_SHAPE = /^\d{13}\.[a-f0-9]{64}$/;
 /** At Cloud TTS's default MP3 rate (32 kbit/s) 4 KB is ~1 s: a spoken question, not a stub. */
 export const MIN_QUESTION_AUDIO_BYTES = 4096;
 
+/** The voice route releases one screened sentence per delta. Metadata,
+ * diagnostics and failed streams must not count as remembered context. */
+export function screenedVoiceContinuity(stream: string): boolean {
+  let text = "";
+  let done = false;
+  try {
+    for (const block of stream.split(/\r?\n\r?\n/)) {
+      if (!block.trim() || block.startsWith(":")) continue;
+      const event = /^event: *([^\r\n]+)/m.exec(block)?.[1];
+      const data = JSON.parse(/^data: *(.+)$/m.exec(block)?.[1] ?? "");
+      if (done || event === "error") return false;
+      if (event === "done") {
+        // /voice reports a crisis as done.escalation. A previous screened
+        // sentence must never turn a stopped reply into a continuity pass.
+        if (!data || typeof data !== "object" || Array.isArray(data)
+            || data.outputBlocked || data.escalation || data.escalationRequired) return false;
+        done = true;
+      }
+      if (event === "delta") {
+        if (typeof data.text !== "string" || data.tts?.text !== data.text.trim() || !TOKEN_SHAPE.test(data.tts.token)) return false;
+        text += data.text;
+      }
+    }
+    return done && /\bshoes?\b/i.test(text);
+  } catch { return false; }
+}
+
 /** MP3: an ID3 tag or an MPEG audio frame sync at the start. */
 export function looksLikeMp3(bytes: Uint8Array): boolean {
   if (bytes.length < 4) return false;
@@ -44,9 +71,11 @@ export async function describeVoiceRows(call: Call, check: Check, childProfile: 
     const draft = await call("describe-child", { text: DESCRIBE_OPENINGS[language], childProfile, language, keptItems: [] });
     const question = typeof draft.data?.nextQuestion === "string" ? draft.data.nextQuestion.trim() : "";
     const token = draft.data?.nextQuestionToken;
-    check(`Describe follow-up question ${language}`, draft.status === 200 && !!question && draft.data.nextQuestionLang === language && typeof token === "string" && TOKEN_SHAPE.test(token),
+    const valid = draft.status === 200 && draft.ms < 25000 && !!question && draft.data.nextQuestionLang === language
+      && typeof token === "string" && TOKEN_SHAPE.test(token);
+    check(`Describe follow-up question ${language}`, valid,
       { status: draft.status, ms: draft.ms, chars: question.length, lang: draft.data?.nextQuestionLang, token: typeof token === "string" && TOKEN_SHAPE.test(token) });
-    if (!question) continue;
+    if (!valid) continue;
     // Exactly the client's call (lib/naturalVoice primeNaturalAudio → requestTtsAudio).
     const speech = await call("tts", { text: question, language, screenedToken: token });
     const b64 = typeof speech.data?.audio === "string" ? speech.data.audio : "";
