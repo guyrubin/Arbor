@@ -92,6 +92,16 @@ describe("H21 Care: the circle and one visit screen", () => {
     // Counts, never verdicts.
     expect(html).not.toMatch(/\d+\s?%|score|behind|delay/i);
   });
+  it.each(["en", "he"] as const)("%s: a short desktop shows the review before the room action, then the fortnight", (lang) => {
+    h.composition = "desk"; h.locale = lang; h.short = true;
+    const html = renderToStaticMarkup(<CareHome />);
+    const at = (id: string) => html.indexOf(`data-testid="${id}"`);
+    expect(at("care-preview")).toBeGreaterThan(0);
+    expect(at("care-show-room")).toBeGreaterThan(at("care-preview"));
+    expect(at("care-strip")).toBeGreaterThan(at("care-show-room"));
+    expect(html.match(/data-testid="care-strip"/g)).toHaveLength(1);
+    expect(html.match(/data-primary-move="show-visit-screen"/g)).toHaveLength(1);
+  });
   it("one filled button per card", () => {
     const html = renderToStaticMarkup(<CareHome />);
     for (const card of cards(html)) expect((card.split(/class="c2-card|class="c2-pv/)[0].match(/c2-btn fill/g) ?? []).length).toBeLessThanOrEqual(1);

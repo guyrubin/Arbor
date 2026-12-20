@@ -57,8 +57,8 @@ describe("B-GA-39 release boundary", () => {
     expect(deploy).toContain("needs: [ci, capture]");
     expect(deploy).toContain("if: github.ref == 'refs/heads/main' &&");
     const ordered = ["gcloud builds submit", "node scripts/candidate-journeys.mjs", 'echo "revision=', "environment: production",
-      "name: Build client", 'ai-production-smoke.mts "$GITHUB_SHA"', '--candidate "$CANDIDATE_REVISION"', "Deploy Firestore indexes",
-      'node app/scripts/candidate-tag.mjs "$CANDIDATE_REVISION"', "gcloud run services update-traffic", "verify-live-release.mjs"];
+      "name: Build client", 'ai-production-smoke.mts "$GITHUB_SHA"', '--candidate "$CANDIDATE_REVISION"', "Deploy Firestore indexes", "--only firestore:rules",
+      'node app/scripts/candidate-tag.mjs "$CANDIDATE_REVISION"', "gcloud run services update-traffic", "--only hosting ", "verify-live-release.mjs"];
     let previous = -1;
     for (const value of ordered) {
       const at = deploy.indexOf(value);

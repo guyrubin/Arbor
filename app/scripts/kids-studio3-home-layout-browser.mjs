@@ -130,6 +130,12 @@ try {
         const id = patch.make ? 's3-make' : 's3-all-games';
         await page.locator(`[aria-controls="${id}"]`).click();
         await page.locator(`#${id} .s3-sheet__close:focus`).waitFor();
+        // The dialog can receive focus while Suspense still shows the fallback.
+        // Check the same mounted maker covers as the Studio interaction sweep.
+        if (patch.make) await page.waitForFunction(() => {
+          const covers = [...document.querySelectorAll('#s3-make [data-maker-cover]')];
+          return covers.length > 0 && covers.every(el => el.childElementCount > 0);
+        }, undefined, { timeout: 15_000 });
       }
       const m = await page.evaluate((action) => {
         const r = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') return null; return { x: b.x, y: b.y, width: b.width, height: b.height }; };
