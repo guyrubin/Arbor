@@ -154,7 +154,13 @@ export async function recordChildErase(uid: string | null | undefined, childId: 
     });
     return;
   }
-  localStorage.setItem(migrationErasedKey, JSON.stringify(addErased(readSandboxErased(), childId, nowIso, listed)));
+  const expected = JSON.stringify(addErased(readSandboxErased(), childId, nowIso, listed));
+  localStorage.setItem(migrationErasedKey, expected);
+  // A silently refused write must not allow an erase receipt to claim that the
+  // stale-carry barrier was recorded. The caller keeps the household sink pending.
+  if (localStorage.getItem(migrationErasedKey) !== expected) {
+    throw new Error("sandbox child erase record write not verified");
+  }
 }
 
 /** One child's old rows of `legacyName` (Firestore when signed in, this device otherwise). */
