@@ -1,3 +1,4 @@
+import { useHeroImageFailure } from "../ui/useHeroImageFailure";
 import React, { useState, type CSSProperties } from "react";
 import { Icon } from "../ui/Icon";
 import { ArborMascot } from "../ui/ArborMascot";
@@ -25,7 +26,7 @@ export function StoryArtwork(props: {
 function StoryArtworkImage({ art, lang, heroUrl, heroName, decision = false, guideOutside = false }: Parameters<typeof StoryArtwork>[0]) {
   const [failedAttempt, setFailedAttempt] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [failedHero, setFailedHero] = useState<string | null>(null);
+  const [failedHero, setFailedHero] = useHeroImageFailure<string | null>(null);
   const unavailable = failedAttempt === attempt;
   const retrySuffix = attempt ? `?picture-retry=${attempt}` : "";
   const currentArt = { ...art, src: art.src + retrySuffix, src480: art.src480 + retrySuffix };
