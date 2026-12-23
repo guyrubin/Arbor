@@ -123,7 +123,7 @@ import { buildConsultRequest, type ConsultStore } from "../server/consultRequest
 import { IMAGE_ALLOWANCE, imageFailureResponse } from "../server/imageQuota.js";
 import { childNamesFrom, letteredWithoutNames, replaceNames } from "../server/imagePromptNames.js";
 import { createHeroPoseHandler, createHeroPoseSource, type HeroPoseSource } from "../server/heroPoseRoute.js";
-import { decideLive, LIVE_VERTEX_EU_PROVIDER } from "../ai/liveResidency.js";
+import { decideLive, liveExceptionDeadline, LIVE_VERTEX_EU_PROVIDER } from "../ai/liveResidency.js";
 import { accessEnded, cohortTagFor, resolveEntitlement, sendDeferredTrialEnded, COACH_METER, TRIAL_DAYS, type EntitlementStore } from "../server/entitlements.js";
 import type { ReferralStore } from "../server/referral.js";
 import { redemptionViaOf } from "../lib/offers.js";
@@ -2213,13 +2213,15 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
   });
   router.post("/live/token", async (req, res) => {
     const live = decideLive(config);
+    const denyResidency = () => {
+      logger.warn("Live denied by the realtime residency policy", { requestId: requestIdOf(req), exception_until: config.liveGlobalExceptionUntil ?? null });
+      alerts.record("live_unavailable", "residency_denied");
+      res.status(503).json({ available: false, code: "live_residency_denied", reason: "Live voice is not available in this region right now." });
+    };
     if (!live.available) {
       if (live.reason === "policy_denied") {
-        // B-PROV-01: residency refused (prod, exception lapsed, no EU path).
         // 503 → the client takes the EU STT → text → TTS loop.
-        logger.warn("Live denied by the realtime residency policy", { requestId: requestIdOf(req), exception_until: config.liveGlobalExceptionUntil ?? null });
-        alerts.record("live_unavailable", "residency_denied");
-        res.status(503).json({ available: false, code: "live_residency_denied", reason: "Live voice is not available in this region right now." });
+        denyResidency();
         return;
       }
       res.json({ available: false, reason: "Gemini Live is not enabled on this server." });
@@ -2304,6 +2306,17 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       return;
     }
     const { reservation } = reserved;
+    // B-GA-06. A renewal can overlap the current slice. Refuse a global
+    // reservation that does not fit rather than charging for a shorter token.
+    const deadline = liveExceptionDeadline(live.exceptionUntil);
+    const outsideException = (now = Date.now()) => live.exceptionUntil !== undefined &&
+      (deadline === undefined || !Number.isFinite(now) || reservation.expiresAt > deadline || now >= deadline);
+    const refuseUnminted = async () => {
+      await liveBudget.cancel(familyId, reservation.day, reservation.id)
+        .catch((error) => logger.error("Live budget release failed", error, { requestId: requestIdOf(req) }));
+      denyResidency();
+    };
+    if (outsideException()) return refuseUnminted();
     const expireTime = new Date(reservation.expiresAt).toISOString();
     // B-AIOPS-02: a caller that hangs up before the token is delivered never
     // holds it, so its reservation is released (a server fact, not a report).
@@ -2332,6 +2345,9 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       const liveContext = liveContextWithoutNames(companionContext, companionContext.profile?.name);
       const systemInstruction = buildLiveSystemInstruction(req.body?.language, liveContext);
       const speechConfig = liveSpeechConfig(req.body?.language, req.body?.voice);
+      // Context assembly can cross midnight. No global dispatch after expiry.
+      const mintAt = Date.now();
+      if (outsideException(mintAt)) return refuseUnminted();
       let mintTimer: ReturnType<typeof setTimeout> | undefined;
       const token = await Promise.race([ai.authTokens.create({
         config: {
@@ -2340,7 +2356,7 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
           // rejects messages after it. A new session may start on the token
           // only in the next minute, so a parked token cannot be spent later.
           expireTime,
-          newSessionExpireTime: new Date(Date.now() + 60_000).toISOString(),
+          newSessionExpireTime: new Date(Math.min(mintAt + 60_000, deadline ?? Infinity)).toISOString(),
           // FW-NEW-P0: pin the persona, voice, and transcription-on INTO the
           // token's constraints at mint time. The Live API rejects a connect
           // config that conflicts with these, so a modified client cannot
@@ -2367,6 +2383,8 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
           .catch((cancelError) => logger.error("Live budget release failed", cancelError, { requestId: requestIdOf(req) }));
         return;
       }
+      // Never deliver a stale provider response. A minted hold is not refundable.
+      if (outsideException()) return denyResidency();
       // The pinned instruction/speechConfig are echoed back so the client's
       // connect config stays byte-identical to the pin (cosmetic — the token
       // constraints are authoritative).
@@ -2379,6 +2397,7 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       } catch (error) {
         logger.error("Live usage session creation failed", error, { requestId: requestIdOf(req) });
       }
+      if (outsideException()) return denyResidency();
       // B-AIOPS-03: a delivered token is the mint path's healthy signal, and
       // its reserved slice is the spend the prepay balance is read from.
       alerts.ok("live_unavailable", ["mint_failed", "eu_mint_failed", "residency_denied", "budget_store_unavailable"]);
