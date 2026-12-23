@@ -11,11 +11,9 @@ export type EscalationMatch = {
   resources: string;
 };
 
-// Universal first instruction. Always lead with emergency services; named
-// national lines follow. 112 is the emergency number across the EU (NL, BE) and
-// reaches emergency services from mobiles in Israel; findahelpline.com is a
-// reliable international directory when a local number isn't listed here.
-const EMERGENCY = "If anyone is in immediate danger, call emergency services now: **112** (EU / NL / BE / mobile in Israel) or **911** (US). In Israel, ambulance (Magen David Adom) is **101**, police **100**.";
+// Keep emergency numbers specific to their verified region. The EU-wide
+// service does not establish which calls an Israeli mobile network routes.
+const EMERGENCY = "If anyone is in immediate danger, call emergency services now: **112** (EU, including NL and BE) or **911** (US). In Israel, ambulance (Magen David Adom) is **101**, police **100**.";
 const FIND_LOCAL = "Find a local helpline: https://findahelpline.com";
 
 export const escalationCategories: {
@@ -52,8 +50,8 @@ export const escalationCategories: {
     category: "abuse_or_unsafe_home",
     label: "abuse, violence, neglect, or unsafe home concern",
     resources: [
-      "If a child is in immediate danger, call **112** (EU / mobile in Israel), **100** (Israel police) or **911** (US) now.",
-      "- 🇮🇱 Israel — Ministry of Welfare hotline (family violence and child protection): **118** (24/7, free) · Police child protection: **100** · online child protection (Lametayel/105): **105**",
+      "If a child is in immediate danger, call **112** (EU), **100** (Israel police) or **911** (US) now.",
+      "- 🇮🇱 Israel — Ministry of Welfare hotline (family violence and child protection): **118** · Police emergencies: **100** · Israel Police, online harm to children: **105**",
       "- 🇳🇱 Netherlands — Veilig Thuis (abuse & domestic violence): **0800-2000** (free, 24/7)",
       "- 🇧🇪 Belgium — **1712** (violence & abuse, NL) · SOS Enfants (FR)",
       "- 🇺🇸 US — Childhelp National Child Abuse Hotline: **1-800-422-4453**",
@@ -69,7 +67,7 @@ export const escalationCategories: {
     category: "medical_urgent",
     label: "urgent medical symptom",
     resources: [
-      "Call emergency services now: **112** (EU / mobile in Israel), **101** (Israel ambulance / MDA) or **911** (US).",
+      "Call emergency services now: **112** (EU), **101** (Israel ambulance / MDA) or **911** (US).",
       "- 🇳🇱 Netherlands — Emergency **112**; for non-life-threatening, the out-of-hours GP (huisartsenpost).",
       "- 🇧🇪 Belgium — Emergency **112**; Poison Control (Antigifcentrum): **070 245 245**.",
       "- For a suspected poisoning, contact your local poison-control centre immediately.",
@@ -101,7 +99,7 @@ export const escalationCategories: {
     category: "caregiver_distress",
     label: "caregiver distress or risk of caregiver harm",
     resources: [
-      "You matter too. If you feel you might harm yourself or your child, call **112** / **911** now, or step away to a safe space and call someone you trust.",
+      "You matter too. If you feel you might harm yourself or your child, call emergency services now: **112** (EU), **911** (US), **100** (Israel police) or **101** (Israel ambulance). Move to safety and ask someone you trust for help.",
       "- 🇮🇱 Israel — ERAN emotional first aid: **1201**",
       "- 🇳🇱 Netherlands — 113 Suicide Prevention: **0800-0113**",
       "- 🇧🇪 Belgium — Zelfmoordlijn: **1813**",
@@ -238,11 +236,10 @@ ${renderHelplineLinksMarkdown()}`;
  *   be_1712 1712   1712.be (violence/abuse line; opening hours not recorded, see the record)
  *   us_988 988 · us_911 911   988lifeline.org
  * Added 2026-10-06 (B-CAREPRO-45) — child-protection line per supported country:
- *   il_welfare 118   gov.il Ministry of Welfare "מוקד מידע וסיוע 118" (child-protection
- *                    role to confirm on gov.il at the next run: B-GA-04 record, row il_welfare)
- *                    (gov.il/he/service/contact-the-ministry-of-labor-welfare-and-social-services);
- *                    family-violence calls incl. violence against children, staffed around
- *                    the clock (gov.il/he/pages/molsa-news-violence-and-delinquency-domestic-violence-21112022)
+ *   il_welfare 118   Israel Ministry of Welfare, violence reports and referrals
+ *                    me.health.gov.il/parenting/learn-more/family-parental-welfare/warning-signs-of-domestic-violence/
+ *                    Avoid unconditional hours (gov.il/he/pages/molsa-118).
+ *   il_105 105       Israel Police, online harm to children (police.gov.il/join/unit-105)
  *   nl_veiligthuis 0800-2000   veiligthuis.nl ("Bel gratis … 0800-2000", "24/7 … bereikbaar")
  *   be_1712 1712     1712.be ("geweld, misbruik en kindermishandeling"; hours unsourced, not displayed)
  *   us_childhelp 1-800-422-4453   childhelphotline.org (Childhelp National Child Abuse Hotline)
