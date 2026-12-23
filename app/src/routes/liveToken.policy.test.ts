@@ -7,7 +7,7 @@
  * exception (LIVE_GLOBAL_EXCEPTION_UNTIL), and the Vertex `eu` attempt sits
  * behind LIVE_VERTEX_EU. Driven against the REAL router with a stubbed SDK.
  */
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import express from "express";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
@@ -29,6 +29,7 @@ vi.mock("@google/genai", async (importOriginal) => {
   };
 });
 
+import { MemoryLiveBudgetStore } from "../server/liveBudget.js";
 import { createApiRouter } from "./api.js";
 import { createTestConfig } from "../testConfig.js";
 import type { ArborConfig } from "../config/env.js";
@@ -50,7 +51,11 @@ const servers: Server[] = [];
 afterAll(async () => {
   await Promise.all(servers.map((s) => new Promise<void>((res, rej) => s.close((e) => (e ? rej(e) : res())))));
 });
+afterEach(() => { vi.useRealTimers(); });
 beforeEach(() => {
+  // Pin the existing relative-day cases inside the approved window, even after it closes.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-15T12:00:00.000Z"));
   sdk.ctor.mockClear();
   sdk.create.mockClear();
   sdk.create.mockImplementation(async () => ({ name: "ephemeral-token-name" }));
@@ -59,13 +64,13 @@ beforeEach(() => {
 const DAY = 86_400_000;
 const isoDay = (offsetDays: number) => new Date(Date.now() + offsetDays * DAY).toISOString().slice(0, 10);
 
-async function serve(over: Partial<ArborConfig>): Promise<string> {
+async function serve(over: Partial<ArborConfig>, liveBudgetStore?: MemoryLiveBudgetStore): Promise<string> {
   const config = createTestConfig({ arborEnv: "prod", liveEnabled: true, geminiApiKey: "test-key", ...over });
   const entitlementStore = createEntitlementStore(config);
   const app = express();
   app.use(express.json());
   app.use("/api", createApiRouter({
-    config,
+    config, liveBudgetStore,
     modelProvider: { generateJson: async () => ({}) } as unknown as ModelProvider,
     memoryStore: new LocalMemoryStore(),
     shareStore: new LocalShareStore(),
@@ -84,9 +89,9 @@ async function serve(over: Partial<ArborConfig>): Promise<string> {
 }
 const availability = async (base: string) => (await fetch(`${base}/api/live/availability`)).json() as Promise<Record<string, unknown>>;
 // B-PROV-12: the client acknowledges the notice the availability probe names.
-const token = async (base: string) => {
+const token = async (base: string, renewOf?: string) => {
   const notice = (await availability(base)).notice as { id?: string } | undefined;
-  const res = await fetch(`${base}/api/live/token`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ noticeAck: notice?.id }) });
+  const res = await fetch(`${base}/api/live/token`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ noticeAck: notice?.id, renewOf }) });
   return { status: res.status, body: (await res.json()) as Record<string, unknown> };
 };
 
@@ -128,6 +133,99 @@ describe("B-PROV-01 · production Live under the dated residency exception", () 
   it("the exception's last day still admits (end of day, UTC)", async () => {
     const base = await serve({ liveGlobalExceptionUntil: isoDay(0) });
     expect((await availability(base)).available).toBe(true);
+  });
+});
+
+describe("B-GA-06 · the global voice exception covers the entire token", () => {
+  const end = Date.parse("2027-04-01T00:00:00.000Z");
+  const global = { liveGlobalExceptionUntil: LIVE_GLOBAL_EXCEPTION_UNTIL };
+
+  it.each(["2027-02-29", "2027-02-31", "2027-04-01", "2099-12-31"])("refuses invalid or unauthorized dates (%s)", async until => {
+    const base = await serve({ liveGlobalExceptionUntil: until });
+    expect(await availability(base)).toEqual({ available: false });
+    expect((await token(base)).status).toBe(503);
+    expect(sdk.create).not.toHaveBeenCalled();
+    expect(liveExceptionFromEnv(until)).toBeUndefined();
+  });
+
+  it("admits the last full minute and bounds both provider timestamps", async () => {
+    vi.setSystemTime(end - 60_000);
+    sdk.ctor.mockImplementationOnce(() => { vi.setSystemTime(end - 59_000); });
+    const base = await serve(global);
+    const { status, body } = await token(base);
+    expect(status).toBe(200);
+    const limit = new Date(end).toISOString();
+    expect(body.expiresAt).toBe(limit);
+    expect(sdk.create).toHaveBeenCalledWith(expect.objectContaining({
+      config: expect.objectContaining({ expireTime: limit, newSessionExpireTime: limit }),
+    }));
+  });
+
+  it.each(["2027-03-31", "2027-01-31"])("refuses a slice that would straddle %s and unwinds the unminted hold", async until => {
+    vi.setSystemTime(Date.parse(until + "T23:59:59.000Z"));
+    const budget = new MemoryLiveBudgetStore();
+    const base = await serve({ liveGlobalExceptionUntil: until }, budget);
+    const { status, body } = await token(base);
+    expect(status).toBe(503);
+    expect(body).toMatchObject({ available: false, code: "live_residency_denied" });
+    expect(sdk.ctor).not.toHaveBeenCalled();
+    expect(sdk.create).not.toHaveBeenCalled();
+    for (const doc of budget.days.values()) expect(Object.keys(doc.reservations)).toHaveLength(0);
+  });
+
+  it("retains the open parent session but releases its overlapping renewal before dispatch", async () => {
+    vi.setSystemTime(end - 90_000);
+    const budget = new MemoryLiveBudgetStore();
+    const base = await serve(global, budget);
+    const first = await token(base);
+    const sessionId = first.body.usageSessionId as string;
+    expect(sessionId).toBeTruthy();
+    const opened = await fetch(`${base}/api/live/usage`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId, event: "opened" }),
+    });
+    expect(opened.status).toBe(200);
+    vi.setSystemTime(end - 60_000);
+    expect((await token(base, sessionId)).status).toBe(503);
+    expect(sdk.create).toHaveBeenCalledOnce();
+    const holds = [...budget.days.values()].flatMap(doc => Object.values(doc.reservations));
+    expect(holds).toHaveLength(1);
+    expect(holds[0].renewedBy).toBeUndefined();
+    expect(holds[0].expiresAt).toBe(end - 30_000);
+  });
+
+  it("rechecks before dispatch if preparing the session spans the cutoff", async () => {
+    vi.setSystemTime(end - 60_000);
+    sdk.ctor.mockImplementationOnce(() => { vi.setSystemTime(end); });
+    const base = await serve(global);
+    expect((await token(base)).status).toBe(503);
+    expect(sdk.ctor).toHaveBeenCalledOnce();
+    expect(sdk.create).not.toHaveBeenCalled();
+  });
+
+  it("does not deliver a provider response after the exception closes", async () => {
+    vi.setSystemTime(end - 60_000);
+    sdk.create.mockImplementationOnce(async () => {
+      vi.setSystemTime(end);
+      return { name: "late-fixture" };
+    });
+    const base = await serve(global);
+    const { status, body } = await token(base);
+    expect(status).toBe(503);
+    expect(body).not.toHaveProperty("token");
+    expect(sdk.create).toHaveBeenCalledOnce();
+  });
+
+  it("denies at midnight while EU still mints without a global notice", async () => {
+    vi.setSystemTime(end);
+    const base = await serve(global);
+    expect(await availability(base)).toEqual({ available: false });
+    expect((await token(base)).status).toBe(503);
+    expect(sdk.create).not.toHaveBeenCalled();
+    const eu = await serve({ ...global, liveVertexEu: true, liveVertexLocation: "europe-west4", gcpProjectId: "fixture" });
+    expect(await availability(eu)).toEqual({ available: true, notice: { id: "google-eu-realtime-v1" } });
+    expect((await token(eu)).status).toBe(200);
+    expect(sdk.ctor).toHaveBeenCalledExactlyOnceWith({ vertexai: true, location: "europe-west4", project: "fixture" });
   });
 });
 
