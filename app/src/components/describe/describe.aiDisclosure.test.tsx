@@ -49,5 +49,9 @@ describe.each([["en", "he"], ["he", "en"]] as const)("UI %s, AI %s", (ui, ai) =>
     expect(html).toContain(line(ui));
     expect(html).not.toContain(line(ai));
     expect(html.indexOf("data-ai-disclosure")).toBeGreaterThan(html.indexOf('data-testid="describe-answer-text"'));
+    const id = html.match(/<p id="([^"]+)" class="companion-composer-foot" data-ai-disclosure/)?.[1];
+    expect(id).toBeTruthy();
+    expect(html.match(/<textarea[^>]*data-testid="describe-answer-text"[^>]*>/)?.[0]).toContain(`aria-describedby="${id}"`);
+    expect(html.match(/<button[^>]*data-testid="describe-answer-send"[^>]*>/)?.[0]).toContain(`aria-describedby="${id}"`);
   });
 });

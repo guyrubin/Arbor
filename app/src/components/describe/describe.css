@@ -44,3 +44,18 @@
 .describe-turn .describe-ask { font-size: var(--fs-body); padding: 10px 12px; border-radius: 14px; background: var(--arbor-lav-soft); color: var(--arbor-lav-ink); max-width: 92%; }
 .describe-answer { margin: 0; padding: 10px 12px; border-radius: 14px; background: var(--arbor-paper-deep); border: 1px solid var(--arbor-rule); font-size: var(--fs-body); line-height: 1.45; max-width: 92%; align-self: flex-end; overflow-wrap: anywhere; white-space: pre-wrap; }
 .describe-answer-box { display: flex; flex-direction: column; gap: 8px; }
+
+/* A short sheet must show the AI notice before the first tap. Keep one
+   description per composer and leave focusable controls in tab order. */
+@media (max-height: 850px) {
+  .describe-modal .describe-surface > .describe-ask { order: -2; }
+  .describe-modal .describe-surface > [data-ai-disclosure],
+  .describe-modal .describe-answer-box > [data-ai-disclosure] { order: -1; }
+  .describe-modal .describe-surface > .describe-hints { order: 1; }
+  .describe-modal .describe-surface > .describe-fills { order: 2; }
+}
+@media (max-height: 660px) {
+  .describe-modal, .describe-modal .describe-surface { gap: 8px; }
+  .describe-modal .describe-surface .describe-field textarea { block-size: calc(3lh + 22px); }
+  .describe-modal .describe-surface[data-voice] .describe-field textarea { block-size: calc(2lh + 22px); }
+}

@@ -31,20 +31,21 @@ function AnswerBox({ turn, lang, busy, onSend, onSkip, onDone, onListen, failure
 }) {
   const { t, uiLang } = useLanguage();
   const fieldId = useId();
+  const disclosureId = useId();
   const [answer, setAnswer] = useState(turn.answer ?? "");
   const [viaMic, setViaMic] = useState(false);
   return <div className="describe-answer-box" data-testid="describe-answer-box">
     <label className="describe-field" htmlFor={fieldId}>
       <span className="sr-only">{t("elev.describe.answerField")}</span>
-      <textarea id={fieldId} rows={3} maxLength={DESCRIBE_TEXT_MAX} dir="auto" value={answer} disabled={busy}
+      <textarea id={fieldId} aria-describedby={disclosureId} rows={3} maxLength={DESCRIBE_TEXT_MAX} dir="auto" value={answer} disabled={busy}
         onChange={(event) => setAnswer(event.target.value)} data-testid="describe-answer-text" />
     </label>
     <div className="describe-row">
       <DictateButton lang={lang} value={answer} onChange={setAnswer} disabled={busy} label={t("elev.describe.speak")} aria={t("elev.describe.speak")}
-        testId={`describe-answer-mic-${turn.id}`} onListen={onListen} onVoiceText={() => setViaMic(true)} dataUse={false} />
+        disclosureId={disclosureId} testId={`describe-answer-mic-${turn.id}`} onListen={onListen} onVoiceText={() => setViaMic(true)} dataUse={false} />
       <div className="describe-actions">
         {/* After a failed send the recovery card's Retry is the one send (same words). */}
-        {!failure && <button type="button" className="describe-secondary" disabled={busy || !answer.trim()} onClick={() => onSend(answer, viaMic)} data-testid="describe-answer-send">
+        {!failure && <button type="button" className="describe-secondary" disabled={busy || !answer.trim()} onClick={() => onSend(answer, viaMic)} aria-describedby={disclosureId} data-testid="describe-answer-send">
           {busy ? t("elev.describe.adding") : t("elev.describe.answer")}
         </button>}
         <button type="button" className="describe-link" disabled={busy} onClick={onSkip} data-testid="describe-question-skip">{t("elev.describe.skipQuestion")}</button>
@@ -55,7 +56,7 @@ function AnswerBox({ turn, lang, busy, onSend, onSkip, onDone, onListen, failure
         (Skip and "Done" above stay the ways on without AI). */}
     {failure && !busy && <AiRecoveryCard failure={failure} onRetry={answer.trim() ? () => onSend(answer, viaMic) : undefined} testId="describe-followup-recovery" />}
     {/* B-GA-11: the conversation goes on here, so the Art. 50 line stays at its foot. */}
-    <AiDisclosureLine language={uiLang === "he" ? "he" : "en"} />
+    <AiDisclosureLine language={uiLang === "he" ? "he" : "en"} id={disclosureId} />
   </div>;
 }
 
