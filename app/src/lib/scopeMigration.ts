@@ -55,6 +55,23 @@ const readSandboxMarker = (name: string): ScopeMarker =>
 const erasedRef = (uid: string) => doc(db!, `users/${uid}/${SCOPE_MIGRATIONS_COLLECTION}`, ERASED_CHILDREN_DOC);
 const readSandboxErased = (): ErasedChildren => parseErased(readJson(migrationErasedKey));
 
+// Unlike the display reader, a read-modify-write must never treat damaged
+// history as empty. Preserve every sibling marker or leave this sink pending.
+function readSandboxEraseHistoryForWrite(): ErasedChildren {
+  const raw = localStorage.getItem(migrationErasedKey);
+  if (raw === null) return {};
+  const invalid = () => new Error("sandbox child erase history unreadable");
+  let value: unknown;
+  try { value = JSON.parse(raw); } catch { throw invalid(); }
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw invalid();
+  const parsed = parseErased(value);
+  for (const [id, stamp] of Object.entries(value)) {
+    if (!Object.hasOwn(parsed, id) || typeof stamp !== "string" || parsed[id] !== stamp ||
+        !Number.isFinite(Date.parse(stamp)) || new Date(stamp).toISOString() !== stamp) throw invalid();
+  }
+  return parsed;
+}
+
 /** The erase record (Firestore when signed in, this device otherwise). A reader skips these children (useScopedCollection). */
 export async function readErased(uid: string | null | undefined): Promise<ErasedChildren> {
   if (remoteActive(uid)) {
@@ -154,7 +171,13 @@ export async function recordChildErase(uid: string | null | undefined, childId: 
     });
     return;
   }
-  localStorage.setItem(migrationErasedKey, JSON.stringify(addErased(readSandboxErased(), childId, nowIso, listed)));
+  const expected = JSON.stringify(addErased(readSandboxEraseHistoryForWrite(), childId, nowIso, listed));
+  localStorage.setItem(migrationErasedKey, expected);
+  // A silently refused write must not allow an erase receipt to claim that the
+  // stale-carry barrier was recorded. The caller keeps the household sink pending.
+  if (localStorage.getItem(migrationErasedKey) !== expected) {
+    throw new Error("sandbox child erase record write not verified");
+  }
 }
 
 /** One child's old rows of `legacyName` (Firestore when signed in, this device otherwise). */

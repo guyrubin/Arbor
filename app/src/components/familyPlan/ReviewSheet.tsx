@@ -144,6 +144,7 @@ export function ReviewSheet({ open, onClose, plan, childName, otherChildNames, l
    *  them as they came in. Only a parent can request extraction or keep a date. */
   inbound?: { text: string; via: "share" | "voice"; at: number } | null;
 }) {
+  const disclosureId = React.useId();
   const [text, setText] = useState("");
   const [entry, setEntry] = useState<"paste" | "listen" | "voice" | "emailPaste" | "email">("paste");
   const v = voiceCopy[lang];
@@ -283,19 +284,19 @@ export function ReviewSheet({ open, onClose, plan, childName, otherChildNames, l
         <>
           <label className="fp-field" htmlFor="fp-message">
             {emailDraft ? v.emailText : voiceDraft ? c.inboundLabel.voice : inbound ? c.inboundLabel[inbound.via] : c.reviewPaste}
-            <textarea ref={field} id="fp-message" dir="auto" rows={5} value={text} maxLength={4000} onChange={(e) => setText(e.target.value)} disabled={!intakeAllowed || phase.at === "reading"} aria-describedby="fp-message-hint" autoComplete="off" spellCheck={false} />
+            <textarea ref={field} id="fp-message" dir="auto" rows={5} value={text} maxLength={4000} onChange={(e) => setText(e.target.value)} disabled={!intakeAllowed || phase.at === "reading"} aria-describedby={`${disclosureId} fp-message-hint`} autoComplete="off" spellCheck={false} />
           </label>
           {/* H09 / B-GA-11: every way in uses the same text-only AI read. */}
-          <AiDisclosureLine language={lang} />
+          <AiDisclosureLine language={lang} id={disclosureId} />
           <span id="fp-message-hint" className="small">{!intakeAllowed ? v.scope : selectDates ? v.review : c.reviewPasteHint}</span>
           {tooLong && <p className="fp-err" role="alert">{v.long}</p>}
           {!selectDates && !text && intakeAllowed && (
             <div className="fp-actions">
-              <button ref={voiceButton} type="button" className="btn ghost sm" data-testid="family-voice-open"
+              <button ref={voiceButton} aria-describedby={disclosureId} type="button" className="btn ghost sm" data-testid="family-voice-open"
                 disabled={photoBusy || phase.at === "reading"} onClick={() => { setPhase({ at: "paste" }); setEntry("listen"); }}>
                 <Icon name="mic" size={18} />{c.mediumVoice}
               </button>
-              <button ref={emailButton} type="button" className="btn ghost sm" data-testid="family-email-open"
+              <button ref={emailButton} aria-describedby={disclosureId} type="button" className="btn ghost sm" data-testid="family-email-open"
                 disabled={photoBusy || phase.at === "reading"} onClick={() => { setPhase({ at: "paste" }); setEntry("emailPaste"); }}>
                 <Icon name="mail" size={18} />{v.email}
               </button>
@@ -306,7 +307,7 @@ export function ReviewSheet({ open, onClose, plan, childName, otherChildNames, l
           {phase.at === "error" && phase.crisis && <UrgentSupport testId="family-plan-urgent-support" className="fp-col" requestLang={lang} lead={c.reviewCrisis} onSafety={() => { onClose(); onSafety(); }} />}
           {phase.at === "error" && !phase.crisis && <p role="alert" className="fp-err">{phase.message}</p>}
           <div className="fp-actions">
-            <button type="button" className="btn primary" disabled={!intakeAllowed || !text.trim() || tooLong || phase.at === "reading" || photoBusy} onClick={() => void read()}>
+            <button type="button" className="btn primary" disabled={!intakeAllowed || !text.trim() || tooLong || phase.at === "reading" || photoBusy} aria-describedby={disclosureId} onClick={() => void read()}>
               {phase.at === "reading" ? c.reviewReading : c.reviewRead}
             </button>
             <button type="button" className="btn ghost" onClick={onClose}>{c.reviewNotNow}</button>

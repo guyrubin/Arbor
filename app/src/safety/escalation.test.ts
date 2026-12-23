@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { screenForImmediateEscalation, type EscalationCategory } from "./escalation.js";
+import { escalationMatchForCategory, screenForImmediateEscalation, type EscalationCategory } from "./escalation.js";
 
 const cases: [EscalationCategory, string, string][] = [
   ["self_harm", "My child says he wants to die", "הילדה אומרת שהיא רוצה למות"],
@@ -56,5 +56,32 @@ describe("safety escalation screen", () => {
 
   it("does not escalate routine parenting friction", () => {
     expect(screenForImmediateEscalation({ message: "My child argues about shoes in the morning" })).toBeNull();
+  });
+});
+
+describe("regional emergency copy", () => {
+  it.each(["self_harm", "abuse_or_unsafe_home", "medical_urgent", "caregiver_distress"])(
+    "labels the emergency destinations for %s without guessing mobile forwarding",
+    (category) => {
+      const { resources } = escalationMatchForCategory(category);
+      expect(resources).toContain("**112** (EU");
+      expect(resources).toContain("**911** (US)");
+      expect(resources).not.toMatch(/mobile in Israel/i);
+    },
+  );
+
+  it("distinguishes Israeli emergency, welfare and online protection services", () => {
+    const { resources } = escalationMatchForCategory("abuse_or_unsafe_home");
+    expect(resources).toContain("**100** (Israel police)");
+    expect(resources).toContain("**118**");
+    expect(resources).toContain("Israel Police, online harm to children: **105**");
+    expect(resources).not.toMatch(/Lametayel|118[^\n·]*24\/7/i);
+    expect(escalationMatchForCategory("medical_urgent").resources).toContain("**101** (Israel ambulance");
+  });
+
+  it("keeps Israeli police and ambulance visible on the unknown-category fallback", () => {
+    const { resources } = escalationMatchForCategory(null);
+    expect(resources).toContain("**100** (Israel police)");
+    expect(resources).toContain("**101** (Israel ambulance)");
   });
 });
