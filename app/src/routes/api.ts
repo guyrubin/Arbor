@@ -3394,10 +3394,10 @@ Return JSON: offTopic, observations[], possibleMeanings[], tryToday[] (1-3), avo
   });
 
   // Child articulation ASR (child voice only; parent voice = Gemini Live). GET
-  // reports whether a cloud scorer is configured so the client caches capability
-  // and falls back to on-device Web Speech when it isn't.
+  // reports only the effective capability, never a blocked vendor setting.
   router.get("/score-utterance", (_req, res) => {
-    res.json({ configured: childAsrConfigured(config), provider: config.childAsrProvider });
+    const configured = childAsrConfigured(config);
+    res.json({ configured, provider: configured ? config.childAsrProvider : "none" });
   });
 
   // Neural TTS (Epic A) — OUTPUT-only natural read-aloud, default-OFF. The text was
