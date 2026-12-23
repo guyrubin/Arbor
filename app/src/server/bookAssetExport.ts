@@ -11,20 +11,27 @@ export async function inventoryChildBookAssets(bucket: BookAssetBucket | null, c
   const out: BookExportInventory = { version: 1, childId, status: "complete", files: [], issues: [] };
   if (!bucket) return { ...out, status: "incomplete", issues: ["storage_unavailable"] };
   // B-CAREPRO-50: page through the prefix (a bucket returns at most a page per
-  // call) until every object is listed or the contract's cap is reached. A
-  // continuation without a page token cannot be followed: fail closed.
+  // call). Empty pages can have a continuation, so the object count alone
+  // cannot bound the work. Never follow a cursor twice, request more pages
+  // than the file cap, or start a new page after the manifest deadline.
+  const deadline = Date.now() + BOOK_EXPORT_LIMITS.requestMs;
+  const cursors = new Set<string>();
   const files: Awaited<ReturnType<BookAssetBucket["getFiles"]>>[0] = [];
   let pageToken: string | undefined;
   let more = false;
-  do {
+  for (;;) {
     const room = BOOK_EXPORT_LIMITS.files - files.length;
     const [page, next] = await bucket.getFiles({ prefix, autoPaginate: false, maxResults: Math.min(BOOK_EXPORT_LIMITS.inventoryPage, room), ...(pageToken ? { pageToken } : {}) });
     files.push(...page);
-    const token = next && typeof next === "object" ? (next as { pageToken?: unknown }).pageToken : undefined;
-    more = !!next;
-    pageToken = typeof token === "string" && token ? token : undefined;
-    if (more && (!pageToken || files.length >= BOOK_EXPORT_LIMITS.files)) break;
-  } while (pageToken);
+    more = next !== null && next !== undefined;
+    if (!more) break;
+    const token = typeof next === "object" && next ? (next as { pageToken?: unknown }).pageToken : undefined;
+    if (typeof token !== "string" || !token.trim() || cursors.has(token)
+      || files.length >= BOOK_EXPORT_LIMITS.files || cursors.size + 1 >= BOOK_EXPORT_LIMITS.files
+      || Date.now() >= deadline) break;
+    cursors.add(token);
+    pageToken = token;
+  }
   if (more || files.length > BOOK_EXPORT_LIMITS.files) out.issues.push("inventory_limit");
   const seen = new Set<string>();
   for (const file of files.slice(0, BOOK_EXPORT_LIMITS.files)) {
