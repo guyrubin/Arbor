@@ -110,6 +110,13 @@ describe.each(["en", "he"] as const)("the About door's conversation (%s)", (lang
     const mic = html.indexOf('data-testid="describe-mic"');
     expect(mic).toBeGreaterThan(-1);
     expect(mic).toBeLessThan(html.indexOf('data-testid="describe-text"'));
+    const disclosure = html.indexOf('data-ai-disclosure');
+    expect(disclosure).toBeGreaterThan(html.indexOf('data-testid="describe-text"'));
+    expect(disclosure).toBeLessThan(html.indexOf('class="describe-hints"'));
+    const disclosureId = html.match(/<p id="([^"]+)" class="companion-composer-foot" data-ai-disclosure/)?.[1];
+    expect(disclosureId).toBeTruthy();
+    expect(html.match(/<button[^>]*data-testid="describe-mic"[^>]*>/)?.[0]).toContain(`aria-describedby="${disclosureId}"`);
+    expect(html.match(/<textarea[^>]*data-testid="describe-text"[^>]*>/)?.[0]).toContain(`aria-describedby="${disclosureId} `);
     expect(html).not.toContain('data-testid="describe-voice-unavailable"');
   });
 
