@@ -36,4 +36,19 @@ Only tests inject [MonthlyFamilyBudget](../../app/src/server/monthlyFamilyBudget
 | Failure | Missing policy, unpriced work and storage failure block issuance. A client close, ambiguous mint, crash or lost receipt leaves the full hold. A final server cost can reconcile money once after expiry in the issuing month. An overrun blocks new spend in that month. |
 | Access | A non-retryable `live_resting` blocks voice. Typed chat and crisis resources stay available in English and Hebrew. |
 
-Production activation still requires a durable atomic ledger, approved ceilings, enforceable duration and cost bounds including retries, and B-AIOPS-01 final billed usage across every paid path. The synthetic reconciliation method has no HTTP endpoint or billing connector. The current API and English and Hebrew resting messages assume a daily reset. They need reset-aware copy and device verification before any monthly rollout.
+Production activation still requires proven durable operation, approved ceilings, enforceable duration and cost bounds including retries, and B-AIOPS-01 final billed usage across every paid path. The synthetic reconciliation method has no HTTP endpoint or billing connector. The current API and English and Hebrew resting messages assume a daily reset. They need reset-aware copy and device verification before any monthly rollout.
+
+## B-AIOPS-02 and BD-53 • isolated Firestore rehearsal
+
+Only tests construct the Firestore adapter. Production continues to use the daily policy. No paid service is needed for these checks. From the repository root with Java 21, the app lockfile installed and a loopback emulator available, run
+
+```sh
+npx --yes firebase-tools@15.38.1 emulators:exec --project demo-arbor-monthly --only firestore \
+  "cd app && npm test -- --maxWorkers=1 src/server/firestoreMonthlyLedger.test.ts src/server/monthlyFamilyBudget.test.ts src/server/monthlyTrialBudget.test.ts src/routes/liveBudgetRoute.test.ts src/server/liveBudget.test.ts"
+```
+
+Without FIRESTORE_EMULATOR_HOST the emulator cases skip. Tests reject non-loopback hosts. They exercise the Express token and voice paths with test identities, synthetic rates and stubbed providers. A separate test constructs two database clients.
+
+The trusted policy must identify a paid household explicitly with `trial: null`, or supply its verified, stable trial start, exclusive end and maximum voice milliseconds. No trial rate is assumed. Live and fallback share the voice cap. A trial lasts at most 14 days and a UTC rollover restores monthly money without restoring trial minutes. A server job may provide a stable operation ID. Replays in the issuing or following UTC month are refused before another provider call. The existing HTTP handlers do not yet issue stable job IDs for transport retries.
+
+The Firestore adapter reserves in one transaction per family and UTC month. It retains the preceding month for trial continuity and replay checks. It uses a bounded, versioned ledger in server-only aiQuota documents with pseudonymous family, owner and operation keys. An 800 KiB encoded limit fails closed. The expireAt timestamp requests cleanup at the start of the second following month. It does not configure TTL. A damaged ledger or an unavailable store blocks issuance. Do not enable this adapter until server identity and trial authority, price and timeout bounds, final billed reconciliation, throughput, capacity, erasure, retention and TTL have been reviewed. Current daily resting copy and client scheduling also require review before activation.

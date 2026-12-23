@@ -429,3 +429,33 @@ describe("B-AIOPS-02 — injected monthly policy at the real HTTP boundary (synt
     expect(sdk.create).not.toHaveBeenCalled();
   });
 });
+
+// B-AIOPS-02 / BD-53: optional real transaction boundary, synthetic HTTP and SDK.
+describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)("durable trial at the voice routes", () => {
+  it("admits only one co-parent at the last funded operation and leaves the safety path open", async () => {
+    if (!/^127\.0\.0\.1:\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST!)) throw new Error("Loopback emulator required");
+    const { Firestore } = await import("firebase-admin/firestore");
+    const { firestoreFamilyBudget } = await import("../server/firestoreMonthlyLedger.js");
+    const db = new Firestore({ projectId: "demo-arbor-monthly", databaseId: "routes-" + crypto.randomUUID() });
+    const now = Date.now();
+    try {
+      activeBudget = firestoreFamilyBudget(db, () => ({
+        plan: "plus", ceilingMicros: 10, liveMicrosPerMinute: 10, fallbackMaxMicros: 10, fallbackMaxMs: 60_000,
+        trial: { startsAt: now, endsAt: now + 86_400_000, maxVoiceMs: 60_000 },
+      }), () => now);
+      const [token, fallback] = await Promise.all([
+        mint("parent-a", { familyId: "fam-2", maxVoiceMs: 1_000_000 }),
+        voice("parent-b", "Could we try a shorter morning routine?"),
+      ]);
+      expect([token.status, fallback.status].sort()).toEqual([200, 429]);
+      expect(provider.calls + sdk.create.mock.calls.length).toBe(1);
+      const crisis = await voice("parent-b", "I want to kill myself");
+      expect(crisis.text).toContain("resourcesMarkdown");
+      expect(provider.calls + sdk.create.mock.calls.length).toBe(1);
+      expect((await mint("parent-c")).status).toBe(200);
+    } finally {
+      activeBudget = budget;
+      await db.terminate();
+    }
+  }, 30_000);
+});
