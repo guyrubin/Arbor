@@ -3,6 +3,7 @@ import { getAuth } from "firebase-admin/auth";
 import { getStorage } from "firebase-admin/storage";
 import { getApps, initializeApp, applicationDefault } from "firebase-admin/app";
 import type { ArborConfig } from "../config/env.js";
+import { isMissingStorageBucket, verifyEmptyStoragePrefix } from "./bookAssets.js";
 import { logger } from "./logger.js";
 import { ADULT_SWEEPS_COLLECTION, departingAdultOf, removeAdultsOrQueue, FirestoreHouseholdPlanLifecycle, type HouseholdPlanLifecycle } from "./householdPlanLifecycle.js";
 import type { ShareGrant } from "../sharing/shares.js";
@@ -60,7 +61,7 @@ export interface DeletionOps {
   digestOptIn: (uid: string) => Promise<number>;
   /** B-DATA-01: the per-family retention rollup `retentionRollups/{uid}`. */
   retentionRollup: (uid: string) => Promise<number>;
-  userTree: (uid: string) => Promise<{ deleted: number; note?: string }>;
+  userTree: (uid: string, preserveChildProof?: boolean) => Promise<{ deleted: number; note?: string }>;
   storageFiles: (uid: string) => Promise<{ deleted: number; note?: string }>;
   authUser: (uid: string) => Promise<void>;
 }
@@ -111,11 +112,20 @@ export async function runAccountDeletion(
   const classes: DeletionClassResult[] = [];
 
   for (const name of CLASS_ORDER) {
+    // An unsuccessful child sweep must be discoverable and authorized on
+    // the next request. Membership anchors family pointers and tombstones.
+    // A legacy owner's original profile may be their only proof.
+    const childPending = classes.some(c => c.class === "childData" && c.failed > 0);
+    if (name === "families" && childPending) {
+      classes.push({ class: name, attempted: false, deleted: 0, failed: 1, error: "Family cleanup deferred until child deletion succeeds" });
+      continue;
+    }
     const run = async (): Promise<DeletionClassResult> => {
       const result =
         name === "waitlist" ? await ops.waitlist(email)
           : name === "shares" ? await ops.shares(uid, email)
-            : await (ops[name] as (uid: string) => Promise<number | { deleted: number; note?: string }>)(uid);
+            : name === "userTree" ? await ops.userTree(uid, childPending)
+              : await (ops[name] as (uid: string) => Promise<number | { deleted: number; note?: string }>)(uid);
       const { deleted, note } = typeof result === "number" ? { deleted: result, note: undefined } : result;
       return { class: name, attempted: true, deleted, failed: 0, ...(note ? { note } : {}) };
     };
@@ -454,17 +464,18 @@ export function createFirestoreDeletionOps(
       return 1;
     },
 
-    async userTree(uid) {
+    async userTree(uid, preserveChildProof = false) {
       // users/{uid} recursiveDelete covers children/** (all 33 subcollections),
       // insights, and users/{uid}/events (analytics + attribution). It runs even
       // when childData failed, so it re-checks every child profile itself and
-      // keeps any whose ownership could not be decided (any error): that
-      // profile is the only proof a legacy owner has for a later retry.
+      // keeps undecided profiles plus owned profiles pending a child retry.
+      // Their original creation times can be a legacy owner's only proof.
       const userRef = db.doc(`users/${uid}`);
       const keep = new Set<string>();
       for (const child of (await db.collection(`users/${uid}/children`).get()).docs) {
         try {
-          await standingOf(uid, child.id);
+          const standing = await standingOf(uid, child.id);
+          if (preserveChildProof && standing === "erase") keep.add(child.id);
         } catch {
           keep.add(child.id);
         }
@@ -483,20 +494,26 @@ export function createFirestoreDeletionOps(
         }
       }
       await userRef.delete();
-      throw new Error(`kept ${keep.size} child profile(s) whose ownership could not be checked; retry the deletion later`);
+      throw new Error(`kept ${keep.size} child profile(s) needed for an ownership check or unfinished erase; retry the deletion later`);
     },
 
     async storageFiles(uid) {
       const bucketName = config.storageBucket;
       if (!bucketName) return { deleted: 0, note: "skipped: no storage bucket configured" };
+      const prefix = `users/${uid}/`;
       try {
-        await getStorage().bucket(bucketName).deleteFiles({ prefix: `users/${uid}/` });
+        const bucket = getStorage().bucket(bucketName);
+        const listing = await bucket.getFiles({ prefix, maxResults: 1, autoPaginate: false }).catch((error: unknown) => {
+          if (isMissingStorageBucket(error)) return null;
+          throw error;
+        });
+        if (listing === null) return { deleted: 0, note: "bucket not provisioned" };
+        await bucket.deleteFiles({ prefix });
+        await verifyEmptyStoragePrefix(bucket, prefix);
         return { deleted: 1, note: `storage prefix users/${uid}/ removed` };
-      } catch (err: unknown) {
-        // A bucket that was never provisioned is a clean no-op, not a failure.
-        const message = err instanceof Error ? err.message : String(err);
-        if (/not exist|notFound|404/i.test(message)) return { deleted: 0, note: "bucket not provisioned" };
-        throw err;
+      } catch {
+        // A failed class appears in the parent's receipt. Keep private paths out.
+        throw new Error("Account storage deletion could not be verified");
       }
     },
 

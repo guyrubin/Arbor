@@ -21,6 +21,29 @@ describe.skipIf(!host)("monthly family ledger on loopback Firestore", () => {
     trial: { startsAt: t - 1, endsAt: t + 86_400_000, maxVoiceMs: 90_000 },
   });
 
+  it("rolls back only the exact unminted renewal and keeps a later retry and job replay fence", async () => {
+    const input = member();
+    let now = t - 120_000;
+    const trial = () => ({ ...policy(), trial: { startsAt: t - 240_000, endsAt: t + 86_400_000, maxVoiceMs: 360_000 } });
+    const a = firestoreFamilyBudget(db, trial, () => now);
+    const b = firestoreFamilyBudget(peer, trial, () => now);
+    const first = await a.reserve(input);
+    if (!first.ok) throw new Error("Expected the original hold");
+    now += 30_000;
+    const renewal = { ...input, renewOf: first.reservation.id };
+    const next = await b.reserve(renewal);
+    if (!next.ok || !next.releaseBeforeDispatch) throw new Error("Expected a reversible renewal");
+    await next.releaseBeforeDispatch();
+    expect(await a.peek(input.familyId, "plus")).toMatchObject({ committedMs: 60_000, committedMicros: 10 });
+    const retry = await a.reserve({ ...renewal, operationId: "retry" });
+    expect(retry.ok).toBe(true);
+    expect(retry).not.toHaveProperty("releaseBeforeDispatch");
+    await next.releaseBeforeDispatch();
+    expect((await b.reserve(renewal)).ok).toBe(false);
+    expect((await b.reserve({ ...input, operationId: "retry" })).ok).toBe(false);
+    expect(await b.peek(input.familyId, "plus")).toMatchObject({ committedMs: 210_000, committedMicros: 35 });
+  });
+
   it("serializes different clients, survives reconstruction and preserves trial use after midnight", async () => {
     const input = member();
     let now = t;

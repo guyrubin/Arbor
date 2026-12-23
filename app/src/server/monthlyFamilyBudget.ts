@@ -236,7 +236,22 @@ export class MonthlyFamilyBudget implements LiveBudgetStore {
       // The client uses remainingMs to schedule renewals. When the last
       // funded slice is held, leave the raw balances only in server peek().
       const renewableMs = micros === remainingMicros ? 0 : remainingMs - ms;
-      return { ok: true, reservation: { id, day, ms, expiresAt }, allowanceMs, remainingMs: renewableMs, resetAt };
+      // Only the issuing route has this handle. It captures the exact hold and
+      // parent, never client-supplied ids. Stable job ids keep their replay
+      // fence and require separate settlement. The HTTP route has no job id.
+      const releaseBeforeDispatch = async () => this.ledger.transact(familyId, day, current => {
+        const hold = current.get(id);
+        if (!hold || hold.kind !== "live" || hold.day !== day || hold.uid !== owner || hold.renewed ||
+            hold.operation !== undefined || hold.billedMicros !== undefined) return;
+        current.delete(id);
+        const parent = renewOf ? current.get(renewOf) : undefined;
+        if (renewOf && parent?.renewed && parent.uid === owner && parent.kind === "live") {
+          const { renewed: _removed, ...original } = parent;
+          current.set(renewOf, original);
+        }
+      });
+      return { ok: true, reservation: { id, day, ms, expiresAt }, allowanceMs, remainingMs: renewableMs, resetAt,
+        ...(work.kind === "live" && !operation ? { releaseBeforeDispatch } : {}) };
     });
   }
 
