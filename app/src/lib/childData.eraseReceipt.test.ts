@@ -614,6 +614,34 @@ describe("B-BOOK-20 · a synthetic child through export, then erase", () => {
     expect(local.getItem(sibling)).toBe(JSON.stringify([{ id: "sibling-fixture" }]));
   });
 
+  it.each(["", "{", "null", "[]", '{"sibling":null}', '{"sibling":"invalid"}',
+    '{"children":{"sibling":"2026-12-01T08:00:00.000Z"}}',
+    '{"sibling":"2026-12-01T08:00:00.000Z","another":false}'])(
+    "sandbox: an unreadable erase history stays intact and the household receipt remains pending (%#)", async raw => {
+      fx.firebaseEnabled = false;
+      fx.docs.clear();
+      fx.serverErase = "offline";
+      const historyKey = "arbor.scopeMigrations.erased";
+      const planKey = "arbor.householdPlanDates.@household";
+      const shared = JSON.stringify([{ id: "both", childIds: [CHILD, SIBLING] }]);
+      local.setItem(historyKey, raw);
+      local.setItem(planKey, shared);
+
+      const first = await eraseEverything(undefined, CHILD);
+      expect(local.getItem(historyKey)).toBe(raw);
+      expect(local.getItem(planKey)).toBe(shared);
+      expect(first.sinks!["household:planDates"]).toBe("not-reached");
+      expect(receiptFinished(first)).toBe(false);
+
+      const stamp = new Date().toISOString();
+      local.setItem(historyKey, JSON.stringify({ [SIBLING]: stamp }));
+      const retry = await eraseEverything(undefined, CHILD);
+      expect(retry.sinks!["household:planDates"]).toBe(1);
+      expect(JSON.parse(local.getItem(historyKey)!)).toEqual({ [SIBLING]: stamp, [CHILD]: expect.any(String) });
+      expect(JSON.parse(local.getItem(planKey)!)).toEqual([{ id: "both", childIds: [SIBLING] }]);
+    },
+  );
+
   it.each(["profile", "household:planDates"] as const)("sandbox: a refused %s rewrite stays pending until verified", async (sink) => {
     fx.firebaseEnabled = false;
     fx.docs.clear();
@@ -646,6 +674,34 @@ describe("B-BOOK-20 · a synthetic child through export, then erase", () => {
     expect(JSON.parse(local.getItem(planKey)!)).toEqual([
       { id: "shared", childIds: [SIBLING] }, plans[2], plans[3],
     ]);
+  });
+
+  it.each(["profile", "household:planDates"] as const)("sandbox: an unreadable shared %s list cannot claim zero or discard unrelated rows", async (sink) => {
+    fx.firebaseEnabled = false;
+    fx.docs.clear();
+    fx.serverErase = "offline";
+    const profileKey = "arbor.children";
+    const planKey = "arbor.householdPlanDates.@household";
+    const profiles = [{ id: CHILD }, { id: SIBLING }];
+    const plans = [{ id: "own", childIds: [CHILD] }, { id: "shared", childIds: [CHILD, SIBLING] }, { id: "family" }];
+    const key = sink === "profile" ? profileKey : planKey;
+    const valid = sink === "profile" ? profiles : plans;
+    local.setItem(profileKey, JSON.stringify(profiles));
+    local.setItem(planKey, JSON.stringify(plans));
+    for (const malformed of ["", JSON.stringify({ rows: valid }), JSON.stringify([...valid, { unknown: "unrelated record" }])]) {
+      local.setItem(key, malformed);
+      const receipt = await eraseEverything(undefined, CHILD);
+      expect(receipt.sinks![sink]).toBe("not-reached");
+      expect(local.getItem(key)).toBe(malformed);
+      expect(receiptFinished(receipt)).toBe(false);
+    }
+
+    // Only a separately restored readable list allows a successful scoped retry.
+    local.setItem(key, JSON.stringify(valid));
+    const retry = await eraseEverything(undefined, CHILD);
+    expect(retry.sinks![sink]).toBe(sink === "profile" ? 1 : 2);
+    expect(JSON.parse(local.getItem(profileKey)!)).toEqual([profiles[1]]);
+    expect(JSON.parse(local.getItem(planKey)!)).toEqual([{ id: "shared", childIds: [SIBLING] }, plans[2]]);
   });
 
   it("sandbox: the same walk on the device, the profile row included", async () => {
