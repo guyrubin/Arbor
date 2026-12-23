@@ -377,6 +377,37 @@ describe("A2-03 erase race · sandbox", () => {
     expect(out.decision).toEqual({ action: "set", row: { ...trip(), childIds: ["a"] } });
   });
 
+  it("does not replace sibling history when the first storage read throws", async () => {
+    const initial = JSON.stringify({ a: T2 });
+    map.set(migrationErasedKey, initial);
+    const setItem = vi.fn();
+    vi.stubGlobal("localStorage", { getItem: () => { throw new Error("read blocked"); }, setItem });
+    await expect(recordChildErase(null, "b", T3)).rejects.toThrow("read blocked");
+    expect(setItem).not.toHaveBeenCalled();
+    expect(map.get(migrationErasedKey)).toBe(initial);
+  });
+
+  it("rejects a silently refused erase record write and preserves other markers on retry", async () => {
+    map.set(migrationErasedKey, JSON.stringify({ a: T2 }));
+    const previous = map.get(migrationErasedKey);
+    let refuse = true;
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        if (k !== migrationErasedKey || !refuse) map.set(k, String(v));
+      },
+      removeItem: (k: string) => { map.delete(k); },
+    });
+    await expect(recordChildErase(null, "b", T3)).rejects.toThrow("sandbox child erase record write not verified");
+    expect(map.get(migrationErasedKey)).toBe(previous);
+    refuse = false;
+    await recordChildErase(null, "b", T3);
+    expect(await readErased(null)).toEqual({ a: T2, b: T3 });
+    const op = { kind: "put" as const, row: { ...trip(), childIds: ["b"] }, expected: null };
+    expect(await carryWrite<P>(null, HOUSEHOLD_PLAN_COLLECTION, op, merge, () => null))
+      .toEqual({ decision: { action: "skip" }, applied: false });
+  });
+
   it("a device reader that still lists the erased child settles after at most one marker write", async () => {
     map.set(migrationMarkerKey(HOUSEHOLD_PLAN_COLLECTION), JSON.stringify(["a", "b"]));
     map.set(migrationSourcesKey(HOUSEHOLD_PLAN_COLLECTION), JSON.stringify({ a: {}, b: {} }));
