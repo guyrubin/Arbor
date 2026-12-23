@@ -4,7 +4,7 @@
  * The server must supply a verified family plan and worst-case prices. There
  * are deliberately no default prices, exchange rates or paid settings.
  */
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { Plan } from "./entitlements.js";
 import {
   LIVE_MIN_SLICE_MS, LIVE_RENEW_WINDOW_MS, LIVE_RENEWAL_MAX_MS, LIVE_RENEWAL_INVALID, LIVE_RESTING,
@@ -26,15 +26,20 @@ export type MonthlyPolicy = {
   liveMicrosPerMinute: number;
   fallbackMaxMicros: number;
   fallbackMaxMs: number;
+  /** A verified household trial, never a caller-selected plan or trial clock.
+   * No duration or price is inferred from an ordinary Plus subscription. */
+  trial?: { startsAt: number; endsAt: number; maxVoiceMs: number } | null;
 };
 
-type Hold = {
+export type Hold = {
   uid: string;
   kind: "live" | "turn" | "other";
   day: string;
   expiresAt: number;
   reservedMs: number;
   reservedMicros: number;
+  trialStart?: number;
+  operation?: string;
   renewed?: boolean;
   settledMs?: number;
   billedMicros?: number;
@@ -43,8 +48,14 @@ type Hold = {
 /** The operation must commit atomically for the entire family and UTC month
  * or throw. A backend supplies its own clock inside that transaction. With
  * no day argument, select the current month inside the same critical section. */
+export type LedgerWork<T> = (holds: Map<string, Hold>, now: number, previous: ReadonlyMap<string, Hold>) => T | Promise<T>;
+export const precedingMonth = (now: number) => {
+  const d = new Date(now);
+  return liveBudgetDay(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) - 1).slice(0, 7);
+};
+
 export type MonthlyLedger = {
-  transact<T>(familyId: string, day: string | undefined, work: (holds: Map<string, Hold>, now: number) => T | Promise<T>): Promise<T>;
+  transact<T>(familyId: string, day: string | undefined, work: LedgerWork<T>): Promise<T>;
 };
 
 /** Synthetic/single-process adapter. Different route instances must share
@@ -56,7 +67,7 @@ export class LocalMonthlyLedger implements MonthlyLedger {
   private readonly tails = new Map<string, Promise<void>>();
   constructor(private readonly clock = Date.now) {}
 
-  async transact<T>(familyId: string, day: string | undefined, work: (holds: Map<string, Hold>, now: number) => T | Promise<T>) {
+  async transact<T>(familyId: string, day: string | undefined, work: LedgerWork<T>) {
     if (!familyId.trim()) throw new Error("Invalid family budget scope");
     const previous = this.tails.get(familyId);
     let release!: () => void;
@@ -71,7 +82,8 @@ export class LocalMonthlyLedger implements MonthlyLedger {
       // Copy on both boundaries. A failed callback can mutate a hold, and a
       // successful callback can retain a reference in its return value.
       const holds = structuredClone(this.months.get(key) ?? new Map<string, Hold>());
-      const result = await work(holds, now);
+      const prior = this.months.get(JSON.stringify([familyId, precedingMonth(now)]));
+      const result = await work(holds, now, structuredClone(prior ?? new Map<string, Hold>()));
       this.months.set(key, structuredClone(holds));
       return result;
     } finally {
@@ -81,9 +93,13 @@ export class LocalMonthlyLedger implements MonthlyLedger {
   }
 }
 
-function snapshot(holds: Map<string, Hold>, policy: MonthlyPolicy, now: number) {
+function snapshot(holds: Map<string, Hold>, policy: MonthlyPolicy, now: number, previous: ReadonlyMap<string, Hold>) {
   const date = new Date(now);
   const resetAt = Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1);
+  const trial = policy.trial;
+  if (trial != null && (policy.plan !== "plus" || !count(trial.startsAt) || !positive(trial.endsAt) ||
+      trial.startsAt > now || trial.endsAt <= now || trial.endsAt - trial.startsAt > 14 * 86_400_000 ||
+      !count(trial.maxVoiceMs))) throw new Error("Inactive or invalid family trial");
   let committedMs = 0, committedMicros = 0, exceededQuote = false;
   for (const h of holds.values()) {
     const ms = h.settledMs ?? h.reservedMs;
@@ -96,13 +112,31 @@ function snapshot(holds: Map<string, Hold>, policy: MonthlyPolicy, now: number) 
     committedMicros += cost;
   }
   if (!count(committedMicros) || !count(committedMs)) throw new Error("Family budget overflow");
-  const allowanceMs = monthlyMs[policy.plan];
+  let allowanceMs = monthlyMs[policy.plan];
+  if (trial) {
+    // A 14-day trial can straddle exactly one UTC boundary. A new month
+    // resets money but cannot restart this family's trial voice allocation.
+    let trialMs = 0;
+    for (const month of [previous, holds]) {
+      for (const h of month.values()) {
+        if (h.trialStart === trial.startsAt) trialMs += h.settledMs ?? h.reservedMs;
+      }
+    }
+    if (!count(trialMs)) throw new Error("Invalid trial usage");
+    allowanceMs = Math.min(allowanceMs, trial.maxVoiceMs);
+    committedMs = Math.max(committedMs, trialMs);
+  }
   return {
-    allowanceMs, committedMs, remainingMs: Math.max(0, allowanceMs - committedMs), resetAt,
+    allowanceMs, committedMs, remainingMs: Math.max(0, allowanceMs - committedMs), resetAt: trial ? Math.min(resetAt, trial.endsAt) : resetAt,
     committedMicros, remainingMicros: exceededQuote ? 0 : Math.max(0, policy.ceilingMicros - committedMicros),
     exceededQuote,
   };
 }
+
+// Optional stable server job id. A replay cannot authorize another provider call.
+// Never derive this from a request body or reuse a reservation as a bearer token.
+type Operation = { operationId?: string };
+const digest = (...parts: string[]) => createHash("sha256").update(JSON.stringify(parts)).digest("hex");
 
 export class MonthlyFamilyBudget implements LiveBudgetStore {
   constructor(
@@ -120,36 +154,45 @@ export class MonthlyFamilyBudget implements LiveBudgetStore {
   }
 
   peek(familyId: string, plan: Plan) {
-    return this.ledger.transact(familyId, undefined, (holds, now) => snapshot(holds, this.policy(familyId, plan), now));
+    return this.ledger.transact(familyId, undefined, (holds, now, previous) => snapshot(holds, this.policy(familyId, plan), now, previous));
   }
 
-  reserve(input: ReserveInput) {
+  reserve(input: ReserveInput & Operation) {
     return this.reserveWork(input, { kind: "live" });
   }
 
-  reserveTurn(input: ReserveTurnInput) {
+  reserveTurn(input: ReserveTurnInput & Operation) {
     return this.reserveWork(input, { kind: "turn", holdMs: input.holdMs });
   }
 
   /** Optional server reservation for other billable family work. No app route
    * uses this until its own maximum cost and settlement source are verified. */
-  reserveSpend(input: ReserveInput, maxMicros: number, holdMs: number) {
+  reserveSpend(input: ReserveInput & Operation, maxMicros: number, holdMs: number) {
     return this.reserveWork(input, { kind: "other", maxMicros, holdMs });
   }
 
   private reserveWork(
-    input: ReserveInput,
+    input: ReserveInput & Operation,
     work: { kind: "live" } | { kind: "turn"; holdMs: number } | { kind: "other"; maxMicros: number; holdMs: number },
   ): Promise<ReserveResult> {
     const { familyId, uid, plan, renewOf } = input;
-    return this.ledger.transact<ReserveResult>(familyId, undefined, (holds, now) => {
+    return this.ledger.transact<ReserveResult>(familyId, undefined, (holds, now, previous) => {
       const policy = this.policy(familyId, plan);
       if (!uid.trim()) throw new Error("Missing family member");
-      const { allowanceMs, remainingMs, resetAt, remainingMicros } = snapshot(holds, policy, now);
+      const { allowanceMs, remainingMs, resetAt, remainingMicros } = snapshot(holds, policy, now, previous);
       const quota = { allowanceMs, remainingMs, resetAt };
       const refuse = { ...quota, ok: false, code: LIVE_RESTING } as const;
+      const owner = digest("member", familyId, uid);
+      let operation: string | undefined;
+      if (input.operationId !== undefined) {
+        if (!input.operationId.trim() || input.operationId.length > 256) throw new Error("Invalid budget operation");
+        operation = digest("operation", familyId, input.operationId);
+        for (const month of [holds, previous]) {
+          for (const h of month.values()) if (h.operation === operation) return refuse;
+        }
+      }
       const prev = renewOf === undefined ? undefined : holds.get(renewOf);
-      if (renewOf !== undefined && (work.kind !== "live" || !prev || prev.uid !== uid || prev.kind !== "live" ||
+      if (renewOf !== undefined && (work.kind !== "live" || !prev || prev.uid !== owner || prev.kind !== "live" ||
           prev.renewed || prev.expiresAt <= now || prev.expiresAt - now > LIVE_RENEW_WINDOW_MS)) {
         return { ...quota, ok: false, code: LIVE_RENEWAL_INVALID };
       }
@@ -188,7 +231,8 @@ export class MonthlyFamilyBudget implements LiveBudgetStore {
       if (micros > remainingMicros) return { ...refuse, remainingMs: 0 };
       const day = liveBudgetDay(now), id = randomUUID();
       if (prev && renewOf) holds.set(renewOf, { ...prev, renewed: true });
-      holds.set(id, { uid, day, kind: work.kind, expiresAt, reservedMs: ms, reservedMicros: micros });
+      holds.set(id, { uid: owner, day, kind: work.kind, expiresAt, reservedMs: ms, reservedMicros: micros,
+        ...(policy.trial ? { trialStart: policy.trial.startsAt } : {}), ...(operation ? { operation } : {}) });
       // The client uses remainingMs to schedule renewals. When the last
       // funded slice is held, leave the raw balances only in server peek().
       const renewableMs = micros === remainingMicros ? 0 : remainingMs - ms;
