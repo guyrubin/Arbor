@@ -94,6 +94,24 @@ async function cell(browser, origin, { id, lang, w, h }) {
     await page.getByRole('button', { name: he ? 'לא עכשיו' : 'Not now', exact: true }).click();
     await test('family-review-row').waitFor({ state: 'hidden' });
     await page.goto(origin + '/#/profile');
+    // B-GA-11. Compare release alone with a repeated keydown after focus moves.
+    // Neither may open the microphone or consume the first-use notice.
+    for (const repeat of [false, true]) {
+      await test('about-voice').focus();
+      await page.keyboard.down('Enter');
+      try {
+        await page.waitForFunction(() => document.activeElement?.dataset.testid === 'describe-mic');
+        if (repeat) await page.keyboard.down('Enter');
+      } finally {
+        await page.keyboard.up('Enter');
+      }
+      assert.equal(await page.evaluate(() => window.__recognizers.length), 0);
+      assert.equal(await page.evaluate(() => localStorage.getItem('arbor.voiceDoor.dataUseSeen')), null);
+      assert.equal(await test('describe-mic-data-use').isVisible(), true);
+      assert.equal(await test('describe-mic').evaluate(el => el === document.activeElement), true);
+      await page.keyboard.press('Escape');
+      await test('tell-arbor-more').waitFor({ state: 'hidden' });
+    }
     await test('about-voice').click();
     assert.equal(await page.locator('html').getAttribute('dir'), he ? 'rtl' : 'ltr');
     await test('describe-mic').click();

@@ -14,6 +14,6 @@
 import { translate } from "../../lib/i18n";
 import "./companionComposer.css";
 
-export default function AiDisclosureLine({ language }: { language: "en" | "he" }) {
-  return <p className="companion-composer-foot" data-ai-disclosure="">{translate(language, "companion.input.foot")}</p>;
+export default function AiDisclosureLine({ language, id }: { language: "en" | "he"; id?: string }) {
+  return <p id={id} className="companion-composer-foot" data-ai-disclosure="">{translate(language, "companion.input.foot")}</p>;
 }

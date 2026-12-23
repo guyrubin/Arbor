@@ -299,11 +299,20 @@ type SinkLedger = Record<string, SinkErasure>;
 
 /** Sandbox profile list (ProfileContext LS_PROFILES). */
 const SANDBOX_PROFILES_KEY = "arbor.children";
+/** Shared sandbox lists contain other family members' data. A malformed list
+ * is not evidence of absence and must not be rewritten as a filtered list. */
+function readSandboxSharedRows(key: string): { id: string; childIds?: unknown }[] {
+  const rows: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+  if (!Array.isArray(rows) || !rows.every((row) => row !== null && typeof row === "object" && typeof row.id === "string")) {
+    throw new Error("shared sandbox records unreadable");
+  }
+  return rows;
+}
+
 /** The child ids in this device's sandbox profile list (null when it cannot be read). */
 function sandboxProfileIds(): string[] | null {
   try {
-    const list: unknown = JSON.parse(localStorage.getItem(SANDBOX_PROFILES_KEY) || "[]");
-    return (Array.isArray(list) ? list : []).map((p) => (p && typeof p === "object" ? (p as { id?: unknown }).id : undefined)).filter((id): id is string => typeof id === "string");
+    return readSandboxSharedRows(SANDBOX_PROFILES_KEY).map((p) => p.id);
   } catch {
     return null;
   }
@@ -434,8 +443,7 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
     try {
       if (!recorded) throw new Error("erase record not written");
       const key = accountHomeKey(HOUSEHOLD_PLAN_COLLECTION);
-      const stored: unknown = JSON.parse(localStorage.getItem(key) || "[]");
-      const rows = (Array.isArray(stored) ? stored : []).filter((r): r is { id: string; childIds?: unknown } => !!r && typeof r === "object" && typeof (r as { id?: unknown }).id === "string");
+      const rows = readSandboxSharedRows(key);
       const { rewrite, remove } = householdAfterChildErase(rows, childId);
       if (remove.length + rewrite.length > 0) {
         const changed = new Map(rewrite.map((r) => [r.id, r] as const));
@@ -452,9 +460,8 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
     // so the receipt can count it (ProfileContext.deleteChild drops the same
     // row from its state).
     try {
-      const list: unknown = JSON.parse(localStorage.getItem(SANDBOX_PROFILES_KEY) || "[]");
-      const rows = Array.isArray(list) ? list : [];
-      const kept = rows.filter((p) => !(p && typeof p === "object" && (p as { id?: unknown }).id === childId));
+      const rows = readSandboxSharedRows(SANDBOX_PROFILES_KEY);
+      const kept = rows.filter((p) => p.id !== childId);
       if (kept.length !== rows.length) {
         const expected = JSON.stringify(kept);
         localStorage.setItem(SANDBOX_PROFILES_KEY, expected);

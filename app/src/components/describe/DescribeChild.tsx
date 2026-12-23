@@ -30,10 +30,11 @@ import AiDisclosureLine from "../companion/AiDisclosureLine";
 
 /** A mic for one text field: starts dictation in the AI language, shows the
  *  RecordingIndicator while it is live, and appends the parent's words. */
-export function DictateButton({ lang, value, onChange, disabled, label, aria, testId = "describe-mic", onListen, onVoiceText, dataUse = true, autoFocus }: {
+export function DictateButton({ lang, value, onChange, disabled, label, aria, testId = "describe-mic", onListen, onVoiceText, dataUse = true, autoFocus, disclosureId }: {
   lang: "en" | "he"; value: string; onChange: (text: string) => void; disabled?: boolean; label: string; aria: string; testId?: string;
   /** Voice mode: the mic takes the focus (dictation still starts only on the tap). */
   autoFocus?: boolean;
+  disclosureId?: string;
   /** The first-use data line; the thread's answer boxes leave it to the opening. */
   dataUse?: boolean;
   /** The parent tapped the mic (e.g. stop a question being read aloud). */
@@ -73,7 +74,12 @@ export function DictateButton({ lang, value, onChange, disabled, label, aria, te
     {/* The voice-door data line, once per device (lib/voiceDoor): this flow
         has no Live, so it says what dictation and the spoken question do. */}
     {firstUse && dataUse && <p className="describe-note" data-testid={`${testId}-data-use`}>{t("elev.describe.voiceDataUse")}</p>}
-    {!listening && <button type="button" className="describe-secondary" onClick={toggle} disabled={disabled} aria-label={aria} data-testid={testId} autoFocus={autoFocus}>
+    {!listening && <button type="button" className="describe-secondary" onClick={toggle}
+      onKeyDown={event => {
+        // Enter can still be held when focus moves from the voice door to this mic.
+        if (event.key === "Enter" && event.repeat) event.preventDefault();
+      }}
+      disabled={disabled} aria-label={aria} aria-describedby={disclosureId} data-testid={testId} autoFocus={autoFocus}>
       <Icon name="mic" size={20} /><span>{label}</span>
     </button>}
     {listening && <RecordingIndicator phase={capturePhase} language={lang} interim={interim} hint={t("elev.describe.listening")} label={t("elev.rec.on")} stopLabel={t("elev.describe.done")}
@@ -110,39 +116,43 @@ export default function DescribeChild({ name, lang, value, onChange, disabled, a
   const { t, uiLang } = useLanguage();
   const fieldId = useId();
   const hintsId = useId();
+  const disclosureId = useId();
   const askId = useId();
   // Voice mode without dictation (a native-shell WebView, Firefox) says so
   // once and falls back to the field, which then takes the focus.
   const [canSpeak] = useState(() => speechSupported());
   const micFirst = voice && canSpeak;
-  const mic = <div className="describe-row">
-    <DictateButton lang={lang} value={value} onChange={onChange} disabled={disabled} label={t("elev.describe.speak")} aria={t("elev.describe.speakAria", { name })} onVoiceText={onVoiceText} autoFocus={micFirst} />
-    <span className="describe-count" aria-live="off">{t("elev.describe.count", { n: value.length.toLocaleString(lang === "he" ? "he-IL" : "en-GB") })}</span>
-  </div>;
-  return <div className="describe-surface" data-testid="describe-child" data-voice={voice ? "" : undefined}>
-    <p id={askId} className="describe-ask" data-testid="describe-opening">{opening ?? t("elev.describe.opening", { name })}</p>
-    <div id={hintsId} className="describe-hints">
+  // Keep optional examples below the first-use notice when the microphone has focus.
+  const hints = <div id={hintsId} className="describe-hints">
       <p className="describe-hints-label">{t("elev.describe.hintsLabel")}</p>
       <ul>
         <li>{t("elev.describe.hint1", { name })}</li>
         <li>{t("elev.describe.hint2")}</li>
         <li>{t("elev.describe.hint3")}</li>
       </ul>
-    </div>
+    </div>;
+  const mic = <div className="describe-row">
+    <DictateButton lang={lang} value={value} onChange={onChange} disabled={disabled} label={t("elev.describe.speak")} aria={t("elev.describe.speakAria", { name })} onVoiceText={onVoiceText} autoFocus={micFirst} disclosureId={disclosureId} />
+    <span className="describe-count" aria-live="off">{t("elev.describe.count", { n: value.length.toLocaleString(lang === "he" ? "he-IL" : "en-GB") })}</span>
+  </div>;
+  return <div className="describe-surface" data-testid="describe-child" data-voice={voice ? "" : undefined}>
+    <p id={askId} className="describe-ask" data-testid="describe-opening">{opening ?? t("elev.describe.opening", { name })}</p>
+    {!micFirst && hints}
     {micFirst && <p className="describe-note" data-testid="describe-voice-lead">{t("elev.describe.voiceLead")}</p>}
     {voice && !canSpeak && <p className="describe-note" role="status" data-testid="describe-voice-unavailable">{t("elev.describe.voiceUnavailable")}</p>}
     {micFirst && mic}
     <label className="describe-field" htmlFor={fieldId}>
       <span className="sr-only">{t("elev.describe.field", { name })}</span>
-      <textarea id={fieldId} rows={5} maxLength={DESCRIBE_TEXT_MAX} value={value} disabled={disabled} autoFocus={autoFocus && !micFirst} dir="auto"
-        aria-labelledby={askId} aria-describedby={hintsId} placeholder={t("elev.describe.placeholder")} data-testid="describe-text"
+      <textarea id={fieldId} rows={micFirst ? 3 : 5} maxLength={DESCRIBE_TEXT_MAX} value={value} disabled={disabled} autoFocus={autoFocus && !micFirst} dir="auto"
+        aria-labelledby={askId} aria-describedby={`${disclosureId} ${hintsId}`} placeholder={t("elev.describe.placeholder")} data-testid="describe-text"
         onChange={(event) => onChange(event.target.value)} />
     </label>
     {!micFirst && mic}
     {notice}
     {/* B-GA-11: the Art. 50 line where the conversation starts, as Talk's
         composer foot, in the screen's language (the AI language may differ). */}
-    <AiDisclosureLine language={uiLang === "he" ? "he" : "en"} />
+    <AiDisclosureLine language={uiLang === "he" ? "he" : "en"} id={disclosureId} />
+    {micFirst && hints}
     {onAspect && <div className="describe-fills" role="group" aria-label={t("elev.describe.quickFills")}>
       <p className="describe-hints-label">{t("elev.describe.quickFills")}</p>
       <div>{ASPECT_IDS.map((id) => <button type="button" key={id} className="describe-chip" disabled={disabled} onClick={() => onAspect?.(id)} data-fill={id}

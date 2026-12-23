@@ -96,6 +96,20 @@ describe("H13 · the Kids Studio sheet by age (one sheet, both doors)", () => {
       expect(html).not.toMatch(/microphone|מיקרופון/i);
     }
   });
+  it("keeps the current under-three label readable on its light well without opening play", () => {
+    for (const lang of ["en", "he"] as const) {
+      const html = sheet(LENI, lang);
+      const chip = html.match(/<button[^>]*class="ks-kid"[^>]*>/)?.[0];
+      expect(chip).toContain('aria-checked="true"');
+      expect(chip).toContain("data-active");
+      expect(chip).toContain("data-from-three");
+      expect(chip).not.toContain("disabled");
+      expect(html).not.toContain('data-testid="kids-studio-start"');
+    }
+    // The age well overrides the active background. Pair it with ink instead of inherited white.
+    const css = readFileSync(path.join(__dirname, "../kidmode/kidsStudioSheet.css"), "utf8");
+    expect(css).toMatch(/\.ks-kid\[data-active\]\[data-from-three\]\s*\{[^}]*color:\s*var\(--arbor-ink\)/);
+  });
   it("H24: an under-3 sibling is shown but cannot be picked, and the last open place cannot be switched off", () => {
     for (const lang of ["en", "he"] as const) {
       const html = renderToStaticMarkup(React.createElement(KidsStudioSheetBody, {

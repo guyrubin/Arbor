@@ -5,6 +5,7 @@ import { PublicGuideShare } from "./PublicGuideShare";
 import { HARD_MOMENT_CATEGORIES, locText } from "../../content/hardMomentSurface";
 import { hardMomentPilotText } from "../../content/hardMomentPilotText";
 import { publicGuideCards, publicGuideContext, publicGuidePath, readPublicGuideQuery, type PublicGuideAge, type PublicGuideQuery } from "../../content/publicHardMoments";
+import { watchPublicGuideClock } from "../../content/publicGuideClock";
 import { translate } from "../../lib/i18n";
 import { setAiLanguage } from "../../lib/api";
 
@@ -30,11 +31,9 @@ export default function PublicGuides() {
 
   useEffect(() => {
     const update = () => { setQuery(readPublicGuideQuery(window.location.pathname, window.location.search, navigator.language)); setSearch(""); setCategory("all"); setNow(new Date()); };
-    const refresh = () => setNow(new Date());
-    const interval = window.setInterval(refresh, 30_000);
+    const stopClock = watchPublicGuideClock(setNow);
     window.addEventListener("popstate", update);
-    document.addEventListener("visibilitychange", refresh);
-    return () => { window.clearInterval(interval); window.removeEventListener("popstate", update); document.removeEventListener("visibilitychange", refresh); };
+    return () => { stopClock(); window.removeEventListener("popstate", update); };
   }, []);
 
   const navigate = (next: PublicGuideQuery, scroll = true) => {
