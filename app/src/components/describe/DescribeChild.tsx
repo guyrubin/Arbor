@@ -74,7 +74,12 @@ export function DictateButton({ lang, value, onChange, disabled, label, aria, te
     {/* The voice-door data line, once per device (lib/voiceDoor): this flow
         has no Live, so it says what dictation and the spoken question do. */}
     {firstUse && dataUse && <p className="describe-note" data-testid={`${testId}-data-use`}>{t("elev.describe.voiceDataUse")}</p>}
-    {!listening && <button type="button" className="describe-secondary" onClick={toggle} disabled={disabled} aria-label={aria} aria-describedby={disclosureId} data-testid={testId} autoFocus={autoFocus}>
+    {!listening && <button type="button" className="describe-secondary" onClick={toggle}
+      onKeyDown={event => {
+        // Enter can still be held when focus moves from the voice door to this mic.
+        if (event.key === "Enter" && event.repeat) event.preventDefault();
+      }}
+      disabled={disabled} aria-label={aria} aria-describedby={disclosureId} data-testid={testId} autoFocus={autoFocus}>
       <Icon name="mic" size={20} /><span>{label}</span>
     </button>}
     {listening && <RecordingIndicator phase={capturePhase} language={lang} interim={interim} hint={t("elev.describe.listening")} label={t("elev.rec.on")} stopLabel={t("elev.describe.done")}
