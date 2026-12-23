@@ -228,6 +228,15 @@ describe("FAMILY-04 · a read reviewed inline on desk", () => {
     expect(html).toContain(translate(lang, "fp.photo.choose"));
     expect(html).toContain(translate(lang, "fp.photo.hint"));
     expect(html).toContain("data-ai-disclosure");
+    const disclosure = html.match(/<p id="([^"]+)" class="companion-composer-foot" data-ai-disclosure/)?.[1];
+    expect(disclosure).toBeTruthy();
+    expect(html.match(/<textarea[^>]*id="fp-message"[^>]*>/)?.[0]).toContain(`aria-describedby="${disclosure} fp-message-hint"`);
+    expect(html).not.toContain('data-testid="family-voice-open"');
+    const active = renderToStaticMarkup(<ReviewSheet open inline onClose={() => {}} plan={plan} lang={lang} c={familyPlanCopy[lang]} onSafety={() => {}} intakeCurrent={() => true} />);
+    const activeId = active.match(/<p id="([^"]+)" class="companion-composer-foot" data-ai-disclosure/)?.[1];
+    expect(activeId).toBeTruthy();
+    expect(active.match(/<textarea[^>]*id="fp-message"[^>]*>/)?.[0]).toContain(`aria-describedby="${activeId} fp-message-hint"`);
+    expect(active.match(/<button[^>]*data-testid="family-voice-open"[^>]*>/)?.[0]).toContain(`aria-describedby="${activeId}"`);
     expect(html.indexOf('id="fp-message"')).toBeLessThan(html.indexOf('data-testid="note-photo"'));
   });
   it("a shared or spoken message gets no photo picker", () => {
