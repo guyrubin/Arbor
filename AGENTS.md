@@ -1,6 +1,8 @@
 # AGENTS.md
 
-Arbor is a parent-support app for child development: a React/Vite client and an Express API in one package (`app/`), shipped to the web (Firebase Hosting + Cloud Run) and to iOS/Android through Capacitor. Product background: `README.md`, `app/PRODUCT.md`. Facts below come from `app/package.json`, the workflows and the docs they cite; if one drifts, the source file wins.
+Arbor Family is an AI companion that brings family planning, personalized parenting guidance and creative play together as children grow. Start product and marketing work from the connected value of Family Assistant, Parenting and Kids Studio in `docs/arbor-prd.md`. Check which capabilities are available before making release claims.
+
+Arbor uses a React/Vite client and an Express API in one package (`app/`), shipped to the web (Firebase Hosting + Cloud Run) and to iOS/Android through Capacitor. Product background: `README.md`, `app/PRODUCT.md`. Facts below come from `app/package.json`, the workflows and the docs they cite; if one drifts, the source file wins.
 
 ## Where things live
 

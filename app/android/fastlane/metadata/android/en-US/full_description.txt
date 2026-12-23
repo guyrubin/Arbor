@@ -1,4 +1,6 @@
-Arbor is a calm, intelligent companion for the everyday work of raising a young child. Track milestones, capture little observations, and turn them into warm, practical guidance — never diagnostic, always on your side.
+Arbor Family is an AI companion for parents and children. Organize your week with Family Assistant, find words for a tricky moment with Parenting and explore stories and games together in Kids Studio.
+
+A first day at school can start with a date on the family plan, a goodbye you practice together and a bedtime story about new beginnings.
 
 • Today — one glanceable focus for your child, drawn from what you've logged.
 • Practice & Play — short, joyful activities for speech, language and early skills, starring your child's own hero avatar.

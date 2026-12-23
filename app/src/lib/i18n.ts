@@ -1321,7 +1321,7 @@ export const en: Dict = {
   "prac.adventures.title": "Adventures",
   "prac.adventures.sub": "Little stories with big thinking inside — {name} helps the characters and quietly practices logic, sequencing and word power.",
   // auth / login
-  "auth.tagline": "Your child's development, thoughtfully guided.",
+  "auth.tagline": "Family plans, parenting guidance and creative play in one place.",
   "auth.continueGoogle": "Continue with Google",
   "auth.continueApple": "Continue with Apple",
   "auth.or": "or",
@@ -4106,7 +4106,7 @@ export const he: Dict = {
   "prac.feelings.sub": "תרגול זיהוי וויסות רגשות ל־{name}: התאימו רגשות, דברו על למה הם קורים, ואז תרגלו כלי הרגעה לפני שהרגשות הגדולים מגיעים.",
   "prac.adventures.title": "הרפתקאות",
   "prac.adventures.sub": "סיפורים קטנים עם חשיבה גדולה בתוכם — {name} עוזר לדמויות ומתרגל בחשאי היגיון, רצף וכוח מילים.",
-  "auth.tagline": "ההתפתחות של ילדכם, בליווי מתחשב.",
+  "auth.tagline": "תכנון משפחתי, הדרכת הורים ומשחק יצירתי במקום אחד.",
   "auth.continueGoogle": "המשך עם Google",
   "auth.continueApple": "המשך עם Apple",
   "auth.or": "או",

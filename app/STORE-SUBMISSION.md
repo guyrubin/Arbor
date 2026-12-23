@@ -1,4 +1,6 @@
-# Arbor — App Store & Google Play submission pack
+# Arbor Family — App Store & Google Play submission pack
+
+Arbor Family is an AI companion that brings family planning, personalized parenting guidance and creative play together as children grow.
 
 Everything needed to publish Arbor 1.0. The engineering is done and **both native
 apps build green in CI**; the remaining items are account actions only the account
@@ -73,13 +75,17 @@ register a placeholder).
 ## 3. Store listing copy (paste-ready)
 
 **App name:** Arbor
-**Subtitle / short description (≤30 / ≤80 chars):** Calm, smart child development
-**Promo text (Apple, ≤170):** Understand your child's development with warm, non‑diagnostic guidance, playful practice, and a hero avatar that grows with them.
+**Apple subtitle (≤30)** Family plans, guidance & play
 
-**Full description:**
-> Arbor is a calm, intelligent companion for the everyday work of raising a young
-> child. Track milestones, capture little observations, and turn them into warm,
-> practical guidance — never diagnostic, always on your side.
+**Google Play short description (≤80)** Plan family life, get parenting guidance and explore stories and games together.
+
+**Promo text (Apple, ≤170)** Your AI family companion brings daily plans, parenting guidance and creative play together. Plan a big day, find words to talk about it and share a story.
+
+**Full description**
+
+> Arbor Family is an AI companion for parents and children. Organize your week with Family Assistant, find words for a tricky moment with Parenting and explore stories and games together in Kids Studio.
+>
+> A first day at school can start with a date on the family plan, a goodbye you practice together and a bedtime story about new beginnings.
 >
 > • **Today** — one glanceable focus for your child, drawn from what you've logged.
 > • **Practice & Play** — short, joyful activities for speech, language and early

@@ -1,6 +1,14 @@
-# Arbor / PPPPtherapy
+# Arbor Family
 
-Arbor is a private-beta parent support product for child-development concerns. The first release is intentionally narrow: help a parent turn one hard moment into a safe next step, a practical script, an approved child-memory update, a follow-up log, and a privacy-aware handoff summary.
+Arbor Family is an AI companion that brings family planning, personalized parenting guidance and creative play together as children grow.
+
+Parents organize the day with Family Assistant and find words or actions that fit their child with Parenting. In Kids Studio, children explore ideas through stories, games and creative play. The connection matters when one family moment calls for all three.
+
+For example, a parent can plan a first day at school, practice a goodbye and choose a story to share before bed. The parent decides what to save and share. Private adult notes stay out of the child experience.
+
+## Private beta scope
+
+The first release is intentionally narrow: help a parent turn one hard moment into a safe next step, a practical script, an approved child-memory update, a follow-up log, and a privacy-aware handoff summary.
 
 ## Current Artifacts
 
