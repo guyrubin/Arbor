@@ -50,22 +50,25 @@ export const LIVE_VERTEX_EU_PROVIDER = "vertex-live";
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Env value → exception day. Unset → the program default; `off`/`none`/`false`
- *  → no exception; anything that is not a calendar day → no exception
- *  (fail closed — a typo must never extend residency). */
+/** First excluded UTC instant. A deployment may shorten the exception but
+ * cannot approve an extension. Date.parse alone normalizes February 31. */
+export const liveExceptionDeadline = (until: string | undefined): number | undefined => {
+  if (!until || !ISO_DAY.test(until) || until > LIVE_GLOBAL_EXCEPTION_UNTIL) return undefined;
+  const day = Date.parse(`${until}T00:00:00.000Z`);
+  if (!Number.isFinite(day) || new Date(day).toISOString().slice(0, 10) !== until) return undefined;
+  return day + 86_400_000;
+};
+
+/** Unset uses the approved default. Off, malformed or unapproved values fail closed. */
 export const liveExceptionFromEnv = (value: string | undefined): string | undefined => {
-  if (value === undefined) return LIVE_GLOBAL_EXCEPTION_UNTIL;
-  const v = value.trim();
-  if (!v || /^(off|none|false|0)$/i.test(v)) return undefined;
-  if (!ISO_DAY.test(v) || Number.isNaN(Date.parse(`${v}T00:00:00Z`))) return undefined;
-  return v;
+  const until = value === undefined ? LIVE_GLOBAL_EXCEPTION_UNTIL : value.trim();
+  return liveExceptionDeadline(until) === undefined ? undefined : until;
 };
 
 /** True through the END of the named day (UTC). */
 export const liveExceptionActive = (until: string | undefined, nowMs: number): boolean => {
-  if (!until || !ISO_DAY.test(until)) return false;
-  const end = Date.parse(`${until}T23:59:59.999Z`);
-  return Number.isFinite(end) && nowMs <= end;
+  const deadline = liveExceptionDeadline(until);
+  return deadline !== undefined && Number.isFinite(nowMs) && nowMs < deadline;
 };
 
 /** The realtime request every Live decision is made for. */
