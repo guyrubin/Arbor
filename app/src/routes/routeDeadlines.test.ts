@@ -29,7 +29,7 @@ import { createAdminMetricsStore } from "../server/adminMetrics.js";
 import { createWaitlistStore } from "../server/waitlist.js";
 import { newAbortError, type ModelCallBudget, type ModelProvider } from "../ai/modelRouter.js";
 
-type StubMode = "respects_signal" | "ignores_signal";
+type StubMode = "respects_signal" | "ignores_signal" | "return_now";
 let stubMode: StubMode = "respects_signal";
 let receivedBudget: ModelCallBudget | undefined;
 
@@ -49,11 +49,13 @@ const stubModelProvider = {
   },
   async *generateJsonStream(opts: { budget?: ModelCallBudget }) {
     receivedBudget = opts.budget;
+    if (stubMode === "return_now") return;
     await hang(opts.budget);
     yield "";
   },
   async *streamText(opts: { budget?: ModelCallBudget }) {
     receivedBudget = opts.budget;
+    if (stubMode === "return_now") return;
     await hang(opts.budget);
     yield "";
   },
@@ -139,6 +141,24 @@ describe("deadline expiry → structured calm error (AIR-9)", () => {
     });
     expect(res.status).toBe(504);
     expect(Date.now() - t0).toBeLessThan(5_000);
+  });
+
+  it("keeps the 45 second coach budget on the streaming chat path", async () => {
+    stubMode = "return_now";
+    receivedBudget = undefined;
+    try {
+      delete process.env.ARBOR_BUDGET_COACH_MS;
+      const res = await fetch(`${baseUrl}/api/chat`, {
+        method: "POST", headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+        body: JSON.stringify(CLEAN_BODY),
+      });
+      await res.text();
+      expect(res.status).toBe(200);
+      expect(receivedBudget?.totalMs).toBe(45_000);
+    } finally {
+      process.env.ARBOR_BUDGET_COACH_MS = "200";
+      stubMode = "respects_signal";
+    }
   });
 
   it("/chat SSE emits a calm `error` event on deadline (never a dead stream)", async () => {
