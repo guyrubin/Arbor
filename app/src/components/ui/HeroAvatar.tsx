@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import { useHeroImageFailure } from "./useHeroImageFailure";
+import React from "react";
 import { useArbor } from "../../context/ArborContext";
 import { translate } from "../../lib/i18n";
 import { HERO_NAME_FALLBACK } from "../../lib/heroNameFallback";
@@ -71,7 +72,7 @@ export function HeroAvatar({
   const { url, name } = useHeroAvatar();
   // The document language LanguageContext sets (uiLang); English where there is no DOM.
   const lang = typeof document !== "undefined" && document.documentElement.lang === "he" ? "he" : "en";
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [failedUrl, setFailedUrl] = useHeroImageFailure<string | null>(null);
 
   // No generated hero yet → Sprout keeps the surface warm.
   if (!url || failedUrl === url) {

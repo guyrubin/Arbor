@@ -18,7 +18,8 @@
  * Decorative (aria-hidden): the game says what the hero does.
  * Motion is transform/opacity only (Web Animations, no new runtime).
  */
-import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useHeroImageFailure } from "../../ui/useHeroImageFailure";
+import React, { useLayoutEffect, useMemo, useRef } from "react";
 import { ArborMascot } from "../../ui/ArborMascot";
 import { heroAvatarHash } from "../../../lib/heroSheetContract";
 import { HERO_POSES, carryPoint, poseFactor, referenceSprite, resolvePose, type HeroPoseId, type HeroSheet } from "./heroSheet";
@@ -85,11 +86,13 @@ export function playableHeroSheet(sheet: HeroSheet, keys: ReturnType<typeof hero
   return { ...sheet, poses };
 }
 
+const NO_FAILED_POSES: ReturnType<typeof heroSpriteKeys> = {};
+
 export function HeroFigure({ pose, height, sheet, x, y, kick = 0, lift = 0, wobble = false, zIndex, travel, carry }: HeroFigureProps) {
   const imageKeys = useMemo(() => heroSpriteKeys(sheet), [sheet]);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const breatheRef = useRef<HTMLDivElement | null>(null);
-  const [failed, setFailed] = useState<ReturnType<typeof heroSpriteKeys>>({});
+  const [failed, setFailed] = useHeroImageFailure(NO_FAILED_POSES);
   const playable = useMemo(() => playableHeroSheet(sheet, imageKeys, failed), [sheet, imageKeys, failed]);
   const shown = resolvePose(playable, pose)?.pose ?? "idle";
   const lastShown = useRef(shown);
