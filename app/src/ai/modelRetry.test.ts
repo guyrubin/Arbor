@@ -83,3 +83,22 @@ describe("raceWithAbort / abortableIterate (AIR-9)", () => {
     expect(seen).toEqual(["first"]);
   });
 });
+
+describe("B-AIOPS-12 explicit billing stops", () => {
+  it.each([
+    { status: 429, message: "RESOURCE_EXHAUSTED: monthly spending limit exceeded" },
+    { code: 429, errorDetails: [{ reason: "BILLING_DISABLED" }] },
+    { status: 503, response: { data: { error: { details: [{ reason: "SPEND_CAP_REACHED" }] } } } },
+    { status: 429, cause: { reason: "BILLING_ACCOUNT_CLOSED" } },
+  ])("does not spend a second attempt after a billing refusal %#", async failure => {
+    const issue = vi.fn().mockRejectedValueOnce(failure).mockResolvedValue("unexpected retry");
+    await expect(withModelRetry(issue)).rejects.toBe(failure);
+    expect(issue).toHaveBeenCalledTimes(1);
+  });
+
+  it("retains ordinary retries for rate limits without a spend signal", async () => {
+    const issue = vi.fn().mockRejectedValueOnce({ status: 429, message: "RESOURCE_EXHAUSTED: per-minute request quota" }).mockResolvedValue("ok");
+    await expect(withModelRetry(issue)).resolves.toBe("ok");
+    expect(issue).toHaveBeenCalledTimes(2);
+  });
+});

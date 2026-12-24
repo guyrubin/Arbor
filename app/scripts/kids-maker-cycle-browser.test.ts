@@ -1,5 +1,57 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { controlledCanvasCapture, hasMakerCanvasPaint, iceAgeCycleSteps, makerCycleGames, makerStage390Scope, nativeMakerScene, readCrankJointState, readMakerCanvasPaint, testCrankJointOnce, waitForBottleFinish, waitForMakerCanvasPaint, waitForNativeMakerOpening, withMakerPreviewTime } from './kids-maker-cycle-browser.mjs';
+import { SEASONS, controlledCanvasCapture, hasMakerCanvasPaint, iceAgeCycleSteps, makerCycleGames, makerStage390Scope, nativeMakerScene, readCrankJointState, readMakerCanvasPaint, testCrankJointOnce, waitForBottleFinish, waitForMakerCanvasPaint, waitForNativeMakerOpening, withMakerPreviewTime } from './kids-maker-cycle-browser.mjs';
+import { ASK_HOLD_MS, askMet, labRead, roundAsks, skyBlow, skyStep, skyTap } from '../src/components/kidmode/studioV2/games/makers/seasonDial/seasonDialPlay';
+import { SEASON_CENTERS } from '../src/components/kidmode/studioV2/games/makers/seasonDial/seasonDialRules';
+
+// Exercise the browser recipes against the actual 100 ms sky and growth ticks.
+// Keep the weather between requests, just as the room does after the cast taps.
+function growInRoom(seed: number, clouds: number, wet: number) {
+  const asks = roundAsks(seed), seen = new Set<string>();
+  let sky = { clouds, wet, mist: 0 }, year = SEASON_CENTERS[3];
+  let progress = 0, held = 0, elapsed = 0;
+  function advance(ms: number) {
+    elapsed += ms;
+    while (elapsed >= 100 && progress < asks.length) {
+      elapsed -= 100;
+      sky = skyStep(sky, year, 0.1);
+      held = askMet(asks[progress], labRead(year, sky)).all ? held + 100 : 0;
+      if (held >= ASK_HOLD_MS) { progress++; held = 0; }
+    }
+  }
+  for (let round = 0; round < 9 && progress < asks.length; round++) {
+    const ask = asks[progress].id;
+    seen.add(ask);
+    const recipe = SEASONS[ask];
+    // Home, then PageUp to the target. Each room key advances another 32 ms.
+    for (let i = 0; i <= recipe.season; i++) { year = SEASON_CENTERS[i]; advance(732); }
+    for (let i = 0; i < recipe.taps; i++) { sky = skyTap(sky); advance(32); }
+    advance(recipe.rain);
+    for (let i = 0; i < recipe.blows; i++) { sky = skyBlow(sky); advance(32); }
+    advance(recipe.wait);
+  }
+  advance(12000);
+  return { seen: [...seen], progress };
+}
+
+describe('Season Dial room inputs', () => {
+  it('reaches the spring shower after a soaked mild day and dry bask', () => {
+    expect(growInRoom(58, 1, 1)).toEqual({ seen: ['mildDay', 'dryBask', 'springShower'], progress: 3 });
+  });
+
+  it('observes and completes all three requests in every authored order', () => {
+    const orders = new Map<string, number>();
+    for (let seed = 1; seed <= 512; seed++) {
+      const order = roundAsks(seed).map(ask => ask.id).join(',');
+      if (!orders.has(order)) orders.set(order, seed);
+    }
+    expect(orders.size).toBe(56);
+    for (const [order, seed] of orders) {
+      for (const [clouds, wet] of [[1, 1], [0, 0.5], [-1, 0]]) {
+        expect(growInRoom(seed, clouds, wet), `seed ${seed}, clouds ${clouds}`).toEqual({ seen: order.split(','), progress: 3 });
+      }
+    }
+  });
+});
 
 describe('B-KID-174 canonical 390px stage evidence', () => {
   it('keeps the seven named maker scenes and both EN/HE Safari phone cells', () => {

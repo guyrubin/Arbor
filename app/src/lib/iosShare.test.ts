@@ -170,3 +170,132 @@ describe("H26 • private iOS handoff", () => {
     expect(held).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("H26 • lost native channel", () => {
+  function disconnect() {
+    const handlers = (window as unknown as { webkit: { messageHandlers: { arborKeep?: unknown } } }).webkit.messageHandlers;
+    const saved = handlers.arborKeep;
+    delete handlers.arborKeep;
+    return () => { handlers.arborKeep = saved; };
+  }
+
+  it("revokes a mounted review immediately but never reports a lost channel as a confirmed purge", async () => {
+    const closed = vi.fn();
+    window.addEventListener("arbor:ios-share-cleared", closed);
+    postMessage.mockResolvedValueOnce(draft());
+    await syncIOSShare(uid);
+    expect(peekKeepInbound()?.nativeId).toBe(id);
+    const restore = disconnect();
+    expect(await clearIOSShare()).toBe(false);
+    expect(peekKeepInbound()).toBeNull();
+    expect(closed).toHaveBeenCalledTimes(1);
+    expect(await clearIOSShare()).toBe(false);
+    restore();
+    expect(await clearIOSShare()).toBe(true);
+    expect(postMessage).toHaveBeenLastCalledWith({ action: "clear" });
+  });
+
+  it("invalidates an in-flight reply even if the handler disappears before the erase", async () => {
+    let finish!: (v: unknown) => void;
+    postMessage.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    const pending = syncIOSShare(uid);
+    const restore = disconnect();
+    const result = await clearIOSShare();
+    finish(draft());
+    await pending;
+    restore();
+    expect(held).not.toHaveBeenCalled();
+    expect(peekKeepInbound()).toBeNull();
+    expect(result).toBe(false);
+  });
+
+  it("keeps an older shell with no share capability a no-op", async () => {
+    disconnect();
+    expect(await clearIOSShare()).toBe(true);
+    expect(postMessage).not.toHaveBeenCalled();
+  });
+});
+
+it("retries an unconfirmed purge before a foreground sync may read native text", async () => {
+  postMessage.mockRejectedValueOnce(new Error("locked"));
+  expect(await clearIOSShare()).toBe(false);
+  expect(await syncIOSShare(uid)).toBe(true);
+  expect(postMessage.mock.calls).toEqual([[{ action: "clear" }], [{ action: "clear" }]]);
+  expect(held).not.toHaveBeenCalled();
+  expect(await syncIOSShare(uid)).toBe(true);
+  expect(postMessage).toHaveBeenLastCalledWith({ action: "sync", uid });
+});
+
+describe("H26 • a replacement WebView cannot recover a revoked draft", () => {
+  async function restart(withChannel = true) {
+    vi.resetModules();
+    const next = Object.assign(new EventTarget(), {
+      location: { protocol: "capacitor:", hostname: "localhost" },
+      webkit: { messageHandlers: withChannel ? { arborKeep: { postMessage } } : {} },
+    });
+    next.addEventListener(KEEP_INBOUND_EVENT, held);
+    vi.stubGlobal("window", next);
+    const ios = await import("./iosShare");
+    (await import("./phoneSettings")).bindPhoneSettingsAccount(uid);
+    return ios;
+  }
+
+  it.each(["foreground", "account"])("retries a failed native purge before %s reads, even without a receipt", async path => {
+    let locked = true, present = true;
+    postMessage.mockImplementation(async ({ action }) => {
+      if (action === "clear") {
+        if (locked) throw new Error("locked");
+        present = false;
+      }
+      return action === "sync" && present ? draft() : { ok: true };
+    });
+    expect(await clearIOSShare()).toBe(false);
+    expect(localStorage.getItem("arbor.iosKeepPurge")).toBe("pending");
+    const missing = await restart(false);
+    expect(await missing.clearIOSShare()).toBe(false);
+    expect(await missing.syncIOSShare(uid)).toBe(false);
+    const ios = await restart();
+    const refresh = path === "account" ? ios.reconcileIOSShareAccount : ios.syncIOSShare;
+    expect(await refresh(uid)).toBe(false);
+    locked = false;
+    expect(await refresh(uid)).toBe(true);
+    expect(present).toBe(false);
+    expect(await ios.syncIOSShare(uid)).toBe(true);
+    expect(postMessage.mock.calls.map(([m]) => m.action)).toEqual(["clear", "clear", "clear", "sync"]);
+    expect(held).not.toHaveBeenCalled();
+    expect((await import("./keepInbound")).peekKeepInbound()).toBeNull();
+  });
+
+  it("never treats a missing bridge after a cold restart as an older shell", async () => {
+    expect(await syncIOSShare(uid)).toBe(true);
+    const ios = await restart(false);
+    expect(await ios.clearIOSShare()).toBe(false);
+    expect(localStorage.getItem("arbor.iosKeepPurge")).toBe("pending");
+  });
+
+  it("honors a pre-upgrade unfinished receipt without erasing retry authority", async () => {
+    const receipt = JSON.stringify([{ uid, receipt: { sinks: { "device:keepShare": "not-reached" } } }]);
+    localStorage.setItem("arbor.pendingErase", receipt);
+    const ios = await restart();
+    postMessage.mockRejectedValueOnce(new Error("locked"));
+    expect(await ios.reconcileIOSShareAccount(uid)).toBe(false);
+    expect(await ios.syncIOSShare(uid)).toBe(true);
+    expect(postMessage.mock.calls).toEqual([[{ action: "clear" }], [{ action: "clear" }]]);
+    expect(localStorage.getItem("arbor.pendingErase")).toBe(receipt);
+    expect(held).not.toHaveBeenCalled();
+  });
+
+  it("blocks reads on malformed storage without discarding a legitimate new share", async () => {
+    localStorage.setItem("arbor.pendingErase", "{");
+    expect(await reconcileIOSShareAccount(uid)).toBe(false);
+    expect(await syncIOSShare(uid)).toBe(false);
+    expect(postMessage).not.toHaveBeenCalled();
+  });
+
+  it("does not sync when persistent revocation state cannot be recorded", async () => {
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem: vi.fn() });
+    expect(await syncIOSShare(uid)).toBe(false);
+    expect(await clearIOSShare()).toBe(false);
+    expect(postMessage.mock.calls).toEqual([[{ action: "clear" }]]);
+  });
+});

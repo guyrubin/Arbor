@@ -13,6 +13,7 @@
  * The title is printed under the cover; it is the button's accessible name.
  * Zero model calls: the art is static and the card is CSS.
  */
+import { useHeroImageFailure } from "../ui/useHeroImageFailure";
 import React, { useState } from "react";
 import type { HeroPackId } from "../../types";
 import { kidArtSrcSet, sharedKidArt, storyCoverArt, storySceneArt, storySceneHasCast, type KidArt, type KidThemeId, type StudioArtKey } from "../../lib/kidThemeManifest";
@@ -123,7 +124,7 @@ export function KidBookTitleCard({ title, pack, hero, heroSize = 44, titleSize =
   const art: KidArt | null = scene ?? kidBookFallbackArt(theme, plate);
   // Only this pose failed. Reveal the caller's own portrait (or leave
   // the complete title card) and allow a new image revision immediately.
-  const [failedFigure, setFailedFigure] = useState<string | null>(null);
+  const [failedFigure, setFailedFigure] = useHeroImageFailure<string | null>(null);
   const standing = !!(art && figure) && figure !== failedFigure && !(scene && storyId && storySceneHasCast(storyId));
   const inset = Math.round(heroSize * 0.09);
   return (
