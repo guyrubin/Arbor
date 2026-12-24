@@ -7,7 +7,7 @@
  * counts are plain catalogue integers: how many courses sit in an area. Never
  * progress, never a share of a total, never anything about the child.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MASTERCLASSES } from "../lib/masterclasses";
 import { DOMAIN_IDS, domainName } from "../lib/domains/registry";
 import { DOMAIN_ICONS } from "../lib/domains/icons";
@@ -15,6 +15,10 @@ import { translate } from "../lib/i18n";
 import { LEARN_CARDS } from "./learnCards";
 import { LEARN_CATEGORIES } from "./learnLibrary";
 import { courseArea, courseAreaCounts, LEARN_SHELF_DOMAINS, MASTERCLASS_DOMAINS, readArea } from "./courseAreas";
+
+// Load the catalogue while batch 4 is still eligible, then check expiry at call time.
+vi.hoisted(() => { vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 1) }); });
+vi.useRealTimers();
 
 describe("every course and every Learn shelf sits in one registry domain", () => {
   it("each Masterclass id is mapped to a real registry domain", () => {
@@ -98,7 +102,7 @@ describe("V15 Hands shelf — reads that also serve an area", () => {
   it("every also-in read is a live, published card, kept on its own shelf first", async () => {
     const { liveLearnCards } = await import("./learnCards");
     const { LEARN_CARD_ALSO_IN, readAreas, alsoInArea, readArea } = await import("./courseAreas");
-    const live = new Map(liveLearnCards().map((c) => [c.id, c]));
+    const live = new Map(liveLearnCards(new Date("2026-12-01T00:00:00Z")).map((c) => [c.id, c]));
     for (const id of Object.keys(LEARN_CARD_ALSO_IN)) {
       const card = live.get(id);
       expect(card, id).toBeTruthy();

@@ -19,9 +19,9 @@ import {
   type SharedObject,
 } from "./sharedObject";
 
-// Pilot beta window (content/pilotWindow.ts, ends 1 Mar 2027): these cases pin the
-// fail-closed behaviour once it ends; pilotWindow.test.ts and pilotBeta.test.ts cover it open.
-beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2027-03-02T00:00:00Z")); });
+// Pilot beta window (content/pilotWindow.ts, ended 3 Dec 2026 UTC): these cases pin the
+// fail-closed behaviour after closure. pilotWindow.test.ts and pilotBeta.test.ts cover it open.
+beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-12-03T00:00:00Z")); });
 afterAll(() => { vi.useRealTimers(); });
 
 const NOW = new Date(2026, 9, 29, 9, 0, 0);
@@ -135,7 +135,8 @@ describe("B-PROG-16 · the real catalogue, the flag, and dismiss", () => {
   it("the card is dark until the pilot flag; dismiss is per child and remembered", () => {
     expect(PROGRAM_SHARED_OBJECT_FLAG).toBe("arbor.flags.programSharedObject");
     expect(programSharedObjectOn(null)).toBe(false);
-    expect(programSharedObjectOn({ getItem: () => "1" })).toBe(true);
+    expect(programSharedObjectOn({ getItem: () => "1" })).toBe(false);
+    expect(programSharedObjectOn({ getItem: () => "1" }, new Date("2026-12-02T12:00:00Z"))).toBe(true);
     expect(programSharedObjectOn({ getItem: () => "0" })).toBe(false);
     const mem = new Map<string, string>();
     const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); } };

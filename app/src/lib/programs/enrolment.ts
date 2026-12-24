@@ -23,6 +23,7 @@
  *    child's own first week, never with other children (clinical firewall).
  */
 import type { Program, ProgramWeek } from "../../content/programs/types";
+import { programRenderable } from "../../content/pilotRenderable";
 import { programById, programWeek } from "../../content/programs";
 
 export type ProgramEnrolmentStatus = "active" | "paused" | "done";
@@ -115,7 +116,7 @@ export function activeProgramWeek(rows: readonly unknown[], now: Date = new Date
   const enrolment = activeEnrolment(rows);
   if (!enrolment) return null;
   const program = programById(enrolment.programId);
-  if (!program) return null;
+  if (!program || !programRenderable(program, now)) return null;
   const week = programWeekAt(enrolment, program, now);
   const content = programWeek(program, week);
   return content ? { enrolment, program, week, content } : null;
@@ -134,7 +135,7 @@ export type EnrolResult =
  */
 export function enrolInProgram(rows: readonly unknown[], programId: string, now: Date = new Date()): EnrolResult {
   const program = programById(programId);
-  if (!program) return { ok: false, reason: "unknown_program" };
+  if (!program || !programRenderable(program, now)) return { ok: false, reason: "unknown_program" };
   const active = activeEnrolment(rows);
   if (active) return { ok: false, reason: "already_active", active };
   const paused = validEnrolments(rows)
@@ -176,7 +177,8 @@ export function pauseEnrolment(enrolment: ProgramEnrolment, now: Date = new Date
  * enrolment is active (one active program per child).
  */
 export function resumeEnrolment(rows: readonly unknown[], enrolment: ProgramEnrolment, now: Date = new Date()): EnrolResult {
-  if (!programById(enrolment.programId)) return { ok: false, reason: "unknown_program" };
+  const program = programById(enrolment.programId);
+  if (!program || !programRenderable(program, now)) return { ok: false, reason: "unknown_program" };
   const active = activeEnrolment(rows);
   if (active && active.id !== enrolment.id) return { ok: false, reason: "already_active", active };
   if (enrolment.status !== "paused") return { ok: true, enrolment, resumed: false };

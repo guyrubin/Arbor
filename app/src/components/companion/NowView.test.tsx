@@ -212,7 +212,7 @@ describe("Now leads with the milestone loop (parity 9 Oct)", () => {
     expect(state.requestLearnRead).toHaveBeenCalledWith({ cardId: "serve-and-return", source: "now-week-lesson" });
     state.readIds = ["serve-and-return"];
     expect(renderToStaticMarkup(<NowView />)).not.toContain('data-testid="now-week-lesson"');
-    // Pilot beta (content/pilotWindow.ts): no flag = on until 1 Mar 2027; "0" is the device opt-out.
+    // Pilot beta (content/pilotWindow.ts): no flag = on until 3 Dec 2026 UTC; "0" is the device opt-out.
     store.set(PROGRAM_WEEK_LESSON_FLAG, "0");
     state.readIds = [];
     const live = renderToStaticMarkup(<NowView />);

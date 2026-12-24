@@ -94,7 +94,7 @@ window.addEventListener('unhandledrejection', (e) => {
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').then((reg) => {
-      reg.update?.();
+      return reg.update?.();
     }).catch(() => {});
   });
 }

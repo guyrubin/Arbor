@@ -8,7 +8,7 @@
  * refused). A Today / Ask / Kid pass over the AI routes must answer (200,
  * answered fields present, EN + HE) with the outbound count at 0.
  */
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from "vitest";
 import express from "express";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
@@ -188,7 +188,9 @@ describe("B-INF-04 · a Today / Ask / Kid pass answers every AI route with zero 
      after play") failed the route's coherence gate (stepFitsPractice). The
      focus now echoes the FIRST candidate's do-line, so it is coherent with
      whatever the date picks, in EN and HE; sayThis stays ONE sentence. */
+  afterEach(() => { vi.useRealTimers(); });
   it("todays-focus stays coherent with the chooser's pick (a sleep practice): 200 in EN + HE, the step shares the practice's words", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 1) });
     const journal = { candidatePracticeIds: ["pr-sleep-08", "pr-cdc-24m-4"], shelfCoverage: { sleep: 0, words: 3, food: 2, feelings: 2, play: 2, moving: 2, hands: 2, school: 2, family: 2 } };
     for (const language of ["en", "he"] as const) {
       const before = outbound.length;
