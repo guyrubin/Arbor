@@ -224,7 +224,9 @@ export type ReserveInput = { familyId: string; plan: Plan; uid: string; renewOf?
  *  is treated as crashed and charged its full reserve. */
 export type ReserveTurnInput = ReserveInput & { holdMs: number };
 export type ReserveResult =
-  | { ok: true; reservation: { id: string; day: string; ms: number; expiresAt: number }; allowanceMs: number; remainingMs: number; resetAt: number }
+  | { ok: true; reservation: { id: string; day: string; ms: number; expiresAt: number };
+      /** Server-only, for a residency refusal before dispatch. Never call on a timeout or client report. */
+      releaseBeforeDispatch?: () => Promise<void>; allowanceMs: number; remainingMs: number; resetAt: number }
   | { ok: false; code: typeof LIVE_RESTING | typeof LIVE_RENEWAL_INVALID; allowanceMs: number; remainingMs: number; resetAt: number };
 export type BudgetSnapshot = { allowanceMs: number; committedMs: number; remainingMs: number; resetAt: number };
 

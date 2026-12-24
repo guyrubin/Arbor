@@ -22,7 +22,7 @@
  * content is never read. Kill switch: ARBOR_MODEL_HEDGE=off.
  */
 import type { ModelRoute } from "./modelRouter.js";
-import { isAbortError, isTransientModelError, newAbortError, type ModelCallBudget } from "./modelRetry.js";
+import { isAbortError, isBillingRefusal, isTransientModelError, newAbortError, type ModelCallBudget } from "./modelRetry.js";
 
 export type HedgePlan = {
   /** Start another leg when no leg has answered for this long. */
@@ -134,6 +134,12 @@ export function hedgedCall<T>(opts: {
         (error) => {
           running -= 1;
           if (settled) return;
+          if (isBillingRefusal(error)) {
+            // Do not wait for a slower sibling or launch the next timed leg.
+            abortLegs(leg);
+            finish(() => reject(error));
+            return;
+          }
           if (firstError === undefined) firstError = error;
           if (running > 0) return; // another leg may still answer
           if (isAbortError(error) && parent?.aborted) { finish(() => reject(newAbortError())); return; }

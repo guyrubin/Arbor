@@ -121,6 +121,19 @@ describe("ai.route_outcome on /describe-child (V15 AI-05)", () => {
     expect(JSON.stringify(await res.json())).not.toMatch(/503|UNAVAILABLE/);
   });
 
+  it.each([undefined, "0", "invalid"])("uses the 15 second Describe guard when the override is %s", async override => {
+    mode = "ok";
+    try {
+      if (override === undefined) delete process.env.ARBOR_BUDGET_ANALYSIS_MS;
+      else process.env.ARBOR_BUDGET_ANALYSIS_MS = override;
+      expect((await post()).status).toBe(200);
+      expect(await outcomeLine()).toMatchObject({ route: "describe-child", budgetMs: 15_000, outcome: "ok" });
+      expect(describeCalls).toBe(1);
+    } finally {
+      process.env.ARBOR_BUDGET_ANALYSIS_MS = "250";
+    }
+  });
+
   it("a clean answer is ok with its latency in the p50/p95 window", async () => {
     mode = "ok";
     const res = await post();

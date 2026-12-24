@@ -211,13 +211,16 @@ export function iceAgeCycleSteps(loopSteps, trace) {
   return [...steps];
 }
 
-const SEASONS = {
+// The opening scene taps can leave a soaked bed under dense clouds.
+// Clear them with two gusts and stay in autumn/summer while the bed dries.
+// Replaying Home every three seconds takes the seedling back through spring.
+export const SEASONS = {
   springShower: { season: 0, taps: 2, rain: 5000, blows: 0, wait: 3000 },
   summerSun: { season: 1, taps: 3, rain: 3000, blows: 3, wait: 15000 },
-  mildDay: { season: 2, taps: 0, rain: 0, blows: 0, wait: 3000 },
+  mildDay: { season: 2, taps: 0, rain: 0, blows: 2, wait: 8000 },
   winterRest: { season: 3, taps: 0, rain: 0, blows: 0, wait: 3000 },
   warmDrink: { season: 1, taps: 3, rain: 4000, blows: 0, wait: 3000 },
-  dryBask: { season: 1, taps: 0, rain: 0, blows: 0, wait: 3000 },
+  dryBask: { season: 1, taps: 0, rain: 0, blows: 2, wait: 9000 },
 };
 
 /** The authored real-input finish of one maker or curated activity (exported for the
@@ -512,7 +515,7 @@ async function playOtherMaker(h, game) {
     h.metrics.castOrientation = castChecks;
     await until(async () => (await attrs()).phase === 'grow', 10000, 'Four seasons met');
     await snapshot('seasons');
-    const asks = [];
+    const asks = [], seed = (await attrs()).seed;
     for (let round = 0; round < 9 && (await attrs()).phase === 'grow'; round++) {
       // Between requests (and after the last, before the conductor) the lab briefly names none: wait in game time.
       await until(async () => (await attrs()).phase !== 'grow' || await page.locator('[data-sd-lab]').getAttribute('data-ask') !== null, 4000, 'The next seedling request');
@@ -526,7 +529,7 @@ async function playOtherMaker(h, game) {
       for (let i = 0; i < recipe.blows; i++) await key(page.locator('.sd-key').nth(3), 'Enter');
       await advance(recipe.wait);
     }
-    await until(async () => (await attrs()).phase === 'conduct', 12000, 'Seedling grew through three requests');
+    await until(async () => (await attrs()).phase === 'conduct', 12000, `Seedling grew through three requests (seed ${seed}, observed ${asks.join(', ')})`);
     assert.equal(asks.length, 3);
     // Each PageUp moves to the next pictured season; the last wrap completes
     // an actual full turn. No angle or progress state is assigned by the test.
