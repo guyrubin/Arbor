@@ -266,6 +266,28 @@ describe("B-BOOK-20 · a synthetic child through export, then erase", () => {
     expect(out.privateBookAssets!.files.map((f) => f.path).sort()).toEqual([NARRATION_REL, PRINT_REL].sort());
   });
 
+  it("H26 keeps a failed native purge pending across reload until a real retry clears the sink", async () => {
+    const postMessage = vi.fn().mockRejectedValueOnce(new Error("locked")).mockResolvedValue({ ok: true });
+    const restart = () => vi.stubGlobal("window", {
+      location: { protocol: "capacitor:", hostname: "localhost" },
+      webkit: { messageHandlers: { arborKeep: { postMessage } } },
+      localStorage: local, sessionStorage: session,
+    });
+    restart();
+    const incomplete = await eraseEverything(UID, CHILD);
+    expect(incomplete.sinks!["device:keepShare"]).toBe("not-reached");
+    expect(settlePendingErase(UID, incomplete, local as unknown as Storage)).toBe(false);
+    restart();
+    const ios = await import("./iosShare");
+    expect(await ios.reconcileIOSShareAccount(UID)).toBe(true);
+    expect(readPendingErases(UID, local as unknown as Storage)).toHaveLength(1);
+    expect(postMessage.mock.calls).toEqual([[{ action: "clear" }], [{ action: "clear" }]]);
+    await finishPendingErases(UID, childId => eraseEverything(UID, childId), local as unknown as Storage);
+    expect(readPendingErases(UID, local as unknown as Storage)).toHaveLength(0);
+    expect(postMessage.mock.calls).toHaveLength(3);
+    expect([...fx.docs.keys()].filter(p => p.startsWith(base(SIBLING)))).toHaveLength(CHILD_SUBCOLLECTIONS.length + 1);
+  });
+
   it("H26 reports a failed native draft purge and clears the sink on retry", async () => {
     const postMessage = vi.fn().mockRejectedValueOnce(new Error("locked")).mockResolvedValue({ ok: true });
     vi.stubGlobal("window", {
