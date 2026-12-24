@@ -1,13 +1,14 @@
+import { createHash } from "node:crypto";
 import { horizonFor } from "../games/horizon/catalogue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { STUDIO3_GARAGE, STUDIO3_GLASS_SHELF, STUDIO3_PORTALS, STUDIO3_ROOM_CAST, STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, STUDIO3_VALLEY, studio3Host } from "../../../../lib/studio3Art";
+import { STUDIO3_FELT, STUDIO3_GARAGE, STUDIO3_GLASS_SHELF, STUDIO3_PORTALS, STUDIO3_ROOM_CAST, STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, STUDIO3_VALLEY, studio3Host } from "../../../../lib/studio3Art";
 import { STUDIO_GAME_SELECTION, STUDIO_MAKER_IDS, STUDIO_V2_WORLDS, studioActivity, studioActivityFits, studioMenuActivities } from "../studioCatalog";
 import { studioCopy } from "../studioCopy";
 import { studio3CastCopy } from "./studio3CastCopy";
-import { STUDIO3_CAST_CLUES, studio3CastClue, STUDIO3_ROOMS, STUDIO3_ROOM_ORDER, isStudio3Room, studio3RoomForActivity, studio3SheetSections, studio3SpotActivities, studio3Spots } from "./studio3Rooms";
+import { STUDIO3_DESKTOP_PLACES, STUDIO3_TABLET_PLACES, STUDIO3_CAST_CLUES, studio3CastClue, STUDIO3_ROOMS, STUDIO3_ROOM_ORDER, isStudio3Room, studio3RoomForActivity, studio3SheetSections, studio3SpotActivities, studio3Spots } from "./studio3Rooms";
 import { studio3Copy } from "./studio3Copy";
 import { studio3SpotSfx } from "./studio3Sfx";
 import { kidHebrewGendersChild } from "../../../../lib/kidHebrewGenderFree";
@@ -209,12 +210,38 @@ describe("Kids Studio 3.0 art: shipped files first, every path exists", () => {
       if (p.startsWith("/audio/")) expect(marks.every((mark) => mark === "pending (Guy)"), p).toBe(true);
     }
   });
+  it("the felt pack: every room file in use is on disk, small, as recorded, and waits for Guy", () => {
+    const record = JSON.parse(readFileSync(path.join(PUBLIC, "..", "..", "docs", "design", "kids-studio-felt-art-rooms.json"), "utf8"));
+    expect(record.review.status).toBe("pending (Guy)");
+    const used = [STUDIO3_ROOM_PLATES.toybox.src800, STUDIO3_ROOM_PLATES.toybox.srcLarge, STUDIO3_GARAGE.plate.src800, STUDIO3_GARAGE.plate.srcLarge,
+      STUDIO3_FELT.bench, STUDIO3_FELT.shelf, STUDIO3_FELT.bulb, STUDIO3_FELT.cloud, ...Object.values(STUDIO3_FELT.pads)];
+    expect(record.files.map((f: { path: string }) => f.path).sort()).toEqual([...used].sort());
+    for (const f of record.files) {
+      const bytes = readFileSync(path.join(PUBLIC, f.path));
+      expect(bytes.length, f.path).toBeLessThan(250 * 1024);
+      expect(createHash("sha256").update(bytes).digest("hex"), f.path).toBe(f.sha256);
+      expect(f.source.job, f.path).toMatch(/^[0-9a-f-]{36}$/);
+      expect(f.licence, f.path).toBeTruthy();
+      for (const mark of Object.values(f.signoff)) expect(mark, f.path).toBe("pending (Guy)");
+    }
+  });
+  it("one body per friend: the guide of a room is never also standing in it, and nobody stands in the guide's corner", () => {
+    for (const room of STUDIO3_ROOM_ORDER) {
+      const cast = STUDIO3_ROOM_CAST[room];
+      expect(cast.map((c) => c.who), room).not.toContain(studio3Host(room).crew);
+      expect(new Set(cast.map((c) => c.who)).size, room).toBe(cast.length);
+      // The guide stands bottom-left in English and bottom-right in Hebrew; a wide or tablet screen
+      // shows both corners at once (a phone pans past them).
+      for (const places of [STUDIO3_DESKTOP_PLACES, STUDIO3_TABLET_PLACES]) for (const c of cast.map((c) => ({ ...c, ...places[room]?.[`cast:${c.who}`] }))) if (c.y > 76) { expect(c.x, `${room}/${c.who}`).toBeGreaterThanOrEqual(20); expect(c.x, `${room}/${c.who}`).toBeLessThanOrEqual(82); }
+    }
+  });
   it("hosts are the crew (never Bebe or GobGob)", () => {
     for (const r of STUDIO3_ROOM_ORDER) expect(["chock", "pep", "aya"]).toContain(studio3Host(r).crew);
   });
   it("the new pack carries a provenance record", () => {
     const record = JSON.parse(readFileSync(path.join(PUBLIC, "..", "..", "docs", "design", "kids-studio-3-art.json"), "utf8"));
-    const listed = new Set(record.files.map((f: { path: string }) => f.path));
+    const felt = JSON.parse(readFileSync(path.join(PUBLIC, "..", "..", "docs", "design", "kids-studio-felt-art-rooms.json"), "utf8"));
+    const listed = new Set([...record.files, ...felt.files].map((f: { path: string }) => f.path));
     for (const p of [...Object.values(STUDIO3_TOYS), STUDIO3_GARAGE.rover, STUDIO3_GARAGE.plate.srcLarge, STUDIO3_GARAGE.course.src]) expect(listed.has(p), p).toBe(true);
     // rooms v2: every new plate and looping toy is recorded with its generation job
     const v2 = [...(["story", "sound", "trail", "cozy"] as const).flatMap((r) => [STUDIO3_ROOM_PLATES[r].src800, STUDIO3_ROOM_PLATES[r].srcLarge]), ...Object.values(STUDIO3_SPRITES).map((s) => s.src)];

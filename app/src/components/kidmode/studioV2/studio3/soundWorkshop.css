@@ -1,6 +1,8 @@
 /* KS-06 Sound Workshop (KS-05-Worlds, KS-Prototype): the beat tray under the room and the crew
-   cards over it. Kid register v30 tokens only (DESIGN.md §Kid register): a pad that is on is
-   chosen (teal), the playhead is a graphite ring (the board's), and no colour fills a surface.
+   instruments hanging over it. The tray is the room's own oak bench, wall to wall, and the pads are
+   stitched felt squares (studio3Art STUDIO3_FELT, handed in as custom properties): cream at rest,
+   their instrument's own colour when on. Tokens for everything else (DESIGN.md §Kid register); the
+   playhead is a graphite ring (the board's).
    The room above keeps its own layout; it only stops where the tray begins (--s3-beat-h). */
 .s3-room[data-s3-beat] .s3-room__scroll{inset-block-end:var(--s3-beat-h,212px)}
 /* The tray takes the room's foot, so the guide stands on it at the short-screen size (studio3.css
@@ -14,7 +16,9 @@
 .s3-room[data-s3-beat] .s3-cast{min-inline-size:48px;min-block-size:48px}
 .s3-room[data-s3-beat] .s3-pan{inset-block-start:calc((100% - var(--s3-beat-h,212px)) * .45)}
 
-.s3-beat{position:absolute;inset-inline:0;inset-block-end:0;z-index:7;gap:6px;padding-block-start:10px}
+.s3-beat{position:absolute;inset-inline:0;inset-block-end:0;z-index:7;gap:6px;padding-block-start:14px;max-inline-size:none;border-radius:0;background:var(--studio-mist) var(--s3-oak) 50% 0/auto 340px repeat-x;box-shadow:0 -8px 22px -10px var(--studio-shade)}
+/* The bench's rounded front edge catches the light. */
+.s3-beat::before{content:"";position:absolute;inset-inline:0;inset-block-start:0;block-size:7px;background:linear-gradient(to bottom,var(--studio-frost),transparent);pointer-events:none}
 .s3-beat__grid{display:flex;flex-direction:column;gap:5px}
 .s3-beat__row{display:grid;grid-template-columns:46px repeat(8,minmax(0,1fr));gap:5px;align-items:center}
 .s3-beat__row>.s3-beat__inst{inline-size:40px;block-size:38px;justify-self:center}
@@ -22,33 +26,49 @@
    Mix it up and the speeds here; the guide and the visitor below), at every DEVICE_VIEWPORTS size,
    EN and HE, on its side too. Pads sit side by side with a gap: no hit area overlaps a neighbour.
    soundWorkshopTargets.test.ts reads these rules. */
-.s3-beat__pad{block-size:48px;min-inline-size:48px;padding:0;border:0;border-radius:11px;background:var(--studio-mist);cursor:pointer;transition:background-color .16s ease,transform .16s var(--studio-ease-spring)}
-.s3-beat__pad[data-on]{background:var(--studio-teal)}
+.s3-beat__pad{block-size:48px;min-inline-size:48px;padding:0;border:0;border-radius:11px;background:var(--s3-pad) 50% 50%/100% 100% no-repeat;cursor:pointer;transition:transform .16s var(--studio-ease-spring)}
+.s3-beat__row[data-beat-row="star"]{--s3-pad-on:var(--s3-pad-star)}
+.s3-beat__row[data-beat-row="chimes"]{--s3-pad-on:var(--s3-pad-chimes)}
+.s3-beat__row[data-beat-row="drum"]{--s3-pad-on:var(--s3-pad-drum)}
+.s3-beat__pad[data-on]{background-image:var(--s3-pad-on)}
+/* Felt gives under a finger. */
+.s3-beat__pad:active{transform:scale(1.03,.86)}
 /* A pluck, a ring and a solid drum head. The symbols remain legible with sound off. */
 .s3-beat__pad{position:relative}
-.s3-beat__pad[data-on]::before{content:"";position:absolute;inset:0;margin:auto;inline-size:14px;block-size:14px;background:var(--studio-surface);border-radius:50%;pointer-events:none}
+.s3-beat__pad[data-on]::before{content:"";position:absolute;inset:0;margin:auto;inline-size:14px;block-size:14px;background:var(--studio-graphite);border-radius:50%;pointer-events:none}
 .s3-beat__row[data-beat-row="star"] .s3-beat__pad[data-on]::before{border-radius:3px;transform:rotate(45deg)}
-.s3-beat__row[data-beat-row="chimes"] .s3-beat__pad[data-on]::before{background:none;box-shadow:inset 0 0 0 3px var(--studio-surface)}
+.s3-beat__row[data-beat-row="chimes"] .s3-beat__pad[data-on]::before{background:none;box-shadow:inset 0 0 0 3px var(--studio-graphite)}
 .s3-beat__row[data-beat-row="drum"] .s3-beat__pad[data-on]::before{border-radius:4px;inline-size:17px;block-size:12px}
 /* The playhead the child can see: a ring round the step that is playing (the board's). */
-.s3-beat__pad[data-col]{outline:3px solid var(--studio-graphite);outline-offset:1px}
-.s3-beat__pad[data-on][data-col]{transform:scale(1.12)}
+.s3-beat__pad[data-col]{outline:3px solid var(--studio-graphite);outline-offset:-1px}
+/* The pad glows (an opacity fade over its felt) and squashes as the beat lands on it. */
+.s3-beat__pad::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(closest-side,var(--studio-surface),transparent);opacity:0;transition:opacity .24s ease}
+.s3-beat__pad[data-col]::after{opacity:.5}
+.s3-beat__pad[data-on][data-col]::after{opacity:.95}
+.s3-beat__pad[data-on]::before{z-index:1}
+.s3-beat__pad[data-on][data-col]{animation:s3-squash .28s var(--studio-ease-spring)}
 .s3-beat__pad:focus-visible{outline:3px solid var(--studio-teal-ink);outline-offset:2px}
 .s3-beat__chip{align-self:center;display:inline-flex;align-items:center;min-block-size:28px;padding:2px 12px;border-radius:999px;background:var(--studio-teal-soft);color:var(--studio-teal-ink);font-weight:800;font-size:13px}
 .s3-beat__go{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-block-start:2px}
 .s3-beat__go>button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-block-size:48px}
 .s3-beat__go .studio-v2__action-button{flex:0 1 auto;min-inline-size:120px;padding-inline:18px}
-.s3-beat__tempo{display:flex;gap:4px;padding:3px;border-radius:14px;background:var(--studio-pearl)}
+.s3-beat__tempo{display:flex;gap:4px;padding:3px;border-radius:14px;background:var(--studio-frost)}
 .s3-beat__tempo>button{min-block-size:48px;min-inline-size:48px;padding:0 12px;border:0;border-radius:11px;background:none;font-weight:800;font-size:14px;color:var(--studio-ink)}
 .s3-beat__tempo>button[aria-pressed=true]{background:var(--studio-surface);box-shadow:inset 0 0 0 3px var(--studio-teal-ink)}
 
-/* The crew: three cards over the room, each squashes on its hit (Sound off too). Pictures only:
+/* The crew: three instruments hanging on wool in the window, each swings on its hit (Sound off too). Pictures only:
    they take no pointer, so every object in the room stays reachable under them. */
 .s3-beat__crew{position:absolute;inset-block-start:12px;inset-inline:0;z-index:5;display:flex;justify-content:center;gap:10px;pointer-events:none}
-.s3-beat__card{display:grid;place-items:center;inline-size:62px;block-size:62px;border-radius:20px;background:var(--studio-surface);box-shadow:var(--studio-lift);transition:box-shadow .16s ease}
-.s3-beat__card[data-hit]{box-shadow:0 0 0 3px var(--studio-teal),var(--studio-lift)}
-.s3-beat__jump{display:block;transform-origin:50% 100%}
-.s3-beat__card[data-hit]>.s3-beat__jump{animation:s3-squash .4s var(--studio-ease-spring)}
+.s3-beat__card{position:relative;display:grid;place-items:center;inline-size:62px;block-size:62px;transform-origin:50% -120px;animation:s3-hang 5s ease-in-out infinite alternate}
+.s3-beat__card:nth-child(2){animation-delay:-1.9s}
+.s3-beat__card:nth-child(3){animation-delay:-3.3s}
+/* Its wool string, up out of the picture, and the light behind it on a hit. */
+.s3-beat__card::before{content:"";position:absolute;inset-block-end:86%;inset-inline-start:50%;inline-size:2.5px;block-size:140px;translate:-50% 0;border-radius:2px;background:var(--studio-pearl);box-shadow:0 0 1px 1px var(--studio-shade)}
+.s3-beat__card::after{content:"";position:absolute;inset:-22%;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,var(--studio-surface) 35%,transparent);opacity:0;transition:opacity .16s ease}
+.s3-beat__card[data-hit]::after{opacity:1}
+.s3-beat__jump{display:block;transform-origin:50% 0;filter:drop-shadow(0 5px 5px var(--studio-shade))}
+.s3-beat__card[data-hit]>.s3-beat__jump{animation:s3-ding .4s var(--studio-ease-spring)}
+@keyframes s3-ding{0%,100%{transform:none}30%{transform:rotate(-15deg) scale(1.12)}65%{transform:rotate(9deg)}}
 .s3-beat__card .s3-beat__inst{inline-size:48px;block-size:50px}
 .s3-beat__inst{display:block;background-image:url('/visuals/studio-v2/adventures/orbit-instruments-v2.webp');background-size:300% 200%;background-repeat:no-repeat;pointer-events:none}
 
@@ -61,13 +81,25 @@
   .s3-beat__pad{border-radius:9px}
   /* A phone's kid bar spans the whole top: the crew stand just below it. */
   .s3-beat__crew{inset-block-start:84px}
-  .s3-beat__card{inline-size:52px;block-size:52px;border-radius:16px}
+  .s3-beat__card{inline-size:52px;block-size:52px}
   .s3-beat__card .s3-beat__inst{inline-size:40px;block-size:42px}
 }
 /* Wave 7 (tablet): an upright tablet's kid bar reaches the middle of the screen (the room's name),
    so the crew stand just below it instead of on top of the name. */
 @media (min-width:641px) and (max-width:1023.98px) and (min-height:700px){
   .s3-beat__crew{inset-block-start:84px}
+}
+/* A wide bench: the pads on one side, Play and its friends beside them, so the room keeps its height. */
+@media (min-width:900px) and (min-height:521px){
+  .s3-beat{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:28px;row-gap:4px;padding-inline:max(24px,calc((100% - 1120px) / 2))}
+  .s3-beat__grid{grid-row:1/span 2}
+  .s3-beat__chip{grid-column:2;grid-row:2;align-self:start;justify-self:center}
+  .s3-beat__go{grid-column:2;grid-row:1;max-inline-size:300px;margin:0}
+  .s3-beat__go:last-child:nth-child(2){grid-row:1/span 2}
+}
+@media (min-width:1024px) and (min-height:521px){
+  .s3-beat__crew{inset-block-start:88px;gap:18px}
+  .s3-beat__card .s3-beat__inst{inline-size:62px;block-size:64px}
 }
 @media (max-height:520px){
   .s3-beat{gap:4px;padding-block-start:8px}
@@ -94,7 +126,7 @@
   .s3-beat__row::after{content:"";grid-row:var(--second);background:url('/visuals/studio-v2/adventures/orbit-instruments-v2.webp') var(--instrument-x) 0%/300% 200% no-repeat;pointer-events:none}
   .s3-beat__row>.s3-beat__pad{grid-row:var(--first)}
   .s3-beat__row>.s3-beat__pad:nth-of-type(n+5){grid-row:var(--second)}
-  .s3-beat__pad[data-on][data-col]{transform:none}
+  .s3-beat__pad[data-on][data-col]{animation:none}
   .s3-beat__grid::after{content:"";grid-row:4;grid-column:1/-1;align-self:center;block-size:2px;background:var(--studio-mist)}
   /* Sound off: the chip stands under the controls, so the tray keeps its height (and the room its
      picture: on a short phone the chimes stay clear of the kid bar). */
@@ -120,8 +152,8 @@
    and the ring (above), the lit pad under the playhead. */
 @media (prefers-reduced-motion:reduce){
   .s3-beat__card[data-hit]>.s3-beat__jump,.s3-room [data-studio3-cast][data-beat-dance] img{animation:none}
-  .s3-beat__pad,.s3-beat__card{transition:none}
-  .s3-beat__pad[data-on][data-col]{transform:none}
+  .s3-beat__pad,.s3-beat__pad::after,.s3-beat__card::after{transition:none}
+  .s3-beat__pad[data-on][data-col],.s3-beat__card{animation:none}
 }
 
 /* Retain the playhead when a keyboard user explores a different pad. */
@@ -129,14 +161,4 @@
   outline: 3px solid var(--studio-graphite);
   outline-offset: -3px;
   box-shadow: inset 0 0 0 5px var(--studio-surface);
-}
-.s3-beat__pad:not([data-on])::after {
-  content: "";
-  display: block;
-  margin: auto;
-  width: 6px;
-  height: 6px;
-  background: var(--studio-teal-ink);
-  border-radius: 50%;
-  opacity: .36;
 }

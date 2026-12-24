@@ -1,0 +1,214 @@
+{
+ "pack": "kids-studio-felt-rooms",
+ "created": "2026-12-24",
+ "content": "Places and props only: no person, no character, no likeness, no text, no brand.",
+ "review": {
+  "status": "pending (Guy)"
+ },
+ "files": [
+  {
+   "path": "/visuals/studio-v2/felt/beat-pad-amber.webp",
+   "sha256": "e557ebb0a28be4a729873881d507602ed70889b190615a7a542ab28fda811584",
+   "what": "Stitched felt pad for the beat bench (tinted amber from the one grey render)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "615796d0-c404-4489-8e1b-d6fb728a5f76",
+    "style_reference": "shipped rooms-v2/cozy-room.webp"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-24",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/beat-pad-blue.webp",
+   "sha256": "b64583675ea455d3b6eccba3248301229db2eb06176e1c5cdfb3a1541a587094",
+   "what": "Stitched felt pad for the beat bench (tinted blue from the one grey render)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "615796d0-c404-4489-8e1b-d6fb728a5f76",
+    "style_reference": "shipped rooms-v2/cozy-room.webp"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-24",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/beat-pad-cream.webp",
+   "sha256": "b7ff705b246bee229343060e1454cba7241dd6660cb2bc39b7ac189f19e909a1",
+   "what": "Stitched felt pad for the beat bench (tinted cream from the one grey render)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "615796d0-c404-4489-8e1b-d6fb728a5f76",
+    "style_reference": "shipped rooms-v2/cozy-room.webp"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-24",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/beat-pad-violet.webp",
+   "sha256": "4507abf04dff2d27078eeafc9db095bf28b0a10db838b0bca6f94e599cfdb7b7",
+   "what": "Stitched felt pad for the beat bench (tinted violet from the one grey render)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "615796d0-c404-4489-8e1b-d6fb728a5f76",
+    "style_reference": "shipped rooms-v2/cozy-room.webp"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-24",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/cloud.webp",
+   "sha256": "6c8822b45a8f663121f89be550722c110045273abe4984c13d5be9d53333fdfb",
+   "what": "Needle-felt cloud drifting behind the room windows",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "4827fa97-4e05-4cc1-bac3-896a84264ba1",
+    "style_reference": "shipped rooms-v2/story-room.webp"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-24",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/cozy-shelf.webp",
+   "sha256": "0662abfdc18bf2f485a04fb3fc731b0d6abc50e635247965c056ed7efadda75f",
+   "what": "Little oak wall shelf with a knitted edge (Cozy World)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "52ee1d7e-d3e1-455c-9f8b-f1a3dd3a39e2",
+    "style_reference": "shipped rooms-v2/cozy-room.webp"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-24",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/garage-turntable-800.webp",
+   "sha256": "055a98fb973b2d39e9684643a448506bec826565fe88fef224a2da40e1c0d7f3",
+   "what": "Chaos Garage, empty turntable, rebuilt in needle felt, same composition (resized copy)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "6764a288-0c61-4d55-8187-7fd91d4d0d8e",
+    "style_reference": "shipped garage-turntable.webp (composition, media b21426e8-6c4c-45c9-83e3-823a7881bc56) and the felt Toybox, job 75d9c8c5-b5ff-4cee-9a24-76e0a6b7d850"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-24",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/garage-turntable.webp",
+   "sha256": "e74ba44389b338e3f7156490a4ab45187c64f0cdc807e8b6ea494eb844791c3b",
+   "what": "Chaos Garage, empty turntable, rebuilt in needle felt, same composition",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "6764a288-0c61-4d55-8187-7fd91d4d0d8e",
+    "style_reference": "shipped garage-turntable.webp (composition, media b21426e8-6c4c-45c9-83e3-823a7881bc56) and the felt Toybox, job 75d9c8c5-b5ff-4cee-9a24-76e0a6b7d850"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-24",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/oak-bench.webp",
+   "sha256": "761fb38364d63148358f4bad5da0157623c8144194ebb8e652da2b0856ab75e0",
+   "what": "Pale oak planks: the bench under the Sound Workshop and Cozy World (colour softened)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "422060fd-6da3-457e-926f-3b984c6f808d",
+    "style_reference": "shipped rooms-v2/cozy-room.webp"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-24",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/string-bulb.webp",
+   "sha256": "c7d9b9ffe381e0e879a6b75908b9c96d3bdb621a5af1ec35a1b1b69190630026",
+   "what": "One frosted string-light bulb with an oak cap (Cozy World little lights)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "733c77a1-7c33-4c66-a117-490862a64ff1",
+    "style_reference": "shipped rooms-v2/cozy-room.webp"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-24",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/toybox-room-800.webp",
+   "sha256": "4ce2fb6ba86ab720086ceef99a736437f193c2844c5729cea1eb7e530bae81b6",
+   "what": "Toybox Mayhem room rebuilt in needle felt and painted wood, same composition (resized copy)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "75d9c8c5-b5ff-4cee-9a24-76e0a6b7d850",
+    "style_reference": "shipped toybox-room.webp (composition) and rooms-v2/story-room.webp (material)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-24",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/toybox-room.webp",
+   "sha256": "065f8b7a546e6b51795758de394a9a2c38156803e109aa27cdec1802c30050a7",
+   "what": "Toybox Mayhem room rebuilt in needle felt and painted wood, same composition",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "75d9c8c5-b5ff-4cee-9a24-76e0a6b7d850",
+    "style_reference": "shipped toybox-room.webp (composition) and rooms-v2/story-room.webp (material)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-24",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  }
+ ]
+}

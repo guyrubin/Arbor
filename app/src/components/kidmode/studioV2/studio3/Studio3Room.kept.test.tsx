@@ -22,10 +22,15 @@ const spot = (html: string, key: string) => html.match(new RegExp(`<button[^>]*d
 beforeEach(() => { h.lang = "en"; h.souvenirs = []; h.confirmed = true; });
 
 describe("Studio3Room: Kept marks (checklist #19)", () => {
-  it("no souvenir: every activity wears its Play pin, none says Kept", () => {
+  it("no souvenir: every door is its own button (a stitched felt edge, no icon over it), none says Kept", () => {
     const html = room();
     expect(spot(html, "bush")).toContain('data-kept="false"');
     expect(html).not.toContain("data-studio3-kept");
+    const doors = [...html.matchAll(/<button[^>]*data-studio3-spot="([^"]+)"[^>]*aria-expanded="false"/g)].map((m) => m[1]);
+    expect(doors.length).toBeGreaterThan(3);
+    expect([...html.matchAll(/data-door-stitch="([^"]+)"/g)].map((m) => m[1])).toEqual(doors);
+    for (const key of doors) expect(spot(html, key), key).toMatch(/aria-label="[^"]+"/);
+    expect(html).not.toContain("data-door-mark");
   });
   it("an earned souvenir (Memory, the bush): data-kept, the Kept pill and the name, EN and HE", () => {
     h.souvenirs = [{ kind: "world", refId: "memory" }];

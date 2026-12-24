@@ -76,7 +76,7 @@ export const STUDIO3_ROOMS: Record<Studio3RoomId, readonly Studio3Spot[]> = {
     { key: "xylophone", x: 24.5, y: 50, w: 19, h: 17, reaction: "wobble", target: { kind: "toy" } },
     { key: "drumtoy", sprite: "drum", x: 72, y: 79, h: 14, reaction: "bounce", target: { kind: "toy" } },
     { key: "chimes", sprite: "chimes", x: 6, y: 36, h: 26, reaction: "wobble", target: { kind: "toy" } },
-    { key: "maracas", toy: "maracas", x: 83, y: 56, h: 11, reaction: "wobble", target: { kind: "toy" } },
+    { key: "maracas", toy: "maracas", x: 83.7, y: 39, h: 11, reaction: "wobble", target: { kind: "toy" } },
   ],
   trail: [
     { key: "bush", x: 20, y: 66, w: 26, h: 40, reaction: "wobble", target: { kind: "activity", id: "memory" } },
@@ -226,12 +226,12 @@ export const STUDIO3_TABLET_PLACES: Readonly<Partial<Record<Studio3RoomId, Reado
     stage: { y: 65, h: 40 }, // the theatre from its roof (the flag's foot) to its base, above the toys
     clay: { x: 12.75, w: 21.5 }, // ends at the felt book
     boat: { x: 79.25, y: 78, w: 20.5, h: 11 }, // the pond and its paper boat, above the books
-    "cast:bebe": { x: 94 }, // Bebe stands just past the pond's edge
   },
   sound: {
     chimes: { h: 19 }, // hangs from the same point, shorter: clear of the bar on a landscape tablet
     "pad-amber": { y: 91.5, h: 8 }, "pad-blue": { y: 91.5, h: 8 }, "pad-violet": { y: 91.5, h: 8 }, // the cushions' lower half
     speakerBox: { w: 11.4 }, // ends where the amber cushion starts
+    "cast:gobgob": { x: 81, y: 81, h: 24 }, // on the violet cushion, under the music box
   },
   trail: {
     bush: { y: 60.5, h: 34.5 }, // the bush above Chock
@@ -243,7 +243,7 @@ export const STUDIO3_TABLET_PLACES: Readonly<Partial<Record<Studio3RoomId, Reado
     "cushion-blue": { x: 69.75, w: 19.5 },
     "cushion-amber": { x: 30.2, w: 19.4 }, // ends at the teacup
     throw: { y: 93, h: 19 }, // starts where the blue cushion ends
-    calm: { y: 91, h: 17 }, // starts where the amber cushion ends
+    calm: { y: 91, h: 16 }, // starts where the amber cushion ends
   },
 };
 /** The CSS custom properties that carry an object's tablet place (studio3.css reads them only in
@@ -295,20 +295,19 @@ export const STUDIO3_PHONE_PLACES: Readonly<Record<"portrait" | "landscape", Rea
     // The shelf toys keep their foot on the shelf and stand between it and the bar.
     toybox: { jack: { clear: BAR_CLEAR, d: 12 }, crank: { clear: BAR_CLEAR, d: 12 }, lantern: { clear: BAR_CLEAR, d: 12 } },
     story: {
-      stage: { y: 65, h: 40 }, clay: { x: 12.75, w: 21.5 }, boat: { x: 79.25, y: 78, w: 20.5, h: 11 }, "cast:bebe": { x: 94 },
+      stage: { y: 65, h: 40 }, clay: { x: 12.75, w: 21.5 }, boat: { x: 79.25, y: 78, w: 20.5, h: 11 },
     },
     sound: {
       chimes: { clear: BAR_CLEAR, d: 12 },
       "pad-amber": { y: 91.5, h: 8 }, "pad-blue": { y: 91.5, h: 8 }, "pad-violet": { y: 91.5, h: 8 }, speakerBox: { w: 11.4 },
       // The drum, Aya and the little drum stand a step further back, behind the cushions' lower half.
       drum: { y: 75.5, h: 28 }, drumtoy: { y: 75.5 }, "cast:aya": { y: 75.5 },
-      maracas: { x: 85.5 }, // beside the music box, not on it (both are 56 px wide on a short room)
     },
     trail: { bush: { y: 60.5, h: 34.5 }, crate: { x: 40.5, w: 8 }, dome: { clear: BAR_CLEAR, d: 8 } },
     cozy: {
       // The teacup (56 px at the least) stands in the gap between the amber cushion and the bottles.
       lamp: { h: 12 }, bottles: { x: 50.1, w: 8 }, "cushion-blue": { x: 69.75, w: 19.5 }, "cushion-amber": { x: 29.8, w: 18.6 },
-      throw: { y: 93, h: 19 }, calm: { y: 91, h: 17 },
+      throw: { y: 93, h: 19 }, calm: { y: 91, h: 16 },
     },
   },
   landscape: {
@@ -316,18 +315,18 @@ export const STUDIO3_PHONE_PLACES: Readonly<Record<"portrait" | "landscape", Rea
     toybox: { jack: { x: 34, y: 56.5, h: 12 }, crank: { x: 45, y: 56.5, h: 12 }, lantern: { x: 55, y: 56.5, h: 11 } },
     story: {
       // The Festival flag's hit area reaches down over the roof (studio3.css): the theatre's starts below it.
-      stage: { y: 65, h: 34 }, clay: { x: 12.75, w: 21.5 }, boat: { x: 79.25, y: 78, w: 20.5, h: 11 }, "cast:bebe": { x: 94 },
+      stage: { y: 65, h: 34 }, clay: { x: 12.75, w: 21.5 }, boat: { x: 79.25, y: 78, w: 20.5, h: 11 },
     },
     sound: {
       chimes: { clear: BAR_CLEAR },
       "pad-amber": { y: 91.5, h: 8 }, "pad-blue": { y: 91.5, h: 8 }, "pad-violet": { y: 91.5, h: 8 }, speakerBox: { w: 11.4 },
-      drum: { y: 75.5, h: 28 }, drumtoy: { y: 75.5 }, "cast:aya": { y: 75.5 },
+      drum: { y: 75.5, h: 28 }, drumtoy: { y: 75.5 }, "cast:aya": { y: 75.5 }, "cast:gobgob": { x: 81, y: 78, h: 21 },
     },
     trail: { bush: { y: 60.5, h: 34.5 }, crate: { x: 40.3, w: 7.6 }, dome: { clear: BAR_CLEAR, d: 10 } },
     cozy: {
       window: { y: 56, clear: BAR_CLEAR }, // the window's lower edge, above the bottles and the teacup
       lamp: { x: 57.3, h: 12.7 }, bottles: { x: 50.3, w: 8 }, "cushion-blue": { x: 70, w: 19 }, "cushion-amber": { x: 29, w: 17 },
-      teacup: { x: 42.3 }, throw: { y: 93, h: 19 }, calm: { y: 91, h: 17 },
+      teacup: { x: 42.3 }, throw: { y: 93, h: 19 }, calm: { y: 91, h: 16 },
     },
   },
 };
@@ -397,12 +396,16 @@ export const STUDIO3_DESKTOP_PLACES: Readonly<Partial<Record<Studio3RoomId, Read
     stage: { y: 65, h: 40 }, // the theatre from its roof (the flag's foot) to its base, above the toys
     clay: { x: 12.75, w: 21.5 }, // ends at the felt book
     boat: { x: 79.25, y: 78, w: 20.5, h: 11 }, // the pond and its paper boat, above the books
-    "cast:bebe": { x: 94 }, // Bebe stands just past the pond's edge
   },
   sound: {
-    chimes: { clear: BAR_CLEAR }, // hangs from the same point, as long as fits below the bar
+    // The wide room keeps the picture's own shape (studio3.css), so a short screen shows it from about
+    // 29 % down: the chimes hang lower and the maracas stand on the shelf below.
+    chimes: { y: 53.5, h: 17 },
+    maracas: { x: 83, y: 55.5 },
     "pad-amber": { y: 91.5, h: 8 }, "pad-blue": { y: 91.5, h: 8 }, "pad-violet": { y: 91.5, h: 8 }, // the cushions' lower half
+    xylophone: { h: 13 }, // its lower half, below the bar on a short laptop
     speakerBox: { w: 11.4 }, // ends where the amber cushion starts
+    "cast:gobgob": { x: 81, y: 81, h: 24 },
     // The drum, Aya and the little drum stand a step further back, behind the cushions' lower half.
     drum: { y: 75.5, h: 28 }, drumtoy: { y: 75.5 }, "cast:aya": { y: 75.5 },
   },
@@ -412,12 +415,13 @@ export const STUDIO3_DESKTOP_PLACES: Readonly<Partial<Record<Studio3RoomId, Read
     dome: { clear: BAR_CLEAR }, // the dome's top below the bar on a short laptop
   },
   cozy: {
+    window: { h: 36 }, // its top edge stays below the bar on a short laptop
     lamp: { h: 12 }, // a little shorter: between the bottles and the blue cushion, under the window
     bottles: { x: 49.7, w: 8.6 },
     "cushion-blue": { x: 69.75, w: 19.5 },
     "cushion-amber": { x: 30.2, w: 19.4 }, // ends at the teacup
     throw: { y: 93, h: 19 }, // starts where the blue cushion ends
-    calm: { y: 91, h: 17 }, // starts where the amber cushion ends
+    calm: { y: 91, h: 16 }, // starts where the amber cushion ends
   },
 };
 /** One desktop place as the CSS values its query sets (left, top, height, width, padding below):

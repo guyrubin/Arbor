@@ -51,8 +51,8 @@ export const GARAGE_SPOTS: readonly GarageSpot[] = [
   { key: "skyWindow", x: 51, y: 44, w: 7, h: 20, reaction: "glow" },
   { key: "hangingPlant", x: 58.5, y: 31, w: 7, h: 15, reaction: "glow" },
   { key: "toolBoard", x: 74, y: 41, w: 24, h: 16, reaction: "glow" },
-  { key: "partBins", x: 66.5, y: 46, w: 9, h: 9, reaction: "glow" },
-  { key: "benchDrawer", x: 57, y: 62, w: 10, h: 10, reaction: "glow" },
+  { key: "partBins", x: 66, y: 51, w: 9, h: 9, reaction: "glow" },
+  { key: "benchDrawer", x: 57.2, y: 64, w: 10, h: 10, reaction: "glow" },
 ];
 
 /** GC beat 5: the bench drawer's one comic secret. The first touch rattles; the second opens it
