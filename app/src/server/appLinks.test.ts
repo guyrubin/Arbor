@@ -8,6 +8,26 @@ import { appLinksFromEnv, appleAppSiteAssociation, assetLinks, createAppLinksRou
 const SHA = Array.from({ length: 32 }, (_, i) => (i % 16).toString(16).toUpperCase().padStart(2, "0")).join(":");
 
 describe("B-RESID-02 app links", () => {
+  it("declares the same Keep boundary on Android as the Apple association", () => {
+    const root = path.resolve(__dirname, "../../..");
+    const manifest = readFileSync(path.join(root, "app/android/app/src/main/AndroidManifest.xml"), "utf8");
+    const verified = manifest.match(/<intent-filter\b[^>]*android:autoVerify="true"[^>]*>[\s\S]*?<\/intent-filter>/g) ?? [];
+    expect(verified).toHaveLength(1);
+    const [filter] = verified;
+    expect(filter).toContain('android:host="arborparentingapp.com"');
+    const exact = [...filter.matchAll(/android:path="([^"]+)"/g)].map(m => m[1]);
+    const prefixes = [...filter.matchAll(/android:pathPrefix="([^"]+)"/g)].map(m => m[1]);
+    const apple = appleAppSiteAssociation(appLinksFromEnv({ APPLE_TEAM_ID: "ABCDE12345" })) as {
+      applinks: { details: { components: { "/": string }[] }[] };
+    };
+    const patterns = apple.applinks.details[0].components.map(c => c["/"]);
+    for (const route of ["/", "/app", "/keep", "/keep/", "/keep/voice", "/keep/plan", "/keepsakes", "/keep-private", "/guide", "/privacy"]) {
+      const matches = exact.includes(route) || prefixes.some(p => route.startsWith(p));
+      const expected = patterns.some(p => p.endsWith("*") ? route.startsWith(p.slice(0, -1)) : route === p);
+      expect(matches, route).toBe(expected);
+    }
+  });
+
   it("parses only valid values and never guesses one", () => {
     expect(appLinksFromEnv({})).toEqual({ appleTeamId: null, iosBundleId: "com.arborparenting.app", androidPackage: "com.arborparenting.app", androidCertSha256: [] });
     const cfg = appLinksFromEnv({ APPLE_TEAM_ID: "abcde12345", ANDROID_APP_CERT_SHA256: `${SHA.toLowerCase()}, nope` });
@@ -55,7 +75,9 @@ describe("B-RESID-02 app links", () => {
     expect(manifest).toContain('android:host="arborparentingapp.com"');
     expect(manifest).toContain('android:path="/"');
     expect(manifest).toContain('android:path="/app"');
-    expect(manifest).toContain('android:pathPrefix="/keep"');
+    expect(manifest).toContain('android:path="/keep"');
+    expect(manifest).toContain('android:pathPrefix="/keep/"');
+    expect(manifest).not.toContain('android:pathPrefix="/keep"');
     const entitlements = readFileSync(path.join(root, "app/ios/App/App/App.entitlements"), "utf8");
     expect(entitlements).toContain("applinks:arborparentingapp.com");
   });

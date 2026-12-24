@@ -51,7 +51,8 @@
                 <data android:host="arborparentingapp.com" />
                 <data android:path="/" />
                 <data android:path="/app" />
-                <data android:pathPrefix="/keep" />
+                <data android:path="/keep" />
+                <data android:pathPrefix="/keep/" />
             </intent-filter>
 
             <!-- H30 Keep by voice assistant: Google Assistant App Actions. -->
