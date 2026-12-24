@@ -3,10 +3,7 @@
  * cached/persisted lists (KN-03 / KB-02), the Talking area's rendered items
  * (KB-01), programs / onboarding / library at the expiry instant and on a bad
  * clock (KB-03), and program week items that fail review (KB-05).
- * Expiry instants: Learn / hard-moment pilot 2027-03-01T00:00:00+02:00 =
- * 2027-02-28T22:00:00Z (PILOT_BETA_UNTIL); draft practices and programs
- * 2027-09-01T00:00:00+03:00 = 2027-08-31T21:00:00Z (PRACTICE_PILOT_UNTIL,
- * Guy's owner decision of 6 Dec 2026).
+ * Learn closed at 22:00 UTC on Dec 2. Hard moments, practices and programs closed two hours later.
  * Pure-function tests; synthetic fixtures only.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -24,20 +21,22 @@ import { PRACTICE_PILOT_UNTIL, practicePilotOpen, practiceRenderable, programRen
 import { PILOT_BETA_UNTIL } from "./pilotWindow";
 import { PROGRAMS, programById, programWeek } from "./programs";
 import { programPageModel, startablePrograms } from "../lib/programPage";
-import { enrolInProgram, type ProgramEnrolment } from "../lib/programs/enrolment";
+import { activeProgramWeek, enrolInProgram, pauseEnrolment, resumeEnrolmentSet, validEnrolments, type ProgramEnrolment } from "../lib/programs/enrolment";
 import { programRunFacts } from "../components/program/ProgramRunNow";
 import { areaLanes, type AreaLaneInput } from "../lib/areas/lanes";
 import { ALL_MILESTONES } from "../lib/milestoneData";
 import { canComposePlan, PATTERN_IDS } from "../lib/library/plans/planVisibility";
 
-const EXPIRY_UTC = Date.UTC(2027, 1, 28, 22, 0, 0, 0);
+// Load the catalogue while batch 4 is still eligible, then check expiry at call time.
+vi.hoisted(() => { vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 1) }); });
+vi.useRealTimers();
+
+const EXPIRY_UTC = Date.UTC(2026, 11, 3);
 const LAST = new Date(EXPIRY_UTC - 1);
 const AT = new Date(EXPIRY_UTC);
 const BAD = new Date(Number.NaN);
-/** Practices and programs: owner decision 6 Dec 2026, end of 31 Aug 2027 Israel time (IDT, +03:00). */
-const PRACTICE_EXPIRY_UTC = Date.UTC(2027, 7, 31, 21, 0, 0, 0);
-const P_LAST = new Date(PRACTICE_EXPIRY_UTC - 1);
-const P_AT = new Date(PRACTICE_EXPIRY_UTC);
+const LEARN_AT = new Date(Date.UTC(2026, 11, 2, 22));
+const LEARN_LAST = new Date(LEARN_AT.getTime() - 1);
 const MAR_1_2027 = new Date("2027-03-01T12:00:00+02:00");
 const PILOT_LEARN_ID = Object.keys(LEARN_PILOT.entries)[0];
 const CORE_LEARN_ID = LEARN_CARDS.find((c) => !isLearnPilotCard(c.id))!.id;
@@ -53,15 +52,15 @@ function patched<T extends object, R>(record: T, patch: Partial<T>, run: () => R
 describe("KN-03 / KB-02 · Learn cards by direct id and from the cached catalogue", () => {
   it("a pilot card opens by id through the last millisecond, never at the instant or on a bad clock", () => {
     expect(LEARN_CARDS.some((c) => c.id === PILOT_LEARN_ID)).toBe(true); // module loaded before expiry: it is cached
-    expect(learnCardById(PILOT_LEARN_ID, LAST)?.id).toBe(PILOT_LEARN_ID);
-    expect(learnCardById(PILOT_LEARN_ID, AT)).toBeUndefined();
+    expect(learnCardById(PILOT_LEARN_ID, LEARN_LAST)?.id).toBe(PILOT_LEARN_ID);
+    expect(learnCardById(PILOT_LEARN_ID, LEARN_AT)).toBeUndefined();
     expect(learnCardById(PILOT_LEARN_ID, BAD)).toBeUndefined();
     // A non-pilot card is not clock-bound.
-    expect(learnCardById(CORE_LEARN_ID, AT)?.id).toBe(CORE_LEARN_ID);
+    expect(learnCardById(CORE_LEARN_ID, LEARN_AT)?.id).toBe(CORE_LEARN_ID);
   });
   it("the default clock closes deep links, saved bookmarks and a program week's lesson at the instant", () => {
     vi.useFakeTimers();
-    vi.setSystemTime(AT);
+    vi.setSystemTime(LEARN_AT);
     expect(learnCardById(PILOT_LEARN_ID)).toBeUndefined();
     // ChildMemory's saved reads (persisted ids) resolve through learnCardById.
     expect([PILOT_LEARN_ID, CORE_LEARN_ID].map((id) => learnCardById(id)).filter(Boolean).map((c) => c!.id)).toEqual([CORE_LEARN_ID]);
@@ -70,8 +69,8 @@ describe("KN-03 / KB-02 · Learn cards by direct id and from the cached catalogu
   it("the cached catalogue drops every pilot card at the instant and on a bad clock, keeping the rest", () => {
     const pilotCount = LEARN_CARDS.filter((c) => isLearnPilotCard(c.id)).length;
     expect(pilotCount).toBeGreaterThan(0);
-    expect(liveLearnCards(LAST)).toHaveLength(LEARN_CARDS.length);
-    for (const now of [AT, BAD]) {
+    expect(liveLearnCards(LEARN_LAST)).toHaveLength(LEARN_CARDS.length);
+    for (const now of [LEARN_AT, BAD]) {
       const live = liveLearnCards(now);
       expect(live.some((c) => isLearnPilotCard(c.id))).toBe(false);
       expect(live).toHaveLength(LEARN_CARDS.length - pilotCount);
@@ -79,8 +78,8 @@ describe("KN-03 / KB-02 · Learn cards by direct id and from the cached catalogu
   });
   it("a withdrawn pilot card is refused by the gate every by-id lookup runs", () => {
     const card = LEARN_CARDS.find((c) => c.id === PILOT_LEARN_ID)!;
-    expect(isLearnPilotPublishable(card, LAST, { ...LEARN_PILOT, withdrawnIds: [PILOT_LEARN_ID] })).toBe(false);
-    expect(isLearnPilotPublishable(card, LAST, { ...LEARN_PILOT, status: "withdrawn" })).toBe(false);
+    expect(isLearnPilotPublishable(card, LEARN_LAST, { ...LEARN_PILOT, withdrawnIds: [PILOT_LEARN_ID] })).toBe(false);
+    expect(isLearnPilotPublishable(card, LEARN_LAST, { ...LEARN_PILOT, status: "withdrawn" })).toBe(false);
   });
 });
 
@@ -125,16 +124,15 @@ describe("KN-03 / KB-02 · practices and programs by id", () => {
     const p = PRACTICES[0];
     expect(p.reviewStatus).toBe("draft");
     expect(practiceRenderable(p, LAST)).toBe(true);
-    // Owner decision 6 Dec 2026: draft practices outlive the Learn/hard-moment instant.
-    expect(practiceRenderable(p, AT)).toBe(true);
-    expect(practiceRenderable(p, MAR_1_2027)).toBe(true);
-    expect(practiceRenderable(p, P_LAST)).toBe(true);
-    expect(practiceRenderable(p, P_AT)).toBe(false);
+    expect(practiceRenderable(p, AT)).toBe(false);
+    expect(practiceRenderable(p, MAR_1_2027)).toBe(false);
+    expect(practiceRenderable(p, LAST)).toBe(true);
+    expect(practiceRenderable(p, AT)).toBe(false);
     expect(practiceRenderable(p, BAD)).toBe(false);
     expect(practiceRenderable({ ...p, reviewStatus: "retired" }, LAST)).toBe(false);
     const signed: Practice = { ...p, ...stamp("2027-10-01T00:00:00Z") };
-    expect(isPracticePublishable(signed, P_AT)).toBe(true);
-    expect(practiceRenderable(signed, P_AT)).toBe(true); // a signed practice outlives the pilot
+    expect(isPracticePublishable(signed, AT)).toBe(true);
+    expect(practiceRenderable(signed, AT)).toBe(true); // a signed practice outlives the pilot
     expect(practiceRenderable(signed, BAD)).toBe(false);
     const lapsed: Practice = { ...p, ...stamp("2026-12-01T00:00:00Z") };
     expect(practiceRenderable(lapsed, new Date("2026-12-06T12:00:00Z"))).toBe(false); // past due never falls back to the pilot
@@ -142,36 +140,36 @@ describe("KN-03 / KB-02 · practices and programs by id", () => {
   it("a program by id renders while draft in the window; retired never; signed past the pilot", () => {
     for (const program of PROGRAMS) {
       expect(programRenderable(program, LAST)).toBe(true);
-      expect(programRenderable(program, AT)).toBe(true); // owner decision 6 Dec 2026
-      expect(programRenderable(program, MAR_1_2027)).toBe(true);
-      expect(programRenderable(program, P_LAST)).toBe(true);
-      expect(programRenderable(program, P_AT)).toBe(false);
+      expect(programRenderable(program, AT)).toBe(false);
+      expect(programRenderable(program, MAR_1_2027)).toBe(false);
+      expect(programRenderable(program, LAST)).toBe(true);
+      expect(programRenderable(program, AT)).toBe(false);
       expect(programRenderable(program, BAD)).toBe(false);
       expect(programRenderable({ reviewStatus: "retired" }, LAST)).toBe(false);
-      expect(programRenderable({ reviewStatus: "approved" }, P_AT)).toBe(true);
+      expect(programRenderable({ reviewStatus: "approved" }, AT)).toBe(true);
     }
   });
-  it("PRACTICE_PILOT_UNTIL is exactly 2027-08-31T21:00:00.000Z; Learn/hard-moment keep 2027-02-28T22:00:00.000Z", () => {
-    expect(PRACTICE_PILOT_UNTIL).toBe("2027-09-01T00:00:00.000+03:00");
-    expect(Date.parse(PRACTICE_PILOT_UNTIL)).toBe(PRACTICE_EXPIRY_UTC);
+  it("the original absolute expiry instants survive the calendar transition", () => {
+    expect(PRACTICE_PILOT_UNTIL).toBe("2026-12-03T00:00:00.000Z");
+    expect(Date.parse(PRACTICE_PILOT_UNTIL)).toBe(EXPIRY_UTC);
     expect(Date.parse(PILOT_BETA_UNTIL)).toBe(EXPIRY_UTC);
-    expect(LEARN_PILOT.expiresAt).toBe(PILOT_BETA_UNTIL);
+    expect(Date.parse(LEARN_PILOT.expiresAt)).toBe(LEARN_AT.getTime());
     expect(HARD_MOMENT_PILOT.expiresAt).toBe(PILOT_BETA_UNTIL);
   });
-  it("on 1 Mar 2027 practices and programs are open while Learn and hard-moment pilot cards are closed", () => {
-    expect(practicePilotOpen(MAR_1_2027)).toBe(true);
-    expect(practiceRenderable(PRACTICES[0], MAR_1_2027)).toBe(true);
-    for (const program of PROGRAMS) expect(programRenderable(program, MAR_1_2027)).toBe(true);
+  it("the superseded March deadline cannot reopen any drafts", () => {
+    expect(practicePilotOpen(MAR_1_2027)).toBe(false);
+    expect(practiceRenderable(PRACTICES[0], MAR_1_2027)).toBe(false);
+    for (const program of PROGRAMS) expect(programRenderable(program, MAR_1_2027)).toBe(false);
     expect(learnCardById(PILOT_LEARN_ID, MAR_1_2027)).toBeUndefined();
     expect(liveLearnCards(MAR_1_2027).some((c) => isLearnPilotCard(c.id))).toBe(false);
     expect(publicGuideCards({ locale: "en", age: null }, MAR_1_2027)).toEqual([]);
   });
   it("the default wall clock and a bad clock: open one millisecond before the practice instant, closed at it", () => {
     vi.useFakeTimers();
-    vi.setSystemTime(P_LAST);
+    vi.setSystemTime(LAST);
     expect(practicePilotOpen()).toBe(true);
     expect(practiceRenderable(PRACTICES[0])).toBe(true);
-    vi.setSystemTime(P_AT);
+    vi.setSystemTime(AT);
     expect(practicePilotOpen()).toBe(false);
     expect(practiceRenderable(PRACTICES[0])).toBe(false);
     for (const program of PROGRAMS) expect(programRenderable(program)).toBe(false);
@@ -187,23 +185,39 @@ const enrol = (at: Date, programId = "talk-together"): ProgramEnrolment => {
   return r.enrolment;
 };
 const STARTED = new Date(EXPIRY_UTC - 10 * 86_400_000);
-const P_STARTED = new Date(PRACTICE_EXPIRY_UTC - 10 * 86_400_000);
+
+it("blocks starts, resumes and cached weekly guidance at expiry without deleting the row", () => {
+  for (const { id } of PROGRAMS) {
+    const result = enrolInProgram([], id, LAST);
+    if ("reason" in result) throw new Error(result.reason);
+    const row = result.enrolment;
+    const paused = pauseEnrolment(row, LAST);
+    expect(activeProgramWeek([row], LAST)?.program.id).toBe(id);
+    expect(resumeEnrolmentSet([paused], paused, LAST).ok).toBe(true);
+    for (const now of [AT, new Date(EXPIRY_UTC + 1), BAD]) {
+      expect(enrolInProgram([], id, now).ok).toBe(false);
+      expect(resumeEnrolmentSet([paused], paused, now).ok).toBe(false);
+      expect(activeProgramWeek([row], now)).toBeNull();
+      expect(validEnrolments([row])).toEqual([row]);
+    }
+  }
+});
 
 describe("KB-03 · programs, onboarding and the library at the instant and on a bad clock", () => {
-  it("programs: the page model and the chooser stay open past the Learn instant (owner decision 6 Dec 2026)", () => {
+  it("programs: the page model and the chooser stay open only through the two-hour gap after Learn closes", () => {
     const e = enrol(STARTED);
     expect(programPageModel([e], INPUTS, LAST, "en")).not.toBeNull();
-    expect(programPageModel([e], INPUTS, AT, "en")).not.toBeNull();
-    for (const now of [LAST, AT, MAR_1_2027]) {
+    expect(programPageModel([e], INPUTS, LEARN_AT, "en")).not.toBeNull();
+    for (const now of [LEARN_LAST, LEARN_AT, LAST]) {
       expect(startablePrograms(36, "en", now).map((p) => p.id).sort()).toEqual(PROGRAMS.map((p) => p.id).sort());
     }
   });
   it("programs: the page model and the chooser close at the practice/program instant", () => {
-    const e = enrol(P_STARTED);
-    expect(programPageModel([e], INPUTS, P_LAST, "en")).not.toBeNull();
-    expect(startablePrograms(36, "en", P_LAST).map((p) => p.id).sort()).toEqual(PROGRAMS.map((p) => p.id).sort());
-    expect(programPageModel([e], INPUTS, P_AT, "en")).toBeNull();
-    expect(startablePrograms(36, "en", P_AT)).toEqual([]);
+    const e = enrol(STARTED);
+    expect(programPageModel([e], INPUTS, LAST, "en")).not.toBeNull();
+    expect(startablePrograms(36, "en", LAST).map((p) => p.id).sort()).toEqual(PROGRAMS.map((p) => p.id).sort());
+    expect(programPageModel([e], INPUTS, AT, "en")).toBeNull();
+    expect(startablePrograms(36, "en", AT)).toEqual([]);
   });
   it("programs: the page model and the chooser close on a bad clock", () => {
     const e = enrol(STARTED);
@@ -257,14 +271,14 @@ describe("KB-05 · a program week item that fails review is hidden", () => {
     });
   });
   it("draft practices stay past the Learn instant, go once the practice pilot closes, and the page model itself is gone", () => {
-    expect(programRunFacts(model(), AT, "en").practices.map((p) => p.id)).toEqual(weekIds());
-    const late = enrol(P_STARTED);
-    const lateModel = programPageModel([late], INPUTS, P_LAST, "en")!;
+    expect(programRunFacts(model(), LEARN_AT, "en").practices.map((p) => p.id)).toEqual(weekIds());
+    const late = enrol(STARTED);
+    const lateModel = programPageModel([late], INPUTS, LAST, "en")!;
     expect(lateModel).not.toBeNull();
-    expect(programRunFacts(lateModel, P_LAST, "en").practices.length).toBeGreaterThan(0);
-    expect(programRunFacts(lateModel, P_AT, "en").practices).toEqual([]);
+    expect(programRunFacts(lateModel, LAST, "en").practices.length).toBeGreaterThan(0);
+    expect(programRunFacts(lateModel, AT, "en").practices).toEqual([]);
     expect(programRunFacts(model(), BAD, "en").practices).toEqual([]);
-    expect(programPageModel([late], INPUTS, P_AT, "en")).toBeNull();
+    expect(programPageModel([late], INPUTS, AT, "en")).toBeNull();
   });
   it("a retired program has no page model even inside the window", () => {
     patched(programById("talk-together")!, { reviewStatus: "retired" }, () => {
@@ -274,7 +288,7 @@ describe("KB-05 · a program week item that fails review is hidden", () => {
 });
 
 describe("KB-01 · every item the Talking area page renders passes its gate and cites a source", () => {
-  const NOW = new Date(2026, 11, 6, 10, 30);
+  const NOW = new Date(2026, 11, 1, 10, 30);
   const input = (months: number, now = NOW, extra: Partial<AreaLaneInput> = {}): AreaLaneInput => ({
     domain: "talking", lang: "en", childId: "child-a", childName: "Sam", gender: null,
     comparisonMonths: months, ageMonths: months, milestones: ALL_MILESTONES.map((m) => ({ ...m, checked: false })), now, ...extra,
@@ -301,12 +315,12 @@ describe("KB-01 · every item the Talking area page renders passes its gate and 
     const rows = [enrol(new Date(2026, 10, 20, 9))];
     const lanes = areaLanes(input(30, NOW, { programRows: rows }));
     expect(lanes.program.kind).toBe("running");
-    const closed = areaLanes(input(30, P_AT, { programRows: rows }));
+    const closed = areaLanes(input(30, AT, { programRows: rows }));
     expect(closed.program.kind).not.toBe("running");
     expect(closed.program.kind).not.toBe("start");
   });
   it("at the practice/program instant and on a bad clock no draft practice or draft program renders", () => {
-    for (const now of [P_AT, BAD]) for (const months of [14, 30, 52]) {
+    for (const now of [AT, BAD]) for (const months of [14, 30, 52]) {
       const lanes = areaLanes(input(months, now));
       expect(lanes.doToday?.kind, `${months}`).not.toBe("practice");
       expect(["start", "running"]).not.toContain(lanes.program.kind);

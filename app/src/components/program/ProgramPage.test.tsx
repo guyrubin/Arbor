@@ -2,7 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 /* B-PROG-05 — the program page. Enrolled week-5 fixture (Talk Together,
    started 9 Sep, read on 10 Oct), EN + HE: the header names the program and
@@ -102,7 +102,7 @@ function renderView(lang: "en" | "he", enrolment: ProgramEnrolment | null = ENRO
     <ProgramPageView
       childName="Dylan"
       model={model}
-      startable={startablePrograms(28, lang)}
+      startable={startablePrograms(28, lang, NOW)}
       packetLine={model ? programPacketLine(model, t) : ""}
       onBack={noop}
       onDoToday={noop}
@@ -224,19 +224,25 @@ describe("B-PROG-05 — not enrolled: the quiet page, never a dead route", () =>
   }
 
   it("under 12 months Steady Nights is not offered to start (it opens from 12 months)", () => {
-    const sn = startablePrograms(8, "en").find((p) => p.id === "steady-nights")!;
+    const sn = startablePrograms(8, "en", NOW).find((p) => p.id === "steady-nights")!;
     expect(sn.canEnrol).toBe(false);
-    expect(startablePrograms(8, "en").find((p) => p.id === "talk-together")!.canEnrol).toBe(true);
+    expect(startablePrograms(8, "en", NOW).find((p) => p.id === "talk-together")!.canEnrol).toBe(true);
   });
 });
 
 describe("B-PROG-05 — the container and the door", () => {
+  afterEach(() => { vi.useRealTimers(); });
   it("the container renders the enrolled page from the programs collection, and the quiet page without one", () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: NOW });
     state.lang = "en";
     state.observations = OBS;
     state.actionLoop = LOOPS;
     state.rows = { programs: [{ ...ENROLMENT, startedAt: "2020-01-01", id: "talk-together.2020-01-01" }] };
     expect(renderToStaticMarkup(<ProgramPage />)).toContain('data-state="active"');
+    vi.setSystemTime(Date.UTC(2026, 11, 3));
+    const expired = renderToStaticMarkup(<ProgramPage />);
+    expect(expired).toContain('data-state="none"');
+    expect(expired).not.toContain('data-state="active"');
     state.rows = {};
     expect(renderToStaticMarkup(<ProgramPage />)).toContain('data-state="none"');
   });
@@ -314,6 +320,7 @@ describe("B-PROG-15 — the pilot line on a draft program", () => {
   });
 
   it.each(["en", "he"] as const)("by default the page shows it in the header module: singular on the program, plural on the chooser (%s)", (lang) => {
+    vi.useFakeTimers({ toFake: ["Date"], now: NOW });
     state.lang = lang;
     vi.stubGlobal("localStorage", flagged(null));
     try {
@@ -334,18 +341,21 @@ describe("B-PROG-15 — the pilot line on a draft program", () => {
       expect(text(quiet)).toContain(many.explanation);
       expect(text(quiet)).not.toContain(one.explanation);
     } finally {
+      vi.useRealTimers();
       vi.unstubAllGlobals();
       state.rows = {};
     }
   });
 
   it("the device review switch hides it on that device", () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: NOW });
     state.lang = "en";
     vi.stubGlobal("localStorage", flagged("0"));
     try {
       state.rows = { programs: [ENROLMENT] };
       expect(renderToStaticMarkup(<ProgramPage />)).not.toContain('data-testid="program-pilot"');
     } finally {
+      vi.useRealTimers();
       vi.unstubAllGlobals();
       state.rows = {};
     }

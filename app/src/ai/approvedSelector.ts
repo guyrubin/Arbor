@@ -27,7 +27,8 @@ import { routeHash, type ActiveTab } from "../lib/routes.js";
 import type { PilotRelease } from "../content/pilotRelease.js";
 import { learnCardById } from "../learn/learnCards.js";
 import { ROUTINES, routinesForAge } from "../lib/routines.js";
-import { programName } from "../content/programs/index.js";
+import { programRenderable } from "../content/pilotRenderable.js";
+import { programById, programName } from "../content/programs/index.js";
 import { isDomainId } from "../lib/domains/registry.js";
 import { en as DOMAIN_NAMES_EN, he as DOMAIN_NAMES_HE } from "../lib/i18nElevation/domains.js";
 
@@ -177,7 +178,8 @@ function objectItem(kind: AnswerObjectKind, id: string, ctx: { ageMonths: number
     }
     case "program": {
       // Only the enrolment the server itself read — a client cannot name a program into the answer.
-      const name = id === ctx.activeProgramId ? programName(id) : undefined;
+      const program = id === ctx.activeProgramId ? programById(id) : undefined;
+      const name = program && programRenderable(program, ctx.now) ? programName(id) : undefined;
       return name ? { id: key, kind, title: name, route: "development", params: { view: "program" } } : null;
     }
     case "area":

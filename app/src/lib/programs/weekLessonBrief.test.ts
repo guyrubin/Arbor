@@ -12,9 +12,9 @@ import type { Program, ProgramWeek } from "../../content/programs/types";
 import { ACCOUNT_DEVICE_KEYS } from "../childDataSinks";
 import { PROGRAM_WEEK_LESSON_FLAG, programWeekLessonOn, weekLessonBrief } from "./weekLessonBrief";
 
-// Pilot beta window (content/pilotWindow.ts, ends 1 Mar 2027): these cases pin the
-// fail-closed behaviour once it ends; pilotWindow.test.ts and pilotBeta.test.ts cover it open.
-beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2027-03-02T00:00:00Z")); });
+// Pilot beta window (content/pilotWindow.ts, ended 3 Dec 2026 UTC): these cases pin the
+// fail-closed behaviour after closure. pilotWindow.test.ts and pilotBeta.test.ts cover it open.
+beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-12-03T00:00:00Z")); });
 afterAll(() => { vi.useRealTimers(); });
 
 const PROGRAMS = [TALK_TOGETHER, STEADY_NIGHTS] as const;
@@ -81,7 +81,8 @@ describe("B-PROG-14 · the pilot flag", () => {
     expect(programWeekLessonOn(null)).toBe(false);
     expect(programWeekLessonOn({ getItem: () => null })).toBe(false);
     expect(programWeekLessonOn({ getItem: () => "0" })).toBe(false);
-    expect(programWeekLessonOn({ getItem: () => "1" })).toBe(true);
+    expect(programWeekLessonOn({ getItem: () => "1" })).toBe(false);
+    expect(programWeekLessonOn({ getItem: () => "1" }, new Date("2026-12-02T12:00:00Z"))).toBe(true);
     expect(programWeekLessonOn({ getItem: () => { throw new Error("denied"); } })).toBe(false);
   });
 });

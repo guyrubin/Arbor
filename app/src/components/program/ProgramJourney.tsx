@@ -6,6 +6,7 @@ import { fmtDayV10 } from "../../lib/formatDate";
 import { goToRoute } from "../../hooks/useHashQuery";
 import { resolveHebrewSlash } from "../../lib/hebrewSlashGender";
 import { PROGRAM_DOSE, programById } from "../../content/programs";
+import { practiceRenderable } from "../../content/pilotRenderable";
 import { PRACTICES } from "../../content/practices";
 import { learnCardById } from "../../learn/learnCards";
 import type { LearnCard } from "../../learn/learnLibrary";
@@ -174,7 +175,7 @@ export function StageRecord({ journey, stage, c, lang, now, gender, baselines, c
 export function StageAbout({ stage, c, lang, gender, listPractices = true }: { stage: JourneyStage; c: JourneyCopy; lang: Lang; gender?: string | null; listPractices?: boolean }) {
   const practices = stage.practiceIds
     .map((id) => PRACTICES.find((p) => p.id === id))
-    .filter((p): p is (typeof PRACTICES)[number] => !!p);
+    .filter((p): p is (typeof PRACTICES)[number] => !!p && practiceRenderable(p));
   const shown = practices.slice(0, 3);
   return (
     <div className="pj-block" data-testid="journey-about">

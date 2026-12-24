@@ -1,4 +1,4 @@
-import { PILOT_BETA_UNTIL } from "../content/pilotWindow";
+import { LEARN_PILOT_UNTIL } from "../content/pilotWindow";
 /**
  * Learn Library editorial-pilot release (LL-B4).
  *
@@ -36,8 +36,8 @@ export const LEARN_PILOT: LearnPilotRelease = Object.freeze({
   // on the wall clock at import. Expiry stays a real lever: if the pilot is not
   // renewed, these cards go dark on the next load.
   availableFrom: "2026-09-04T00:00:00.000+02:00",
-  // Originally 2026-12-03; extended to the pilot beta window (content/pilotWindow.ts, Guy 1 Dec).
-  expiresAt: PILOT_BETA_UNTIL,
+  // Preserve the original UTC+02:00 boundary independently of device time.
+  expiresAt: LEARN_PILOT_UNTIL,
   entries: Object.freeze({
     // batch 4a — minds · language · feelings · behavior
     "cognitive-flexibility": "fnv1a64:05af7a650390d9c0",
@@ -105,6 +105,7 @@ export function isLearnPilotPublishable(
 ): boolean {
   if (!Number.isFinite(now.getTime())) return false;
   // Withdrawal outranks everything, including a caller-supplied release.
+  if (!release || !Array.isArray(release.withdrawnIds) || !release.entries || typeof release.entries !== "object") return false;
   if (release.withdrawnIds.includes(card.id) || LEARN_PILOT.withdrawnIds.includes(card.id)) return false;
   if (release.id !== LEARN_PILOT.id || release.kind !== "editorial-pilot" || release.status !== "active") return false;
 
