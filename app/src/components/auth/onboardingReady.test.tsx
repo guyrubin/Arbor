@@ -176,7 +176,8 @@ describe("three-step authored first run", () => {
       }
       expect([...html.matchAll(/href="(tel:[^"]+)"/g)].map(match => match[1])).toEqual(["tel:1201", "tel:101", "tel:100", "tel:118"]);
       for (const [id, number] of [["il_eran", "1201"], ["il_mda", "101"], ["il_police", "100"], ["il_welfare", "118"]]) {
-        expect(html).toContain(`${escape(translate(lang, `elev.safety.helpline.${id}`))} · ${number}</a>`);
+        const label = escape(translate(lang, `elev.safety.helpline.${id}`));
+        expect(html).toContain(`href="tel:${number}"><span>${label} · <bdi dir="ltr">${number}</bdi></span></a>`);
       }
     }
   });

@@ -22,4 +22,16 @@ describe("the mock reader for family_plan_extract (sandbox only)", () => {
       { line: 3, quote: "Children should bring a hat.", kind: "note", title: "Children should bring a hat", date: "", time: "" },
     ]);
   });
+
+  it.each([
+    ["יום ספורט ל[Child] ביום שישי בשעה 09:00", "יום ספורט ל[Child]"],
+    ["מסיבת יום הולדת ביום שישי בשעה 09:00", "מסיבת יום הולדת"],
+    ["ביום שישי בשעה 09:00 יש יום הורים", "יום הורים"],
+    ["ביום שישי טיול כיתתי בשעה 09:00", "טיול כיתתי"],
+  ])("keeps the event in a Hebrew title when יום starts a phrase (%s)", (line, title) => {
+    const prompt = buildFamilyPlanExtractPrompt({ today: "2026-11-16 (Monday)", lines: [line], language: "he" });
+    expect(mockFamilyPlanItems(prompt).items).toEqual([
+      { line: 1, quote: line, kind: "event", title, date: "2026-11-20", time: "09:00" },
+    ]);
+  });
 });

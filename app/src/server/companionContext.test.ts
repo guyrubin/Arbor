@@ -3,7 +3,7 @@
  * spoken projection's byte-stability, and the two consuming routes
  * (`/chat`, `/todays-focus`) reading the server ledger.
  */
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import express from "express";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -36,6 +36,9 @@ import { createAdminMetricsStore } from "./adminMetrics.js";
 import { createWaitlistStore } from "./waitlist.js";
 
 const DAY = 86_400_000;
+// Exercise the active pilot with a consistent date for both seeded rows and requests.
+vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 1, 12) });
+afterAll(() => { vi.useRealTimers(); });
 const NOW = Date.parse("2026-10-01T12:00:00.000Z");
 const iso = (msAgo: number) => new Date(NOW - msAgo).toISOString();
 const localDay = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -503,6 +506,13 @@ describe("B-LOOP-13 — the journal block (CompanionContext v2)", () => {
       purpose: "todays-focus", audience: "parent", childId: "child-a", childProfile: child, memoryStore: storeOf([]),
       ledgerSource: ledgerOf({ "parent-a/child-a": { actionLoops, insights: [] } }), uid: "parent-a", now: NOW, journal, ...over,
     });
+
+  it("does not pass expired choices, pins, or prior dose scripts to the model", async () => {
+    const { journal } = await ctxOf({
+      candidatePracticeIds: ["pr-sleep-08"], pinnedPracticeId: "pr-sleep-08",
+    }, [dose(DAYKEY, "pr-sleep-08", { outcome: "helped" })], { now: Date.UTC(2026, 11, 3) });
+    expect(journal).toMatchObject({ candidates: [], practice: null, nightAnswers: [] });
+  });
 
   it("is built only from the named sources: wire text is ignored, titles / age lines / say-lines come from the catalogue", async () => {
     const ctx = await ctxOf({

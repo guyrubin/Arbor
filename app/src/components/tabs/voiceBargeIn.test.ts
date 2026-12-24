@@ -54,10 +54,13 @@ describe("AI-V2(a) — chip tap = interrupt while speaking (fallback loop)", () 
     expect(bargeIn).not.toContain('setVoicePhase("off")');
   });
 
-  it("an ABORTED stream never double-restarts — only genuine failures recover in the catch", () => {
-    // B-AIOPS-02: the catch binds the error (a spent family voice allowance stops
-    // the loop before this recovery); the recovery itself is unchanged.
-    expect(coach).toMatch(/catch (?:\(err\) )?\{[\s\S]{0,700}if \(ownsTurn\(\)\) \{[\s\S]{0,200}startListening\(\)/);
+  it("neither an aborted nor a failed stream restarts the microphone", () => {
+    const stream = coach.slice(coach.indexOf("const streamVoiceTurn"));
+    const failure = stream.slice(stream.indexOf("} catch (err) {"), stream.indexOf("} finally {"));
+    expect(failure).toMatch(/if \(ownsTurn\(\) && \(err instanceof EscalationRequiredError \|\| \(err instanceof ApiError && err.status === 409\)\)\) \{\s*stopVoice\(false\);\s*raiseLineCrisis/);
+    expect(failure).toMatch(/if \(ownsTurn\(\)\) \{\s*stopVoice\(false\);\s*setVoiceNotice\(microphoneRecovery/);
+    expect(failure).not.toContain("startListening(");
+    expect(stream).toMatch(/!receivedDone \|\| !await waitForVoiceScreen\(proposalScreen, controller.signal\)/);
   });
 });
 
@@ -251,7 +254,7 @@ describe("voice attempt wiring rejects stale callbacks BEFORE mutations", () => 
   });
 
   it("rechecks safety results after await, and protects fallback events and stream ownership", () => {
-    expect(toggle).toMatch(/const verdict = await api\.liveTurn\([\s\S]*?\);\s*if \(!attempt\.isCurrent\(\) \|\| liveClosed\) throw/);
+    expect(toggle).toMatch(/const verdict = await screenLiveVoice\(api\.liveTurn\([\s\S]*?\)\);\s*if \(!attempt\.isCurrent\(\) \|\| liveClosed\) throw/);
     expect(coach).toContain("const ownsTurn = () => attempt.isCurrent() && !controller.signal.aborted && voiceAbortRef.current === controller");
     expect(coach).toMatch(/\(delta\) => \{\s*if \(!ownsTurn\(\)\) return;/);
     expect(coach).toMatch(/onEvent: \(event, data\) => \{\s*if \(!ownsTurn\(\)\) return;/);

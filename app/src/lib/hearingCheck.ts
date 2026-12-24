@@ -8,11 +8,8 @@
  * nurse or the paediatrician; nothing here is a verdict, a score or a risk.
  * Never sent to a model (`promptProfile` reads an allow-list without it).
  *
- * DARK until the clinical wording is reviewed (GA B-GA-02): the question and
- * the packet line show only with the pilot's device flag,
- * localStorage["arbor.flags.hearingQuestion"] = "1" (the house device-flag
- * pattern, cf. lib/entitlementsGuided). Off, nothing renders and nothing is
- * written. Pure: no React, no Firebase.
+ * The clinical window governs both the question and the packet line.
+ * An opt-out can narrow that window. No device preference can extend it.
  */
 import { pilotFlagOn } from "../content/pilotWindow";
 
@@ -37,8 +34,8 @@ const deviceStorage = (): StorageLike => {
   }
 };
 
-/** Is the hearing question on for this device? Off unless the pilot flag says "1". Fails closed. */
-/** Pilot beta (content/pilotWindow.ts, Guy 1 Dec): on until PILOT_BETA_UNTIL unless this device set "0". */
+/** Is the hearing question on for this device? Requires a current clinical window. */
+/** Bounded editorial permission (content/pilotWindow.ts): device opt-in cannot extend the deadline. */
 export function hearingQuestionOn(storage?: StorageLike, now: Date = new Date()): boolean {
   const store = storage === undefined ? deviceStorage() : storage;
   try {

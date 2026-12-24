@@ -35,7 +35,7 @@
  * so an answer or a carer's tap in that window never carries an erased child's date forward.
  */
 import type { MemoryStore } from "../memory/types.js";
-import { eraseChildBookAssets, type BookAssetBucket } from "./bookAssets.js";
+import { checkEraseListing, eraseChildBookAssets, isMissingStorageBucket, verifyEmptyStoragePrefix, type BookAssetBucket } from "./bookAssets.js";
 import { adultsLeaving, removeAdultsOrQueue, type HouseholdPlanLifecycle } from "./householdPlanLifecycle.js";
 import type { ShareGrant, ListByOwnerOptions } from "../sharing/shares.js";
 
@@ -103,18 +103,27 @@ export async function eraseChildServerData(
     try {
       const { getStorage } = await import("firebase-admin/storage");
       const bucket = getStorage().bucket(stores.storageBucket);
-      const [photoFiles] = await bucket.getFiles({ prefix: `users/${uid}/children/${childId}/` });
-      await bucket.deleteFiles({ prefix: `users/${uid}/children/${childId}/` });
-      const bookFiles = await eraseChildBookAssets(bucket as unknown as BookAssetBucket, childId);
-      storageFiles = photoFiles.length + bookFiles;
-      storage = { photos: photoFiles.length, books: bookFiles };
-      storageNote = `storage prefixes users/{uid}/children/${childId}/ and children/${childId}/books/ removed`;
-    } catch (err: unknown) {
-      // A bucket that was never provisioned is a clean no-op, not a failure.
-      const message = err instanceof Error ? err.message : String(err);
-      if (!/not exist|notFound|404/i.test(message)) throw err;
-      storageNote = "bucket not provisioned";
-      storage = { photos: 0, books: 0 }; // checked: the bucket holds nothing
+      const prefix = `users/${uid}/children/${childId}/`;
+      const listing = await bucket.getFiles({ prefix }).catch((error: unknown) => {
+        if (isMissingStorageBucket(error)) return null;
+        throw error;
+      });
+      if (listing !== null) {
+        const [photoFiles, next] = listing;
+        checkEraseListing(photoFiles, next, prefix);
+        await bucket.deleteFiles({ prefix: `users/${uid}/children/${childId}/` });
+        const bookFiles = await eraseChildBookAssets(bucket as unknown as BookAssetBucket, childId);
+        await verifyEmptyStoragePrefix(bucket, prefix);
+        storageFiles = photoFiles.length + bookFiles;
+        storage = { photos: photoFiles.length, books: bookFiles };
+        storageNote = `storage prefixes users/{uid}/children/${childId}/ and children/${childId}/books/ removed`;
+      } else {
+        storageNote = "bucket not provisioned";
+        storage = { photos: 0, books: 0 };
+      }
+    } catch {
+      // The route surfaces the message. Do not expose SDK errors with object names.
+      throw new Error("Child storage deletion could not be verified");
     }
   }
   const memoryEvents = await stores.memoryStore.eraseChild(childId);

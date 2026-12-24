@@ -166,7 +166,7 @@ export default function YourDataSheet({ open, onClose, onDeleteAccount }: {
     setErasing(true);
     try {
       const r = await deleteChild(base.childId);
-      if (r) {
+      if (r?.childId === base.childId) {
         const merged = mergeErasureReceipts(base, r);
         setReceipt(merged);
         settlePending(merged);
@@ -198,10 +198,12 @@ export default function YourDataSheet({ open, onClose, onDeleteAccount }: {
     try {
       const r = await deleteChild(childId);
       setDeletedName(name);
-      const erasedAt = new Date().toISOString();
-      setReceipt(r ?? { childId, erasedAt, counts: { memoryEvents: 0, shares: 0 } });
-      // No receipt proves nothing: kept as unfinished, offered until it finishes.
-      settlePending(r ?? { childId, erasedAt, counts: { memoryEvents: 0, shares: 0 } });
+      // A missing or misdirected receipt proves nothing for this child.
+      const result = r?.childId === childId ? r : {
+        childId, erasedAt: new Date().toISOString(), counts: { memoryEvents: 0, shares: 0 },
+      };
+      setReceipt(result);
+      settlePending(result);
     } catch {
       setDeleteFailed(true);
     } finally {

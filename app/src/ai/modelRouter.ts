@@ -2,7 +2,7 @@ import { GoogleGenAI, ThinkingLevel, type Schema } from "@google/genai";
 import type { ArborConfig } from "../config/env.js";
 import { withDefaultModelDeadlines } from "./modelDeadlines.js";
 import { ClaudeVertexProvider } from "./claudeVertexProvider.js";
-import { abortableIterate, isAbortError, isTransientModelError, newRetryAccounting, raceWithAbort, usageFromError, withModelRetry, type ModelCallBudget } from "./modelRetry.js";
+import { abortableIterate, isAbortError, isBillingRefusal, isTransientModelError, newRetryAccounting, raceWithAbort, usageFromError, withModelRetry, type ModelCallBudget } from "./modelRetry.js";
 import { recordChargedFailures, recordUsage, startCallTimer, type UsageMeta } from "./usage.js";
 import { providerRegion, routePolicyFor, selectProvider, type ProviderCandidate } from "./capabilities/policy.js";
 import { AiProviderError, type AiAudience, type AiCapability, type AiDataClass, type AiEntitlement, type CapabilityRequest } from "./capabilities/contracts.js";
@@ -783,6 +783,7 @@ export class VertexGeminiProvider {
         recordChargedFailures(meta, timer.finish(), accounting);
         if (raw !== undefined) recordUsage({ ...meta, chargedFailure: true, retries: accounting.retries, imageCount: 0 }, raw, timer.finish());
         lastErr = err;
+        if (isBillingRefusal(err)) throw err;
         const capacity = isTransientModelError(err) || isModelUnavailableInRegion(err);
         if (isLast || !capacity || isAbortError(err)) throw err;
         if (options.budget?.deadlineAt && options.budget.deadlineAt - Date.now() < 8000) throw err;

@@ -29,13 +29,14 @@ export const PAPER_BOAT_COPY = {
     book: 'The pop-up book', page: 'Page {0} of {1}',
     next: 'Turn the page', back: 'Back a page', end: 'The end', open: 'Open the book',
     boatLaunch: 'The paper boat, on the bank. Put it in the stream.',
+    far: 'Far bank', near: 'Near bank',
     wheel: 'Boat wheel', steerLeft: 'Turn the wheel left', steerRight: 'Turn the wheel right',
     lanes: ['towards the far bank', 'down the middle', 'towards the near bank'], steady: 'steady', windy: 'the wind is pulling',
     coach: {
       open: 'A pop-up book! Shall we open it?',
       /** KS3-I D2: said with the step's own line when the idle hint's hand first shows. */
       seeHand: 'See the hand?',
-      launch: 'Slide the boat into the stream.',
+      launch: 'Pick a bank or slide the boat.',
       afloat: 'It floats! Turn the wheel to steer.',
       /** Said after "See the hand?" on page 1, once the boat is already afloat. */
       steer: 'Turn the wheel. The boat follows.',
@@ -90,12 +91,13 @@ export const PAPER_BOAT_COPY = {
     book: 'הספר הקופץ', page: 'עמוד {0} מתוך {1}',
     next: 'להפוך את הדף', back: 'דף אחורה', end: 'הסוף', open: 'לפתוח את הספר',
     boatLaunch: 'סירת הנייר על הגדה. מכניסים אותה לפלג.',
+    far: 'גדה רחוקה', near: 'גדה קרובה',
     wheel: 'ההגה של הסירה', steerLeft: 'לסובב את ההגה שמאלה', steerRight: 'לסובב את ההגה ימינה',
     lanes: ['אל הגדה הרחוקה', 'באמצע הנהר', 'אל הגדה הקרובה'], steady: 'יציב', windy: 'הרוח מושכת',
     coach: {
       open: 'ספר קופץ! פותחים אותו?',
       seeHand: 'רואים את היד?',
-      launch: 'מחליקים את הסירה אל הפלג.',
+      launch: 'בוחרים גדה או מחליקים את הסירה.',
       afloat: 'היא צפה! מסובבים את ההגה ומנווטים.',
       steer: 'מסובבים את ההגה, והסירה שטה אחריו.',
       bump: 'בום קטן! אבן רכה. עוקפים אותה.',

@@ -2,7 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 /* B-PROG-10 — the guided tier (E3). Flag off → no coach surface at all (the
    program page and Care); flag on → "Your coach: {name}", four slots (week 1
@@ -97,7 +97,10 @@ describe("B-PROG-10 — flag off: no coach surface at all", () => {
   };
   const ACTIVE = { ...ENROLMENT, startedAt: "2026-09-09", enrolledAt: "t", currentWeek: 5, status: "active", baseline: { childProxy: null, capturedAt: null }, updatedAt: "t" };
 
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
   it("the program page shows no coach without the flag, and the four slots with it", () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: NOW });
     state.lang = "en";
     state.rows = { programs: [ACTIVE] };
     install(null);

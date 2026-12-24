@@ -50,6 +50,7 @@ import { cleanPrefs, createPushTokenStore, isPushPlatform, isPushToken, phoneAle
 import { createPhoneAlertSenderFromEnv } from "../server/phoneAlertSender.js";
 import { createPlanDateSource, familyAdultsFromShares, runPhoneAlertsJob, type PlanDateSource } from "../server/phoneAlertsJob.js";
 import { TEST_ALERT_TEXT } from "../lib/phoneAlerts.js";
+import { practicePilotOpen } from "../content/pilotRenderable.js";
 import { assembleCompanionContext, createCompanionLedgerSource, lastRatedAction, practiceMaterial, practiceSayLine, programEcho, programPromptLine, renderWhyLine, renderApprovedFactLines, todayPracticeLine, type CompanionLedgerSource, type CompanionPurpose } from "../server/companionContext.js";
 import { firstSentence, gradesTheChild, oneSayableSentence, sanitizeJournalRequest, sayRelatesTo, stepFitsPractice, whyReasonFor } from "../ai/journalContext.js";
 import { buildDevelopmentalFrameworkPrompt, type FrameworkDefinition } from "../services/framework.js";
@@ -122,7 +123,7 @@ import { buildConsultRequest, type ConsultStore } from "../server/consultRequest
 import { IMAGE_ALLOWANCE, imageFailureResponse } from "../server/imageQuota.js";
 import { childNamesFrom, letteredWithoutNames, replaceNames } from "../server/imagePromptNames.js";
 import { createHeroPoseHandler, createHeroPoseSource, type HeroPoseSource } from "../server/heroPoseRoute.js";
-import { decideLive, LIVE_VERTEX_EU_PROVIDER } from "../ai/liveResidency.js";
+import { decideLive, liveExceptionDeadline, LIVE_VERTEX_EU_PROVIDER } from "../ai/liveResidency.js";
 import { accessEnded, cohortTagFor, resolveEntitlement, sendDeferredTrialEnded, COACH_METER, TRIAL_DAYS, type EntitlementStore } from "../server/entitlements.js";
 import type { ReferralStore } from "../server/referral.js";
 import { redemptionViaOf } from "../lib/offers.js";
@@ -2212,13 +2213,15 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
   });
   router.post("/live/token", async (req, res) => {
     const live = decideLive(config);
+    const denyResidency = () => {
+      logger.warn("Live denied by the realtime residency policy", { requestId: requestIdOf(req), exception_until: config.liveGlobalExceptionUntil ?? null });
+      alerts.record("live_unavailable", "residency_denied");
+      res.status(503).json({ available: false, code: "live_residency_denied", reason: "Live voice is not available in this region right now." });
+    };
     if (!live.available) {
       if (live.reason === "policy_denied") {
-        // B-PROV-01: residency refused (prod, exception lapsed, no EU path).
         // 503 → the client takes the EU STT → text → TTS loop.
-        logger.warn("Live denied by the realtime residency policy", { requestId: requestIdOf(req), exception_until: config.liveGlobalExceptionUntil ?? null });
-        alerts.record("live_unavailable", "residency_denied");
-        res.status(503).json({ available: false, code: "live_residency_denied", reason: "Live voice is not available in this region right now." });
+        denyResidency();
         return;
       }
       res.json({ available: false, reason: "Gemini Live is not enabled on this server." });
@@ -2303,6 +2306,18 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       return;
     }
     const { reservation } = reserved;
+    // B-GA-06. A renewal can overlap the current slice. Refuse a global
+    // reservation that does not fit rather than charging for a shorter token.
+    const deadline = liveExceptionDeadline(live.exceptionUntil);
+    const outsideException = (now = Date.now()) => live.exceptionUntil !== undefined &&
+      (deadline === undefined || !Number.isFinite(now) || reservation.expiresAt > deadline || now >= deadline);
+    const refuseUnminted = async () => {
+      const release = reserved.releaseBeforeDispatch ?? (() => liveBudget.cancel(familyId, reservation.day, reservation.id));
+      try { await release(); }
+      catch (error) { logger.error("Live budget release failed", error, { requestId: requestIdOf(req) }); }
+      denyResidency();
+    };
+    if (outsideException()) return refuseUnminted();
     const expireTime = new Date(reservation.expiresAt).toISOString();
     // B-AIOPS-02: a caller that hangs up before the token is delivered never
     // holds it, so its reservation is released (a server fact, not a report).
@@ -2331,6 +2346,9 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       const liveContext = liveContextWithoutNames(companionContext, companionContext.profile?.name);
       const systemInstruction = buildLiveSystemInstruction(req.body?.language, liveContext);
       const speechConfig = liveSpeechConfig(req.body?.language, req.body?.voice);
+      // Context assembly can cross midnight. No global dispatch after expiry.
+      const mintAt = Date.now();
+      if (outsideException(mintAt)) return refuseUnminted();
       let mintTimer: ReturnType<typeof setTimeout> | undefined;
       const token = await Promise.race([ai.authTokens.create({
         config: {
@@ -2339,7 +2357,7 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
           // rejects messages after it. A new session may start on the token
           // only in the next minute, so a parked token cannot be spent later.
           expireTime,
-          newSessionExpireTime: new Date(Date.now() + 60_000).toISOString(),
+          newSessionExpireTime: new Date(Math.min(mintAt + 60_000, deadline ?? Infinity)).toISOString(),
           // FW-NEW-P0: pin the persona, voice, and transcription-on INTO the
           // token's constraints at mint time. The Live API rejects a connect
           // config that conflicts with these, so a modified client cannot
@@ -2366,6 +2384,8 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
           .catch((cancelError) => logger.error("Live budget release failed", cancelError, { requestId: requestIdOf(req) }));
         return;
       }
+      // Never deliver a stale provider response. A minted hold is not refundable.
+      if (outsideException()) return denyResidency();
       // The pinned instruction/speechConfig are echoed back so the client's
       // connect config stays byte-identical to the pin (cosmetic — the token
       // constraints are authoritative).
@@ -2378,6 +2398,7 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       } catch (error) {
         logger.error("Live usage session creation failed", error, { requestId: requestIdOf(req) });
       }
+      if (outsideException()) return denyResidency();
       // B-AIOPS-03: a delivered token is the mint path's healthy signal, and
       // its reserved slice is the spend the prepay balance is read from.
       alerts.ok("live_unavailable", ["mint_failed", "eu_mint_failed", "residency_denied", "budget_store_unavailable"]);
@@ -2612,6 +2633,12 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
     }
     // H12 · D3: after the trial the gate deferred its 402 here — after the crisis screen, before any model call.
     if (sendDeferredTrialEnded(req, res)) return;
+    // The parent sheet already enforces MESSAGE_MAX. At the HTTP boundary
+    // never turn a split contact or name at that limit into provider input.
+    if (text.length > MESSAGE_MAX) {
+      res.status(400).json({ error: "Message exceeds the length limit" });
+      return;
+    }
     const lines = messageLines(message);
     if (!lines.length) {
       res.status(400).json({ error: "A message (text) is required" });
@@ -2659,8 +2686,9 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       budget.settle();
       const items = finalizeFamilyPlanDraft(privacy.restoreReply(raw), lines, day);
       // Screen what the model wrote (titles); the lines and quotes are the parent's own message.
-      // A2-13: the household's names stay hidden from the screen's model too (identity on the single-child path).
-      const verdict = await screenStructuredModelOutput(modelProvider, items.map((i) => privacy.hide(i.title)));
+      // A2-13: check restored titles locally too. Only masked titles reach the output classifier.
+      const local = screenModelOutputLexical(items.map((i) => i.title).join("\n"));
+      const verdict = local.flagged ? local : await screenStructuredModelOutput(modelProvider, items.map((i) => privacy.hide(i.title)));
       if (verdict.flagged) {
         res.status(422).json({ error: "Arbor could not safely complete this draft. Please try a different request.", outputBlocked: true, blockedCategory: verdict.category });
         return;
@@ -2674,7 +2702,8 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
         res.status(504).json(DEADLINE_ERROR);
         return;
       }
-      logger.error("Arbor family-plan extract error", error, { requestId: requestIdOf(req) });
+      // A provider exception can echo the input in its message or stack.
+      logger.error("Arbor family-plan extract error", undefined, { requestId: requestIdOf(req) });
       res.status(500).json({ error: "Could not read the message" });
     }
   });
@@ -2862,7 +2891,9 @@ Finalized parent transcript: ${privacy.redact(transcript.trim())}${REDACTION_DIR
   // stores only payloads that already passed the screen (it is written
   // strictly AFTER the verdict).
   const focusDateKey = () => new Date().toISOString().slice(0, 10);
-  const focusCache = new Map<string, Record<string, unknown>>();
+  // The parent's accepted day can span the UTC cutoff. A pin, prior dose
+  // or program can inform the text without a practiceId on the response.
+  const focusCache = new Map<string, { payload: Record<string, unknown>; pilotContext: boolean }>();
   const FOCUS_CACHE_MAX = 1000;
 
   /** B-TODAY-24: the step card's Say-this line is one short sentence. */
@@ -2908,9 +2939,10 @@ Finalized parent transcript: ${privacy.redact(transcript.trim())}${REDACTION_DIR
       : "-";
 
     const cacheKey = `${actorOf(req).uid}:${childProfile?.id ?? "none"}:${dateKey}:${lang}:${rev}:${journalKey}`;
+    const pilotOpen = practicePilotOpen();
     const cached = focusCache.get(cacheKey);
-    if (cached) {
-      res.json(cached);
+    if (cached && (!cached.pilotContext || pilotOpen)) {
+      res.json(cached.payload);
       return;
     }
 
@@ -2942,6 +2974,7 @@ Finalized parent transcript: ${privacy.redact(transcript.trim())}${REDACTION_DIR
         ...(journalInput ? { journal: journalInput } : {}),
       }), budget.signal);
       const journal = companion.journal ?? null;
+      const pilotContext = pilotOpen && !!(companion.program || journal?.practice || journal?.candidates.length || journal?.nightAnswers.length);
       // The AI may pick only when nothing is set today (no dose row, no pin)
       // and there are candidates to pick from.
       // Round 2: the model may choose only inside the FIRST TIER of the
@@ -3074,6 +3107,13 @@ Finalized parent transcript: ${privacy.redact(transcript.trim())}${REDACTION_DIR
         return;
       }
 
+      // Generation and screening can cross the cutoff. Never serve or
+      // cache the old context, even if the resulting pick has no ID.
+      if (pilotContext && !practicePilotOpen()) {
+        res.status(422).json({ error: "Arbor couldn't draft a focus for today. Please try again later.", blocked: "expired" });
+        return;
+      }
+
       // AI-19: provenance of the inputs the focus was built from — an integer
       // count, the parent-tagged category label, and the parent-reported
       // outcome enum. Never intensity, never a percentage, never note text.
@@ -3095,7 +3135,7 @@ Finalized parent transcript: ${privacy.redact(transcript.trim())}${REDACTION_DIR
         const oldest = focusCache.keys().next().value;
         if (oldest !== undefined) focusCache.delete(oldest);
       }
-      focusCache.set(cacheKey, payload);
+      focusCache.set(cacheKey, { payload, pilotContext });
       res.json(payload);
     } catch (error: any) {
       budget.settle();
@@ -3374,10 +3414,10 @@ Return JSON: offTopic, observations[], possibleMeanings[], tryToday[] (1-3), avo
   });
 
   // Child articulation ASR (child voice only; parent voice = Gemini Live). GET
-  // reports whether a cloud scorer is configured so the client caches capability
-  // and falls back to on-device Web Speech when it isn't.
+  // reports only the effective capability, never a blocked vendor setting.
   router.get("/score-utterance", (_req, res) => {
-    res.json({ configured: childAsrConfigured(config), provider: config.childAsrProvider });
+    const configured = childAsrConfigured(config);
+    res.json({ configured, provider: configured ? config.childAsrProvider : "none" });
   });
 
   // Neural TTS (Epic A) — OUTPUT-only natural read-aloud, default-OFF. The text was

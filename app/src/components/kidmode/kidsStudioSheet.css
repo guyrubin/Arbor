@@ -6,6 +6,7 @@
 .ks-kid { display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; padding-inline: 6px 16px; border-radius: 999px; font-size: var(--t-sm); font-weight: 600; color: var(--arbor-muted); background: transparent; box-shadow: inset 0 0 0 1.5px var(--arbor-rule); }
 .ks-kid[data-active] { background: var(--arbor-ink); color: var(--arbor-on-accent); box-shadow: none; font-weight: 700; }
 .ks-kid[data-from-three] { padding-inline: 16px; background: var(--arbor-paper-deep); box-shadow: none; cursor: default; }
+.ks-kid[data-active][data-from-three] { color: var(--arbor-ink); box-shadow: inset 0 0 0 1.5px currentColor; }
 .ks-kid:not([data-active]):not([data-from-three]) { padding-inline: 16px; color: var(--arbor-ink); }
 .ks-who-name { overflow-wrap: anywhere; }
 .ks-line { margin: 0; font-size: var(--t-sm); line-height: 1.5; color: var(--arbor-ink-soft); }

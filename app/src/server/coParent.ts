@@ -7,7 +7,7 @@ import { logger } from "./logger.js";
 import { buildGrant, canAcceptCoParent, type ShareGrant, type ShareStore } from "../sharing/shares.js";
 import type { CoParentWorkspace, CoParentActivity, CoParentActivitySelection } from "../sharing/coParentTypes.js";
 import { buildMomentLog } from "../content/behaviorTaxonomy.js";
-import { PRACTICES } from "../content/practices.js";
+import { renderablePractices } from "../content/pilotRenderable.js";
 import { comparisonMonthsOf, type AgedChild } from "../lib/age/forChild.js";
 import { bandForAgeMonths, milestoneAgeWindow } from "../lib/milestoneData.js";
 import type { ActionLoopEntry } from "../actionLoop/model.js";
@@ -31,11 +31,11 @@ const text = (value: unknown, max = 1200): string => typeof value === "string" ?
 const validId = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9_.-]{1,160}$/.test(value);
 
 /** Same authored catalogue and corrected-age window as Today; no model output. */
-export function coParentPractices(child: AgedChild) {
-  const months = comparisonMonthsOf(child);
+export function coParentPractices(child: AgedChild, now = new Date()) {
+  const months = comparisonMonthsOf(child, now);
   if (months === null || !Number.isFinite(months) || months < 0 || months >= 156) return [];
   const window = milestoneAgeWindow(months);
-  return PRACTICES.filter((practice) => {
+  return renderablePractices(now).filter((practice) => {
     const band = bandForAgeMonths(practice.ageMonths).months;
     return band >= window.earlierBandMonths && band <= window.currentBandMonths;
   });
@@ -43,6 +43,8 @@ export function coParentPractices(child: AgedChild) {
 
 function activityView(id: string, row: Record<string, unknown> | undefined): CoParentActivity | null {
   if (!row || row.sharedWithCoParent !== true || row.status === "superseded") return null;
+  // A saved pointer cannot keep sharing a withdrawn draft or authorize a new completion.
+  if (row.source === "practice" && !renderablePractices().some(p => p.id === row.practiceId)) return null;
   return { id, text: text(row.recommendation), do: text(row.practiceDo), say: text(row.practiceSay),
     practiceId: text(row.practiceId, 160), selectedByUid: text(row.selectedByUid, 160), acceptedAt: text(row.acceptedAt, 40),
     completedAt: row.status === "completed" ? text(row.completedAt || row.outcomeAt || row.acceptedAt, 40) : null };

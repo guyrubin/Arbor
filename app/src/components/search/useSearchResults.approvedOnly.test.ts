@@ -40,7 +40,7 @@ import { PILOT_BETA_UNTIL } from "../../content/pilotWindow";
 import { HARD_MOMENT_PILOT, type HardMomentContext } from "../../content/pilotRelease";
 import { hardMomentCards } from "../../content/hardMomentCards";
 
-const LIVE = new Date("2026-12-06T10:00:00.000Z");
+const LIVE = new Date("2026-12-01T10:00:00.000Z");
 const EXPIRED = new Date(PILOT_BETA_UNTIL);
 const LATER = new Date("2027-06-01T10:00:00.000Z");
 const PILOT_LEARN = "learn:frustration-tolerance";

@@ -170,6 +170,78 @@ describe("authenticated export proxy (in-memory synthetic fixture)", () => {
     });
   });
 
+  it.each([
+    ["repeated", ["private-a", "private-a"]],
+    ["cyclic", ["private-a", "private-b", "private-a"]],
+  ] as const)("B-GA-09 · rejects a %s inventory cursor before a false terminal page", async (_label, tokens) => {
+    const f = fakeBucket({ [prefix + asset]: Buffer.from("DATA") });
+    let calls = 0;
+    bucket = { ...f.bucket, getFiles: async opts => {
+      expect(opts.prefix).toBe(prefix);
+      expect(opts.autoPaginate).toBe(false);
+      expect(opts.pageToken).toBe(tokens[calls - 1]);
+      const token = tokens[calls++];
+      // Finite fallback deliberately mimics a misleading end after the loop.
+      if (!token) return [[]];
+      return [calls === 1 ? [f.bucket.file(prefix + asset)] : [], { pageToken: token }];
+    } };
+    expect((await get(manifest, "stranger")).status).toBe(403);
+    expect(calls).toBe(0);
+    const response = await get(manifest, "owner");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    const body = await response.json();
+    expect(body).toMatchObject({ status: "incomplete", issues: ["inventory_limit"] });
+    expect(body.files).toHaveLength(1);
+    expect(JSON.stringify(body)).not.toContain("private-");
+    expect(calls).toBe(tokens.length);
+    expect(f.reads).toEqual([]);
+    expect(f.deleted).toEqual([]);
+  });
+
+  it("bounds empty inventory pages even when the cursor keeps changing", async () => {
+    const f = fakeBucket({});
+    let calls = 0;
+    bucket = { ...f.bucket, getFiles: async () => {
+      ++calls;
+      return calls > BOOK_EXPORT_LIMITS.files ? [[]] : [[], { pageToken: String(calls) }];
+    } };
+    const body = await (await get(manifest, "owner")).json();
+    expect(body).toMatchObject({ status: "incomplete", issues: ["inventory_limit"], files: [] });
+    expect(calls).toBeLessThanOrEqual(BOOK_EXPORT_LIMITS.files);
+  });
+
+  it("starts no further pages after the manifest request budget expires", async () => {
+    const start = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(start);
+    try {
+      const f = fakeBucket({});
+      let calls = 0;
+      f.bucket.getFiles = async () => {
+        clock.mockReturnValue(start + BOOK_EXPORT_LIMITS.requestMs);
+        return ++calls === 1 ? [[], { pageToken: "late" }] : [[]];
+      };
+      const body = await inventoryChildBookAssets(f.bucket, "synthetic-child");
+      expect(body).toMatchObject({ status: "incomplete", issues: ["inventory_limit"] });
+      expect(calls).toBe(1);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("rejects a malformed continuation rather than reporting empty storage", async () => {
+    bucket = { ...fakeBucket({}).bucket, getFiles: async () => [[], ""] };
+    expect(await (await get(manifest, "owner")).json()).toMatchObject({ status: "incomplete", issues: ["inventory_limit"] });
+  });
+
+  it("follows a valid empty page to the final object", async () => {
+    const f = fakeBucket({ [prefix + asset]: Buffer.from("DATA") });
+    bucket = { ...f.bucket, getFiles: async opts => opts.pageToken === "next"
+      ? [[f.bucket.file(prefix + asset)], null] : [[], { pageToken: "next" }] };
+    const body = await (await get(manifest, "owner")).json();
+    expect(body).toMatchObject({ status: "complete", issues: [], files: [{ bookId: "synthetic-book", bytes: 4 }] });
+  });
+
   it("requires verified ownership for both inventory and bytes even in local-sandbox mode", async () => {
     const f = fakeBucket({ [prefix + asset]: Buffer.from("DATA") });
     bucket = f.bucket;

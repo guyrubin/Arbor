@@ -28,6 +28,9 @@ vi.mock("@google/genai", () => ({
   Modality: { AUDIO: "AUDIO" },
 }));
 
+import { EscalationRequiredError } from "./api";
+import { escalationMatchForCategory, renderEscalationMarkdown } from "../safety/escalation";
+import { screenLiveVoice } from "./voiceHandoff";
 import { startGeminiLive, type LiveHandlers } from "./geminiLiveClient";
 import { createVoiceLifetime, type VoiceAttempt } from "./voiceLifetime";
 import type { LiveTurnVerdict } from "./liveTurnGuard";
@@ -400,6 +403,30 @@ describe("voice startup cancellation and terminal races (fake devices only)", ()
     for (const callback of [onModelTurn, onCrisis, onBlocked, onFailClosed]) expect(callback).not.toHaveBeenCalled();
   });
 
+  it.each(["en", "he"] as const)("hands a %s Live 409 to the Line after releasing the session", async requestLang => {
+    const coach = productionCoachHarness(requestLang);
+    let cb!: Callbacks;
+    const close = vi.fn(() => cb.onclose());
+    connectMock.mockImplementation(async ({ callbacks }: { callbacks: Callbacks }) => {
+      cb = callbacks;
+      return { close, sendRealtimeInput() {} };
+    });
+    coach.api.liveTurn.mockRejectedValue(new EscalationRequiredError("screen", { category: "self_harm" }));
+    const ctl = await startGeminiLive({ ...options, signal: coach.attempt.signal }, coach.handlers);
+    expect(coach.attempt.adopt(ctl)).toBe(true);
+    cb.onmessage({ data: CHUNK_B64, serverContent: { outputTranscription: { text: "Synthetic answer." }, turnComplete: true } });
+    await flushMicrotasks();
+    expect(coach.api.liveTurn).toHaveBeenCalledWith(expect.objectContaining({ language: requestLang, role: "model" }));
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(coach.raiseLineCrisis).toHaveBeenCalledExactlyOnceWith({ childId: "synthetic-child", requestLang });
+    expect(close.mock.invocationCallOrder[0]).toBeLessThan(coach.raiseLineCrisis.mock.invocationCallOrder[0]);
+    expect(coach.phases.at(-1)).toEqual({ phase: "off", current: false, released: true });
+    expect(coach.appendVoiceAiDelta).toHaveBeenCalledExactlyOnceWith(renderEscalationMarkdown(escalationMatchForCategory("self_harm")));
+    expect(coach.speak).not.toHaveBeenCalled();
+    expect(FakeAudioContext.instances.flatMap(context => context.sources)).toHaveLength(0);
+    expect(coach.lifetime.current).toBeNull();
+  });
+
   it.each(["stop_crisis", "stop_blocked"] as const)("current %s during pending startup still renders AFTER cleanup", async (action) => {
     const socket = deferred<{ close(): void; sendRealtimeInput(): void }>();
     let cb!: Callbacks;
@@ -560,7 +587,8 @@ const bindProductionCoachCallbacks = (scope: Record<string, unknown>): LiveHandl
   return bind(...Object.values(scope));
 };
 
-function productionCoachHarness() {
+function productionCoachHarness(requestLang: "en" | "he" = "en") {
+  const raiseLineCrisis = vi.fn();
   const lifetime = createVoiceLifetime();
   const attempt = lifetime.begin();
   const extraction = deferred<{ proposals: unknown[] }>();
@@ -581,7 +609,7 @@ function productionCoachHarness() {
   const normalizeConversationProposals = vi.fn((drafts: unknown[]) => drafts);
   const speak = vi.fn();
   const handlers = bindProductionCoachCallbacks({
-    attempt, api, voiceLifetimeRef: { current: lifetime },
+    attempt, api, screenLiveVoice, requestLang, voiceLifetimeRef: { current: lifetime },
     voiceSessionIdRef, voiceTurnRef: { current: 0 }, reviewableAttempts, partialVoiceText: {current: ""},
     setProposalPending: (update: (count: number) => number) => { proposalPending = update(proposalPending); },
     setProposalFailed: vi.fn(),
@@ -593,7 +621,7 @@ function productionCoachHarness() {
     EscalationRequiredError: class extends Error {},
     clearLiveRefs, setVoiceInterim, appendVoiceUserTurn, appendVoiceAiDelta, finalizeVoiceAiTurn,
     // H03 · B-ASKJB-49: the crisis stop also raises the helplines on the Arbor Line.
-    raiseLineCrisis: vi.fn(),
+    raiseLineCrisis, escalationMatchForCategory, renderEscalationMarkdown,
     setVoiceNotice: vi.fn(), microphoneRecovery: () => "connection closed", uiLang: "en",
     voiceOnRef: { current: true }, speak,
     setVoicePhase: (phase: string) => phases.push({
@@ -602,7 +630,7 @@ function productionCoachHarness() {
     }),
   });
   return {
-    lifetime, attempt, handlers, extraction, api, phases, normalizeConversationProposals,
+    lifetime, attempt, handlers, extraction, api, phases, normalizeConversationProposals, raiseLineCrisis,
     appendVoiceUserTurn, appendVoiceAiDelta, finalizeVoiceAiTurn, clearLiveRefs, setVoiceInterim, speak,
     get proposals() { return proposals; },
     reviewableAttempts, voiceSessionIdRef,

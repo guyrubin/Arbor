@@ -171,7 +171,7 @@ describe("comicPageStore — graceful degradation without IndexedDB", () => {
     await expect(purgeAllComicPages()).resolves.toBeUndefined();
   });
 
-  it("a throwing backend degrades to safe defaults", async () => {
+  it("cache operations degrade gracefully but a failed child purge reaches the receipt", async () => {
     const boom: ComicPageBackend = {
       get: async () => { throw new Error("boom"); },
       has: async () => { throw new Error("boom"); },
@@ -184,7 +184,7 @@ describe("comicPageStore — graceful degradation without IndexedDB", () => {
     await expect(getComicPage("c", "k")).resolves.toBeUndefined();
     await expect(hasComicPage("c", "k")).resolves.toBe(false);
     await expect(putComicPage("c", "k", "d")).resolves.toBeUndefined();
-    await expect(purgeComicPages("c")).resolves.toBeUndefined();
+    await expect(purgeComicPages("c")).rejects.toThrow("boom");
     await expect(purgeAllComicPages()).resolves.toBeUndefined();
   });
 });

@@ -59,19 +59,42 @@ export async function defaultBookAssetBucket(bucketName: string | undefined): Pr
   return getStorage().bucket(bucketName) as unknown as BookAssetBucket;
 }
 
-/** Delete every book file of one child; returns how many were removed. A
- *  bucket that was never provisioned counts 0. */
+/** Only this response to an initial listing identifies an unprovisioned
+ * bucket. An individual missing object never proves the prefix empty. */
+export function isMissingStorageBucket(error: unknown): boolean {
+  return error instanceof Error && "code" in error && error.code === 404
+    && /^The specified bucket does not exist\.?$/i.test(error.message);
+}
+
+/** Check the entire auto-paginated batch before deleting any listed object. */
+export function checkEraseListing(files: { name: string }[], next: unknown, prefix: string): void {
+  if (next || files.some(f => typeof f.name !== "string" || !f.name.startsWith(prefix))) {
+    throw new Error("Storage inventory incomplete or outside requested prefix");
+  }
+}
+
+/** A bounded post-delete read catches late uploads and partial sweeps. This
+ * is a point-in-time check, not a lock against future writes. Even an empty
+ * page with a continuation cannot certify an empty prefix. */
+export async function verifyEmptyStoragePrefix(
+  bucket: { getFiles(opts: { prefix: string; maxResults: number; autoPaginate: false }): Promise<[unknown[], ...unknown[]]> },
+  prefix: string,
+): Promise<void> {
+  const [remaining, next] = await bucket.getFiles({ prefix, maxResults: 1, autoPaginate: false });
+  if (!Array.isArray(remaining) || remaining.length !== 0 || next) throw new Error("Storage deletion incomplete");
+}
+
+/** A caller that reached this prefix must not turn a failed listing or
+ *  partial deletion into a successful zero-file receipt. */
 export async function eraseChildBookAssets(bucket: BookAssetBucket | null, childId: string): Promise<number> {
   if (!bucket || !BOOK_ASSET_ID.test(childId)) return 0;
-  try {
-    const [files] = await bucket.getFiles({ prefix: childBookAssetPrefix(childId) });
-    await Promise.all(files.map((f) => f.delete()));
-    return files.length;
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
-    if (/not exist|notFound|404/i.test(message)) return 0;
-    throw err;
-  }
+  const prefix = childBookAssetPrefix(childId);
+  const [files, next] = await bucket.getFiles({ prefix });
+  checkEraseListing(files, next, prefix);
+  const deletions = await Promise.allSettled(files.map((f) => f.delete()));
+  if (deletions.some(d => d.status === "rejected")) throw new Error("Private book file deletion incomplete");
+  await verifyEmptyStoragePrefix(bucket, prefix);
+  return files.length;
 }
 
 /** B-CAREPRO-50 (critic r1): the object's stored media type (GCS metadata),

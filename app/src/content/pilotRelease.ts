@@ -19,7 +19,6 @@ export const HARD_MOMENT_PILOT: PilotRelease = Object.freeze({
   kind: "editorial-pilot",
   status: "active",
   availableFrom: "2026-09-04T00:00:00.000Z",
-  // Originally 2026-12-03; extended to the pilot beta window (pilotWindow.ts, Guy 1 Dec).
   expiresAt: PILOT_BETA_UNTIL,
   // Fixed release digests, never computed from the catalog at runtime.
   entries: Object.freeze({
@@ -156,6 +155,7 @@ export function hardMomentPublication(card: HardMomentCard, context: HardMomentC
   // is checked against the SHIPPED manifest as well as the caller's release, so
   // pulling a card cannot be undone by passing a stale release object. This is
   // the incident lever; it has to hold unconditionally.
+  if (!release || !Array.isArray(release.withdrawnIds) || !release.entries || typeof release.entries !== "object") return null;
   if (release.withdrawnIds.includes(card.id) || HARD_MOMENT_PILOT.withdrawnIds.includes(card.id)) return null;
   const inPilot = Object.hasOwn(HARD_MOMENT_PILOT.entries, card.id);
   if (inPilot && release.status !== "active") return null;

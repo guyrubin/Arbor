@@ -426,6 +426,7 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
 
   return (
     <DsRoot composition={composition} className={`ds-mychild moments-j${desk ? "" : " mj-phone"}`} dir={he ? "rtl" : "ltr"} data-testid="moments-body">
+      {!desk && !reader && <h1 className="sr-only">{c.title}</h1>}
       {(desk || reader) && (
         <header className="mj-head">
           <p className="mj-kicker">{kicker}</p>

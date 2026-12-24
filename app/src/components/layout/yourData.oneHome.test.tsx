@@ -77,8 +77,12 @@ describe("B-CAREPRO-35 · one export path, one child-delete path", () => {
   });
 
   it("the receipt is always the done-state: every resolved erase sets a receipt", () => {
-    // deleteChild → setReceipt(r ?? zero-count receipt); no toast-and-close path.
-    expect(code(sheet)).toMatch(/setReceipt\(r \?\? \{/);
+    // Only this child's receipt can prove erasure. A missing or foreign
+    // response must still reach the sheet and remain available for retry.
+    const handler = code(sheet).split("const r = await deleteChild(childId);")[1].split("} catch")[0];
+    expect(handler).not.toMatch(/\breturn\b/);
+    expect(handler).toMatch(/const result = r\?\.childId === childId \? r : \{\s*childId,/);
+    expect(handler).toMatch(/counts: \{ memoryEvents: 0, shares: 0 \},\s*\};\s*setReceipt\(result\);\s*settlePending\(result\);/);
     expect(code(sheet)).not.toMatch(/profiles\.length\s*<=\s*1/); // the only child is never refused
     expect(code(sheet)).toContain('data-testid="delete-receipt"');
   });

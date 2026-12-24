@@ -221,7 +221,8 @@
 .ds .fw-row .t b { font-size: var(--fs-sm); color: var(--ink); font-weight: 600 !important; }
 .ds .fw-row .s { display: flex; align-items: center; gap: 6px; font-size: var(--fs-cap); font-weight: 600 !important; white-space: nowrap; }
 .ds .fw-row.visit { background: var(--paper); box-shadow: inset 0 0 0 1px var(--rule); }
-/* H05: the inbox. */
+/* H05: the inbox. Shared URLs and long source lines must fit the review on a phone. */
+.ds .fi-msg-t, .ds .fi-item .w, .ds .fp-thread q { overflow-wrap: anywhere; }
 .ds .fi-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .ds .fi-src { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 10px; align-items: center; width: 100%; min-height: 56px; padding: 10px 12px; border-radius: 16px; border: 0; background: var(--card); box-shadow: inset 0 0 0 1px var(--rule); font: inherit; color: var(--ink); text-align: start; cursor: pointer; }
 .ds .fi-src[aria-pressed="true"] { box-shadow: inset 0 0 0 2.5px var(--ink); }
@@ -519,3 +520,8 @@
 /* v16 focus ring (arbor2030.css: 3 px ring + 6 px halo), scoped to the Family place's root only
    (it replaces the 2 px sapphire ring here); the shared --focus / --focus-halo tokens, same values as fallbacks. */
 .ds.fp button:focus-visible, .ds.fp a:focus-visible, .ds.fp input:focus-visible, .ds.fp select:focus-visible, .ds.fp textarea:focus-visible, .ds.fp summary:focus-visible, .ds.fp [tabindex]:focus-visible { outline: 3px solid var(--focus, var(--sapphire)); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, transparent); }
+
+/* H05 · parent voice capture, with a stationary status and live draft. */
+.ds .fp-voice { padding: 14px; gap: 12px; border-radius: 16px; background: var(--tint-2); overflow-wrap: anywhere; }
+.ds .fp-voice [role="status"] { color: var(--sapphire-deep); font-weight: 600; }
+.ds .fp-voice [dir="auto"] { max-height: 6em; overflow-y: auto; }

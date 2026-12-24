@@ -58,6 +58,7 @@ import type { ShelfId } from "../lib/shelves/registry.js";
 import { programName } from "../content/programs/index.js";
 import { renderActiveProgramLine } from "../ai/programContext.js";
 import { activeProgramWeek } from "../lib/programs/enrolment.js";
+import { practiceRenderable, renderablePractices } from "../content/pilotRenderable.js";
 import { PRACTICES, type Practice } from "../content/practices.js";
 import { milestoneAgeLine } from "../lib/milestoneAgeLine.js";
 import { translate } from "../lib/i18n.js";
@@ -313,9 +314,10 @@ export const projectJournal = (input: {
   // Candidates: catalogue practices inside the child's age window, never on a rested shelf.
   const months = comparisonMonthsOf((input.childProfile ?? null) as ChildProfile | null);
   const window = months === null ? null : milestoneAgeWindow(months);
+  const available = new Map(renderablePractices(new Date(now)).map(p => [p.id, p]));
   const kept: Practice[] = [];
   for (const id of req.candidatePracticeIds ?? []) {
-    const p = PRACTICE_BY_ID.get(id);
+    const p = available.get(id);
     if (!p || !window || !window.includes(p.ageMonths) || restedShelves.includes(p.shelf)) continue;
     kept.push(p);
     if (kept.length >= MAX_JOURNAL_CANDIDATES) break;
@@ -338,11 +340,11 @@ export const projectJournal = (input: {
   const prefix = `practice.${input.childId}.`;
   const fromLedger = ledgerDoseRows(input.actionLoops, input.childId);
   const rows = (fromLedger.length ? fromLedger : (req.doseRows ?? []).filter((r) => r.id.startsWith(prefix)))
-    .filter((r) => PRACTICE_BY_ID.has(r.practiceId) && r.id.slice(prefix.length) <= day);
+    .filter((r) => available.has(r.practiceId) && r.id.slice(prefix.length) <= day);
   const asPractice = (p: Practice, state: JournalPractice["state"]): JournalPractice => ({ id: p.id, shelf: p.shelf, say: p.say.en, state, date: day });
   const todayRow = rows.find((r) => r.id === `${prefix}${day}`);
-  const todayPractice = todayRow ? PRACTICE_BY_ID.get(todayRow.practiceId) : undefined;
-  const pinned = req.pinnedPracticeId ? PRACTICE_BY_ID.get(req.pinnedPracticeId) : undefined;
+  const todayPractice = todayRow ? available.get(todayRow.practiceId) : undefined;
+  const pinned = req.pinnedPracticeId ? available.get(req.pinnedPracticeId) : undefined;
   // Precedence (B-LOOP-11): today's dose row > the parent's day pin > none (the AI or the chooser picks).
   const practice: JournalPractice | null = todayRow && todayPractice
     ? asPractice(todayPractice, todayRow.outcome === "not_today" ? "not_today" : "done")
@@ -355,7 +357,7 @@ export const projectJournal = (input: {
     .slice(0, MAX_NIGHT_ANSWERS)
     .map((r) => ({
       date: r.id.slice(prefix.length),
-      practice: PRACTICE_BY_ID.get(r.practiceId)!.say.en,
+      practice: available.get(r.practiceId)!.say.en,
       ...(r.outcome ? { practiceOutcome: r.outcome } : {}),
       ...(r.whatHappened ? { whatHappened: r.whatHappened } : {}),
     }));
@@ -367,7 +369,7 @@ export const projectJournal = (input: {
  *  sayThis fallback. "" for an unknown id. */
 export const practiceSayLine = (id: string, lang: "en" | "he", gender?: string | null): string => {
   const p = PRACTICE_BY_ID.get(id);
-  if (!p) return "";
+  if (!p || !practiceRenderable(p)) return "";
   return lang === "he" ? resolveHebrewSlash(p.say.he, gender) : p.say.en;
 };
 
@@ -375,7 +377,7 @@ export const practiceSayLine = (id: string, lang: "en" | "he", gender?: string |
  *  shelf name, EN + HE (the step may be written in either language). */
 export const practiceMaterial = (id: string): string => {
   const p = PRACTICE_BY_ID.get(id);
-  if (!p) return "";
+  if (!p || !practiceRenderable(p)) return "";
   const label = (lang: "en" | "he") => shelfLabel(p.shelf, (k) => translate(lang, k));
   return [p.do.en, p.do.he, p.say.en, p.say.he, label("en"), label("he"), p.shelf].join(" ");
 };

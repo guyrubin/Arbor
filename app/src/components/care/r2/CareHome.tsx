@@ -5,6 +5,7 @@ import { useLanguage } from "../../../context/LanguageContext";
 import { useChildCollection } from "../../../hooks/useChildCollection";
 import { useFamilyAdults, useFamilyPlanDates } from "../../../hooks/useFamilyPlan";
 import { DsRoot } from "../../../design/primitives";
+import { useShortCareViewport } from "../useShortCareViewport";
 import { useComposition } from "../../../design/useComposition";
 import { Icon } from "../../ui/Icon";
 import { ReceiptNoteLine, undoThen, useReceiptNote } from "../../ui/Receipt";
@@ -80,6 +81,7 @@ export function CareHome() {
   const c = careR2Copy(uiLang);
   const composition = useComposition();
   const phone = composition !== "desk";
+  const shortViewport = useShortCareViewport();
   const childId = childProfile.id;
   const name = (childProfile.name || "").split(" ")[0];
   const receipt = useReceiptNote();
@@ -430,6 +432,7 @@ export function CareHome() {
         kind={role === "teacher" ? "sent" : "shown"} lines={lines} switches={roleSwitches}
         onSwitch={(id, on) => setSwitches({ ...switches, [role]: { ...roleSwitches, [id]: on } })}
         ledger={ledger} sinceIso={sinceIso} fromLabel={fromLabel} toLabel={toLabel} sinceLabel={sinceLabel} hasClips={lines.some((l) => l.id === "clips")} primaryMoveStamp={moveStamp} />
+      {shortViewport && stripCard}
       {fromSide}
     </>
   );
@@ -516,15 +519,17 @@ export function CareHome() {
     <>
       {phoneHead}
       {stripCard}
-      {phoneSummary}
+      {!shortViewport && phoneSummary}
       <button type="button" className="c2-btn fill wide c2-prep" onClick={() => setStep("screen")} data-testid="care-prepare-screen" {...moveStamp}>{c.phone.prepare}</button>
+      {shortViewport && phoneSummary}
     </>
   ));
 
   const main = (
     <>
       {head}
-      {stripCard}
+      {/* In short desktop layouts keep the review and its action together above the composer. */}
+      {(!shortViewport || phase !== "before" || !person || !role) && stripCard}
       {phaseRow}
       {phase === "before" ? before : after}
       {!person && <section className="c2-card"><p className="c2-body">{c.circle.empty(name)}</p></section>}

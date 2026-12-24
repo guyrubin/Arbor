@@ -1,16 +1,15 @@
-import type { ArborConfig } from "../config/env.js";
+import { childAsrPermitted, type ArborConfig } from "../config/env.js";
 import type { ModelProvider } from "../ai/modelRouter.js";
 import { matchResult } from "../practice/signals.js";
 
 /**
  * Child-articulation ASR — the CHILD's voice only (parent voice stays on Gemini
- * Live). A pluggable provider seam so the scorer can be swapped by config with no
- * app-code change:
+ * Live). Cloud scoring is disabled in production. Non-production adapters:
  *   - "gemini":  Vertex Gemini multimodal audio — reuses Arbor's existing model
- *                stack (no vendor, no secrets); encouraging got/almost/missed. DEFAULT cloud scorer.
+ *                stack (no vendor, no secrets); encouraging got/almost/missed.
  *   - "soapbox": SoapBox Labs kid-tuned, phoneme-level (primary when licensed).
  *   - "whisper": hosted, OpenAI-compatible Whisper transcription (self-host upgrade).
- *   - "none":   not configured → callers fall back to the on-device Web Speech scorer.
+ *   - "none":   no cloud scoring.
  *
  * COPPA-2026: a child voiceprint is biometric PII. Audio is forwarded for scoring
  * only and never persisted by Arbor; gate behind parental consent at the app layer.
@@ -40,7 +39,8 @@ export class NotConfiguredError extends Error {
 }
 
 export const childAsrConfigured = (config: ArborConfig): boolean => {
-  if (config.childAsrProvider === "gemini") return true; // always available — uses the Vertex stack
+  if (!childAsrPermitted(config.arborEnv, config.modelProvider)) return false;
+  if (config.childAsrProvider === "gemini") return true;
   if (config.childAsrProvider === "whisper") return !!config.whisperApiUrl;
   if (config.childAsrProvider === "soapbox") return !!config.soapboxApiUrl && !!config.soapboxApiKey;
   return false;
@@ -123,6 +123,7 @@ Reply with ONLY compact JSON: {"result":"got"|"almost"|"missed","heard":"<best t
 }
 
 export async function scoreChildUtterance(config: ArborConfig, modelProvider: ModelProvider, input: ChildScoreInput): Promise<ChildScoreResult> {
+  if (!childAsrConfigured(config)) throw new NotConfiguredError();
   switch (config.childAsrProvider) {
     case "gemini": return scoreGemini(modelProvider, input);
     case "whisper": return scoreWhisper(config, input);

@@ -65,10 +65,16 @@ const JOIN = /\b(join|help|accompany|volunteer|one parent|a parent)\b|הורה|�
 const DEADLINE = /\b(by|return|due|until|sign|send back|deadline)\b|עד|להחזיר|לחתום|להגיש/i;
 const ASK = /\b(bring|please|remember|wear|pack)\b|להביא|נא|לזכור|ללבוש|יש להגיע/i;
 
+// יום also starts event names such as יום ספורט and יום הולדת. Only a
+// weekday after it is a date boundary. Strip a leading date before its time.
+const HE_WEEKDAY = "ב?יום\\s+(?:" + HE_DAYS.join("|") + ")(?=\\s|$|[.,:])";
+const HE_DATE_FIRST = new RegExp("^" + HE_WEEKDAY + "[.,:]?\\s+(?:בשעה\\s+\\S+\\s+)?(?:יש\\s+)?");
+const TITLE_END = new RegExp("\\s+(?:(?:is|are|will be)?\\s*(?:on|at|by|until)\\s+|(?:בשעה|עד)\\s+|" + HE_WEEKDAY + ")", "i");
+
 function titleOf(line: string): string {
-  // The line up to where its day or time starts ("…garden is on Thursday at 10:00" → "…garden").
-  const cut = line.split(/\s+(?:is|are|will be)?\s*(?:on|at|by|until)\s+|\s+(?:ב?יום|בשעה|עד)\s+/i)[0] || line;
-  const words = cut.replace(/^(?:our|the|please|update:)\s+/i, "").replace(/^ב?יום\s+\S+\s+(?:בשעה\s+\S+\s+)?(?:יש\s+)?/, "").replace(/["“”„«»]/g, "").replace(/\s+/g, " ").trim().split(" ");
+  const event = line.replace(HE_DATE_FIRST, "") || line;
+  const cut = event.split(TITLE_END)[0] || event;
+  const words = cut.replace(/^(?:our|the|please|update:)\s+/i, "").replace(/["“”„«»]/g, "").replace(/\s+/g, " ").trim().split(" ");
   const joined = words.slice(0, 9).join(" ");
   const short = joined.charAt(0).toLocaleUpperCase() + joined.slice(1);
   return (short.length > 80 ? short.slice(0, 80) : short).replace(/[.,:;!?-]+$/, "");

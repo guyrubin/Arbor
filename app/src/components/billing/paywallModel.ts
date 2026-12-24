@@ -92,7 +92,7 @@ export function paywallCta(args: { rows: PlanRow[]; selected: PaidPlan; cadence:
   const row = rows.find((r) => r.plan === selected) ?? rows[0];
   const missing = isNative && (!row || row.price === null);
   // B-GA-12: the store answered with no usable offering — say so, stay disabled.
-  if (missing && status === "unavailable") {
+  if (missing && (status === "unavailable" || status === "ready")) {
     return { label: t("elev.storeshell.pw.pricesUnavailable", { store: t(storeLabelKey(platform)) }), disabled: true, loading: false };
   }
   if (missing) {
@@ -115,7 +115,7 @@ export function offeringGate(args: { isNative: boolean; status: OfferingStatus; 
   const { isNative, status, nativePrices, plan, cadence, platform, t } = args;
   if (!isNative) return { blocked: false, notice: null };
   if (nativePrices?.[plan]?.[cadence]) return { blocked: false, notice: null };
-  const key = status === "unavailable" ? "elev.storeshell.pw.pricesUnavailable" : "elev.storeshell.pw.pricesLoading";
+  const key = status === "unavailable" || status === "ready" ? "elev.storeshell.pw.pricesUnavailable" : "elev.storeshell.pw.pricesLoading";
   return { blocked: true, notice: t(key, { store: t(storeLabelKey(platform)) }) };
 }
 

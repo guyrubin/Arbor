@@ -17,7 +17,7 @@ import { WINDUP_RACE_COPY } from './windupRaceCopy';
 import { windupFocusStep, windupFocusTarget } from './windupFocus';
 import { useStepFocus } from '../../../missions/useStepFocus';
 import {
-  CHAPTERS, MAX_CLICKS, STEP, buildPlay, daylight, dragKey, placeReached, startRun, stepRun, tension, turnsLeft, wheelAngle, wind,
+  CHAPTERS, MAX_CLICKS, STEP, buildPlay, daylight, dragKey, placeReached, straightReach, startRun, stepRun, tension, turnsLeft, wheelAngle, wind,
   type ChapterId, type Course, type Line, type PlaceId, type RoverTune, type RunEvent, type RunEventKind, type RunState,
 } from './windupRaceRules';
 import { Fx, LINE_Z, Palette, World, buildScenery, sunFor, type Frame, type PepPose, type Scenery, type Sun } from './windupWorld';
@@ -617,6 +617,9 @@ export function WindupRound({ onAgain, mission }: { onAgain: () => void; mission
   }, [G, beginWinding, flashToast]);
 
   // Wave 8: in the same commit as the phase swap (sync), so focus is never left on the page body.
+  const reach = useMemo(() => !mission && phase === 'winding'
+    ? straightReach(courses[chapter], G.restX, clicks, G.balls) : null,
+    [mission, phase, G, courses, chapter, clicks]);
   useStepFocus(focusRoot, windupFocusStep(phase, chapter, finished), windupFocusTarget(finished ? 'finished' : phase, courses[chapter].gusts.length > 0), true, true);
 
   if (finished) {
@@ -653,6 +656,10 @@ export function WindupRound({ onAgain, mission }: { onAgain: () => void; mission
         <HudCoach who="pep" mood={coach.mood} line={phase === 'openShot' ? w.hello : coach.line} onPoke={pokePep} pokeLabel={w.pep} quiet={framed} />
         <HudQuest steps={steps} current={mission ? 0 : chapter} label={w.quest} />
         <HudToast show={toast.show}>{toast.text}</HudToast>
+        {reach && <div role="status" className="wr-forecast" data-wr-reach={reach.distance} data-wr-place={reach.place}>
+          <span>{reach.place === 'startLine' ? w.shortRun : fillLine(w.forecast, w.places[reach.place])}</span>
+          <i aria-hidden="true"><b style={{ inlineSize: (reach.distance * 100) + '%' }} /></i>
+        </div>}
         <HudDock label={w.title}>
           {windingNow && <HudButton label={w.windButton} icon={<RotateCw />} tone="paper" size="l" onClick={tapWind} cue={clicks === 0} data={{ 'data-wr-wind': '' }} />}
           {canGo && <HudButton label={w.goButton} icon={<Play data-flip="" />} tone="go" size="l" onClick={go} data={{ 'data-wr-go': '' }} />}

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { useArbor } from "../../../context/ArborContext";
 import { useLanguage } from "../../../context/LanguageContext";
-import { PRACTICES } from "../../../content/practices";
+import { renderablePractices } from "../../../content/pilotRenderable";
 import { DOMAIN_IDS, domainShortName, type DomainId } from "../../../lib/domains/registry";
 import { fmtDayV10 as fmtDay, fmtDayMonth } from "../../../lib/formatDate";
 import { practiceTryTitle } from "../../../lib/journal/shelfView";
@@ -83,7 +83,8 @@ export default function MyChildPhone({ leaves, picks, name, copy, now, screen, s
   const pick = (pattern ? picks.find((p) => p.domain === pattern.domain) : undefined) ?? picks[0];
   const pickLive = pick ? milestones.find((m) => m.id === pick.milestone.id) ?? pick.milestone : null;
   const shelf = pickLive ? shelfOfMilestone(pickLive) : null;
-  const practice = pickLive ? PRACTICES.find((p) => p.milestoneId === pickLive.id) ?? (shelf ? PRACTICES.find((p) => p.shelf === shelf) : undefined) : undefined;
+  const practices = renderablePractices(now);
+  const practice = pickLive ? practices.find((p) => p.milestoneId === pickLive.id) ?? (shelf ? practices.find((p) => p.shelf === shelf) : undefined) : undefined;
   const [stepReceipt, setStepReceipt] = useState<{ status: ObserveStatus; before: typeof pickLive } | null>(null);
   const [pending, setPending] = useState(false);
   const answerStep = (status: ObserveStatus) => {

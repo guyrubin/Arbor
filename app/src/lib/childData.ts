@@ -298,11 +298,20 @@ type SinkLedger = Record<string, SinkErasure>;
 
 /** Sandbox profile list (ProfileContext LS_PROFILES). */
 const SANDBOX_PROFILES_KEY = "arbor.children";
+/** Shared sandbox lists contain other family members' data. A malformed list
+ * is not evidence of absence and must not be rewritten as a filtered list. */
+function readSandboxSharedRows(key: string): { id: string; childIds?: unknown }[] {
+  const rows: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+  if (!Array.isArray(rows) || !rows.every((row) => row !== null && typeof row === "object" && typeof row.id === "string")) {
+    throw new Error("shared sandbox records unreadable");
+  }
+  return rows;
+}
+
 /** The child ids in this device's sandbox profile list (null when it cannot be read). */
 function sandboxProfileIds(): string[] | null {
   try {
-    const list: unknown = JSON.parse(localStorage.getItem(SANDBOX_PROFILES_KEY) || "[]");
-    return (Array.isArray(list) ? list : []).map((p) => (p && typeof p === "object" ? (p as { id?: unknown }).id : undefined)).filter((id): id is string => typeof id === "string");
+    return readSandboxSharedRows(SANDBOX_PROFILES_KEY).map((p) => p.id);
   } catch {
     return null;
   }
@@ -416,22 +425,29 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
       try {
         const rows: unknown = JSON.parse(localStorage.getItem(key) || "[]");
         localStorage.removeItem(key);
-        sinks[subcollectionSinkId(name)] = Array.isArray(rows) ? rows.length : 0;
+        // A storage adapter can silently retain a key. Count only a verified removal.
+        sinks[subcollectionSinkId(name)] = localStorage.getItem(key) === null
+          ? (Array.isArray(rows) ? rows.length : 0) : "not-reached";
       } catch {
-        /* ignore */
-        try { localStorage.removeItem(key); sinks[subcollectionSinkId(name)] = "cleared"; } catch { sinks[subcollectionSinkId(name)] = "not-reached"; }
+        /* Malformed/unreadable rows may still be removable; verify the fallback too. */
+        try {
+          localStorage.removeItem(key);
+          sinks[subcollectionSinkId(name)] = localStorage.getItem(key) === null ? "cleared" : "not-reached";
+        } catch { sinks[subcollectionSinkId(name)] = "not-reached"; }
       }
     }
     // A2-03: the household's dates on this device, as above (the erase record written first).
     try {
       if (!recorded) throw new Error("erase record not written");
       const key = accountHomeKey(HOUSEHOLD_PLAN_COLLECTION);
-      const stored: unknown = JSON.parse(localStorage.getItem(key) || "[]");
-      const rows = (Array.isArray(stored) ? stored : []).filter((r): r is { id: string; childIds?: unknown } => !!r && typeof r === "object" && typeof (r as { id?: unknown }).id === "string");
+      const rows = readSandboxSharedRows(key);
       const { rewrite, remove } = householdAfterChildErase(rows, childId);
       if (remove.length + rewrite.length > 0) {
         const changed = new Map(rewrite.map((r) => [r.id, r] as const));
-        localStorage.setItem(key, JSON.stringify(rows.filter((r) => !remove.includes(r.id)).map((r) => changed.get(r.id) ?? r)));
+        const expected = JSON.stringify(rows.filter((r) => !remove.includes(r.id)).map((r) => changed.get(r.id) ?? r));
+        localStorage.setItem(key, expected);
+        // A silent storage refusal must not turn into a successful household erase.
+        if (localStorage.getItem(key) !== expected) throw new Error("household erase write not verified");
       }
       sinks["household:planDates"] = remove.length + rewrite.length;
     } catch {
@@ -441,10 +457,13 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
     // so the receipt can count it (ProfileContext.deleteChild drops the same
     // row from its state).
     try {
-      const list: unknown = JSON.parse(localStorage.getItem(SANDBOX_PROFILES_KEY) || "[]");
-      const rows = Array.isArray(list) ? list : [];
-      const kept = rows.filter((p) => !(p && typeof p === "object" && (p as { id?: unknown }).id === childId));
-      if (kept.length !== rows.length) localStorage.setItem(SANDBOX_PROFILES_KEY, JSON.stringify(kept));
+      const rows = readSandboxSharedRows(SANDBOX_PROFILES_KEY);
+      const kept = rows.filter((p) => p.id !== childId);
+      if (kept.length !== rows.length) {
+        const expected = JSON.stringify(kept);
+        localStorage.setItem(SANDBOX_PROFILES_KEY, expected);
+        if (localStorage.getItem(SANDBOX_PROFILES_KEY) !== expected) throw new Error("profile erase write not verified");
+      }
       sinks.profile = rows.length - kept.length;
     } catch {
       sinks.profile = "not-reached";
@@ -487,9 +506,13 @@ export async function eraseEverything(uid: string | undefined, childId: string):
   let plan: PlanCounts | undefined;
   try {
     const res = await api.privacyErase(childId);
-    if (res?.erased) counts = res.erased;
-    recordServerSinks(sinks, res);
-    plan = res?.familyPlan; // H05 S2: merged below
+    // Bind the whole server response, including Storage and plan counts,
+    // to the child being erased. A missing or mismatched id leaves it pending.
+    if (res && "childId" in res && res.childId === childId) {
+      if (res.erased) counts = res.erased;
+      recordServerSinks(sinks, res);
+      plan = res.familyPlan;
+    }
   } catch {
     /* best effort: client wipe still proceeds, receipt reports zeros */
   }

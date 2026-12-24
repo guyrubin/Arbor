@@ -107,7 +107,7 @@ export type ArborConfig = {
   billingAcceptSandbox?: boolean;
   /** Child articulation ASR provider. Parent voice stays on Gemini Live — this is
    *  ONLY for scoring the child's pronunciation. "gemini" = Vertex multimodal audio
-   *  (no vendor/secrets); "none" = on-device Web Speech fallback only. */
+   *  in non-production. Production never enables a cloud scorer (B-GA-07). */
   childAsrProvider: "none" | "gemini" | "soapbox" | "whisper";
   /** Hosted (OpenAI-compatible) Whisper transcription endpoint for child ASR fallback. */
   whisperApiUrl?: string;
@@ -161,6 +161,11 @@ export const imageRegionsFromEnv = (value: string | undefined, primary: string):
   const configured = (value ?? "europe-west1,europe-west3").split(",").map((s) => s.trim()).filter(Boolean);
   return Array.from(new Set([primary, ...configured]));
 };
+
+/** B-GA-07. A provider setting alone cannot authorize a child-voice vendor.
+ * Applies to both loaded configuration and directly constructed routers. */
+export const childAsrPermitted = (env: ArborEnvironment, model: ModelProviderKind): boolean =>
+  (env === "local" || env === "dev" || env === "stage") && model !== "mock";
 
 const parseArborEnv = (value: string | undefined): ArborEnvironment => {
   const normalized = (value || "local").toLowerCase();
@@ -298,7 +303,7 @@ export const loadConfig = (): ArborConfig => {
     billingAcceptSandbox: boolFromEnv(process.env.BILLING_ACCEPT_SANDBOX, arborEnv !== "prod"),
     childAsrProvider: (() => {
       const v = (process.env.CHILD_ASR_PROVIDER || "none").toLowerCase();
-      if (modelProvider === "mock") return "none"; // B-INF-04: no outbound ASR under mock
+      if (!childAsrPermitted(arborEnv, modelProvider)) return "none";
       return v === "gemini" || v === "soapbox" || v === "whisper" ? v : "none";
     })(),
     whisperApiUrl: process.env.WHISPER_API_URL,

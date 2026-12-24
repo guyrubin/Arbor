@@ -2,6 +2,7 @@ import React from "react";
 import { useLanguage } from "../../context/LanguageContext";
 import { HELPLINE_DIRECTORY, type HelplineEntry } from "../../safety/escalation";
 import { careSafetyLines } from "../../safety/safetyLines";
+import { translate } from "../../lib/i18n";
 import { Icon } from "../ui/Icon";
 
 /** The onboarding default's dial targets (Israel's lines, before setup completes). */
@@ -27,6 +28,7 @@ export function UrgentSupport({ testId = "onboarding-urgent-support", className 
   lead?: string;
 }) {
   const { t } = useLanguage();
+  const language = requestLang === "en" || requestLang === "he" ? requestLang : undefined;
   const family = requestLang === undefined ? null : careSafetyLines(requestLang);
   const lines: HelplineEntry[] = family
     ? [family.emergency, family.talk].filter((line): line is HelplineEntry => !!line)
@@ -38,7 +40,10 @@ export function UrgentSupport({ testId = "onboarding-urgent-support", className 
     {showInstructions && lead && <p data-testid={`${testId}-lead`}>{lead}</p>}
     {showInstructions && (family ? <p>{t("elev.safety.crisis.danger")}</p> : <><p>{t("elev.safety.crisis.danger")}</p><p>{t("screen.safetyNote")}</p></>)}
     {lines.map(line =>
-      <a key={line.id} className="inline-flex min-h-11 items-center underline px-2" href={`tel:${line.tel}`}>{t(`elev.safety.helpline.${line.id}`)} · {line.number}</a>)}
+      <a key={line.id} lang={language} dir={language === "he" ? "rtl" : language ? "ltr" : undefined}
+        className="inline-flex min-h-11 items-center underline px-2" href={`tel:${line.tel}`}>
+        <span>{language ? translate(language, `elev.safety.helpline.${line.id}`) : t(`elev.safety.helpline.${line.id}`)} · <bdi dir="ltr">{line.number}</bdi></span>
+      </a>)}
     {onSafety && <button type="button" data-testid={`${testId}-safety`} className="inline-flex min-h-11 items-center gap-1.5 underline px-2" onClick={onSafety}><Icon name="gpp_maybe" size={18} />{t(family?.findLine ? "elev.safety.crisis.findLine" : "elev.safety.open")}</button>}
   </div>;
 }

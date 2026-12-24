@@ -32,6 +32,7 @@ vi.mock("react", async (original) => ({
 
 const host = vi.hoisted(() => ({
   draft: "",
+  crisis: false,
   saveMoment: vi.fn(async () => ({ id: "log-1", trigger: "x" })),
   openCaptureSheet: vi.fn(),
   setChatInput: vi.fn((v: string) => { host.draft = v; }),
@@ -46,7 +47,7 @@ vi.mock("../search/useSearchResults", () => ({ useSearchResults: () => ({
   ordered: host.draft.trim() ? [{ kind: "keep", id: "keep", label: "Keep a moment", icon: "bookmark", go: () => undefined }] : [],
   kindLabel: () => "",
 }) }));
-vi.mock("../../lib/lineCrisis", () => ({ useLineCrisis: () => null, clearLineCrisis: () => undefined, raiseLineCrisis: host.raiseLineCrisis }));
+vi.mock("../../lib/lineCrisis", () => ({ useLineCrisis: () => host.crisis ? { childId: "c1", requestLang: "he" } : null, clearLineCrisis: () => undefined, raiseLineCrisis: host.raiseLineCrisis }));
 vi.mock("../../lib/analytics", () => ({ track: () => undefined }));
 vi.mock("../../lib/api", () => ({ getAiLanguage: () => "he" }));
 vi.mock("../../hooks/useHashQuery", () => ({ useHashQuery: () => new URLSearchParams() }));
@@ -99,11 +100,22 @@ const ORDINARY = ["He said butterfly for the first time", "הוא אמר פרפ�
 beforeEach(() => {
   hooks.slots = [];
   host.draft = "";
+  host.crisis = false;
   onHardMoment.mockClear();
   host.saveMoment.mockClear(); host.openCaptureSheet.mockClear(); host.setChatInput.mockClear(); host.raiseLineCrisis.mockClear();
 });
 
 describe("S2 · the Line's Keep runs the crisis screen /extract-log runs (B-ASKJB-49)", () => {
+  it("keeps the crisis handoff clear on focus return, while allowing an explicit tap", () => {
+    host.crisis = true;
+    byTestId(render(), "line-input")!.props.onFocus();
+    expect(byTestId(render(), "line-input")!.props["aria-expanded"]).toBe(false);
+    expect(byTestId(render(), "line-crisis")).toBeTruthy();
+    byTestId(render(), "line-input")!.props.onClick();
+    expect(byTestId(render(), "line-input")!.props["aria-expanded"]).toBe(true);
+    expect(byTestId(render(), "line-crisis")).toBeTruthy();
+  });
+
   it.each(CRISIS)("crisis words (%s): no suggestion, nothing kept, helplines raised, words stay", (words) => {
     const tree = pickKeepRow(words);
     expect(state(tree)).toBe("ready");

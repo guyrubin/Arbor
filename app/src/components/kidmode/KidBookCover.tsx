@@ -13,11 +13,13 @@
  * The title is printed under the cover; it is the button's accessible name.
  * Zero model calls: the art is static and the card is CSS.
  */
+import { useHeroImageFailure } from "../ui/useHeroImageFailure";
 import React, { useState } from "react";
 import type { HeroPackId } from "../../types";
 import { kidArtSrcSet, sharedKidArt, storyCoverArt, storySceneArt, storySceneHasCast, type KidArt, type KidThemeId, type StudioArtKey } from "../../lib/kidThemeManifest";
 import { storyBookArt } from "../../lib/storyPlateArt";
 import { BookReturn } from "./BookReturn";
+import { StoryScene } from "../stories/StoryScene";
 import { StoryProp } from "./StoryProp";
 import "./kidBookCover.css";
 
@@ -115,18 +117,23 @@ export function kidBookPlates(books: readonly { pack: HeroPackId; titleCard: boo
  * (the portrait moves to the top corner). Without `theme` (the loading
  * placeholder under a real cover) it stays the pearl paper card.
  */
-export function KidBookTitleCard({ title, pack, hero, heroSize = 44, titleSize = 17, theme, plate = KID_BOOK_PLATES[0], storyId, figure }: { title: string; pack: HeroPackId; hero?: React.ReactNode; heroSize?: number; titleSize?: number; theme?: KidThemeId; /** KS3-I C8: the Studio plate behind the title (default: the reading room). */ plate?: KidBookPlate;
+export function KidBookTitleCard({ title, pack, hero, heroSize = 44, titleSize = 17, theme, plate = KID_BOOK_PLATES[0], storyId, figure, sceneSizes = "(min-width: 640px) 120vh, 200vw" }: { title: string; sceneSizes?: string; pack: HeroPackId; hero?: React.ReactNode; heroSize?: number; titleSize?: number; theme?: KidThemeId; /** KS3-I C8: the Studio plate behind the title (default: the reading room). */ plate?: KidBookPlate;
   /** The story whose own painted scene the cover stands on (STORY_SCENES), when it has one. */ storyId?: string;
   /** The child's OWN hero, full figure (a sprite URL from their approved sheet), standing in the scene. */ figure?: string | null }) {
   const scene = theme && storyId ? storySceneArt(storyId) : null;
   const art: KidArt | null = scene ?? kidBookFallbackArt(theme, plate);
-  const standing = !!(art && figure) && !(scene && storyId && storySceneHasCast(storyId));
+  // Only this pose failed. Reveal the caller's own portrait (or leave
+  // the complete title card) and allow a new image revision immediately.
+  const [failedFigure, setFailedFigure] = useHeroImageFailure<string | null>(null);
+  const standing = !!(art && figure) && figure !== failedFigure && !(scene && storyId && storySceneHasCast(storyId));
   const inset = Math.round(heroSize * 0.09);
   return (
     <span aria-hidden="true" data-kid-studio="" data-kid-book-titlecard="" data-kid-book-fallback-art={art ? "" : undefined} data-kid-book-scene={scene ? storyId : undefined} data-pack={pack} data-kid-book-plate={art && !scene ? plate : undefined} style={{ position: "absolute", inset: 0, display: "block", background: "var(--studio-pearl)" }}>
-      {art && <img src={art.src480} srcSet={kidArtSrcSet(art)} sizes="(max-width: 639px) 50vw, 360px" alt="" draggable={false} decoding="async" loading="lazy" data-kid-book-fallback-img="" style={{ position: "absolute", inset: 0, inlineSize: "100%", blockSize: "100%", objectFit: "cover", objectPosition: scene ? scene.objectPosition : plateCrop(plate, art) }} />}
+      {scene ? <StoryScene cover art={scene} sizes={sceneSizes} /> : art && <img src={art.src480} srcSet={kidArtSrcSet(art)} sizes="(max-width: 639px) 50vw, 360px" alt="" draggable={false} decoding="async" loading="lazy" data-kid-book-fallback-img="" style={{ position: "absolute", inset: 0, inlineSize: "100%", blockSize: "100%", objectFit: "cover", objectPosition: plateCrop(plate, art) }} />}
       {standing && <span className="kid-book-cover__ground" />}
-      {standing && <img src={figure!} alt="" draggable={false} decoding="async" loading="lazy" data-kid-book-own-figure="" className="kid-book-cover__figure" />}
+      {standing && <img key={figure} src={figure!} alt="" draggable={false} decoding="async" loading="lazy"
+        referrerPolicy="no-referrer" onError={() => setFailedFigure(figure!)}
+        data-kid-book-own-figure="" className="kid-book-cover__figure" />}
       <span className="kid-book-cover__spine" />
       {title && (art ? (
         <span data-kid-book-title-plate="" style={{ position: "absolute", ...(standing ? { insetBlockStart: 8 } : { insetBlockEnd: 8 }), insetInlineStart: 16, insetInlineEnd: 8, padding: "8px 10px", background: "var(--studio-frost)", border: "1px solid var(--studio-surface)", borderRadius: 12, boxShadow: "0 6px 16px var(--studio-shade)", backdropFilter: "blur(6px)" }}>
@@ -215,7 +222,8 @@ export function KidBookCover({ storyId, title, pack, theme, read, readLabel, onO
           {portraitSlot && hero && <span data-kid-book-own-hero="" style={{ position: "absolute", left: `${portraitSlot.centerX * 100}%`, bottom: `${(1 - portraitSlot.bottom) * 100}%`, transform: "translateX(-50%)", inlineSize: layout === "row" ? 34 : 44, blockSize: layout === "row" ? 34 : 44, display: "grid", placeItems: "center", overflow: "hidden", borderRadius: 999, background: "var(--studio-surface)", border: "1px solid var(--studio-line)" }}>{hero}</span>}
           </>
         ) : (
-          <KidBookTitleCard title={shelfCaption ? "" : title} pack={pack} hero={hero} heroSize={layout === "row" ? 34 : 44} titleSize={layout === "row" ? 13 : 16} theme={theme} plate={plate} storyId={storyId} figure={figure} />
+          <KidBookTitleCard title={shelfCaption ? "" : title} pack={pack} hero={hero} heroSize={layout === "row" ? 34 : 44} titleSize={layout === "row" ? 13 : 16} theme={theme} plate={plate} storyId={storyId} figure={figure}
+            sceneSizes={layout === "row" ? `${KID_BOOK_ROW_WIDTH * 2}px` : "(max-width: 639px) 100vw, 440px"} />
         )}
         {shelfCaption && <StoryProp id={storyId} />}
         {read && (

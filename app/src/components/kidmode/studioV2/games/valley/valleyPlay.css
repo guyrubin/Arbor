@@ -101,6 +101,67 @@
   .vg-tools button svg{width:18px}
   .vg-garden{width:min(86cqw,68cqh);min-width:176px}
 }
+
+
+/* The projected rims straddle the flight plane. Neither the canvas nor
+   the tactile shadow may take pointer events from the launch pads. */
+.vg .vg-hoop canvas,.vg-aligned-mark {display:none}
+.vg-hoop[data-rendered=true] {
+  translate:none;border:0;outline:0;box-shadow:none;width:clamp(54px,18%,142px);aspect-ratio:1;
+}
+.vg .vg-hoop[data-rendered=true] canvas {
+  display:block;position:absolute;inset:0;width:100%;height:100%;translate:-50% -50%;pointer-events:none;
+}
+.vg-hoop canvas:last-of-type{z-index:3}
+.vg-hoop[data-rendered=true] .vg-aligned-mark{
+  display:block;position:absolute;top:-57%;left:0;translate:-50% -100%;rotate:45deg;
+  width:16%;height:28%;border:solid var(--mk-teal-deep);border-width:0 4px 4px 0;
+  filter:drop-shadow(0 1px var(--mk-white));
+}
+.vg .vg-pad{touch-action:none;cursor:ns-resize}
+.vg-pad:active img{scale:1.08 .86}
+.vg-ball-shadow{position:absolute;top:79%;width:13%;height:3%;translate:-50% -50%;
+  background:radial-gradient(ellipse,var(--mk-ink),transparent 70%);opacity:.5;pointer-events:none}
+.vg[data-complete=true] .vg-dog {animation:vg-catch .48s var(--studio-ease-spring)}
+@keyframes vg-catch{45%{translate:0 -14%;rotate:-5deg}}
+/* Raised timber tray and recessed glazed waterways. */
+.vg-garden{perspective:1100px}
+.vg-bed{
+  transform:rotateX(10deg);
+  background:repeating-linear-gradient(4deg,var(--mk-wood) 0 4px,var(--mk-wood-dark) 5px 6px);
+  box-shadow:0 0 0 5px var(--mk-wood-light),0 6px 0 7px var(--mk-wood-dark),0 15px 0 6px var(--mk-umber),0 24px 26px var(--studio-shade);
+}
+.vg-tile,.vg-grass{
+  background:radial-gradient(ellipse at 35% 14%,var(--mk-spring),var(--mk-leaf) 88%);
+  box-shadow:inset 0 3px 2px var(--mk-celadon),inset 0 -5px 3px var(--mk-leaf-deep);
+}
+.vg-grass i{background:linear-gradient(135deg,var(--mk-spring),var(--mk-leaf-deep) 58%);filter:drop-shadow(1px 4px 2px var(--studio-shade))}
+.vg-grass:nth-child(3n) i{scale:.72;rotate:34deg}
+.vg-grass:nth-child(4n)::after{content:"";position:absolute;top:19%;right:15%;width:8%;aspect-ratio:1;
+  background:var(--mk-amber);border-radius:50%;box-shadow:0 0 0 4px var(--mk-cream),0 4px 4px var(--mk-moss)}
+.vg-bank{stroke:var(--mk-umber);stroke-width:42}
+.vg-tile[data-wet=true] .vg-water{stroke:var(--mk-teal);animation:vg-fill .21s ease-out var(--flow-delay) backwards}
+@keyframes vg-fill{from{stroke:var(--mk-sand)}}
+.vg-tile[data-wet=true] .vg-ripples{animation-delay:var(--flow-delay)}
+/* Keep the hit plane stationary from pointer down to pointer up. */
+.vg-tile:active{box-shadow:inset 0 4px 5px var(--mk-leaf-deep)}
+.vg-tile[data-turned=true] svg{animation:vg-swivel .2s var(--studio-ease-spring)}
+@keyframes vg-swivel{from{rotate:-90deg}}
+.vg-bloom{top:105%}
+.vg-bloom[data-bloom=false]{scale:.73;filter:saturate(.38) drop-shadow(0 5px 5px var(--studio-shade))}
+.vg-bloom[data-bloom=true]{animation-delay:.24s}
+.vg-chart,.vg-chart .vg-star{touch-action:none}
+.vg-chart .vg-star:disabled{pointer-events:none}
+.vg-chart{background:radial-gradient(ellipse closest-side,var(--mk-indigo-deep),transparent)}
+.vg-chart .vg-lit line:last-child{animation:vg-thread-sew .32s ease-out}
+@keyframes vg-thread-sew{from{stroke-dasharray:100;stroke-dashoffset:100}to{stroke-dasharray:100;stroke-dashoffset:0}}
+.vg-facets{fill:var(--mk-sea);opacity:.82;animation:vg-reveal .55s ease-out}
+.vg-facets polygon:nth-child(2n){fill:var(--mk-violet)}
+.vg-facets polygon:nth-child(3n){fill:var(--mk-rose)}
+.vg-facets polygon:nth-child(5n){fill:var(--mk-sun)}
+@keyframes vg-reveal{from{opacity:0}}
+.vg-star:not(:disabled) span{background:linear-gradient(145deg,var(--mk-white) 49%,var(--mk-butter) 52%)}
+.vg-star:not(:disabled){box-shadow:0 0 0 2px var(--mk-sky),inset 0 0 12px var(--mk-bluebell)}
 @media(prefers-reduced-motion:reduce){
   .vg *, .vg *::before{animation:none!important;transition:none!important}
 }

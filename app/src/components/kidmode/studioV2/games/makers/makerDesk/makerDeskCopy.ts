@@ -38,7 +38,7 @@ export const MAKER_DESK_COPY = {
     crewLink: 'CrewLink: who is around', crewNames: { bebe: 'Bebe', gobgob: 'GobGob', chock: 'Chock', pep: 'Pep', aya: 'Aya' },
     crewDotHere: '{0}: here', crewDotAway: '{0}: out in the valley', crewHere: '{0} is here at the desk.',
     crewAway: { bebe: 'Bebe is building over in Wonderworks.', gobgob: 'GobGob is playing by the Reflection Basin.', chock: 'Chock is always here.', pep: 'Pep is scouting in Glass Grove.', aya: 'Aya is tending the Sky Gardens.' },
-    tileSpot: 'A music pad. Play it',
+    tileSpot: 'Music pads', notes: ['Low note', 'Middle note', 'High note'],
     showClose: 'Put it back',
     // The way back
     toDesk: 'Desk', toDesktop: 'Desktop',
@@ -112,7 +112,7 @@ export const MAKER_DESK_COPY = {
     crewLink: 'CrewLink: מי בסביבה', crewNames: { bebe: 'בבה', gobgob: 'גובגוב', chock: 'צ׳וק', pep: 'פפ', aya: 'איה' },
     crewDotHere: '{0}: כאן', crewDotAway: '{0}: בחוץ, בעמק', crewHere: '{0} כאן, ליד השולחן.',
     crewAway: { bebe: 'בבה בונה עכשיו בסדנת הפלאות.', gobgob: 'גובגוב משחק ליד אגן ההשתקפות.', chock: 'צ׳וק תמיד כאן.', pep: 'פפ מסייר בחורשת הזכוכית.', aya: 'איה מטפלת בגני השמיים.' },
-    tileSpot: 'כרית מוזיקה. לנגן בה',
+    tileSpot: 'כריות מוזיקה', notes: ['צליל נמוך', 'צליל בינוני', 'צליל גבוה'],
     showClose: 'להחזיר למקום',
     toDesk: 'השולחן', toDesktop: 'התוכנות',
     desktopCue: 'בתוך המסך. בוחרים אחת.', programs: 'תוכנות',

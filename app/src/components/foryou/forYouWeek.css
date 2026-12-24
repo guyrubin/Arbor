@@ -214,7 +214,6 @@
 .ds.fyw[data-composition="phone"] .fyw-read-mark{display:none}
 .ds.fyw[data-composition="phone"] .fyw-read-text{font-size:var(--fs-lede);line-height:1.35}
 .ds.fyw[data-composition="phone"] .fyw-from{gap:4px 6px}
-.ds.fyw[data-composition="phone"] .fyw-from .fyw-q{min-height:36px}
 .ds.fyw[data-composition="phone"] .fyw-read .fyw-open{display:none}
 .ds.fyw[data-composition="phone"] .fyw-brief{padding:14px 16px;gap:8px}
 .ds.fyw[data-composition="phone"] .fyw-brief-art{display:none}

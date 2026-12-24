@@ -6,8 +6,7 @@
  * of its coach scripts, or the do / say of a practice that week already
  * names. Nothing here is new guidance. Which sentence fills which line is a
  * mapping, and B-GA-02 has not signed it (15 October feedback is not
- * reviewer approval). The face stays dark until
- * `arbor.flags.programWeekLesson` is "1". Off, Now keeps the title-only door.
+ * reviewer approval). The face requires an open clinical window.
  *
  * A week with no fitting Learn read (Talk Together 4 and 7) still has a face:
  * the week's own practice, not an off-skill article. Fails quiet: a missing
@@ -31,8 +30,8 @@ const deviceStorage = (): StorageLike => {
   }
 };
 
-/** Off unless the pilot flag says "1". Fails closed. */
-/** Pilot beta (content/pilotWindow.ts, Guy 1 Dec): on until PILOT_BETA_UNTIL unless this device set "0". */
+/** A device may opt out only within the clinical window. */
+/** Bounded editorial permission (content/pilotWindow.ts): device opt-in cannot extend the deadline. */
 export function programWeekLessonOn(storage?: StorageLike, now: Date = new Date()): boolean {
   const store = storage === undefined ? deviceStorage() : storage;
   try {

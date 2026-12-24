@@ -31,20 +31,21 @@ function AnswerBox({ turn, lang, busy, onSend, onSkip, onDone, onListen, failure
 }) {
   const { t, uiLang } = useLanguage();
   const fieldId = useId();
+  const disclosureId = useId();
   const [answer, setAnswer] = useState(turn.answer ?? "");
   const [viaMic, setViaMic] = useState(false);
   return <div className="describe-answer-box" data-testid="describe-answer-box">
     <label className="describe-field" htmlFor={fieldId}>
       <span className="sr-only">{t("elev.describe.answerField")}</span>
-      <textarea id={fieldId} rows={3} maxLength={DESCRIBE_TEXT_MAX} dir="auto" value={answer} disabled={busy}
+      <textarea id={fieldId} aria-describedby={disclosureId} rows={3} maxLength={DESCRIBE_TEXT_MAX} dir="auto" value={answer} disabled={busy}
         onChange={(event) => setAnswer(event.target.value)} data-testid="describe-answer-text" />
     </label>
     <div className="describe-row">
       <DictateButton lang={lang} value={answer} onChange={setAnswer} disabled={busy} label={t("elev.describe.speak")} aria={t("elev.describe.speak")}
-        testId={`describe-answer-mic-${turn.id}`} onListen={onListen} onVoiceText={() => setViaMic(true)} dataUse={false} />
+        disclosureId={disclosureId} testId={`describe-answer-mic-${turn.id}`} onListen={onListen} onVoiceText={() => setViaMic(true)} dataUse={false} />
       <div className="describe-actions">
         {/* After a failed send the recovery card's Retry is the one send (same words). */}
-        {!failure && <button type="button" className="describe-secondary" disabled={busy || !answer.trim()} onClick={() => onSend(answer, viaMic)} data-testid="describe-answer-send">
+        {!failure && <button type="button" className="describe-secondary" disabled={busy || !answer.trim()} onClick={() => onSend(answer, viaMic)} aria-describedby={disclosureId} data-testid="describe-answer-send">
           {busy ? t("elev.describe.adding") : t("elev.describe.answer")}
         </button>}
         <button type="button" className="describe-link" disabled={busy} onClick={onSkip} data-testid="describe-question-skip">{t("elev.describe.skipQuestion")}</button>
@@ -55,7 +56,7 @@ function AnswerBox({ turn, lang, busy, onSend, onSkip, onDone, onListen, failure
         (Skip and "Done" above stay the ways on without AI). */}
     {failure && !busy && <AiRecoveryCard failure={failure} onRetry={answer.trim() ? () => onSend(answer, viaMic) : undefined} testId="describe-followup-recovery" />}
     {/* B-GA-11: the conversation goes on here, so the Art. 50 line stays at its foot. */}
-    <AiDisclosureLine language={uiLang === "he" ? "he" : "en"} />
+    <AiDisclosureLine language={uiLang === "he" ? "he" : "en"} id={disclosureId} />
   </div>;
 }
 
@@ -80,6 +81,9 @@ export default function DescribeThread({ name, lang, session, onAnswer, onSkip, 
   const state = useSyncExternalStore(session.subscribe, session.snapshot, session.snapshot);
   const voice = useRef<QuestionVoice | null>(null);
   const spoken = useRef(new Set<string>());
+  // The answer box unmounts while sending. Remember the input method for
+  // this turn only, so Retry can prime a fresh voice inside its own gesture.
+  const micTurn = useRef<string | undefined>(undefined);
   useEffect(() => () => { voice.current?.cancel(); voice.current = null; }, []);
   const open = state.status === "asking" ? state.thread.find((turn) => turn.status === "open") : undefined;
   // The opening answer's voice was primed by the container's tap (onboarding's
@@ -101,13 +105,22 @@ export default function DescribeThread({ name, lang, session, onAnswer, onSkip, 
   const sendOnce = async (text: string, viaMic: boolean) => {
     // Inside the tap: prime the voice now, speak after the reply (autoplay rule).
     voice.current?.cancel();
-    const primed = viaMic ? primeQuestionVoice() : null;
+    const retryMic = state.error === "followUp" && open && micTurn.current === open.id && text.trim() === open.answer;
+    micTurn.current = viaMic || retryMic ? open?.id : undefined;
+    const primed = micTurn.current ? primeQuestionVoice() : null;
     voice.current = primed;
     await (onAnswer ? onAnswer(text) : session.answer(text));
     const after = session.snapshot();
     const next = after.status === "asking" ? after.thread.find((turn) => turn.status === "open") : undefined;
-    if (primed && next && !spoken.current.has(next.id)) { spoken.current.add(next.id); void primed.speak(next.question, next.lang ?? lang, next.ttsToken); }
-    else if (primed && !next) primed.cancel();
+    // A failure reopens the same turn. Never read it as a new question.
+    if (!primed || voice.current !== primed) return;
+    if (!next || next.id === open?.id || spoken.current.has(next.id)) {
+      primed.cancel();
+      voice.current = null;
+      return;
+    }
+    spoken.current.add(next.id);
+    void primed.speak(next.question, next.lang ?? lang, next.ttsToken);
   };
   const stopVoice = () => { voice.current?.cancel(); voice.current = null; };
   return <section className="describe-thread" data-testid="describe-thread" aria-live="polite">
