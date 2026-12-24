@@ -77,6 +77,10 @@ describe("Studio3Room is heard (KS3-I B3)", () => {
     (find(tree, (n) => n.props["data-studio3-spot"] === "bush")!.props.onClick as () => void)();
     tree = draw(); vi.advanceTimersByTime(200);
     expect(said(tree)).toBe(games.memory.description);
+    // The guide still speaks, while its duplicate caption only appears on the action.
+    expect(find(tree, n => n.props.className === "s3-say")?.props["data-quiet"]).toBe("");
+    expect(find(tree, n => n.props["data-studio3-spot"] === "bush")?.props["aria-controls"])
+      .toBe(find(tree, n => n.props["data-studio3-open"] === "bush")?.props.id);
     expect(said(tree)).not.toBe(copy.playThis(games.memory.title));
     expect(h.say).toHaveBeenCalledTimes(2);
     expect(h.say).toHaveBeenLastCalledWith("kid", games.memory.description, lang);
@@ -190,7 +194,7 @@ describe("One voice at a time: a mission card quiets the room guide (6 Dec 2026)
     expect(steppedBack(tree)).toBe(true);
     expect(h.say).toHaveBeenCalledTimes(1);
     // A toy touched under the card still answers with its ping, but the guide stays quiet.
-    (find(tree, (n) => n.props["data-studio3-spot"] === "magnifier")?.props.onClick as (() => void) | undefined)?.();
+    (find(tree, (n) => n.props["data-studio3-spot"] === "butterfly")?.props.onClick as (() => void) | undefined)?.();
     tree = draw("trail"); vi.advanceTimersByTime(400);
     expect(steppedBack(tree)).toBe(true);
     expect(h.say).toHaveBeenCalledTimes(1);

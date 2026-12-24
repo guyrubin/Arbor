@@ -133,8 +133,9 @@
 }
 .s3-home .s3-dock__mini > svg { color: var(--studio-teal-ink); }
 .s3-home .s3-dock__mini[aria-expanded="true"] {
-  background: var(--studio-teal-soft);
-  box-shadow: inset 0 0 0 2px var(--studio-teal-ink);
+  color: var(--studio-done-ink);
+  background: var(--studio-done);
+  box-shadow: inset 0 -3px 0 var(--studio-shade);
 }
 .s3-home[data-s3-sheet] .s3-home__main { grid-row: main-start / rail-end; }
 .s3-home[data-s3-sheet] .s3-home__main > .s3-sheet { inset: 0; }
@@ -238,7 +239,7 @@
   .s3-home .s3-home__main { grid-template-rows: minmax(0, 1fr) min(57%, 76vw); }
 }
 @media (max-width: 399px), (orientation: landscape) and (max-height: 520px) {
-  .s3-home [data-studio-open-quest] .s3-rail__thumb { display: none; }
+  .s3-home [data-studio-open-quest]:not([data-fresh]) .s3-rail__thumb { display: none; }
 }
 
 /* Each maker draws its own scene in a lazy chunk. Keep its distinct symbol visible
@@ -255,4 +256,92 @@
   color: var(--studio-teal-ink);
   box-shadow: var(--k-d1);
   transform: scale(1.35);
+}
+
+/* An illustrated door remains recognizable even before its picture arrives. */
+.s3-home .s3-place__art[data-s3-cast] {
+  display: grid;
+  place-items: center;
+  color: var(--studio-teal-ink);
+  background: radial-gradient(circle, var(--studio-surface), var(--studio-teal-soft));
+}
+.s3-home .s3-place__art > img[hidden] { display: none; }
+.s3-home .s3-place__fallback {
+  inline-size: min(48%, 76px);
+  block-size: min(60%, 76px);
+  stroke-width: 1.6;
+}
+.s3-home .s3-place[data-suggested] {
+  background: var(--studio-teal-soft);
+  color: var(--studio-teal-ink);
+}
+.s3-home .s3-place[data-suggested] .s3-place__cue {
+  background: var(--studio-teal-ink);
+  color: var(--studio-surface);
+  box-shadow: 0 0 0 2px var(--studio-surface), var(--k-d1);
+}
+.s3-home .s3-place:focus-visible {
+  outline: 3px solid var(--studio-graphite);
+  outline-offset: 4px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .s3-home .s3-place:hover .s3-place__art > img { transform: scale(1.05); }
+}
+
+/* The home and picker share a picture frame, a centred caption and the same
+   pressed depth. Keep both rows of pictures aligned around wrapped labels. */
+.s3-home .s3-place__text { justify-content: center; }
+.s3-home .s3-sheet__head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(20px, 2.4vw, 27px);
+  font-weight: 900;
+  line-height: 1.2;
+}
+.s3-home .s3-sheet__head h2 svg { flex: none; color: var(--studio-teal-ink); }
+.s3-home .s3-sheet__close { box-shadow: var(--k-d1); font-size: 15px; }
+.s3-home .s3-sheet__room + .s3-sheet__room {
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--studio-line);
+}
+.s3-home .s3-game-heading h3 { font-size: clamp(17px, 1.8vw, 21px); font-weight: 900; }
+.s3-home .s3-tile {
+  gap: 0;
+  border-radius: 19px;
+  text-align: center;
+  color: var(--studio-graphite);
+  box-shadow: var(--k-d1);
+}
+.s3-home .s3-tile__art { border-radius: var(--k-r-sm); }
+.s3-home .s3-tile__title {
+  display: grid;
+  align-items: center;
+  flex: 1;
+  padding: 9px 3px 5px;
+  font-size: clamp(15px, 1.3vw, 17px);
+  font-weight: 800;
+  line-height: 1.23;
+  text-wrap: balance;
+}
+.s3-home :is(.s3-tile, .s3-sheet__close, .s3-dock__mini):focus-visible {
+  outline: 3px solid var(--studio-teal-ink);
+  outline-offset: 2px;
+}
+.s3-home .s3-dock__mini[aria-expanded="true"] > svg { color: inherit; }
+.s3-home .s3-dock__mini:active, .s3-home .s3-tile:active {
+  box-shadow: inset 0 2px 4px var(--studio-shade);
+}
+@media (min-width: 761px) and (min-height: 521px) {
+  .s3-home .s3-sheet__tiles { grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 14px; }
+  .s3-home .s3-sheet__room { gap: 12px; }
+  .s3-home .s3-tile__art { aspect-ratio: 3 / 2; }
+}
+@media (max-width: 640px) and (min-height: 600px) {
+  .s3-home .s3-place__text { min-block-size: calc(clamp(14px, 3.8vw, 17px) * 2.7 + 6px); box-sizing: border-box; }
+  .s3-home .s3-tile__art { aspect-ratio: 3 / 2; }
+}
+@media (hover: hover) and (prefers-reduced-motion:no-preference) {
+  .s3-home .s3-tile, .s3-home .s3-dock__mini { transition: translate .18s var(--studio-ease-soft), box-shadow .18s var(--studio-ease-soft); }
+  .s3-home :is(.s3-tile,.s3-dock__mini):hover:not(:active,[aria-expanded=true]) { translate: 0 -2px; box-shadow: var(--k-d2); }
 }

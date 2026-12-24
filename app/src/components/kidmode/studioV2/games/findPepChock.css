@@ -1,0 +1,146 @@
+.hunt-scene {
+  aspect-ratio: 16 / 9;
+  min-block-size: 276px;
+  background: linear-gradient(var(--mk-sky-pale), var(--mk-sage));
+}
+.studio-game .hunt-spot {
+  position: absolute;
+  translate: -50% -50%;
+  padding: 0;
+  border: 0;
+  border-radius: 44%;
+  background: transparent;
+  inline-size: clamp(52px, 17%, 132px);
+  aspect-ratio: 1;
+  isolation: isolate;
+  filter: drop-shadow(0 4px 3px var(--bop-shade));
+}
+.studio-game .hunt-spot:disabled { opacity: 1; }
+.hunt-spot::before {
+  content: "";
+  position: absolute;
+  inset: 85% 8% 0;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, var(--bop-shade), transparent 70%);
+}
+.hunt-spot > img, .hunt-friend {
+  position: absolute;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  transition: transform .36s var(--studio-ease-spring), opacity .25s;
+}
+.hunt-spot > img { width: 77%; height: 67%; left: 12%; bottom: 6%; object-position: center bottom; }
+.hunt-friend { width: 81%; height: 81%; left: 12%; bottom: 20%; transform: rotate(-8deg); }
+.hunt-friend img { inline-size: 100%; block-size: 100%; object-fit: contain; }
+.hunt-friend[data-dog=pep] { left: 23%; }
+.hunt-spot[data-checked=true] > img { transform: scale(.75); opacity: .45; }
+.hunt-spot:nth-of-type(even) .hunt-friend { transform: rotate(10deg); }
+.hunt-spot:not(:disabled):hover .hunt-friend { transform: translateY(-8%); }
+.hunt-spot[data-checked=true] .hunt-friend { transform: translateY(36%) scale(.55); opacity: 0; }
+.hunt-spot[data-found=true] { z-index: 1; }
+.hunt-spot[data-found=true] > img { transform: translateY(9%) scale(.68); opacity: .65; }
+.hunt-spot[data-found=true] .hunt-friend {
+  transform: translateY(-9%) scale(1.18);
+  filter: drop-shadow(0 0 7px var(--studio-surface));
+  animation: hunt-pop .6s var(--studio-ease-spring);
+  z-index: 1;
+}
+.studio-game .hunt-spot:focus-visible, .hunt-spot[data-hint=true] {
+  outline: 3px solid var(--studio-teal-ink);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 6px var(--studio-surface);
+}
+.hunt-spot[data-hint=true] .hunt-friend { animation: hunt-pop .75s ease-in-out 2; }
+@keyframes hunt-pop { 45% { translate: 0 -12%; rotate: 14deg; } }
+.hunt-dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-block-start: 12px;
+  font-weight: 800;
+  font-size: clamp(16px, 2vw, 20px);
+  line-height: 1.25;
+}
+.hunt-sample { display: grid; place-items: center; inline-size: clamp(44px, 7vw, 64px); aspect-ratio: 1; }
+.hunt-sample img { width: 100%; height: 100%; object-fit: contain; }
+.hunt-dock [role=status] { flex: 1 1 84px; }
+.hunt-dock .studio-game-button { padding-inline: 10px; margin-inline-start: auto; }
+[dir=rtl] .hunt-dock .lucide-arrow-right { transform: scaleX(-1); }
+@media (max-width: 540px) {
+  .hunt-scene { aspect-ratio: 1; }
+  .hunt-dock { gap: 6px; }
+  .hunt-dock .studio-game-button { padding-inline: 8px; gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hunt-spot .hunt-friend, .hunt-spot img { animation: none !important; transition: none; }
+}
+
+/* A five-frame trail doubles as a wordless reminder of the rooms explored. */
+.hunt-route {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(7px, 2vw, 14px);
+  margin: 14px 0 2px;
+  padding: 0;
+  list-style: none;
+}
+.hunt-route li {
+  position: relative;
+  width: min(16%, 68px);
+  aspect-ratio: 1.55;
+  overflow: hidden;
+  border-radius: 9px;
+  box-shadow: var(--k-d1);
+  background: var(--studio-mist);
+}
+.hunt-route img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hunt-route li:not([aria-current]):not([data-done=true]) img { opacity: .55; filter: grayscale(.75); }
+.hunt-route [aria-current] { outline: 3px solid var(--studio-teal-ink); outline-offset: 2px; }
+.hunt-route li svg {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  padding: 2px;
+  width: 22px;
+  height: 22px;
+  background: var(--studio-teal-ink);
+  color: var(--studio-surface);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--studio-surface);
+}
+.hunt-dock[data-found=true] [role=status] { color: var(--studio-teal-ink); }
+.hunt-sample {
+  background: radial-gradient(ellipse at 50% 100%, var(--studio-teal-soft), transparent 80%);
+  border-radius: 50%;
+  overflow: hidden;
+}
+.hunt-sample img { min-block-size: 0; min-inline-size: 0; }
+.hunt-spot[data-found=true]::before {
+  inset: -10%;
+  background: radial-gradient(ellipse, var(--studio-surface), transparent 68%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hunt-route li svg { animation: hunt-stamp .32s var(--studio-ease-spring); }
+  .hunt-spot[data-checked=true] > img { animation: hunt-search .35s ease-out; }
+  @keyframes hunt-stamp { from { scale: 1.6; opacity: 0; rotate: -18deg; } }
+  @keyframes hunt-search { 33% { rotate: -14deg; } 66% { rotate: 9deg; } }
+}
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 620px) {
+  .studio-game.adventure:has(.hunt-scene) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(160px, 27%);
+    gap: 10px;
+    align-items: center;
+    padding: 8px;
+  }
+  .hunt-scene { grid-row: 1 / 3; width: 100%; min-block-size: 190px; }
+  .hunt-dock { flex-direction: column; margin: 0; align-self: end; text-align: center; }
+  .hunt-dock [role=status] { flex: auto; }
+  .hunt-dock .studio-game-button { margin-inline: auto; }
+  .hunt-route { align-self: start; gap: 5px; margin: 0; }
+  .hunt-route li { aspect-ratio: 1; }
+  .hunt-route li svg { width: 16px; height: 16px; }
+}

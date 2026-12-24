@@ -24,11 +24,12 @@ import { onKidPiecePointerDown } from "../kidPieceTap";
 import { studioActivityFromLegacy, studioActivityFits, type StudioActivityId } from "./studioCatalog";
 import { studioCopy } from "./studioCopy";
 import { studioCollectionText, studioQuestText } from "./studioProgress";
+import { StudioActivityArt } from "./StudioActivityArt";
 import { StudioCreationTiles } from './StudioCreationResult';
 import { useStudioCreations } from './studioCreations';
 import { kidSessionCopy } from '../kidSessionCopy';
 
-import type { Studio3RoomId } from "../../../lib/studio3Art";
+import { STUDIO3_CAST_CARDS, type Studio3RoomId } from "../../../lib/studio3Art";
 import { roomAllowsActivity } from "./studio3/studioAccess";
 
 /** A story always keeps its title, even when its picture cannot load. */
@@ -42,16 +43,15 @@ function StoryPicture({ id }: { id: string }) {
     onError={() => setFailed(art.src480)} />;
 }
 
-/** The first keepsake should lead to something this child can actually keep. */
-function KeepsakesFirst({ childId, lang, start, label, action }: { childId: string; lang: "en" | "he"; start: () => void; label: string; action: string }) {
-  const creations = useStudioCreations(childId);
-  if (!creations.loaded || creations.items.length) return null;
+/** Use the same activity picture as the room. A maker is an invitation,
+ * never a placeholder for something the child has not saved yet. */
+function KeepsakesFirst({ lang, children }: { lang: "en" | "he"; children: React.ReactNode }) {
   const copy = studioCollectionText[lang];
   const icons = [DoorOpen, Paintbrush, Sticker];
   return <div className="studio-keepsakes__panel studio-keepsakes__first" data-studio-keepsakes-first="">
     <h2>{copy.firstTitle}</h2>
     <ol className="studio-keepsakes__steps">{copy.firstSteps.map((step, i) => { const Icon = icons[i]; return <li key={step}><span aria-hidden="true"><Icon size={20} /></span>{step}</li>; })}</ol>
-    <button type="button" className="studio-v2__glass-button studio-keepsakes__make" onClick={() => { if (creations.isCurrent()) start(); }} data-studio-keepsakes-make={action}>{label}</button>
+    <div className="studio-keepsakes__starts">{children}</div>
   </div>;
 }
 
@@ -104,10 +104,26 @@ export function StudioCollection({ returnStoryId, onActivity, onOpenBook, onOpen
   const foundEmpty = ledger.loaded && !items.length;
   const allEmpty = madeEmpty && foundEmpty;
   const unavailable = studio3Copy(lang).unavailable;
+  // Keep the two first steps available independently as each shelf fills.
+  const make = firstMaker && <button type="button" className="studio-v2__glass-button studio-keepsakes__start"
+    data-studio-keepsakes-make={firstMaker} onClick={() => { if (creations.isCurrent()) onActivity(firstMaker); }}>
+    <StudioActivityArt id={firstMaker} crew={false} />
+    <span>{names.activities[firstMaker].title}</span>
+  </button>;
+  const read = onBooks && <button type="button" className="studio-v2__glass-button studio-keepsakes__start"
+    data-studio-keepsakes-make={allEmpty && !firstMaker ? "books" : undefined} data-studio-keepsakes-read=""
+    onClick={() => { if (ledger.isCurrent()) onBooks(); }}>
+    <span className="studio-keepsakes__story-choice" aria-hidden="true">
+      <BookOpen size={26} />
+      <img src={STUDIO3_CAST_CARDS.story.src480} alt="" draggable={false} decoding="async"
+        style={{ objectPosition: STUDIO3_CAST_CARDS.story.position }} onError={event => { event.currentTarget.hidden = true; }} />
+    </span>
+    <span>{lang === "he" ? "לבחור סיפור" : "Pick a story"}</span>
+  </button>;
   const made = <section className="studio-keepsakes__shelf" data-studio-shelf="made" data-empty={madeEmpty} aria-labelledby="studio-shelf-made">
-    <h2 id="studio-shelf-made">{shelves.made}</h2>
+    <h2 id="studio-shelf-made"><Paintbrush size={22} aria-hidden="true" />{shelves.made}</h2>
     {!creations.loaded ? <p role="status">{copy.loading}</p> : madeEmpty
-      ? <p className="studio-keepsakes__shelf-empty">{shelves.madeEmpty}</p>
+      ? <><p className="studio-keepsakes__shelf-empty">{shelves.madeEmpty}</p>{make}</>
       : <ul className="studio-keepsakes__collection"><StudioCreationTiles childId={childProfile.id} onActivity={onActivity} canPlay={canPlay} /></ul>}
   </section>;
   return <section className="studio-v2 studio-keepsakes studio-keepsakes--collection" data-studio-collection="" dir={lang === "he" ? "rtl" : "ltr"} onPointerDownCapture={onKidPiecePointerDown}>
@@ -120,9 +136,11 @@ export function StudioCollection({ returnStoryId, onActivity, onOpenBook, onOpen
     {!allEmpty && <>
       {!madeEmpty && made}
       <section className="studio-keepsakes__shelf" data-studio-shelf="found" data-empty={foundEmpty} aria-labelledby="studio-shelf-found">
-        <h2 id="studio-shelf-found">{shelves.found}</h2>
+        <h2 id="studio-shelf-found"><Sticker size={22} aria-hidden="true" />{shelves.found}</h2>
         {!ledger.loaded ? <p role="status">{copy.loading}</p> : foundEmpty
-          ? <p className="studio-keepsakes__shelf-empty">{shelves.foundEmpty}</p>
+          ? <><p className="studio-keepsakes__shelf-empty">{read
+            ? (lang === "he" ? "בסוף הסיפור מחכה כאן מזכרת." : "Finish a story to find its cover here.")
+            : shelves.foundEmpty}</p>{read}</>
           : <BookReturns childId={childProfile.id}><ul className="studio-keepsakes__collection">
             {items.map(({ item, book }) => {
               const isQuest = item.kind === "world" && item.refId === QUEST_SOUVENIR_REF;
@@ -158,10 +176,11 @@ export function StudioCollection({ returnStoryId, onActivity, onOpenBook, onOpen
       </section>
       {madeEmpty && made}
     </>}
-    {allEmpty && <KeepsakesFirst childId={childProfile.id} lang={lang}
-      action={firstMaker ?? (onBooks ? "books" : "home")}
-      label={firstMaker ? names.activities[firstMaker].title : onBooks ? studio3Copy(lang).dock.read : copy.firstHome}
-      start={firstMaker ? () => onActivity(firstMaker) : onBooks ?? onHome} />}
+    {allEmpty && <KeepsakesFirst lang={lang}>
+      {make}{read}
+      {!make && !read && <button type="button" className="studio-v2__glass-button studio-keepsakes__make"
+        data-studio-keepsakes-make="home" onClick={() => { if (creations.isCurrent()) onHome(); }}>{copy.firstHome}</button>}
+    </KeepsakesFirst>}
   </section>;
 }
 export default StudioCollection;

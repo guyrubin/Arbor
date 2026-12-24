@@ -218,11 +218,11 @@ export default function KidComicsShelf({
     // Only books proved openable on this device; nothing while probing.
     if (!partitionReady || !saved.loaded || !probeReady || openableBooks.length === 0) return null;
     return (
-      <section className="space-y-3" aria-labelledby="kid-made-before-title" data-testid="kid-made-before">
+      <section className="space-y-3" data-kid-studio="" aria-labelledby="kid-made-before-title" data-testid="kid-made-before">
         <h2 id="kid-made-before-title" className="kid-type-label" style={{ color: "var(--arbor-ink)" }}>
           {kidsStoriesText("kidBooks.madeBefore", aiLang)}
         </h2>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(160px,240px))] sm:justify-center" data-kid-comic-grid="">
           {openableBooks.map(({ meta, adventure }) => {
             const cover = covers.scope === scopeKey ? covers.values[meta.id] : undefined;
             const title = savedBookTitle(meta, aiLang, adventure);
@@ -232,17 +232,16 @@ export default function KidComicsShelf({
                 type="button"
                 onClick={() => void openBook(meta)}
                 data-testid={`kid-comic-card-${meta.id}`}
-                className="play-pressable flex flex-col gap-1.5 text-start"
-                style={{ appearance: "none", background: "transparent", border: "none", padding: 0, cursor: "pointer", minBlockSize: 44 }}
+                className="play-pressable flex flex-col"
               >
-                <span className="world-tile relative block w-full overflow-hidden" style={{ aspectRatio: "3 / 4", background: "var(--arbor-yellow-soft)" }}>
+                <span className="kid-book-cover__object relative block w-full overflow-hidden" style={{ aspectRatio: "3 / 4", background: "var(--studio-pearl)" }}>
                   {cover ? (
                     <img src={cover} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
                   ) : (
                     <span className="absolute inset-0 grid place-items-center"><HeroAvatar size={74} ring animate={false} decorative /></span>
                   )}
                 </span>
-                <span dir="auto" className="font-bold leading-tight line-clamp-2" style={{ fontFamily: "var(--font-display)", fontSize: "var(--kid-t-tag)", color: "var(--arbor-ink)" }}>{title}</span>
+                <span dir="auto" className="kid-type-label">{title}</span>
               </button>
             );
           })}

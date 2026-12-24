@@ -90,14 +90,25 @@ function Quest({ childId, onHome }: { childId: string; onHome: () => void }) {
         {!progress.loaded ? <p role="status">{copy.loading}</p> : !progress.confirmed ? <p role="status">{copy.pending}</p> : progress.completed ? <>
           <KidFinishMoment childId={childId} kind="world" refId={QUEST_SOUVENIR_REF} lang={uiLang} hero={false} />
           <div className="studio-v2__finish-actions" data-studio-quest-finish="">
-            <button type="button" className="studio-v2__glass-button" data-studio-quest-again="" aria-controls="studio-quest-picture"
+            <button type="button" className="studio-v2__glass-button" data-studio-quest-again="" aria-controls="studio-quest-picture" aria-pressed={closeUp}
               onClick={() => { setCloseUp(v => !v); scene.current?.scrollIntoView?.({ block: "nearest" }); }}>
               {closeUp ? <ZoomOut size={20} aria-hidden="true" /> : <ZoomIn size={20} aria-hidden="true" />}
               {closeUp ? finish.whole : finish.closer}
             </button>
             <button type="button" className="studio-v2__action-button" data-studio-quest-home="" onClick={onHome}>{studio3Copy(uiLang).nav.home}<ArrowRight size={22} aria-hidden="true" /></button>
           </div>
-        </> : <div className="studio-keepsakes__choices" role="group" aria-label={copy.steps[count]}>{QUEST_CHOICES[QUEST_STEPS[count]].map(choice => { const Glyph = icons[choice]; return <button className="studio-v2__glass-button" key={choice} type="button" disabled={saving} onClick={() => void advance(choice)}><Glyph size={28} aria-hidden="true" />{questChoiceText[uiLang][choice]}</button>; })}</div>}
+        </> : <div className="studio-keepsakes__choices" role="group" aria-label={copy.steps[count]}
+          data-choice-step={QUEST_STEPS[count]} dir={QUEST_STEPS[count] === "spot" ? "ltr" : undefined}>
+          {QUEST_CHOICES[QUEST_STEPS[count]].map(choice => {
+            const Glyph = icons[choice];
+            const prop = choice === "pillow" ? "item-cushion" : choice === "blanket" ? "rest-rug" : choice === "lamp" ? "item-lamp" : null;
+            return <button className="studio-v2__glass-button" key={choice} type="button"
+              dir={uiLang === "he" ? "rtl" : "ltr"} disabled={saving} onClick={() => void advance(choice)}>
+              {prop ? <img src={studioBopArt(prop)} draggable={false} alt="" /> : <Glyph size={28} aria-hidden="true" />}
+              {questChoiceText[uiLang][choice]}
+            </button>;
+          })}
+        </div>}
         {saving && <p role="status">{copy.saving}</p>}{error && progress.confirmed && <p role="alert">{copy.error}</p>}
       </div>
     </div>

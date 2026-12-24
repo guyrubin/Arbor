@@ -88,7 +88,7 @@ export const STUDIO3_ROOMS: Record<Studio3RoomId, readonly Studio3Spot[]> = {
     { key: "dome", x: 89, y: 29, w: 14, h: 18, reaction: "glow", target: { kind: "activity", id: "ice-age-friend" } },
     { key: "butterfly", sprite: "butterfly", x: 70, y: 40, h: 13, reaction: "bounce", target: { kind: "toy" } },
     { key: "sailboat", sprite: "sailboat", x: 86, y: 82, h: 12, reaction: "wobble", target: { kind: "toy" } },
-    { key: "magnifier", toy: "magnifier", x: 76, y: 74, h: 10, reaction: "spin", target: { kind: "toy" } },
+    { key: "magnifier", toy: "magnifier", x: 76, y: 74, h: 10, reaction: "spin", target: { kind: "activity", id: "find-pep-chock" } },
   ],
   cozy: [
     // A2-11 (Guy, 7 Dec 2026; KS-05-Worlds KS-08 "makers open from objects"): the room's own
@@ -120,7 +120,13 @@ export const STUDIO3_ROOMS: Record<Studio3RoomId, readonly Studio3Spot[]> = {
 const TOYBOX_SNEAK: Studio3Spot = {
   key: "tiptoe", x: 37, y: 39, w: 10.5, h: 15, reaction: "wobble", target: { kind: "activity", id: "sneak" },
 };
-const sneakInToybox = (child?: AgedChild | null, now?: Date) => bandFor(child, now).id === "60m";
+// At five the same magnifier sits between the blocks and the mouse. It remains
+// independent of the Sneak switch and has exactly one home at every age.
+const TOYBOX_HUNT: Studio3Spot = {
+  key: "magnifier", toy: "magnifier", x: 60, y: 70, h: 11, reaction: "spin", target: { kind: "activity", id: "find-pep-chock" },
+};
+const youngTrailDoor = (id: string) => id === "sneak" || id === "find-pep-chock";
+const trailDoorsInToybox = (child?: AgedChild | null, now?: Date) => bandFor(child, now).id === "60m";
 
 /** Match a friend’s spoken lines (studio3CastCopy, in order) to the objects they
  *  describe. Only doors actually in this sitting can be pointed out. An unlinked
@@ -156,11 +162,13 @@ export function studio3Spots(room: Studio3RoomId, child: AgedChild | null | unde
   // These apertures already have phone and tablet coordinates. Use the arcade artwork
   // only when its own offer fits and the younger game does not. Leave all toys intact.
   const game = HORIZON.find(g => horizonRoom(g, child, now) === room && studioActivityFits(g.id, child, lang, now, options));
-  const relocate = (room === "toybox" || room === "trail") && sneakInToybox(child, now);
-  const layout = relocate && room === "toybox" ? [...STUDIO3_ROOMS[room], TOYBOX_SNEAK] : STUDIO3_ROOMS[room];
+  const relocate = (room === "toybox" || room === "trail") && trailDoorsInToybox(child, now);
+  const layout = relocate && room === "toybox" ? [...STUDIO3_ROOMS[room], TOYBOX_SNEAK, TOYBOX_HUNT] : STUDIO3_ROOMS[room];
   return layout.flatMap((spot): Studio3Spot[] => {
-    if (relocate && spot.target.kind === "activity" && spot.target.id === "sneak" && room === "trail") return [];
+    if (relocate && spot.target.kind === "activity" && youngTrailDoor(spot.target.id) && room === "trail") return [];
     if (spot.target.kind !== "activity" || studioActivityFits(spot.target.id, child, lang, now, options)) return [spot];
+    // Outside the hunt’s age range the original magnifier still spins, without opening a game.
+    if (spot.key === "magnifier") return [{ ...spot, target: { kind: "toy" } }];
     return game && spot.key === game.anchor ? [{ ...spot, target: { kind: "activity", id: game.id } }] : [];
   });
 }
@@ -191,7 +199,7 @@ export function studio3SheetSections(child: AgedChild | null | undefined, lang: 
 
 /** The room a Studio activity lives in on the valley (Back from a game returns there). */
 export function studio3RoomForActivity(id: string, child?: AgedChild | null, now?: Date): Studio3RoomId | null {
-  if (id === "sneak" && sneakInToybox(child, now)) return "toybox";
+  if (youngTrailDoor(id) && trailDoorsInToybox(child, now)) return "toybox";
   const arcade = HORIZON.find(game => game.id === id);
   if (arcade) return child ? horizonRoom(arcade, child, now) : arcade.room;
   for (const room of STUDIO3_ROOM_ORDER) if (STUDIO3_ROOMS[room].some((s) => studio3SpotActivities(s).includes(id as StudioActivityId))) return room;

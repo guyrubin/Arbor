@@ -123,3 +123,20 @@
   .s3-beat__pad,.s3-beat__card{transition:none}
   .s3-beat__pad[data-on][data-col]{transform:none}
 }
+
+/* Retain the playhead when a keyboard user explores a different pad. */
+.s3-beat__grid .s3-beat__pad:focus-visible {
+  outline: 3px solid var(--studio-graphite);
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 5px var(--studio-surface);
+}
+.s3-beat__pad:not([data-on])::after {
+  content: "";
+  display: block;
+  margin: auto;
+  width: 6px;
+  height: 6px;
+  background: var(--studio-teal-ink);
+  border-radius: 50%;
+  opacity: .36;
+}

@@ -2,7 +2,7 @@
 .studio-keepsakes--collection .studio-keepsakes__strip { block-size: clamp(72px, 15vw, 128px); }
 .studio-keepsakes--collection .studio-keepsakes__shelf[data-empty=true] {
   flex-flow: row wrap;
-  align-items: baseline;
+  align-items: center;
   padding-block: 12px;
 }
 .studio-keepsakes--collection [data-empty=true] h2 { font-size: 17px; }
@@ -65,4 +65,90 @@
 }
 .studio-keepsakes--collection [data-kid-book="joseph-and-his-brothers"] .studio-keepsakes__book .story-prop {
   inline-size: 46%;
+}
+
+/* The illustrated maker and story choices wrap independently of viewport
+   width, including when a larger text setting narrows the panel. */
+.studio-keepsakes__starts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.studio-keepsakes--collection .studio-keepsakes__start {
+  min-block-size: 64px;
+  max-inline-size: 100%;
+  padding: 6px 14px;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  color: var(--studio-teal-ink);
+  background: var(--studio-teal-soft);
+}
+.studio-keepsakes__starts .studio-keepsakes__start { flex: 1 1 210px; }
+.studio-keepsakes__start .studio-activity-picture {
+  flex: 0 0 60px;
+  block-size: 50px;
+  border-radius: 10px;
+}
+.studio-keepsakes__start .studio-activity-picture__symbol { display: none; }
+.studio-keepsakes--collection .studio-keepsakes__start[data-studio-keepsakes-read] {
+  background: var(--studio-surface);
+}
+.studio-keepsakes__shelf .studio-keepsakes__start { margin-inline-start: auto; }
+@media (max-width: 520px) {
+  .studio-keepsakes__shelf .studio-keepsakes__start { inline-size: 100%; }
+}
+
+/* The two shelves and the two first choices use the same picture hierarchy. */
+.studio-keepsakes--collection .studio-keepsakes__shelf > h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.studio-keepsakes__shelf > h2 > svg,
+.studio-keepsakes__first .studio-keepsakes__steps li > span {
+  flex: none;
+  color: var(--studio-teal-ink);
+  background: var(--studio-teal-soft);
+  border-radius: 12px;
+  padding: 7px;
+  box-sizing: content-box;
+  box-shadow: inset 0 -2px 0 var(--studio-line);
+}
+.studio-keepsakes__first .studio-keepsakes__steps li > span { box-sizing: border-box; }
+.studio-keepsakes__story-choice {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex: 0 0 60px;
+  block-size: 50px;
+  border-radius: 10px;
+  background: var(--studio-teal-soft);
+}
+.studio-keepsakes__story-choice img:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.studio-keepsakes--collection .studio-keepsakes__start {
+  justify-content: flex-start;
+  text-align: start;
+  gap: 12px;
+  padding-inline-start: 6px;
+  box-shadow: var(--k-d1);
+}
+.studio-keepsakes--collection .studio-keepsakes__item {
+  background: var(--studio-surface);
+  border-radius: 19px;
+}
+.studio-keepsakes--collection button:is(.studio-keepsakes__item,.studio-keepsakes__start):active {
+  box-shadow: inset 0 2px 4px var(--studio-shade);
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .studio-keepsakes--collection button:is(.studio-keepsakes__item,.studio-keepsakes__start) { transition: translate .18s var(--studio-ease-soft), box-shadow .18s var(--studio-ease-soft); }
+  .studio-keepsakes--collection button:is(.studio-keepsakes__item,.studio-keepsakes__start):hover { translate: 0 -2px; box-shadow: var(--k-d2); }
 }

@@ -1,0 +1,22 @@
+/* Selected parts carry a physical check tab even with no colour perception. */
+.s3-garage .s3-part { position: relative; }
+.s3-garage .s3-part > svg {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: 2px;
+  inline-size: 20px;
+  block-size: 20px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--studio-teal-ink);
+  color: var(--studio-surface);
+  pointer-events: none;
+}
+.s3-garage .s3-wind > span { align-items: end; }
+.s3-garage .s3-wind i:first-child { block-size: 12px; }
+.s3-garage .s3-wind i:nth-child(2) { block-size: 19px; }
+.s3-garage .s3-tray button:focus-visible { outline: 3px solid var(--studio-graphite); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .s3-garage .s3-part img { transition: transform .2s var(--studio-ease-spring); }
+  .s3-garage .s3-part:active img { transform: scale(.86); }
+}

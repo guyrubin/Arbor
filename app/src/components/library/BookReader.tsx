@@ -31,6 +31,7 @@
  *   repair taps stay in memory, nothing describes the child, no number is shown.
  */
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { LargePrint } from "./LargePrint";
 import { KidToy } from "../kidmode/KidToy";
 import { kidSfx, useKidReadAloudMuted } from "../kidmode/audio/kidAudio";
 import { Icon } from "../ui/Icon";
@@ -431,7 +432,8 @@ export function BookReader({
   const fitKey = `${state.at}|${box.width}x${box.height}|${paras.join("|")}|${choosingAt === state.at ? "pick" : "read"}`;
   const [fit, setFit] = useState({ key: fitKey, shrink: 0, scroll: false, give: 0, over: 0, widen: 0, endCompact: false });
   const shrink = fit.key === fitKey ? fit.shrink : 0;
-  const scrollReading = fit.key === fitKey && fit.scroll;
+  const [largePrint, setLargePrint] = useState(false);
+
   // Wave 9: the picture's give is the page's, not one repair state's — a
   // flower sewn on (new words, same page) keeps the picture where it was.
   const giveKey = `${state.at}|${box.width}x${box.height}|${choosingAt === state.at ? "pick" : "read"}`;
@@ -455,6 +457,11 @@ export function BookReader({
   }, [decision, state.at, state.selected, twoState]);
   const showCards = !!plan && (!twoState || choosing);
   const showWords = !choosing;
+  const enlargeWords = largePrint && story && showWords && !progressNotice;
+  const scrollReading = enlargeWords || (fit.key === fitKey && fit.scroll);
+  useIsoLayoutEffect(() => {
+    if (textRef.current) textRef.current.scrollTop = 0;
+  }, [enlargeWords]);
 
   // ── page-turn cue ──────────────────────────────────────────────────────────
   const lastAt = useRef(state.at);
@@ -621,7 +628,7 @@ export function BookReader({
     paddingInline: px(pad.inline),
     paddingBlock: px(pad.block),
   };
-  const wordsStyle: CSSProperties = { fontSize: px(typePx), lineHeight: layout.lineHeight };
+  const wordsStyle: CSSProperties = { fontSize: px(enlargeWords ? Math.max(30, Math.round(typePx * 1.3)) : typePx), lineHeight: layout.lineHeight };
   const decisionPlate = plateTable[book.pages.find((p) => p.id === decisionPageId)?.plateId ?? ""];
 
   const forward = (() => {
@@ -729,7 +736,11 @@ export function BookReader({
     <div ref={readerRef} className="bk-reader" data-book-reader="" data-kid-studio="" data-read-mode={readMode} data-mode={layout.mode} data-tablet={layout.tablet ? "" : undefined} data-page-type={atEnd ? "end" : layout.pageType} dir={dir} lang={lang} role="region" aria-label={bookString("reader.aria", lang, { title: book.title[lang] })}>
       <header className="bk-bar" style={{ blockSize: px(wide ? BAR_WIDE : BAR_NARROW) }}>
         <KidToy tone="paper" shape="round" size="s" glyph="close" data-book-close="" aria-label={bookString("close", lang)} onClick={onClose} />
-        <span className="bk-bar-fill" style={progressNotice ? { minWidth: 0, textAlign: "center" } : undefined}>{progressNotice}</span>
+        <span className="bk-bar-fill" style={progressNotice ? { minWidth: 0, textAlign: "center" } : undefined}>
+          {progressNotice ?? (story && showWords && paras.length > 0 && (
+            <LargePrint lang={lang} large={largePrint} onChange={setLargePrint} />
+          ))}
+        </span>
         {onCover && book.credits && <BookCredits credits={book.credits} lang={lang} />}
         {!muted && pageSrc && <BookReplay lang={lang} failed={voice.settled && !voice.heard}
           onReplay={voice.replay} onReplayPhrase={voice.hasPhrases ? voice.replayPhrase : undefined} />}
@@ -825,7 +836,7 @@ export function BookReader({
                     </p>
                   </div>
                 ) : showWords ? (
-                  <div className="bk-words" ref={wordsRef} style={wordsStyle}>
+                  <div className="bk-words" data-large-print={enlargeWords ? "" : undefined} ref={wordsRef} style={wordsStyle}>
                     {paras.map((p, i) => (
                       <p key={i} data-book-para={i}>
                         <Words text={p} name={name} />

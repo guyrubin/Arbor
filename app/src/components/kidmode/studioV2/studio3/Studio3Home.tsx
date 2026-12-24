@@ -1,5 +1,6 @@
-import { HORIZON, isHorizon } from "../games/horizon/catalogue";
-import { HorizonShelf } from "../games/horizon/HorizonShelf";
+import { GameRoomIndex, ReturnToIndex, ROOM_MARK } from "./GameRoomIndex";
+import { isHorizon } from "../games/horizon/catalogue";
+import { HorizonTile } from "../games/horizon/HorizonShelf";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ArrowRight, BookOpen, Check, Gamepad2, Palette, RefreshCw, Sparkles, Sticker, X, Footprints, Music2, Lightbulb, Flower2, Mail, Search } from "lucide-react";
 import { isYoungBand, openRooms } from "../../kidSession";
@@ -7,7 +8,7 @@ import { kidSessionCopy } from "../../kidSessionCopy";
 import { useArbor } from "../../../../context/ArborContext";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { HERO_NAME_FALLBACK } from "../../../../lib/heroNameFallback";
-import { STUDIO3_CAST_CARDS, STUDIO3_GARAGE, STUDIO3_PORTALS, STUDIO3_VALLEY, type Studio3RoomId } from "../../../../lib/studio3Art";
+import { STUDIO3_CAST_CARDS, STUDIO3_GARAGE, STUDIO3_VALLEY, type Studio3RoomId } from "../../../../lib/studio3Art";
 import { HoldExitButton } from "../../HoldExitButton";
 import { HeroFigure } from "../../hero/HeroFigure";
 import { ArborMascot } from "../../../ui/ArborMascot";
@@ -28,7 +29,7 @@ import { STUDIO3_ROOM_ORDER, studio3SheetSections } from "./studio3Rooms";
 import { roomAllowsActivity } from "./studioAccess";
 import { studio3Copy } from "./studio3Copy";
 import type { ValleyGame } from "../games/valley/valleyGames";
-import { ValleyGameShelf } from "../games/valley/ValleyGameShelf";
+import { ValleyGameTile } from "../games/valley/ValleyGameShelf";
 import type { StudioOrigin } from "./studio3Origin";
 import { launchValleyMission, valleyFinished, valleyInvite, valleyMissionsFor, valleyTurn, VALLEY_MISSION_ROOM, type ValleyMissionId } from "../missions/discover/valleyMissions";
 import { valleyCopy } from "../missions/discover/valleyCopy";
@@ -44,6 +45,7 @@ const FROM_MAKE: StudioOrigin = { kind: "make" };
 type Picker = "games" | "make";
 
 export interface Studio3HomeProps {
+  returnTile?: string | null;
   games?: ValleyGame[];
   onValleyGame?: (game: ValleyGame, from?: StudioOrigin) => void;
   onRoom: (room: Studio3RoomId) => void;
@@ -96,7 +98,7 @@ const HOME_NAV = {
 
 /** The guide offers one invitation. The fixed dock is the only index, so its targets never
  * move when a plan, creation or different suggestion arrives. */
-export default function Studio3Home({ games = [], onValleyGame, onRoom, onGarage, onWorld, onCollection, onBooks, onExit, onQuest, onOpenBook, onActivity, initialSheetOpen = false, initialMakeOpen = false, visitGreeted, handedOver = false, rooms: roomsProp, hud }: Studio3HomeProps) {
+export default function Studio3Home({ returnTile, games = [], onValleyGame, onRoom, onGarage, onWorld, onCollection, onBooks, onExit, onQuest, onOpenBook, onActivity, initialSheetOpen = false, initialMakeOpen = false, visitGreeted, handedOver = false, rooms: roomsProp, hud }: Studio3HomeProps) {
   useEffect(() => prefetchKidSurfaces(), []);
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -117,7 +119,7 @@ export default function Studio3Home({ games = [], onValleyGame, onRoom, onGarage
   const planLine = planLoaded && plan ? copy.planInvite : null;
   const [hop, setHop] = useState(0);
   const [picker, setPicker] = useState<Picker | null>(initialMakeOpen ? "make" : initialSheetOpen ? "games" : null);
-  const [hint, setHint] = useState(0);
+  const [hintKey, setHintKey] = useState<string | null>(null);
   const [guided, setGuided] = useState(false);
   // Continue my creation (Stream G, BP H6): only a creation read back as acknowledged, and only one
   // whose activity this child is offered. Reads the existing kinds; adds no saved kind.
@@ -153,32 +155,52 @@ export default function Studio3Home({ games = [], onValleyGame, onRoom, onGarage
     return () => clearTimeout(id);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once per visit (the guard above)
   const sheet = studio3SheetSections(childProfile, lang, { sneakEnabled: sneakFreezeFlagOn() }).filter(({ room }) => rooms.includes(room));
-  // The featured row owns these tiles, even if a room also has a physical shortcut.
-  const featured = HORIZON.filter(game => sheet.some(section => section.tiles.some(t => t.kind === "activity" && t.id === game.id)));
-  const roomSections = sheet.map(({ room, tiles }) => ({
-    room, tiles: tiles.filter(tile => tile.kind !== "activity" || !isHorizon(tile.id)),
-  })).filter(section => section.tiles.length);
+  // One room order and one grid for arcade, short games and activities. Keep the
+  // existing launch callbacks and intersect short games with this sitting's rooms.
+  const roomSections = rooms.map(room => ({
+    room,
+    // Surface the hunt beside the short game, without cloning it into a separate shelf.
+    tiles: [...(sheet.find(section => section.room === room)?.tiles ?? [])].sort((a, b) =>
+      Number(b.kind === "activity" && b.id === "find-pep-chock") - Number(a.kind === "activity" && a.id === "find-pep-chock")),
+    shortGames: onValleyGame ? games.filter(game => game.room === room) : [],
+  })).filter(section => section.tiles.length || section.shortGames.length);
   // Both pickers inherit the exact room, age, language and feature gates. The two
   // creation games outside the maker catalogue also have things a child can save.
   const makers = sheet.map(({ room, tiles }) => ({
+    shortGames: [],
     room, tiles: tiles.filter(tile => tile.kind === "chaosGarage" || isStudioMakerId(tile.id)
       || tile.id === "calm-builder" || tile.id === "rhythm-garden"),
   })).filter(section => section.tiles.length);
-  const hasGames = sheet.length > 0 || (!!onValleyGame && games.length > 0);
+  const hasGames = roomSections.length > 0;
   const hasMakers = makers.length > 0;
   const allOpen = hasGames && picker === "games";
   const makeOpen = hasMakers && picker === "make";
   const pickerOpen = makeOpen || allOpen;
+  const sections = makeOpen ? makers : roomSections;
   const origin = makeOpen ? FROM_MAKE : FROM_SHEET;
   const sheetClose = useRef<HTMLButtonElement>(null);
   const gamesButton = useRef<HTMLButtonElement>(null);
   const makeButton = useRef<HTMLButtonElement>(null);
   const lastPicker = useRef<Picker | null>(null);
+  const initialTile = useRef(initialSheetOpen || initialMakeOpen ? returnTile : null);
   useEffect(() => {
     if (pickerOpen) {
+      if (lastPicker.current && lastPicker.current !== picker) initialTile.current = null;
       lastPicker.current = picker;
-      sheetClose.current?.focus({ preventScroll: true });
+      const close = sheetClose.current;
+      const sheet = close?.closest<HTMLElement>(".s3-sheet");
+      const id = initialTile.current;
+      const button = id && sheet && Array.from(sheet.querySelectorAll<HTMLButtonElement>("button.s3-tile"))
+        .find(({ dataset }) => (dataset.studio3SheetTile ?? dataset.horizonGame ?? dataset.valleyGame) === id);
+      if (button && sheet) {
+        button.focus({ preventScroll: true });
+        // Keep the outer Studio and its parent exit fixed, even during the sheet entrance.
+        const top = button.getBoundingClientRect().top - sheet.getBoundingClientRect().top;
+        const headerHeight = sheet.querySelector<HTMLElement>(".s3-sheet__head")?.offsetHeight ?? 0;
+        sheet.scrollTop += top - (sheet.clientHeight + headerHeight - button.offsetHeight) / 2;
+      } else close?.focus({ preventScroll: true });
     } else if (lastPicker.current) {
+      initialTile.current = null;
       const button = lastPicker.current === "make" ? makeButton : gamesButton;
       button.current?.focus({ preventScroll: true });
       lastPicker.current = null;
@@ -229,7 +251,10 @@ export default function Studio3Home({ games = [], onValleyGame, onRoom, onGarage
     ...(onValleyGame ? games.map(game => ({ key: game.id, line: game.invite[lang], go: () => onValleyGame(game) })) : []),
     ...(!rooms.length ? [{ key: "books", line: copy.dock.read, go: onBooks }] : []),
   ];
-  const sproutHint = hints[hint % hints.length];
+  // A late quest, plan or save can insert a suggestion ahead of the one just spoken.
+  // Match only against current permissions and use the latest action closure.
+  const hint = Math.max(0, hints.findIndex(item => item.key === hintKey));
+  const sproutHint = hints[hint];
   // On first paint, a plan takes precedence over a resumable creation. Once the child
   // changes the guide's suggestion, the primary control follows that explicit choice.
   const planInBubble = !!planLine && !guided;
@@ -247,11 +272,10 @@ export default function Studio3Home({ games = [], onValleyGame, onRoom, onGarage
   const freshQuest = quest.loaded && !quest.completed && quest.steps.length === 0;
   const nextHint = () => {
     // The first tap over the plan's line brings in the first suggestion; after that each moves on.
-    if (planInBubble) { setGuided(true); return sproutHint.line; }
+    const next = planInBubble ? sproutHint : hints[(hint + 1) % hints.length];
     setGuided(true);
-    const next = hint + 1;
-    setHint(next);
-    return hints[next % hints.length].line;
+    setHintKey(next.key);
+    return next.line;
   };
   const onHeroTap = () => { setHop((n) => n + 1); kidSay(childProfile.id, nextHint(), lang); };
   // A10: one tap sound for every piece, except I tried!, whose cheer belongs to the saved
@@ -294,32 +318,41 @@ export default function Studio3Home({ games = [], onValleyGame, onRoom, onGarage
       {/* One card per open room (P0, 6 Dec): a room whose only offer is a door (the bookshelf, the
           garage) keeps its card; openRooms already hid any room with nothing to open. */}
       {rooms.map((room, i) => {
-        return <button key={room} type="button" className="s3-place" data-studio3-portal={room} data-suggested={suggested === room || undefined} style={{ animationDelay: `${i * 60}ms` }} onClick={() => onRoom(room)}>
-          <span className="s3-place__art" aria-hidden="true" data-s3-cast={room}><img src={STUDIO3_CAST_CARDS[room].src480} srcSet={`${STUDIO3_CAST_CARDS[room].src480} 480w, ${STUDIO3_CAST_CARDS[room].src} 1536w`} sizes="(max-width: 760px) 33vw, 360px" alt="" draggable={false} decoding="async" style={{ objectPosition: STUDIO3_CAST_CARDS[room].position }} /></span>
+        const Mark = ROOM_MARK[room];
+        return <button key={room} type="button" className="s3-place" data-studio3-portal={room} data-suggested={suggested === room || undefined} aria-describedby={suggested === room ? "s3-guide-line" : undefined} style={{ animationDelay: `${i * 60}ms` }} onClick={() => onRoom(room)}>
+          <span className="s3-place__art" aria-hidden="true" data-s3-cast={room}>
+            <Mark className="s3-place__fallback" aria-hidden="true" />
+            <img onError={event => { event.currentTarget.hidden = true; }} onLoad={event => { event.currentTarget.hidden = false; }} src={STUDIO3_CAST_CARDS[room].src480} srcSet={`${STUDIO3_CAST_CARDS[room].src480} 480w, ${STUDIO3_CAST_CARDS[room].src} 1536w`} sizes="(max-width: 760px) 33vw, 360px" alt="" draggable={false} decoding="async" style={{ objectPosition: STUDIO3_CAST_CARDS[room].position }} /></span>
           <span className="s3-place__text"><strong>{copy.rooms[room].title}</strong><small>{copy.tags[room]}</small></span>
-          {suggested === room && (MissionIcon || sproutHint.key === "sneak") ? <span className="s3-place__cue" aria-hidden="true">
-            {MissionIcon ? <MissionIcon size={21} /> : <Footprints size={21} />}
+          {suggested === room ? <span className="s3-place__cue" aria-hidden="true">
+            {MissionIcon ? <MissionIcon size={21} /> : sproutHint.key === "sneak" ? <Footprints size={21} /> : <Mark size={21} />}
           </span> : null}
         </button>;
       })}
     </nav>}
     {pickerOpen && <div key={picker} className="s3-sheet" id={makeOpen ? "s3-make" : "s3-all-games"} role="region" aria-label={makeOpen ? session.dock.make : copy.dock.all}>
       <div className="s3-sheet__head">
-        <h2>{makeOpen ? session.dock.make : copy.dock.all}</h2>
+        <h2>{makeOpen ? <Palette aria-hidden="true" /> : <Gamepad2 aria-hidden="true" />}{makeOpen ? session.dock.make : copy.dock.all}</h2>
         <button type="button" className="s3-sheet__close" ref={sheetClose} onClick={() => setPicker(null)}><X size={22} aria-hidden="true" /><span>{copy.dock.close}</span></button>
       </div>
-      {allOpen && <HorizonShelf games={featured} lang={lang} open={id => onActivity ? onActivity(id, FROM_SHEET) : onCollection()} />}
-      {allOpen && onValleyGame && <ValleyGameShelf games={games} lang={lang} open={game => onValleyGame(game, FROM_SHEET)} />}
-      {(makeOpen ? makers : roomSections).map(({ room, tiles }) => {
-        const portal = STUDIO3_PORTALS[room];
+      <GameRoomIndex sections={sections} lang={lang} make={makeOpen} />
+      {sections.map(({ room, tiles, shortGames }) => {
+        const Mark = ROOM_MARK[room];
         return <section key={room} className="s3-sheet__room" data-studio3-sheet-room={room} aria-label={copy.rooms[room].title}>
-          <h3><span className="s3-sheet__badge" aria-hidden="true"><img src={portal.src} alt="" draggable={false} decoding="async" loading="lazy" style={{ objectPosition: portal.position }} /></span><span>{copy.rooms[room].title}</span></h3>
+          <div className="s3-game-heading">
+            <h3 id={`s3-games-${room}`} tabIndex={sections.length > 1 ? -1 : undefined}><span className="s3-sheet__badge" aria-hidden="true"><Mark size={22} /></span><span>{copy.rooms[room].title}</span></h3>
+            {sections.length > 1 && <ReturnToIndex room={room} lang={lang} />}
+          </div>
           <div className="s3-sheet__tiles">
+            {onValleyGame && shortGames.map(game =>
+              <ValleyGameTile key={game.id} game={game} lang={lang} open={choice => onValleyGame(choice, FROM_SHEET)} />)}
             {tiles.map((tile) => tile.kind === "chaosGarage"
               ? <button key="chaos-garage" type="button" className="s3-tile" data-studio3-sheet-tile="chaos-garage" onClick={() => onGarage(origin)}>
                   <span className="s3-tile__art" aria-hidden="true"><img src={STUDIO3_GARAGE.plate.src800} alt="" draggable={false} decoding="async" loading="lazy" /></span>
                   <span className="s3-tile__title">{copy.garage.title}</span>
                 </button>
+              : isHorizon(tile.id)
+              ? <HorizonTile key={tile.id} id={tile.id} lang={lang} open={id => onActivity ? onActivity(id, origin) : onCollection()} />
               : <button key={tile.id} type="button" className="s3-tile" data-studio3-sheet-tile={tile.id} onClick={() => onActivity ? onActivity(tile.id, origin) : onCollection()}>
                   <span className="s3-tile__art" aria-hidden="true"><StudioActivityArt id={tile.id} /></span>
                   <span className="s3-tile__title">{names.activities[tile.id].title}</span>

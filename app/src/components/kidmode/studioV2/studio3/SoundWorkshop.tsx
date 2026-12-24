@@ -1,3 +1,4 @@
+import { moveOnBoard } from "./workshopNav";
 import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
 import { Play, Shuffle, Square } from "lucide-react";
 import { useKidReadAloudMuted } from "../../audio/kidAudio";
@@ -121,7 +122,7 @@ export default function SoundWorkshop({ lang, childId, tempoOffered, bank, spotH
     </div>
     <div className="s3-tray s3-beat" ref={tray} dir={lang === "he" ? "rtl" : "ltr"} data-beat-playing={playing || undefined}
       style={{ ["--s3-beat-ms" as string]: `${stepMs}ms` }}>
-      <div className="s3-beat__grid" role="group" aria-label={copy.grid}>
+      <div className="s3-beat__grid" onKeyDown={moveOnBoard} role="group" aria-label={copy.grid}>
         {BEAT_ROWS.map((row, r) => <div key={row} className="s3-beat__row" role="group" aria-label={copy.names[row]} data-beat-row={row}>
           <BeatInstrument row={row} />
           {Array.from({ length: BEAT_STEPS }, (_, s) => {

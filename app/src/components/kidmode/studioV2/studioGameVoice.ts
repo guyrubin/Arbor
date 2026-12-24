@@ -91,6 +91,9 @@ const NEXT: Partial<Record<StudioActivityId, GameVoice>> = {
  *  KS3-I B2: each intro is ONE instruction line of eight words or fewer, read aloud with
  *  the beats when the opening shows. */
 const BASE: Partial<Record<StudioActivityId, GameVoice>> = {
+  "find-pep-chock": { guide: "sprout",
+    en: { intro: "Pep and Chock are playing hide-and-seek!", beats: ["Look at the picture", "Peek behind the toys", "Tap the matching pup"], finish: "Found them both!", finishLine: "Pep and Chock tumble out of their hiding places, tails wagging." },
+    he: { intro: "פפ וצ'וק משחקים מחבואים!", beats: ["מסתכלים בתמונה", "מציצים מאחורי הצעצועים", "נוגעים בכלב המתאים"], finish: "מצאנו את שניהם!", finishLine: "פפ וצ'וק קופצים מהמחבואים ומכשכשים בזנב." } },
   "river-rescue": { guide: "sprout",
     en: { intro: "Build a water path to the dock.", beats: ["Tap water squares into a path", "Pass the parcels, go around rocks", "Set sail for the dock"], finish: "Three canals sailed", finishLine: "Three paths built, every parcel picked up, all the way to the dock." },
     he: { intro: "בונים מסלול מים עד המזח.", beats: ["נוגעים במשבצות מים ובונים מסלול", "עוברים בחבילות, עוקפים סלעים", "מפליגים אל המזח"], finish: "שלוש תעלות מאחורינו", finishLine: "שלושה מסלולים, כל החבילות נאספו, עד המזח." } },

@@ -255,6 +255,19 @@ try {
       }
       if (screenshots) await page.screenshot({ path: path.join(output, `${cell}.png`) });
       if (action === 'sheet') {
+        if (m.rooms.length > 1) {
+          const room = m.rooms.at(-1);
+          const jump = page.locator(`#s3-jump-${room}`);
+          await jump.focus();
+          await page.keyboard.press('Enter');
+          const heading = page.locator(`#s3-games-${room}`);
+          if (!await heading.evaluate(el => document.activeElement === el &&
+            el.getBoundingClientRect().top >= document.querySelector('.s3-sheet__head').getBoundingClientRect().bottom - 1))
+            fail('room shortcut failed to focus a visible heading');
+          await page.keyboard.press('Tab');
+          await page.keyboard.press('Enter');
+          if (!await jump.evaluate(el => document.activeElement === el)) fail('room return lost the originating shortcut');
+        }
         if (patch.make && (!m.tiles.some(t => t.id === 'stitch-garden') || m.tiles.some(t => ['memory', 'puzzle', 'pattern', 'sneak'].includes(t.id)))) fail('Make includes an unexpected game or misses Stitch Garden');
         await page.keyboard.press('Escape');
         await page.locator(`[aria-controls="${patch.make ? 's3-make' : 's3-all-games'}"]:focus`).waitFor();

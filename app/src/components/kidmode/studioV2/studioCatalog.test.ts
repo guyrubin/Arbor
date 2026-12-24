@@ -9,7 +9,7 @@ import { resetStudioNextFlagForTests } from "./studioNextFlag";
 const now = new Date("2026-10-13T12:00:00Z");
 const child = (ageMonths: number) => ({ id: "test-child", age: Math.floor(ageMonths / 12), ageMonths, ageMonthsAsOf: "2026-10-13" });
 describe("Studio V2 retains real destinations and eligibility", () => {
-  it('curates three arcade games, nine room games and twelve makers while keeping legacy history resolvable', () => {
+  it('curates three arcade games, ten room games and twelve makers while keeping legacy history resolvable', () => {
     const menu = STUDIO_V2_WORLDS.flatMap(world => studioMenuActivities(world, child(84), 'he', now));
     expect(menu.map(a => a.id).sort()).toEqual([...HORIZON.map(g => g.id), ...STUDIO_GAME_SELECTION, ...STUDIO_MAKER_IDS].sort());
     expect(menu.some(a => a.id === 'sound-explorer')).toBe(true);
@@ -48,8 +48,8 @@ describe("Studio V2 retains real destinations and eligibility", () => {
     expect(studioActivityFits("sneak", child(60), "en", now, { sneakEnabled: false })).toBe(false);
     expect(studioActivityFits("memory", child(60), "en", now, { sneakEnabled: false })).toBe(true);
   });
-  it("offers all eight requested real mechanics with complete EN/HE instructions", () => {
-    for (const id of ["memory", "feelings", "mimic", "sound-explorer", "pattern", "calm-builder", "beat", "puzzle"] as const) {
+  it("offers the requested mechanics with complete EN/HE instructions", () => {
+    for (const id of ["memory", "feelings", "mimic", "sound-explorer", "pattern", "calm-builder", "beat", "puzzle", "find-pep-chock"] as const) {
       for (const lang of ["en", "he"] as const) {
         expect(studioActivityFits(id, child(60), lang, now)).toBe(true);
         expect(studioCopy(lang).activities[id].instruction.length).toBeGreaterThan(10);

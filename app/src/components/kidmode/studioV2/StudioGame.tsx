@@ -1,7 +1,6 @@
 import { isHorizon } from "./games/horizon/catalogue";
 import { STUDIO_ACTIVITY_LOADERS, preloadStudioActivity } from '../kidPrefetch';
 import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { preload } from "react-dom";
 import { ArrowRight, RotateCcw, Waves } from "lucide-react";
 import { useArbor } from "../../../context/ArborContext";
 import { useAuth } from "../../../context/AuthContext";
@@ -73,6 +72,7 @@ export const STUDIO_GAME_COMPONENTS: Partial<Record<StudioActivityId, React.Comp
   "echo-heist": lazy(STUDIO_ACTIVITY_LOADERS["echo-heist"]),
   memory: MemoryMatch, feelings: FeelingsDetective, mimic: CameraFreeMimic,
   pattern: SequenceQuest, beat: RhythmHero, sneak: SneakFreeze,
+  "find-pep-chock": lazy(STUDIO_ACTIVITY_LOADERS["find-pep-chock"]),
   "calm-builder": CalmBuilder, puzzle: PuzzlePlanet, "sound-explorer": SoundExplorer,
   "mend-bowl": MendBowl, "stitch-garden": StitchGarden, "paper-boat": PaperBoat,
   "season-dial": SeasonDial, "crank-works": CrankWorks, "windup-race": WindupRace,
@@ -121,7 +121,7 @@ export function StudioGameSession({ activityId, onBack, origin, stageProps, stag
   const activity = studioActivity(activityId);
   // Playbank games open on their own film cover; adventures on their room; the rest on their world's door.
   const candidate = activity ? kidArt(theme, isStudioCoverId(activityId) ? `studio.cover.${activityId}`
-    : ["river-rescue", "feelings-forest", "rhythm-garden"].includes(activityId) ? `world.${activityId}.tile` as Parameters<typeof kidArt>[1]
+    : ["river-rescue", "feelings-forest", "rhythm-garden", "find-pep-chock"].includes(activityId) ? `world.${activityId}.tile` as Parameters<typeof kidArt>[1]
     : `studio.portal.${activity.worldId}`) : null;
   // Only neutral environments belong behind the canonical profile portrait.
   const art = candidate && !candidate.hasHero ? candidate : null;
@@ -230,7 +230,14 @@ export function StudioGameSession({ activityId, onBack, origin, stageProps, stag
     void preloadStudioActivity(activityId).catch(() => { /* Play owns retry/fallback. */ });
     // The game's room loads while its cover shows (B-KID-175).
     const scene = studioNextScene(activityId);
-    if (scene) preload(scene.src480, { as: "image", imageSrcSet: scene.srcSet, imageSizes: BOP_SCENE_SIZES });
+    // A child can linger on the intro or leave without playing. Warm just
+    // the selected responsive image without promising an immediate paint.
+    if (scene && typeof Image !== "undefined") {
+      const room = new Image();
+      room.sizes = BOP_SCENE_SIZES;
+      room.srcset = scene.srcSet;
+      room.src = scene.src480;
+    }
   }, [activityId, eligible, phase]);
 
   // A maker draws its own cover; an unavailable one keeps the plain world art.
@@ -303,7 +310,7 @@ export function StudioGameSession({ activityId, onBack, origin, stageProps, stag
         </div>
       </div> : <div className="studio-game-card__body">
         <p className="studio-game-card__kicker">{copy.title}</p>
-        <h2 className="studio-game-card__title">{voice.finish}</h2>
+        <h2 className="studio-game-card__title" aria-live="polite">{voice.finish}</h2>
         {/* KS3-I B8: one position on both homes: the two choices sit under the title, so the
             way back is above the fold at 390x844 (primary first on a phone, studioGame.css). */}
         {resultActions}

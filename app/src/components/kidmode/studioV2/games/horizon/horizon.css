@@ -387,3 +387,54 @@
   @keyframes hzn-score { 30% { transform: scale(1.18); color: var(--mk-white); } }
   @keyframes hzn-end { from { opacity: 0; transform: translateY(7px); } }
 }
+
+/* Fixed collection, deposit and boost targets. A changing bag value or an
+   appearing pause control cannot move another command under a finger. */
+.hzn[data-horizon="echo-heist"] .hzn__panel:not(.hzn__end) .hzn__row {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, .85fr) 46px;
+  gap: 5px; width: min(100%, 440px); margin-inline: auto;
+}
+.hzn[data-horizon="echo-heist"] .hzn__panel:not(.hzn__end) .hzn__row > button { min-width: 0; padding-inline: 2px; font-size: 14px; }
+.hzn[data-horizon="echo-heist"] .hzn__panel:not(.hzn__end) .hzn__row > [data-echo-bank]:enabled { background: var(--mk-sun); color: var(--studio-deep-ink); }
+.hzn[data-horizon="echo-heist"] .hzn__panel:not(.hzn__end) .hzn__row > button:disabled { opacity: .65; }
+@media (max-width: 430px), (max-height: 530px) {
+  .hzn[data-horizon="echo-heist"] .hzn__panel:not(.hzn__end) .hzn__row > :is([data-echo-collect], [data-horizon-dash]) svg { display: none; }
+}
+
+/* Result, pause and pass-and-play contain two text buttons, independent
+   of the four live steering positions. Both labels can wrap in Hebrew. */
+.hzn .hzn__end .hzn__row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  max-inline-size: 100%;
+}
+.hzn .hzn__end .hzn__row button {
+  min-inline-size: 0;
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.hzn__end strong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-basis: 100%;
+  color: var(--beam);
+}
+.hzn__end .hzn__stars { margin-block-start: 0; }
+.hzn__hud span:nth-child(2) { white-space: normal; text-align: center; text-wrap: balance; }
+.hzn .hzn__panel:not(.hzn__end) .hzn__row button:disabled {
+  background: var(--mk-steel-dark);
+  color: var(--mk-white);
+  box-shadow: none;
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .hzn__end strong { flex-basis: auto; }
+  .hzn[data-horizon="echo-heist"] .hzn__panel:not(.hzn__end) .hzn__row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hzn .hzn__end .hzn__row button { width: 100%; }
+}

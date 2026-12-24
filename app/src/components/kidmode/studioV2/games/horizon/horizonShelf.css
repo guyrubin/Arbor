@@ -1,4 +1,4 @@
-.hzn-new, .hzn-shelf h3 {
+.hzn-new {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -16,37 +16,12 @@
   font-size: clamp(12px, 1.15vw, 15px);
   line-height: 1.2;
 }
-.hzn-shelf h3 {
-  color: var(--studio-teal-ink);
-  font-size: 17px;
-  padding-block-end: 8px;
-}
-.hzn-shelf__row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(6px, 1vw, 14px);
-}
-.hzn-shelf .s3-tile { text-align: center; padding: 5px; }
-.hzn-shelf .s3-tile__title { padding-inline: 0; font-size: clamp(13px, 2.8vw, 18px); }
-.hzn-shelf__scene {
-  position: relative;
-  display: block;
-  border-radius: 12px;
-  --scene-height: clamp(66px, min(18vw, 21dvh), 182px);
-  block-size: var(--scene-height);
-  background: var(--studio-mist) center / cover no-repeat;
-  overflow: hidden;
-}
+.hzn-shelf__scene { background: var(--studio-mist) center / cover no-repeat; }
 .hzn-shelf__scene img { transform: scale(.71) rotate(-6deg); transition: transform .24s var(--studio-ease-spring); }
 [data-horizon-game="flip-fever"] .hzn-shelf__scene img { transform: scale(.71) rotate(6deg); }
-@media (hover:hover) {
-  .hzn-shelf .s3-tile:hover img { transform: scale(.85); }
-}
 @media (max-width:360px) {
   .hzn-new { gap: 3px; padding: 4px 6px; font-size: 11px; }
 }
-.hzn-shelf .s3-tile { transition: transform .18s ease-out; }
-.hzn-shelf .s3-tile:active { transform: scale(.965); }
 @media (prefers-reduced-motion:no-preference) {
   .hzn-shelf__scene img { animation: hzn-hover 3.8s ease-in-out infinite alternate; }
   [data-horizon-game="flip-fever"] .hzn-shelf__scene img { animation-delay: -1.6s; }

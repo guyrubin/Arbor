@@ -11,6 +11,7 @@ import { runInstrumented } from "../../hooks/useAsyncAction";
 import { ProvenanceBadge } from "../ui/ProvenanceBadge";
 import { useLanguage } from "../../context/LanguageContext";
 import { isolate } from "../../lib/i18n";
+import { LargePrint } from "../library/LargePrint";
 import { isolateNameIn, langDir } from "../../lib/bidi";
 import { downloadHeroAvatarCanvas } from "../../lib/heroAvatarCanvas";
 import { releaseChildLikeness } from "../../lib/likenessCeremony";
@@ -154,6 +155,7 @@ export function HeroScenePlayer({
   // the effect; the scene cache never stores failures, so a retry regenerates.
   const [artError, setArtError] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
+  const [largePrint, setLargePrint] = useState(false);
   const { uiLang, aiLang, t } = useLanguage();
   const effectiveStyle = heroAvatarStyle ?? "comichero";
   // B-KID-120/121: the text's own language (the render's), never the UI's.
@@ -301,6 +303,7 @@ export function HeroScenePlayer({
         {guideOutside && <span className="legacy-book-guide" data-kid-book-portrait="mascot">
           <ArborMascot size={48} mood="wave" animate={false} />
         </span>}
+        {narration && <LargePrint lang={bookLang} large={largePrint} onChange={setLargePrint} />}
         {/* Stable authored words; reduced motion keeps the swap still. */}
         <motion.p
           key={narration}
@@ -309,7 +312,7 @@ export function HeroScenePlayer({
           transition={{ duration: 0.18 }}
           lang={bookLang}
           dir={langDir(bookLang)}
-          data-kid-book-text=""
+          data-kid-book-text="" data-large-print={largePrint ? "" : undefined}
           className="sm:max-w-[36ch]"
           // One readable paper page: long passages use the surrounding
           // reader scroll, never a hidden inner paragraph or smaller type.

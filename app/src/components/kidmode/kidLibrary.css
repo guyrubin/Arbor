@@ -81,3 +81,46 @@
   font-weight: 700;
   color: var(--studio-graphite-soft);
 }
+
+/* A cloth bookmark is visible above the fold, even when the caption is
+   below the viewport. Only the existing, validated resume action adds it. */
+.arbor-play [data-kid-library-grid] button:has([data-kid-book-return="continue"]) .kid-book-cover__object::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 15px;
+  inline-size: 20px;
+  block-size: 32px;
+  z-index: 1;
+  background: var(--studio-teal-ink);
+  border-inline: 2px solid var(--studio-surface);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  pointer-events: none;
+}
+.arbor-play [data-kid-comic-grid] > button {
+  appearance: none;
+  min-inline-size: 0;
+  min-block-size: 48px;
+  gap: 8px;
+  padding: 6px 6px 10px;
+  border: 1px solid var(--studio-surface);
+  border-radius: var(--studio-radius-card);
+  background: var(--studio-surface);
+  color: var(--studio-graphite);
+  box-shadow: var(--k-d1);
+  cursor: pointer;
+}
+.arbor-play [data-kid-comic-grid] > button > span:last-child {
+  inline-size: 100%;
+  font: 800 var(--kid-t-label)/1.3 var(--studio-font);
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-wrap: balance;
+}
+.arbor-play [data-kid-comic-grid] > button:focus-visible {
+  outline: 3px solid var(--studio-teal-ink);
+  outline-offset: 3px;
+}
+@media (max-width: 319px) {
+  .arbor-play [data-kid-comic-grid] { grid-template-columns: minmax(0, 1fr); }
+}

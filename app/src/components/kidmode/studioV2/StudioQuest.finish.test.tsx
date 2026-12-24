@@ -39,6 +39,14 @@ describe("KS3-I C6: the quest page", () => {
       expect(childFacing(html)).not.toMatch(/\d/);
     });
   }
+  it.each(["en", "he"] as const)("keeps physical locations and previews the chosen props in %s", lang => {
+    h.lang = lang;
+    h.quest = [];
+    expect(quest()).toContain('data-choice-step="spot" dir="ltr"');
+    h.quest = steps(1);
+    expect(quest()).toContain('item-cushion.webp');
+    expect(quest()).toContain('rest-rug.webp');
+  });
   it("a step not yet taken is a dot, a step taken is a check", () => {
     h.quest = steps(1);
     const html = quest();

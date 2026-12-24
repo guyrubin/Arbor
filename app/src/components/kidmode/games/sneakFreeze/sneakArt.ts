@@ -26,11 +26,13 @@
  * Source for the proof, first found wins slot by slot: the local-only file
  * `/_proof/scene/art.json` (proofAssets.ts; flag on only), then JSON
  * injected at local-storage key `arbor.sneakFreeze.art` (a Partial<SneakArt>),
- * then devPlaceholderArt() — TEMPORARY authored SVGs, never shown to the owner.
+ * then the supplied base (the original bundled courtyard in play). The SVG
+ * placeholders are retained for isolated dev tooling and tests only.
  */
 import type { PrizeId, WatcherPose } from "./rules";
 import type { CoverId, FieldOrientation } from "../../game/fieldLayout";
 import { devPlaceholderArt } from "./devPlaceholderArt";
+import { firebaseEnabled } from "../../../../lib/firebase";
 import { PROOF_SCENE_ART_URL, fetchProofJson } from "../../proofAssets";
 
 export interface ArtSprite {
@@ -45,7 +47,7 @@ export interface ArtSprite {
 export type WatcherSlot = WatcherPose | "sunglasses";
 
 export interface SneakArt {
-  source: "proof" | "injected" | "dev-placeholder";
+  source: "proof" | "injected" | "dev-placeholder" | "courtyard" | "lanterns";
   plate: Record<FieldOrientation, string>;
   watcher: Partial<Record<WatcherSlot, ArtSprite>> & { counting: ArtSprite };
   covers: Record<CoverId, ArtSprite>;
@@ -65,7 +67,7 @@ function sprite(raw: unknown): ArtSprite | null {
   return { url: r.url, w: r.w, h: r.h, anchor: { x: a.x, y: a.y } };
 }
 
-/** Merge an injected art JSON over the placeholders (slot by slot; bad slots ignored). */
+/** Merge an injected art JSON over the supplied base (slot by slot; bad slots ignored). */
 export function mergeArt(base: SneakArt, raw: unknown, source: "proof" | "injected" = "injected"): SneakArt {
   if (!raw || typeof raw !== "object") return base;
   const r = raw as Record<string, unknown>;
@@ -91,6 +93,9 @@ export function mergeArt(base: SneakArt, raw: unknown, source: "proof" | "inject
 /** The proof art file (urls resolved against its folder) merged over `base`;
  *  `base` unchanged when the file is absent or has no usable slot. */
 export async function loadProofArt(base: SneakArt, fetcher?: Parameters<typeof fetchProofJson>[1]): Promise<SneakArt> {
+  // As with the hero, proof art is local sandbox material. A shared scene
+  // has no family, child or approved-avatar binding.
+  if (firebaseEnabled !== false) return base;
   const raw = await fetchProofJson(PROOF_SCENE_ART_URL, fetcher);
   return raw ? mergeArt(base, raw, "proof") : base;
 }
@@ -106,8 +111,8 @@ export function artUrls(art: SneakArt): string[] {
   ].filter((u) => !!u && !u.startsWith("data:"));
 }
 
-export function readSneakArt(storage?: Pick<Storage, "getItem"> | null): SneakArt {
-  const base = devPlaceholderArt();
+export function readSneakArt(storage?: Pick<Storage, "getItem"> | null, base = devPlaceholderArt()): SneakArt {
+  if (firebaseEnabled !== false) return base;
   try {
     const store = storage ?? (typeof localStorage !== "undefined" ? localStorage : null);
     const raw = store?.getItem(SNEAK_ART_KEY);

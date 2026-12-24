@@ -45,16 +45,16 @@ function row(m: number | null, lang: "en" | "he", sneakEnabled = true) {
 /** A2-11 (Guy, 7 Dec 2026): Bottle Lab moved from the Cozy table to the Toybox's glass shelf, and two
  *  of Cozy World's coloured cushions became toys (its makers open from the room's objects).
  *  A2-12: the bottles the Cozy plate draws on its table are a toy again (a sixth Cozy toy, no door). */
-const FULL = { toybox: { activities: 5, doors: 1, toys: 1 }, story: { activities: 2, doors: 2, toys: 3 }, sound: { activities: 2, doors: 0, toys: 7 }, trail: { activities: 7, doors: 0, toys: 3 }, cozy: { activities: 4, doors: 0, toys: 6 } } as const;
-const UNDER_SIX = { ...FULL, toybox: { ...FULL.toybox, activities: 6, toys: 1 }, sound: "hidden", trail: "hidden" } as const;
+const FULL = { toybox: { activities: 5, doors: 1, toys: 1 }, story: { activities: 2, doors: 2, toys: 3 }, sound: { activities: 2, doors: 0, toys: 7 }, trail: { activities: 8, doors: 0, toys: 2 }, cozy: { activities: 4, doors: 0, toys: 6 } } as const;
+const UNDER_SIX = { ...FULL, toybox: { ...FULL.toybox, activities: 7, toys: 1 }, sound: "hidden", trail: "hidden" } as const;
 const NO_ACTIVITY = { toybox: { activities: 0, doors: 1, toys: 1 }, story: { activities: 0, doors: 2, toys: 3 }, sound: "hidden", trail: "hidden", cozy: "hidden" } as const;
 /** Exactly what each child is offered, per room (after the P0 fix). */
-const OLDER = { ...NO_ACTIVITY, toybox: { ...NO_ACTIVITY.toybox, activities: 1 }, story: { ...NO_ACTIVITY.story, activities: 1 }, trail: { ...FULL.trail, activities: 1 } };
+const OLDER = { ...NO_ACTIVITY, toybox: { ...NO_ACTIVITY.toybox, activities: 1 }, story: { ...NO_ACTIVITY.story, activities: 1 }, trail: { ...FULL.trail, activities: 1, toys: 3 } };
 const EXPECTED: Record<string, unknown> = { 60: UNDER_SIX, 72: FULL, 96: FULL, 107: FULL, 108: OLDER, 120: OLDER, unknown: NO_ACTIVITY };
 /** All games sheet: room → tile count (activities + Chaos Garage). */
 const EXPECTED_SHEET: Record<string, Record<string, number>> = {
-  60: { toybox: 9, story: 4, cozy: 4 },
-  72: { toybox: 7, story: 4, sound: 2, trail: 8, cozy: 4 }, 96: { toybox: 7, story: 4, sound: 2, trail: 8, cozy: 4 }, 107: { toybox: 7, story: 4, sound: 2, trail: 8, cozy: 4 },
+  60: { toybox: 10, story: 4, cozy: 4 },
+  72: { toybox: 7, story: 4, sound: 2, trail: 9, cozy: 4 }, 96: { toybox: 7, story: 4, sound: 2, trail: 9, cozy: 4 }, 107: { toybox: 7, story: 4, sound: 2, trail: 9, cozy: 4 },
   108: { toybox: 2, story: 1, trail: 1 }, 120: { toybox: 2, story: 1, trail: 1 }, unknown: { toybox: 1 },
 };
 
@@ -66,7 +66,8 @@ describe("P0 age/locale eligibility matrix (synthetic 60–120 months + unknown,
       const short = valleyGamesFor(child(m), open, NOW);
       const choices = [...short.map(g => g.id), ...sheet.flatMap(s => s.tiles.map(t => t.kind === "activity" ? t.id : "chaos-garage"))];
       expect(new Set(choices).size).toBe(choices.length);
-      expect(choices).toHaveLength(m === null ? 1 : m === 60 ? 20 : m >= 108 ? 4 : 28);
+      expect(choices).toHaveLength(m === null ? 1 : m === 60 ? 21 : m >= 108 ? 4 : 29);
+      expect(choices.includes("find-pep-chock")).toBe(m !== null && m < 108);
       expect(rooms).toEqual(EXPECTED[key]);
       expect(Object.fromEntries(sheet.map((s) => [s.room, s.tiles.length]))).toEqual(EXPECTED_SHEET[key]);
     });
@@ -86,8 +87,8 @@ describe("P0 age/locale eligibility matrix (synthetic 60–120 months + unknown,
     for (const m of MONTHS) expect(row(m, "he")).toEqual(row(m, "en"));
   });
   it("the Sneak switch disables both age-specific entrances without changing other activities", () => {
-    expect(row(60, "en", false).rooms.toybox).toEqual(FULL.toybox);
-    for (const m of [72, 96, 107]) expect((row(m, "en", false).rooms.trail as { activities: number }).activities).toBe(6);
+    expect(row(60, "en", false).rooms.toybox).toEqual({ ...FULL.toybox, activities: 6 });
+    for (const m of [72, 96, 107]) expect((row(m, "en", false).rooms.trail as { activities: number }).activities).toBe(7);
     for (const m of [108, 120, null]) expect(row(m, "en", false)).toEqual(row(m, "en"));
   });
   it("under six stays Toybox, Story and Cozy (KS-01); roomsForAge itself is unchanged (unknown age not guessed young)", () => {
@@ -98,7 +99,7 @@ describe("P0 age/locale eligibility matrix (synthetic 60–120 months + unknown,
   });
   it("the age boundary is exact: 107 months is offered the 6–8 y set, 108 months only the three older games", () => {
     const count = (m: number) => STUDIO3_ROOM_ORDER.reduce((n, room) => n + studio3Spots(room, child(m), "en", {}, NOW).filter((s) => s.target.kind === "activity").length, 0);
-    expect(count(107)).toBe(20);
+    expect(count(107)).toBe(21);
     expect(count(108)).toBe(3);
   });
   it("the cozy-corner quest follows Cozy World: offered 60–107 months, not from 108 months or with no age (Studio3Home gates its rail on it)", () => {

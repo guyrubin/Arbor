@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STUDIO3_ROOM_ORDER, STUDIO3_ROOMS, studio3SpotActivities } from "./studio3Rooms";
+import { STUDIO3_ROOM_ORDER, STUDIO3_ROOMS, studio3SheetSections, studio3Spots, studio3SpotActivities } from "./studio3Rooms";
 import { roomAllowsActivity, roomAllowsView } from "./studioAccess";
 import { VALLEY_GAMES } from "../games/valley/valleyGames";
 import { MAKE_SHEET, decodeOrigin, defaultGameOrigin, encodeOrigin, originFrom, originTarget, originWords, studio3BackOrigin } from "./studio3Origin";
@@ -37,6 +37,18 @@ describe("The two pickers share a destination model with launch, restore and Bac
     }
   });
   for (const [ageMonths, room] of [[60, "toybox"], [71, "toybox"], [72, "trail"]] as const) {
+    it(`keeps the Find Pep & Chock magnifier, picker, restore and Back in one room at ${ageMonths} months`, () => {
+      const child = { age: Math.floor(ageMonths / 12), ageMonths };
+      const other = room === "toybox" ? "trail" : "toybox";
+      for (const lang of ["en", "he"] as const) {
+        const sections = studio3SheetSections(child, lang, { sneakEnabled: false });
+        expect(sections.filter(s => s.tiles.some(t => t.kind === "activity" && t.id === "find-pep-chock")).map(s => s.room)).toEqual([room]);
+        expect(studio3Spots(room, child, lang).find(s => s.key === "magnifier")?.target).toEqual({ kind: "activity", id: "find-pep-chock" });
+      }
+      expect(roomAllowsView("studio-game", "find-pep-chock", [room], child)).toBe(true);
+      expect(roomAllowsView("studio-game", "find-pep-chock", [other], child)).toBe(false);
+      expect(defaultGameOrigin("find-pep-chock", { child })).toEqual({ kind: "inRoom", room });
+    });
     it(`uses the same room for Sneak, its restore guard and Back at ${ageMonths} months`, () => {
       const child = { age: ageMonths === 72 ? 6 : 5, ageMonths };
       expect(roomAllowsView("studio-game", "sneak", [room], child)).toBe(true);

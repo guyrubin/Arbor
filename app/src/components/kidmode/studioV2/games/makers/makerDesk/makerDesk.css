@@ -18,15 +18,19 @@
   position: absolute; inset: 0; overflow: hidden; background: var(--mk-snow); }
 .md-plane { --plane-w: max(100cqi, calc(125cqb * var(--md-ar))); position: absolute; inset-block-end: -5cqb; inset-inline-start: 50%; inline-size: var(--plane-w); aspect-ratio: var(--md-ar); margin-inline-start: calc(var(--plane-w) / -2);
   background: var(--md-art) center / 100% 100% no-repeat; }
+.md-windows { position: absolute; padding: 0; border: 0; overflow: visible; background: transparent; }
 .md-window { position: absolute; padding: 0; border: 0; border-radius: 48% 48% 3% 3% / 22% 22% 2% 2%; background: transparent; transition: background-color .5s var(--studio-ease-soft), backdrop-filter .5s var(--studio-ease-soft); }
-.md-window[data-frost=true] { background: color-mix(in srgb, var(--mk-snow) 62%, transparent); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); box-shadow: inset 0 0 22px color-mix(in srgb, var(--mk-white) 80%, transparent); }
+.md-windows[data-frost=true] .md-window { background: color-mix(in srgb, var(--mk-snow) 62%, transparent); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); box-shadow: inset 0 0 22px color-mix(in srgb, var(--mk-white) 80%, transparent); }
 .md-window--wide { display: none; }
-.md-window:focus-visible, .md-tile:focus-visible, .md-chock:focus-visible, .md-shelf__spot:focus-visible, .md-shelf__thing:focus-visible, .md-planter:focus-visible, .md-lampspot:focus-visible, .md-ayaspot:focus-visible, .md-tool:focus-visible, .md-frontbar:focus-visible { outline: 3px solid var(--studio-teal-ink); outline-offset: 2px; }
+.md-windows:focus-visible, .md-tile:focus-visible, .md-chock:focus-visible, .md-shelf__spot:focus-visible, .md-shelf__thing:focus-visible, .md-planter:focus-visible, .md-lampspot:focus-visible, .md-ayaspot:focus-visible, .md-tool:focus-visible, .md-frontbar:focus-visible { outline: 3px solid var(--studio-teal-ink); outline-offset: 2px; }
 /* A slow bar of daylight across the floor: the one thing in the room that is never still. */
 .md-sunbeam { position: absolute; inset-inline: -20%; inset-block-end: 0; block-size: 34%; pointer-events: none; mix-blend-mode: soft-light;
   background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--mk-white) 70%, transparent) 46%, transparent 62%); animation: md-sun 14s ease-in-out infinite alternate; }
 
 /* ───────────── the TrailBench ───────────── */
+/* Transparent pixels above the lid must not swallow the window button. */
+.md-bench { pointer-events: none; }
+.md-bench button:enabled { pointer-events: auto; }
 .md-bench { position: absolute; inset-inline-start: 50%; inset-block-end: var(--bench-b); inline-size: var(--bench-w); margin-inline-start: calc(var(--bench-w) / -2); aspect-ratio: 753 / 537; z-index: 2; }
 .md-bench__shadow { position: absolute; inset-inline: -3% -4%; inset-block-end: -8%; block-size: 34%; border-radius: 50%; pointer-events: none;
   background: radial-gradient(ellipse at 50% 46%, color-mix(in srgb, var(--mk-shadow) 62%, transparent), color-mix(in srgb, var(--mk-shadow) 26%, transparent) 46%, transparent 70%); filter: blur(5px); }
@@ -183,6 +187,7 @@
 .md-pips i:nth-child(3) { border-radius: 3px; background: var(--mk-poppy); }
 
 /* ───────────── music pads (wide rooms) ───────────── */
+.md-music { display: none; }
 .md-tile { display: none; position: absolute; padding: 0; border: 0; background: transparent; border-radius: 50%; z-index: 3; }
 .md .md-tile img { display: block; inline-size: 100%; block-size: auto; filter: drop-shadow(0 4px 4px color-mix(in srgb, var(--mk-shadow) 30%, transparent)); }
 .md-tile img[data-press=true] { animation: md-squash .4s var(--studio-ease-spring); }
@@ -375,8 +380,12 @@
   .md-plane { --plane-w: max(100cqi, calc(100cqb * var(--md-ar))); inset-block-end: 0; }
   .md-chock { --chock-h: min(40cqb, 21cqi); inset-inline-start: calc(50% - var(--bench-w) * .5 - var(--chock-h) * .8); inset-block-end: 4cqb; }
   .md-shelf { --shelf-w: min(25cqi, 54cqb); inset-inline-end: auto; inset-inline-start: calc(50% + var(--bench-w) * .42); inset-block-end: 3.5cqb; }
-  .md-tile { display: block; inline-size: calc(var(--bench-w) * .13); inset-block-end: 1.2cqb; }
-  .md-tile[data-at="0"] { inset-inline-start: calc(50% - var(--bench-w) * .27); } .md-tile[data-at="1"] { inset-inline-start: calc(50% - var(--bench-w) * .1); inset-block-end: .2cqb; } .md-tile[data-at="2"] { inset-inline-start: calc(50% + var(--bench-w) * .07); }
+  .md-music { display: block; }
+  .md-tile { display: block; min-inline-size: 44px; min-block-size: 44px; inline-size: calc(var(--bench-w) * .13); inset-block-end: 1.2cqb; }
+  .md-tile { --pad-gap: max(48px, var(--bench-w) * .17); }
+  .md-tile[data-at="0"] { inset-inline-start: calc(50% - var(--bench-w) * .1 - var(--pad-gap)); }
+  .md-tile[data-at="1"] { inset-inline-start: calc(50% - var(--bench-w) * .1); inset-block-end: .2cqb; }
+  .md-tile[data-at="2"] { inset-inline-start: calc(50% - var(--bench-w) * .1 + var(--pad-gap)); }
   .md-term { display: grid; grid-template: "screen keys" minmax(0, 1fr) "screen ideas" auto / minmax(0, 1fr) clamp(240px, 30cqi, 380px); padding-inline: clamp(14px, 4cqi, 64px); column-gap: 16px; }
   .md-term__screen { grid-area: screen; } .md-term__keys { grid-area: keys; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; } .md-term__ideas { grid-area: ideas; }
 }
@@ -440,4 +449,13 @@
 }
 @media (min-width: 700px) and (max-width: 1199.98px) and (min-height: 700px) and (orientation: portrait) {
   .md-room { --bench-w: min(124cqi, 78cqb); --bench-b: 14cqb; }
+}
+
+/* Leave the middle window clear when the idle hint replaces the greeting. */
+@container play (max-width: 470px) {
+  .md[data-level=study] .play-stage__hud {
+    grid-template-areas: "coach coach" ". quest" "toast toast" "free free" "dock dock";
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    row-gap: 4px;
+  }
 }

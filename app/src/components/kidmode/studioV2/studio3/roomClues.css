@@ -102,3 +102,22 @@
   .s3-room .s3-room-cue[data-sounding] svg{animation:s3-tune .32s ease-in-out 3}
 }
 @keyframes s3-tune{50%{scale:1.04 .66}}
+
+/* The selected object and its single invitation stay easy to track in a
+   busy room. The raised invitation keeps the measured Play geometry. */
+.s3-room .s3-play > svg {
+  flex: none;
+  fill: var(--studio-action-ink);
+  stroke-width: 1.4;
+}
+.s3-room .s3-play { box-shadow: 0 0 0 3px var(--studio-surface), var(--k-d3); }
+.s3-room :is(.s3-play,.s3-pan,[data-studio3-host-replay]):focus-visible {
+  outline: 3px solid var(--studio-teal-ink);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 4px var(--studio-surface);
+}
+.s3-room .s3-spot:focus-visible .s3-pin[data-door-mark] {
+  background: var(--studio-teal-ink);
+  color: var(--studio-surface);
+  box-shadow: 0 0 0 3px var(--studio-surface), var(--k-d2);
+}

@@ -19,7 +19,7 @@ export type StudioMakerId = typeof STUDIO_MAKERS[number]["id"];
 /** The one authority for "is this a maker". */
 export const STUDIO_MAKER_IDS: readonly StudioMakerId[] = STUDIO_MAKERS.map(m => m.id);
 export function isStudioMakerId(id: string): id is StudioMakerId { return (STUDIO_MAKER_IDS as readonly string[]).includes(id); }
-export type StudioActivityId = HorizonId | StudioMakerId | "river-rescue" | "feelings-forest" | "rhythm-garden" | "memory" | "feelings" | "mimic" | "sound-explorer" | "pattern" | "calm-builder" | "beat" | "puzzle" | "sneak" | "reading" | "adventures" | "pose" | "speech";
+export type StudioActivityId = HorizonId | StudioMakerId | "river-rescue" | "feelings-forest" | "rhythm-garden" | "memory" | "feelings" | "mimic" | "sound-explorer" | "pattern" | "calm-builder" | "beat" | "puzzle" | "find-pep-chock" | "sneak" | "reading" | "adventures" | "pose" | "speech";
 export type StudioLanguage = "en" | "he";
 export interface StudioActivity { id: StudioActivityId; worldId: StudioWorldId; legacyWorldId?: string; ageBands: readonly string[]; languages: readonly StudioLanguage[] }
 export const STUDIO_V2_WORLDS: readonly StudioWorldId[] = ["playbank", "stories", "studio", "feelings"];
@@ -34,6 +34,7 @@ export const STUDIO_V2_ACTIVITIES: readonly StudioActivity[] = [
   { id: "feelings-forest", worldId: "feelings", ageBands: SNEAK_FREEZE_WORLD.ageBands, languages: both },
   { id: "rhythm-garden", worldId: "studio", ageBands: SNEAK_FREEZE_WORLD.ageBands, languages: both },
   legacy("memory", "playbank"), legacy("pattern", "playbank"),
+  { id: "find-pep-chock", worldId: "playbank", ageBands: ["60m", "6-8y"], languages: both },
   { id: "puzzle", worldId: "playbank", ageBands: SNEAK_FREEZE_WORLD.ageBands, languages: both },
   { id: "sneak", worldId: "playbank", legacyWorldId: "sneak", ageBands: SNEAK_FREEZE_WORLD.ageBands, languages: both },
   legacy("reading", "playbank"), legacy("adventures", "playbank"),
@@ -48,7 +49,7 @@ export const STUDIO_V2_ACTIVITIES: readonly StudioActivity[] = [
 /** The child menu is intentionally curated. Legacy routes and keepsakes remain
  * resolvable; overlapping practice tools are not additional game promises. */
 export const STUDIO_GAME_SELECTION: readonly StudioActivityId[] = [
-  "river-rescue", "memory", "pattern", "puzzle", "sneak",
+  "river-rescue", "memory", "pattern", "puzzle", "find-pep-chock", "sneak",
   "feelings-forest", "calm-builder", "rhythm-garden",
   // Guy, 2 Dec 2026 (decision 4): Sound Explorer has a place in the Sound Workshop, so the
   // menu offers it too: every room spot activity is a menu activity (studioCatalog.test.ts).
