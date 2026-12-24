@@ -12,6 +12,8 @@ export interface Studio3CastCopy {
   rooms: Record<Studio3RoomId, Lines>;
   /** The garage's pit crew while building, and their cheer on a run's result. */
   garage: { build: Lines; cheer: Lines };
+  /** On the home, out in the valley: one hello each. */
+  valley: Record<"aya" | "chock" | "pep", string>;
   /** The accessible name of a tappable cast member: "Talk to Bebe". */
   talkTo: (name: string) => string;
 }
@@ -51,6 +53,7 @@ const EN: Studio3CastCopy = {
       gobgob: ["Again! Again!"],
     },
   },
+  valley: { aya: "Hello! I love it here in the valley.", chock: "Woof! I know every path here.", pep: "Woof, woof! Which door shall we open?" },
   talkTo: (name) => `Talk to ${name}`,
 };
 
@@ -89,6 +92,7 @@ const HE: Studio3CastCopy = {
       gobgob: ["עוד פעם! עוד פעם!"],
     },
   },
+  valley: { aya: "שלום! איזה כיף בעמק.", chock: "הב! אני מכיר כאן כל שביל.", pep: "הב הב! איזו דלת פותחים?" },
   talkTo: (name) => `לדבר עם ${name}`,
 };
 

@@ -2,13 +2,13 @@ import { GameRoomIndex, ReturnToIndex, ROOM_MARK } from "./GameRoomIndex";
 import { isHorizon } from "../games/horizon/catalogue";
 import { HorizonTile } from "../games/horizon/HorizonShelf";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ArrowRight, BookOpen, Check, Gamepad2, Palette, RefreshCw, Sparkles, Sticker, X, Footprints, Music2, Lightbulb, Flower2, Mail, Search } from "lucide-react";
+import { ArrowRight, BookOpen, Check, RefreshCw, Sparkles, X, Footprints, Music2, Lightbulb, Flower2, Mail, Search } from "lucide-react";
 import { isYoungBand, openRooms } from "../../kidSession";
 import { kidSessionCopy } from "../../kidSessionCopy";
 import { useArbor } from "../../../../context/ArborContext";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { HERO_NAME_FALLBACK } from "../../../../lib/heroNameFallback";
-import { STUDIO3_CAST_CARDS, STUDIO3_GARAGE, STUDIO3_VALLEY, type Studio3RoomId } from "../../../../lib/studio3Art";
+import { STUDIO3_FELT, STUDIO3_GARAGE, STUDIO3_HOUSES, type Studio3RoomId } from "../../../../lib/studio3Art";
 import { HoldExitButton } from "../../HoldExitButton";
 import { HeroFigure } from "../../hero/HeroFigure";
 import { ArborMascot } from "../../../ui/ArborMascot";
@@ -30,14 +30,22 @@ import { roomAllowsActivity } from "./studioAccess";
 import { studio3Copy } from "./studio3Copy";
 import type { ValleyGame } from "../games/valley/valleyGames";
 import { ValleyGameTile } from "../games/valley/ValleyGameShelf";
+import { ValleyFriends, ValleyLand } from "./ValleyLand";
 import type { StudioOrigin } from "./studio3Origin";
 import { launchValleyMission, valleyFinished, valleyInvite, valleyMissionsFor, valleyTurn, VALLEY_MISSION_ROOM, type ValleyMissionId } from "../missions/discover/valleyMissions";
 import { valleyCopy } from "../missions/discover/valleyCopy";
 import "../studioBase.css";
 import "./studio3.css";
-import "./studio3Discovery.css";
 import "./studio3Home.css";
 
+
+/** Where each house stands, by how many are open: near houses are large and low, far ones small and
+ *  high (studio3Home.css holds one composition per screen shape). Reading order follows the path. */
+const SLOTS = [[], ["far"], ["near-a", "near-b"], ["near-a", "far", "near-b"], ["near-a", "mid-a", "mid-b", "near-b"], ["near-a", "mid-a", "far", "mid-b", "near-b"]] as const;
+/** The gentle step toward a door before its room opens. */
+const ENTER_MS = 280;
+const FELT_VARS = { "--s3-sign": `url("${STUDIO3_FELT.sign}")`, "--s3-paper": `url("${STUDIO3_FELT.paper}")` } as CSSProperties;
+const DockPicture = ({ src }: { src: string }) => <img className="s3-dock__picture" src={src} alt="" draggable={false} decoding="async" />;
 
 /** A tile opened from the All games sheet records this origin, so Back reopens the sheet. */
 const FROM_SHEET: StudioOrigin = { kind: "allGames" };
@@ -206,6 +214,17 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
       lastPicker.current = null;
     }
   }, [pickerOpen, picker]);
+  // Entering a house: the valley leans toward its door, then the room opens.
+  const [door, setDoor] = useState<{ room: Studio3RoomId; x: number; y: number } | null>(null);
+  const doorTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(doorTimer.current), []);
+  const enter = (room: Studio3RoomId, house?: HTMLElement) => {
+    if (door) return;
+    if (!house || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { onRoom(room); return; }
+    const box = house.getBoundingClientRect(), home = house.closest(".s3-home")!.getBoundingClientRect();
+    setDoor({ room, x: box.x - home.x + box.width / 2, y: box.y - home.y + box.height * .7 });
+    doorTimer.current = setTimeout(() => { setDoor(null); onRoom(room); }, ENTER_MS);
+  };
   // The hero fills its stage: the figure is drawn at 260 x 330 and scaled to the stage's
   // measured box, so it is never a small figure lost in the sky or cut by the dock.
   const stageRef = useRef<HTMLDivElement>(null);
@@ -284,13 +303,10 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
     if ((e.target as Element | null)?.closest?.("[data-kid-plan-tried]")) return;
     onKidPiecePointerDown(e);
   };
-  return <section className="studio-v2 s3-home" dir={lang === "he" ? "rtl" : "ltr"} data-studio-home="" data-studio3-home="" data-s3-rail={railKind} data-s3-avatar={avatar} data-s3-sheet={pickerOpen ? "open" : undefined} onKeyDown={(event) => { if (pickerOpen && event.key === "Escape") { event.stopPropagation(); setPicker(null); } }} data-s3-young={young ? "" : undefined} data-s3-places={rooms.length} onPointerDownCapture={onHomePiecePointerDown}>
-    <div className="s3-home__sky" aria-hidden="true">
-      <picture>
-        <source media="(max-width: 640px), (orientation: portrait)" srcSet={`${STUDIO3_VALLEY.tall480} 480w, ${STUDIO3_VALLEY.tall} 1024w`} sizes="100vw" />
-        <img src={STUDIO3_VALLEY.wide480} srcSet={`${STUDIO3_VALLEY.wide480} 480w, ${STUDIO3_VALLEY.wide} 1536w`} sizes="100vw" alt="" draggable={false} decoding="async" fetchPriority="high" />
-      </picture>
-    </div>
+  const slots = SLOTS[Math.min(rooms.length, 5)];
+  return <section className="studio-v2 s3-home" dir={lang === "he" ? "rtl" : "ltr"} data-studio-home="" data-studio3-home="" data-s3-rail={railKind} data-s3-avatar={avatar} data-s3-evening={evening ? "" : undefined} data-s3-sheet={pickerOpen ? "open" : undefined} data-s3-entering={door?.room} onKeyDown={(event) => { if (pickerOpen && event.key === "Escape") { event.stopPropagation(); setPicker(null); } }} data-s3-young={young ? "" : undefined} data-s3-places={rooms.length} onPointerDownCapture={onHomePiecePointerDown}
+    style={door ? { ...FELT_VARS, "--door": `${Math.round(door.x)}px ${Math.round(door.y)}px` } as CSSProperties : FELT_VARS}>
+    <ValleyLand evening={evening} />
     <header className="s3-home__header">
       <h1 className="s3-home__hello" data-hop={hop > 0} data-s3-title={handedOver ? "where-to" : "hello"}>{handedOver ? copy.mapTitle : <bdi>{copy.hello(name)}</bdi>}</h1>
       <div className="s3-home__hud">{hud}<HoldExitButton onExit={onExit} /></div>
@@ -315,24 +331,29 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
       </div>
     </div>
     {rooms.length > 0 && <nav className="s3-home__places" aria-label={copy.whereTo}>
-      {/* One card per open room (P0, 6 Dec): a room whose only offer is a door (the bookshelf, the
-          garage) keeps its card; openRooms already hid any room with nothing to open. */}
+      {/* One house per open room (P0, 6 Dec): a room whose only offer is a door (the bookshelf, the
+          garage) keeps its house; openRooms already hid any room with nothing to open. */}
       {rooms.map((room, i) => {
         const Mark = ROOM_MARK[room];
-        return <button key={room} type="button" className="s3-place" data-studio3-portal={room} data-suggested={suggested === room || undefined} aria-describedby={suggested === room ? "s3-guide-line" : undefined} style={{ animationDelay: `${i * 60}ms` }} onClick={() => onRoom(room)}>
-          <span className="s3-place__art" aria-hidden="true" data-s3-cast={room}>
+        const house = STUDIO3_HOUSES[room];
+        return <button key={room} type="button" className="s3-place" data-studio3-portal={room} data-slot={slots[i]} data-suggested={suggested === room || undefined} data-entering={door?.room === room || undefined}
+          aria-describedby={suggested === room ? "s3-guide-line" : undefined} style={{ "--ar": house.aspect, "--i": i } as CSSProperties} onClick={event => enter(room, event?.currentTarget)}>
+          <span className="s3-place__art" aria-hidden="true">
             <Mark className="s3-place__fallback" aria-hidden="true" />
-            <img onError={event => { event.currentTarget.hidden = true; }} onLoad={event => { event.currentTarget.hidden = false; }} src={STUDIO3_CAST_CARDS[room].src480} srcSet={`${STUDIO3_CAST_CARDS[room].src480} 480w, ${STUDIO3_CAST_CARDS[room].src} 1536w`} sizes="(max-width: 760px) 33vw, 360px" alt="" draggable={false} decoding="async" style={{ objectPosition: STUDIO3_CAST_CARDS[room].position }} /></span>
-          <span className="s3-place__text"><strong>{copy.rooms[room].title}</strong><small>{copy.tags[room]}</small></span>
+            <img onError={event => { event.currentTarget.hidden = true; }} onLoad={event => { event.currentTarget.hidden = false; }} src={house.src} alt="" draggable={false} decoding="async" />
+            {evening && house.lights.map(([x, y, w]) => <i key={`${x}-${y}`} className="s3-place__light" style={{ left: `${x}%`, top: `${y}%`, width: `${w}%` }} />)}
+          </span>
+          <span className="s3-place__text"><strong>{copy.rooms[room].title}</strong></span>
           {suggested === room ? <span className="s3-place__cue" aria-hidden="true">
             {MissionIcon ? <MissionIcon size={21} /> : sproutHint.key === "sneak" ? <Footprints size={21} /> : <Mark size={21} />}
           </span> : null}
         </button>;
       })}
     </nav>}
+    <ValleyFriends childId={childProfile.id} lang={lang} />
     {pickerOpen && <div key={picker} className="s3-sheet" id={makeOpen ? "s3-make" : "s3-all-games"} role="region" aria-label={makeOpen ? session.dock.make : copy.dock.all}>
       <div className="s3-sheet__head">
-        <h2>{makeOpen ? <Palette aria-hidden="true" /> : <Gamepad2 aria-hidden="true" />}{makeOpen ? session.dock.make : copy.dock.all}</h2>
+        <h2><DockPicture src={makeOpen ? STUDIO3_FELT.dock.make : STUDIO3_FELT.dock.games} />{makeOpen ? session.dock.make : copy.dock.all}</h2>
         <button type="button" className="s3-sheet__close" ref={sheetClose} onClick={() => setPicker(null)}><X size={22} aria-hidden="true" /><span>{copy.dock.close}</span></button>
       </div>
       <GameRoomIndex sections={sections} lang={lang} make={makeOpen} />
@@ -340,7 +361,7 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
         const Mark = ROOM_MARK[room];
         return <section key={room} className="s3-sheet__room" data-studio3-sheet-room={room} aria-label={copy.rooms[room].title}>
           <div className="s3-game-heading">
-            <h3 id={`s3-games-${room}`} tabIndex={sections.length > 1 ? -1 : undefined}><span className="s3-sheet__badge" aria-hidden="true"><Mark size={22} /></span><span>{copy.rooms[room].title}</span></h3>
+            <h3 id={`s3-games-${room}`} tabIndex={sections.length > 1 ? -1 : undefined}><span className="s3-sheet__badge" aria-hidden="true"><Mark size={22} /><img src={STUDIO3_HOUSES[room].src} alt="" draggable={false} decoding="async" loading="lazy" /></span><span>{copy.rooms[room].title}</span></h3>
             {sections.length > 1 && <ReturnToIndex room={room} lang={lang} />}
           </div>
           <div className="s3-sheet__tiles">
@@ -386,7 +407,7 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
       <section className="s3-rail s3-rail--quest" aria-label={questCopy.title} aria-busy={!quest.loaded}>
         <button type="button" className="s3-rail__quest" data-studio-open-quest="" data-fresh={freshQuest || undefined} onClick={onQuest}>
           <span className="s3-rail__thumb" aria-hidden="true">
-            <img src={STUDIO3_CAST_CARDS.cozy.src480} alt="" draggable={false} decoding="async" style={{ objectPosition: STUDIO3_CAST_CARDS.cozy.position }} />
+            <img data-s3-house="" src={STUDIO3_HOUSES.cozy.src} alt="" draggable={false} decoding="async" />
           </span>
           {/* The rail's name is the quest's own title (no kicker repeating it); the line under it is
               the next step, the loading line, or the ending. T7: no count; the dots show the way. */}
@@ -399,11 +420,11 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
     ) : null}
     <nav className="s3-dock" aria-label={copy.mapTitle}>
       {hasGames && <button type="button" ref={gamesButton} className="s3-dock__mini" data-studio3-all="" aria-expanded={allOpen} aria-controls="s3-all-games"
-        aria-label={copy.dock.all} onClick={() => setPicker(allOpen ? null : "games")}><Gamepad2 size={24} aria-hidden="true" /><span>{nav.games}</span></button>}
+        aria-label={copy.dock.all} onClick={() => setPicker(allOpen ? null : "games")}><DockPicture src={STUDIO3_FELT.dock.games} /><span>{nav.games}</span></button>}
       {hasMakers && <button type="button" ref={makeButton} className="s3-dock__mini" data-studio3-make="" aria-expanded={makeOpen} aria-controls="s3-make"
-        aria-label={session.dock.make} onClick={() => setPicker(makeOpen ? null : "make")}><Palette size={24} aria-hidden="true" /><span>{nav.make}</span></button>}
-      <button type="button" className="s3-dock__mini" data-studio3-read="" onClick={onBooks}><BookOpen size={24} aria-hidden="true" /><span>{copy.dock.read}</span></button>
-      <button type="button" className="s3-dock__mini" data-studio-open-collection="" aria-label={`${nav.mine} · ${names.collection}`} onClick={onCollection}><Sticker size={24} aria-hidden="true" /><span>{nav.mine}</span></button>
+        aria-label={session.dock.make} onClick={() => setPicker(makeOpen ? null : "make")}><DockPicture src={STUDIO3_FELT.dock.make} /><span>{nav.make}</span></button>}
+      <button type="button" className="s3-dock__mini" data-studio3-read="" onClick={onBooks}><DockPicture src={STUDIO3_FELT.dock.books} /><span>{copy.dock.read}</span></button>
+      <button type="button" className="s3-dock__mini" data-studio-open-collection="" aria-label={`${nav.mine} · ${names.collection}`} onClick={onCollection}><DockPicture src={STUDIO3_FELT.dock.mine} /><span>{nav.mine}</span></button>
     </nav>
   </section>;
 }

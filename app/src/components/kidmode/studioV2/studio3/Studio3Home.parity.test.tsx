@@ -106,7 +106,7 @@ const noop = () => {};
 const valley = (over: Partial<React.ComponentProps<typeof Studio3Home>> = {}) => renderToStaticMarkup(<Studio3Home onRoom={noop} onGarage={noop} onWorld={noop} onCollection={noop} onBooks={noop} onExit={noop} onQuest={noop} {...over} />);
 const legacyHome = () => renderToStaticMarkup(<StudioHome onWorld={noop} onCollection={noop} onQuest={noop} onExit={noop} />);
 const button = (attr: string) => h.buttons.find((b) => b[attr] !== undefined) as { onClick: () => void } | undefined;
-const childFacing = (html: string) => [strip(html), ...[...html.matchAll(/\s(?:aria-label|title|alt|aria-valuetext)="([^"]*)"/g)].map((m) => m[1])].join(" ");
+const childFacing = (html: string) => [strip(html), ...[...html.matchAll(/\s(?:aria-label|title|alt|aria-valuetext)="([^"]*)"/g)].map((m) => m[1].replace(/&[a-z#0-9]+;/gi, " "))].join(" ");
 
 beforeEach(() => {
   h.rows = []; h.quest = []; h.made = []; h.madeState = { confirmed: true, error: false, current: true }; h.age = 4; h.band = false; h.books = []; h.evening = false; h.lang = "en"; h.buttons = []; h.roots = []; h.loaded = { books: true, studioQuestProgress: true };

@@ -1,5 +1,5 @@
 import { Armchair, ArrowUp, Blocks, BookOpen, Music2, Search } from "lucide-react";
-import { STUDIO3_CAST_CARDS, type Studio3RoomId } from "../../../../lib/studio3Art";
+import { STUDIO3_HOUSES, type Studio3RoomId } from "../../../../lib/studio3Art";
 import { studio3Copy } from "./studio3Copy";
 import "./gameRoomIndex.css";
 
@@ -40,7 +40,6 @@ export function GameRoomIndex({ sections, lang, make = false }: {
   const { rooms } = studio3Copy(lang);
   return <nav className="s3-game-index" aria-label={make ? (lang === "he" ? "יצירה לפי חדר" : "Make by room") : (lang === "he" ? "משחקים לפי חדר" : "Games by room")}>
     {sections.map(({ room }, index) => {
-      const portal = STUDIO3_CAST_CARDS[room];
       const Mark = ROOM_MARK[room];
       const target = `s3-games-${room}`;
       return <button key={room} type="button" id={`s3-jump-${room}`} aria-controls={target} aria-label={`${shortName[lang][room]} · ${rooms[room].title}`}
@@ -52,7 +51,7 @@ export function GameRoomIndex({ sections, lang, make = false }: {
           event.currentTarget.parentElement?.querySelectorAll("button")[next]?.focus();
         }}
         onClick={event => moveWithinPicker(event.currentTarget, target)}>
-        <span className="s3-game-index__scene" aria-hidden="true"><Mark size={20} /><img src={portal.src480} style={{ objectPosition: portal.position }} alt="" draggable={false} decoding="async" onError={event => { event.currentTarget.hidden = true; }} /></span>
+        <span className="s3-game-index__scene" aria-hidden="true"><Mark size={20} /><img src={STUDIO3_HOUSES[room].src} alt="" draggable={false} decoding="async" onError={event => { event.currentTarget.hidden = true; }} /></span>
         <span>{shortName[lang][room]}</span>
       </button>;
     })}

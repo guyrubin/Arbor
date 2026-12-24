@@ -1,88 +1,16 @@
-.s3-game-index {
-  display: flex;
-  flex: none;
-  gap: 8px;
-  overflow-x: auto;
-  overscroll-behavior-inline: contain;
-  scroll-snap-type: inline proximity;
-  padding: 5px;
-  margin: -5px;
-}
-.s3-game-heading, .s3-game-index button, .s3-game-return {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.s3-game-heading { justify-content: space-between; }
-.s3-game-index button, .s3-game-return {
-  justify-content: center;
-  min-block-size: max(var(--kid-touch, 48px), 48px);
-  border: 1px solid var(--studio-line);
-  border-radius: var(--k-r-pill);
-  background: var(--studio-surface);
-  color: var(--studio-teal-ink);
-  font-weight: 800;
-  font-size: 15px;
-  line-height: 1.15;
-  box-shadow: var(--k-d1);
-}
-.s3-game-index button {
-  flex: 1 0 auto;
-  padding: 4px 12px;
-  padding-inline-start: 5px;
-  scroll-snap-align: start;
-  white-space: nowrap;
-}
-.s3-game-index__scene {
-  inline-size: 36px;
-  block-size: 36px;
-  border-radius: 50%;
-  position: relative; display: grid; place-items: center; overflow: hidden; background: var(--studio-teal-soft);
-}
-.s3-game-return { flex: none; min-inline-size: max(var(--kid-touch, 48px), 48px); }
-.s3-game-index button:active, .s3-game-return:active { background: var(--studio-mist); }
-.s3-game-heading h3:focus-visible, .s3-game-index button:focus-visible, .s3-game-return:focus-visible {
-  outline: 3px solid var(--studio-teal-ink);
-  outline-offset: 2px;
-}
-@media (max-width: 640px) {
-  .s3-game-index { gap: 5px; }
-  .s3-game-index button {
-    flex: 1 1 0;
-    min-inline-size: 48px;
-    flex-direction: column;
-    border-radius: var(--k-r-sm);
-    padding: 3px 1px 5px;
-    gap: 3px;
-    font-size: 14px;
-  }
-  .s3-game-index__scene { inline-size: 100%; block-size: 38px; border-radius: 11px; }
-}
-.s3-game-index__scene img:not([hidden]) {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-}
-.s3-game-index button:is(:focus-visible,:hover), .s3-game-return:is(:focus-visible,:hover) {
-  color: var(--studio-teal-ink);
-  background: var(--studio-teal-soft);
-  border-color: var(--studio-teal);
-}
-.s3-game-heading h3 { scroll-margin-block-start: 5px; }
-.s3-home .s3-game-heading .s3-sheet__badge {
-  display: grid;
-  place-items: center;
-  inline-size: 36px;
-  block-size: 36px;
-  border-radius: 12px;
-  color: var(--studio-teal-ink);
-  background: var(--studio-teal-soft);
-  box-shadow: inset 0 -2px 0 var(--studio-line);
-}
-@media (min-width: 641px) {
-  .s3-game-index button { font-size: 16px; gap: 12px; }
-  .s3-game-index__scene { inline-size: 50px; block-size: 42px; border-radius: 14px; }
-  .s3-game-index button { border-radius: 18px; }
-}
+/* The rooms, as their little houses: a row to jump by, the same picture the child tapped in the valley. */
+.s3-game-index{display:flex;gap:clamp(4px,1vw,14px);padding:5px;margin:-5px;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:none}
+.s3-game-heading,.s3-game-return{display:flex;align-items:center;gap:8px}
+.s3-game-heading{justify-content:space-between}
+.s3-home .s3-game-index button{
+  flex:1 1 0;min-inline-size:48px;min-block-size:max(var(--kid-touch,48px),48px);
+  display:flex;flex-direction:column;align-items:center;gap:3px;padding:3px 2px;border:0;border-radius:20px;
+  color:var(--studio-ink);background:none;font-size:clamp(14px,1.4vw,18px);font-weight:900;line-height:1.15;white-space:nowrap;cursor:pointer}
+.s3-game-index__scene{position:relative;display:grid;place-items:center;inline-size:100%;block-size:clamp(46px,11vh,92px);color:var(--studio-teal-ink)}
+.s3-game-index__scene img{position:absolute;inset:0;inline-size:100%;block-size:100%;object-fit:contain;transition:transform .2s var(--studio-ease-spring)}
+.s3-game-index__scene img[hidden]{display:none}
+.s3-game-index button:active .s3-game-index__scene img{transform:scale(1.06,.9)}
+.s3-game-return{flex:none;justify-content:center;min-inline-size:max(var(--kid-touch,48px),48px);min-block-size:max(var(--kid-touch,48px),48px);border:0;border-radius:50%;color:var(--studio-teal-ink);background:var(--studio-surface);box-shadow:var(--k-d1)}
+.s3-game-return:is(:active,:hover),.s3-home .s3-game-index button:hover{background:var(--studio-teal-soft)}
+.s3-home :is(.s3-game-heading h3,.s3-game-index button,.s3-game-return):focus-visible{outline:3px solid var(--studio-teal-ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.s3-game-index__scene img{transition:none}}

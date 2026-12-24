@@ -77,17 +77,28 @@ function find(file: string, selector: string, prop: string, pick: (media: string
 const tabletOnly = (media: string) => media !== "" && DEVICE.every((b) => !matches(media, b));
 
 describe("wave 7 tablet fixes: on the tablets, never on a phone or the desktop", () => {
-  it("Studio home: on an upright tablet the place cards keep their height and Sprout's stage takes the rest", () => {
-    const r = find("studio3/studio3.css", ".s3-home__main", "grid-template-rows", (m) => /min-width:761px/.test(m));
-    expect(r.decls["grid-template-rows"]).toMatch(/^minmax\(\d+px,1fr\) max-content$/);
-    for (const b of PORTRAIT_TABLETS) expect(matches(r.media, b)).toBe(true);
-    expect(tabletOnly(r.media)).toBe(true);
+  /** The value a device box ends up with: the last matching rule in the file wins (one selector, one weight). */
+  const settled = (selector: string, prop: string, box: { w: number; h: number }) =>
+    rules(read("studio3/studio3Home.css")).filter((r) => r.selectors.includes(selector) && prop in r.decls && (r.media === "" || matches(r.media, box))).at(-1)?.decls[prop];
+
+  it("Studio home: on an upright tablet the valley takes the height, the ticket's slot is kept and the plaza stays free for the host", () => {
+    for (const b of PORTRAIT_TABLETS) {
+      // The ticket's row has a fixed size, so the houses never move when the plan arrives.
+      expect(settled(".studio-v2.s3-home", "grid-template", b)).toMatch(/"main" minmax\(0,1fr\) "rail" calc\(var\(--s3-ticket-h\) \+ 8px\)/);
+      // The stage starts below the front houses' feet.
+      const stageTop = parseFloat(settled(".s3-home", "--sy", b)!);
+      for (const slot of ["near-a", "near-b"]) expect(parseFloat(settled(`[data-slot=${slot}]`, "--y", b)!)).toBeLessThan(stageTop);
+    }
+    // Never the phone's narrower composition, never the wide one.
+    const wide = settled(".s3-home", "--sw", { w: 1280, h: 800 });
+    for (const b of PORTRAIT_TABLETS) expect(settled(".s3-home", "--sw", b)).not.toBe(wide);
   });
 
-  it("All games: three tiles a row on an upright tablet", () => {
-    const r = find("studio3/studio3.css", ".s3-sheet__tiles", "grid-template-columns", (m) => /min-width:761px/.test(m));
-    expect(r.decls["grid-template-columns"]).toBe("repeat(3,minmax(0,1fr))");
-    expect(tabletOnly(r.media)).toBe(true);
+  it("All games: three pictures a row on an upright tablet, two on a phone, five on a wide screen; a short last row is centred", () => {
+    for (const b of PORTRAIT_TABLETS) expect(settled(".s3-sheet__room", "--cols", b)).toBe("3");
+    expect(settled(".s3-sheet__room", "--cols", { w: 390, h: 844 })).toBe("2");
+    for (const b of [{ w: 1024, h: 768 }, { w: 1280, h: 800 }]) expect(settled(".s3-sheet__room", "--cols", b)).toBe("5");
+    expect(settled(".s3-sheet__tiles", "justify-content", { w: 768, h: 1024 })).toBe("center");
   });
 
   it("Sound room: the crew stand below the kid bar where the bar's name reaches the middle", () => {
