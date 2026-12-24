@@ -31,6 +31,7 @@ export const SHARED_NARRATION_SETS: Readonly<Record<string, string>> = {
   "five-smooth-stones": "shared-v3",
   "festival-of-many-flowers": "studio-v1",
   "best-thing-ever": "studio-v1",
+  "cloud-who-held-it-in": "studio-v1",
   "a-tiny-seed": "studio-v1",
   "last-little-sound": "studio-v1",
   "echo-map": "studio-v1",

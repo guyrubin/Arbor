@@ -6,6 +6,7 @@ import type { ReadMode } from "./readMode";
 // journal or decision is interpolated, transmitted or kept as a preference.
 const lookAgain: Readonly<Record<string, BookLabel>> = {
   "festival-of-many-flowers": { en: "Who is waiting in the back row?", he: "מי מחכה בשורה האחרונה?" },
+  "cloud-who-held-it-in": { en: "Who moves over first?", he: "מי זז ראשון הצידה?" },
   "best-thing-ever": { en: "What will Muzi build this time?", he: "מה מוזי יבנה הפעם?" },
   "a-tiny-seed": { en: "Where do the roots go?", he: "לאן צומחים השורשים?" },
   "last-little-sound": { en: "Can you spot the tiny key?", he: "איפה המפתח הקטן?" },

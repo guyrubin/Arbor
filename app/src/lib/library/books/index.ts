@@ -9,12 +9,14 @@ import { fiveSmoothStones, fiveSmoothStonesPlates } from "./fiveSmoothStones";
 import { festivalOfManyFlowers, festivalOfManyFlowersPlates } from "./festivalOfManyFlowers";
 import { lastLittleSound, lastLittleSoundPlates } from "./lastLittleSound";
 import { bestThingEver, bestThingEverPlates } from "./bestThingEver";
+import { cloudWhoHeldItIn, cloudWhoHeldItInPlates } from "./cloudWhoHeldItIn";
 import { echoMap, echoMapPlates } from "./echoMap";
 import { aTinySeed, aTinySeedPlates } from "./aTinySeed";
 
 export const LIBRARY_BOOKS: Readonly<Record<string, Book>> = {
   [fiveSmoothStones.id]: fiveSmoothStones,
   [festivalOfManyFlowers.id]: festivalOfManyFlowers,
+  [cloudWhoHeldItIn.id]: cloudWhoHeldItIn,
   [aTinySeed.id]: aTinySeed,
   [echoMap.id]: echoMap,
   [bestThingEver.id]: bestThingEver,
@@ -32,6 +34,7 @@ export const FIXTURE_BOOKS: Readonly<Record<string, Book>> = {
 export const BOOK_PLATES: Readonly<Record<string, PlateTable>> = {
   [fiveSmoothStones.id]: fiveSmoothStonesPlates,
   [festivalOfManyFlowers.id]: festivalOfManyFlowersPlates,
+  [cloudWhoHeldItIn.id]: cloudWhoHeldItInPlates,
   [aTinySeed.id]: aTinySeedPlates,
   [echoMap.id]: echoMapPlates,
   [bestThingEver.id]: bestThingEverPlates,
@@ -45,6 +48,7 @@ const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k)
  * Each title can be withdrawn independently without removing its files or bookmarks. */
 export const STOCK_EDITIONS: Readonly<Record<string, { from: number; until: number; enabled: boolean }>> = {
   "festival-of-many-flowers": { from: 60, until: 108, enabled: true },
+  "cloud-who-held-it-in": { from: 60, until: 108, enabled: true },
   "best-thing-ever": { from: 48, until: 84, enabled: true },
   "a-tiny-seed": { from: 72, until: 108, enabled: true },
   "last-little-sound": { from: 36, until: 72, enabled: true },

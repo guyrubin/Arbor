@@ -9,7 +9,7 @@ import { readingInvitation } from "./readingInvitations";
 
 const now = new Date(2026, 11, 13, 12);
 const ids = (months: number) => stockLibraryBookEntries({ age: Math.floor(months / 12), ageMonths: months, ageMonthsAsOf: "2026-12-13" }, now).map(e => e.book.id);
-const [festival, muzi, seed, sound, echo] = ["festival-of-many-flowers", "best-thing-ever", "a-tiny-seed", "last-little-sound", "echo-map"];
+const [festival, cloud, muzi, seed, sound, echo] = ["festival-of-many-flowers", "cloud-who-held-it-in", "best-thing-ever", "a-tiny-seed", "last-little-sound", "echo-map"];
 
 describe("published Studio editions", () => {
   it("uses whole birthdays including the 6/7 boundary inside the same school band", () => {
@@ -17,10 +17,12 @@ describe("published Studio editions", () => {
     expect(ids(35)).toEqual([]);
     expect(ids(36)).toEqual([sound]);
     expect(ids(48)).toEqual([muzi, sound]);
-    expect(ids(60)).toEqual([festival, muzi, sound]);
-    expect(ids(72)).toEqual([festival, muzi, seed]);
-    expect(ids(83)).toEqual([festival, muzi, seed]);
-    expect(ids(84)).toEqual([festival, seed]);
+    expect(ids(59)).toEqual([muzi, sound]);
+    expect(ids(60)).toEqual([festival, cloud, muzi, sound]);
+    expect(ids(72)).toEqual([festival, cloud, muzi, seed]);
+    expect(ids(83)).toEqual([festival, cloud, muzi, seed]);
+    expect(ids(84)).toEqual([festival, cloud, seed]);
+    expect(ids(107)).toEqual([festival, cloud, seed]);
     expect(ids(108)).toEqual([echo]);
     expect(ids(155)).toEqual([echo]);
     expect(ids(156)).toEqual([]);
@@ -36,7 +38,7 @@ describe("published Studio editions", () => {
     expect(stockBookAssets("five-smooth-stones", "en").narration.files).toEqual({});
   });
 
-  for (const id of [festival, muzi, seed, sound, echo]) {
+  for (const id of [festival, cloud, muzi, seed, sound, echo]) {
     it(id + " resolves every spoken line without a profile or remote voice service", () => {
       const book = publishedBook(id)!;
       for (const folder of VOICE_FOLDERS) {

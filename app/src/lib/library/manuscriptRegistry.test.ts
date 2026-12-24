@@ -40,6 +40,7 @@ const key = (h: LintHit) => `${h.rule} ${h.pageId} ${h.lang}`;
 const ALLOWLIST: Readonly<Record<string, readonly { key: string; since: string; reason: string }[]>> = {
   "five-smooth-stones": [],
   "festival-of-many-flowers": [],
+  "cloud-who-held-it-in": [],
   "a-tiny-seed": [],
   "echo-map": [],
   "best-thing-ever": [],

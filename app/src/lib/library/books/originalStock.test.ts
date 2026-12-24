@@ -7,12 +7,14 @@ import { bookPictureBriefs, lintManuscript, manuscriptBand } from "../manuscript
 import { bookNarrationFiles, isNameBearing } from "../narrationFiles";
 import { bookPlateFindings } from "../platePolicy";
 import { togetherPrompt } from "../readMode";
+import { cloudWhoHeldItIn, cloudWhoHeldItInPlates } from "./cloudWhoHeldItIn";
 import { echoMap, echoMapPlates } from "./echoMap";
 import { lastLittleSound, lastLittleSoundPlates } from "./lastLittleSound";
 
 const stock = [
   { book: lastLittleSound, plates: lastLittleSoundPlates },
   { book: echoMap, plates: echoMapPlates },
+  { book: cloudWhoHeldItIn, plates: cloudWhoHeldItInPlates },
 ];
 
 for (const { book, plates } of stock) describe(book.id, () => {
@@ -106,4 +108,55 @@ it("the visual route builds out then back even in silence, and the same three no
   expect(visible(0)).toEqual([]);
   expect(visible(1)).toEqual(["outward", "signal"]);
   expect(visible(2)).toEqual(["outward", "signal", "return", "hollow-strip"]);
+});
+
+describe("The Cloud Who Held It In", () => {
+  const book = cloudWhoHeldItIn;
+  const page = (id: string) => allBookPages(book).find(p => p.id === id)!;
+  const states = (id: string) => pageArtStates(page(id), key => !!cloudWhoHeldItInPlates[key]);
+  const shown = (id: string, at: number) => page(id).overlays!.map(o => o.id).filter(key => !overlayHiddenAt(states(id), at, key));
+
+  it("turns on company: the cloud comes down by itself, and no page there asks the reader to do anything", () => {
+    for (const id of ["p6", "p11"]) {
+      expect(page(id).repair, id).toBeUndefined();
+      expect(states(id).some(s => s.waitForTap), id).toBe(false);
+      expect(shown(id, 1), id).toEqual(expect.arrayContaining(["cloud-far", "chock-near", "pep", "aya"]));
+      expect(shown(id, 1), id).not.toContain("cloud-down");
+      expect(shown(id, 2), id).toEqual(expect.arrayContaining(["cloud-down", "chock-over", "pep", "aya"]));
+      expect(shown(id, 2), id).not.toEqual(expect.arrayContaining(["cloud-far"]));
+      expect(shown(id, 2), id).not.toEqual(expect.arrayContaining(["chock-near"]));
+      expect(timerDelay(states(id), 1, true), id).toBeGreaterThanOrEqual(3000);
+    }
+  });
+
+  it("ends on what Chock did the first time, in both languages, and never says what it means", () => {
+    const moved = { en: "Chock moved over.", he: "צ׳וק זז קצת הצידה." };
+    for (const lang of ["en", "he"] as const) {
+      expect(JSON.stringify(page("p6").text[lang])).toContain(moved[lang]);
+      expect(JSON.stringify(book.pages.at(-1)!.closing![lang]).replace(/["\]}]+$/, "").endsWith(moved[lang])).toBe(true);
+    }
+    const told = allBookPages(book).map(p => p.text.en).join(" ").toLowerCase();
+    expect(told).not.toMatch(/\b(feelings?|sad|scared|afraid|lonely|brave|okay to|learned|lesson)\b/);
+  });
+
+  it("each idea leaves the cloud as full as before, and the other two get tried on the way back", () => {
+    const echo = page(book.rejoinPageId).echo!;
+    expect(page(book.rejoinPageId).text.en).toBe("Not one drop.");
+    expect(echo.a.en).not.toContain("squeezed");
+    expect(echo.b.en).not.toContain("tickled");
+    expect(echo.c.en).not.toContain("sang");
+  });
+
+  it("the rain starts with one drop, and each further drop waits for the reader", () => {
+    expect(states("p8").slice(1).map(s => s.waitForTap)).toEqual([true, true]);
+    const landed = [1, 2, 3].map(at => shown("p8", at).filter(key => /^(drop|wet)-/.test(key)).length);
+    expect(landed).toEqual([1, 2, 3]);
+  });
+
+  it("draws the friends only from shipped cut-outs and paints no one into its own files", () => {
+    for (const p of [book.cover, ...allBookPages(book)]) for (const o of p.overlays ?? []) {
+      const friend = /^(aya|chock|pep)(-(near|over|waits|wet))?$/.test(o.id);
+      expect(o.file.startsWith(friend ? "/visuals/studio-v2/" : `/visuals/books/${book.id}/overlays/`), `${p.id}/${o.id}`).toBe(true);
+    }
+  });
 });

@@ -61,6 +61,9 @@ def english(models):
             "wæŋɡˈɑːɹɹi": "wɑːŋɡˈɑːɹi",
             "mˈɑːɾaɪ": "mɑːθˈaɪ",
             "tˈɪaɪɪŋ": "tˈiːŋ",
+            "pˌiːˌɑːɹɹˈɑːɹɹˌɑːɹɹˌɛmpˈiː": "pɹˈʌmp",
+            "ˈoʊˈoʊˈoʊuːˌoʊ": "ˈaʊ ˈaʊ aʊwˈuː",
+            "lˌæ lˌæ lˈææə": "lˈɑː lˈɑː lˈɑːː",
         }.items():
             phones = phones.replace(default, spoken)
         if not 0 < len(phones) <= 500:

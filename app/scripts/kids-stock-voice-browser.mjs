@@ -26,7 +26,7 @@ const base = "http://127.0.0.1:" + server.address().port;
 const browser = await chromium.launch({ args: ["--disable-dev-shm-usage"] });
 const report = [];
 try {
-  for (const id of ["festival-of-many-flowers", "best-thing-ever", "a-tiny-seed", "last-little-sound", "echo-map"]) {
+  for (const id of ["festival-of-many-flowers", "cloud-who-held-it-in", "best-thing-ever", "a-tiny-seed", "last-little-sound", "echo-map"]) {
     if (process.argv[2] && !process.argv.slice(2).includes(id)) continue;
     for (const lang of ["en", "he"]) {
       const viewport = lang === "en" ? { width: 320, height: 568 } : { width: 1024, height: 768 };

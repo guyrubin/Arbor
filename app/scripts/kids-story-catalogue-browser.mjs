@@ -11,7 +11,7 @@ import { canonicalBookPaintReady } from './kids-story-paint.mjs';
 import { inspectPlanFixturePng, observePlanFixturePaint } from './kids-story-pixels.mjs';
 
 const LEGACY = ['david-and-goliath', 'moses-and-pharaoh', 'noahs-ark', 'jonah-and-the-great-fish', 'joseph-and-his-brothers', 'jacob-wrestling-the-angel'];
-const BOOKS = ['five-smooth-stones', 'festival-of-many-flowers', 'best-thing-ever', 'a-tiny-seed', 'last-little-sound', 'echo-map'];
+const BOOKS = ['five-smooth-stones', 'festival-of-many-flowers', 'cloud-who-held-it-in', 'best-thing-ever', 'a-tiny-seed', 'last-little-sound', 'echo-map'];
 const PLANS = ['plan-poo-sit', 'plan-sleep-alone', 'plan-dropoff', 'plan-big-feelings', 'plan-screen-end', 'plan-new-food', 'plan-toilet-start', 'plan-stay-in-bed'];
 const CHILD = 'catalogue-synthetic-review';
 const normalize = value => String(value ?? '').replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim();
@@ -30,7 +30,7 @@ export async function verifyStoryCatalogue({ browser, base, output }) {
   ]);
   const titles = [...LEGACY.map(id => ({ kind: 'legacy', id })), ...BOOKS.map(id => ({ kind: 'book', id })), ...PLANS.map(id => ({ kind: 'plan', id }))];
   const jobs = titles.flatMap(title => cells.map(cell => ({ title, cell, label: `${title.kind}-${title.id}-${cell.label}` })));
-  assert.equal(jobs.length, 160, 'the full catalogue keeps all 160 independent cells');
+  assert.equal(jobs.length, 168, 'the full catalogue keeps all 168 independent cells');
   assert.equal(new Set(jobs.map(job => job.label)).size, jobs.length, 'each cell owns a unique evidence folder');
   const results = new Array(jobs.length);
   const reportErrors = [];
@@ -538,7 +538,7 @@ export async function verifyStoryCatalogue({ browser, base, output }) {
   await reportWrites;
   assert.equal(results.filter(Boolean).length, jobs.length, 'every scheduled cell records a result');
   assert.deepEqual(results.map(result => result.label), jobs.map(job => job.label), 'final results retain all unique cells in deterministic catalogue order');
-  assert.equal(new Set(results.map(result => result.label)).size, 160, 'all 160 independent cells are retained');
+  assert.equal(new Set(results.map(result => result.label)).size, 168, 'all 168 independent cells are retained');
   await writeResults();
   const failed = results.filter(result => !result.passed);
   if (failed.length || reportErrors.length) throw new AggregateError([...failed.map(result => new Error(`${result.kind}/${result.title}/${result.viewport}/${result.gender}: ${result.issues.join('; ')}`)), ...reportErrors.map(error => new Error(error))], `Story catalogue failed ${failed.length}/${results.length} cells with ${reportErrors.length} reporting errors; every cell's progress and screenshots are retained in story-catalogue.`);

@@ -66,6 +66,17 @@ PLATES = {
         "PLpillow": ("night", "A mouse on a soft pillow"),
         "PLnight": ("night", "The lamp is out in the quiet room"),
     },
+    "cloud-who-held-it-in": {
+        "PLcover": ("day", "A felt hilltop framed by beans, carrots and flowers"),
+        "PLgarden": ("day", "A dry vegetable garden, the watering can on its side"),
+        "PLhill": ("day", "The far side of the hill, a bowl of open sky"),
+        "PLhilllate": ("golden", "The same hill in late light"),
+        "PLbank": ("golden", "A grassy bank above the valley at evening"),
+        "PLdusk": ("dusk", "A lavender sky over low hills"),
+        "PLrain": ("dusk", "The garden in a downpour, the path a river"),
+        "PLfresh": ("morning", "The garden green and tall after the rain"),
+        "PLbankday": ("day", "The grassy bank on a bright afternoon"),
+    },
     "echo-map": {
         "PLcover": ("dusk", "An echo map of a garden"),
         "PLwall": ("dusk", "The stone wall at the bend in the path"),
