@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { STUDIO_CREW_CHEER, STUDIO_WORLD_HOSTS, STUDIO_WORLD_PLATES } from "../../../lib/studioStageArt";
 import type { StudioWorldId } from "./studioCatalog";
-import { STUDIO3_FELT, feltCell } from "../../../lib/studio3Art";
+import { STUDIO3_OPEN_FELT, feltCell } from "../../../lib/studio3Art";
 import "./studioStage.css";
 
 /** B-KID-177: the film's rooms and crew on the Studio stage; the art lives in lib/studioStageArt. */
@@ -29,6 +29,6 @@ export function StudioCrewCheer({ className = "" }: { className?: string }) {
  *  touch; under reduced motion a few pieces simply lie at the top edge. */
 export function FeltConfetti({ pieces = 26 }: { pieces?: number }) {
   return <span className="studio-stage__confetti" data-felt-confetti="" aria-hidden="true">
-    {Array.from({ length: pieces }, (_, i) => <i key={i} style={{ "--i": i, "--x": (i * 37 + 11) % 100, "--s": .7 + ((i * 7) % 5) * .14, backgroundImage: `url("${STUDIO3_FELT.confetti}")`, backgroundPosition: feltCell(i % 12) } as CSSProperties} />)}
+    {Array.from({ length: pieces }, (_, i) => <i key={i} style={{ "--i": i, "--x": (i * 37 + 11) % 100, "--s": .7 + ((i * 7) % 5) * .14, backgroundImage: `url("${STUDIO3_OPEN_FELT.confetti}")`, backgroundPosition: feltCell(i % 12) } as CSSProperties} />)}
   </span>;
 }

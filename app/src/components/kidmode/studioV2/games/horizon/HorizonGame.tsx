@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useArbor } from "../../../../../context/ArborContext";
 import { useLanguage } from "../../../../../context/LanguageContext";
-import { STUDIO3_CAST, STUDIO3_FELT, STUDIO3_HORIZON } from "../../../../../lib/studio3Art";
+import { STUDIO3_CAST, STUDIO3_OPEN_FELT, STUDIO3_HORIZON } from "../../../../../lib/studio3Art";
 import { HeroAvatar } from "../../../../ui/HeroAvatar";
 import { HeroFigure, prefersReducedMotion } from "../../../hero/HeroFigure";
 import type { HeroPoseId } from "../../../hero/heroSheet";
@@ -593,7 +593,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
   return (
     <section
       className="hzn"
-      style={{ "--felt-cloth": `url("${STUDIO3_FELT.cloth}")` } as CSSProperties}
+      style={{ "--felt-cloth": `url("${STUDIO3_OPEN_FELT.cloth}")` } as CSSProperties}
       data-horizon={id}
       data-phase={phase}
       data-pace={pace}

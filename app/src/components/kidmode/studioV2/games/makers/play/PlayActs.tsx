@@ -1,6 +1,6 @@
 import { useContext, useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { useLanguage } from '../../../../../../context/LanguageContext';
-import { STUDIO3_CAST, STUDIO3_FELT, STUDIO3_FELT_STEPS, feltCell, type Studio3FeltStep } from '../../../../../../lib/studio3Art';
+import { STUDIO3_CAST, STUDIO3_OPEN_FELT, STUDIO3_FELT_STEPS, feltCell, type Studio3FeltStep } from '../../../../../../lib/studio3Art';
 import { StudioResumeContext, useStudioPlace } from '../../../studioPlace';
 
 /** The opening shot and the set-piece: the two ends of every maker's arc. */
@@ -19,7 +19,7 @@ export function tapToBeginLabel(lang: 'en' | 'he', title: string): string {
 export interface OpeningStep { picture: Studio3FeltStep; label: string }
 export function FeltStep({ picture, className = '' }: { picture: Studio3FeltStep; className?: string }) {
   return <span className={`play-felt-step ${className}`} aria-hidden="true" data-felt-step={picture}
-    style={{ display: 'block', flex: 'none', aspectRatio: 1, backgroundSize: '400% 300%', backgroundRepeat: 'no-repeat', backgroundImage: `url("${STUDIO3_FELT.steps}")`, backgroundPosition: feltCell(STUDIO3_FELT_STEPS.indexOf(picture)) }} />;
+    style={{ display: 'block', flex: 'none', aspectRatio: 1, backgroundSize: '400% 300%', backgroundRepeat: 'no-repeat', backgroundImage: `url("${STUDIO3_OPEN_FELT.steps}")`, backgroundPosition: feltCell(STUDIO3_FELT_STEPS.indexOf(picture)) }} />;
 }
 
 export type OpeningHost = 'aya' | 'chock' | 'pep';
@@ -47,7 +47,7 @@ export function OpeningHem({ title, heading: Title, room, host, steps = [], step
     observer?.observe(el);
     return () => { observer?.disconnect(); stage.style.removeProperty('--play-hem'); };
   }, []);
-  return <div className="play-opening" data-play-opening="" style={{ '--felt-cloth': `url("${STUDIO3_FELT.cloth}")` } as CSSProperties}>
+  return <div className="play-opening" data-play-opening="" style={{ '--felt-cloth': `url("${STUDIO3_OPEN_FELT.cloth}")` } as CSSProperties}>
     <button type="button" className="play-opening__skip" {...skip} />
     <div ref={hem} className="play-opening__hem" data-steps={steps.length > 0 || undefined}>
       {host && <span className="play-opening__host" aria-hidden="true" data-opening-host={host}><img src={STUDIO3_CAST[host].src360} alt="" draggable={false} decoding="async" /></span>}
@@ -59,7 +59,7 @@ export function OpeningHem({ title, heading: Title, room, host, steps = [], step
       {steps.length > 0 && <ol className="play-opening__steps" aria-label={stepsLabel} data-studio-beats="">
         {steps.map((step, index) => <li key={step.label} style={{ '--step': index } as CSSProperties}><FeltStep picture={step.picture} /><span>{step.label}</span></li>)}
       </ol>}
-      <span className="play-opening__go" aria-hidden="true"><img src={STUDIO3_FELT.play} alt="" draggable={false} decoding="async" /></span>
+      <span className="play-opening__go" aria-hidden="true"><img src={STUDIO3_OPEN_FELT.play} alt="" draggable={false} decoding="async" /></span>
     </div>
   </div>;
 }

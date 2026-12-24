@@ -34,7 +34,7 @@ import { StudioGameOpening, studioOpeningLines } from './StudioGameOpening';
 import { studioNextFlagOn } from './studioNextFlag';
 import { StudioPlaceContext, StudioResumeContext } from './studioPlace';
 import { peekStudio3Resume, spendStudio3Resume } from './studio3/studio3Continue';
-import { STUDIO3_FELT, STUDIO3_ROOM_PLATES, STUDIO3_VALLEY, studio3Host, type Studio3RoomId } from '../../../lib/studio3Art';
+import { STUDIO3_OPEN_FELT, STUDIO3_ROOM_PLATES, STUDIO3_VALLEY, studio3Host, type Studio3RoomId } from '../../../lib/studio3Art';
 import type { StagePropId } from './studio3/storyStageModel';
 import { StageDoorContext, StageHandoffContext, type StageDoor } from './studio3/stageHandoff';
 import type { StudioOriginWords } from './studio3/studio3Origin';
@@ -291,7 +291,7 @@ export function StudioGameSession({ activityId, onBack, origin, stageProps, stag
 
   const resultActions = studioResultActions({ again: words.again, back: backLabel, onAgain: () => { complete.current = false; activeRound.current += 1; setRound(activeRound.current); setPhase("play"); }, onBack, backPicture: roomPlate ? STUDIO3_ROOM_PLATES[roomPlate].src800 : undefined });
   return <section className="studio-game-view" data-studio-game={activityId} data-studio-phase={phase} dir={lang === "he" ? "rtl" : "ltr"} aria-label={copy.title}
-    style={{ "--felt-cloth": `url("${STUDIO3_FELT.cloth}")` } as React.CSSProperties}>
+    style={{ "--felt-cloth": `url("${STUDIO3_OPEN_FELT.cloth}")` } as React.CSSProperties}>
     {environment}
     {phase === "result" && <FeltConfetti key={round} />}
     <div className={`studio-game-card${phase === "result" ? " studio-game-card--result" : ""}`} data-studio-created={phase === "result" ? creation?.kind : undefined}>
