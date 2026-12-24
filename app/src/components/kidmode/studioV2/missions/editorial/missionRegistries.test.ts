@@ -33,7 +33,7 @@ describe("mission registries come from shipped source", () => {
   it("every cleared art key resolves to a file on disk (no invented asset)", () => {
     const allow = studio3AssetAllowlist();
     expect(allow.size).toBeGreaterThan(40);
-    for (const key of ["cast:bebe", "room:story", "toy:ball", "sprite:book", "stage:plate", "garage:wheels.big", "cozy:lamp", "valley:wide"]) expect(allow.has(key), key).toBe(true);
+    for (const key of ["cast:bebe", "room:story", "toy:ball", "sprite:book", "stage:plate", "garage:wheels.big", "cozy:lamp", "valley:day.wide", "valley:dusk.tall"]) expect(allow.has(key), key).toBe(true);
     const missing: string[] = [];
     for (const [key, paths] of allow) for (const p of paths) if (!existsSync(path.join(APP, "public", p))) missing.push(`${key} → ${p}`);
     expect(missing).toEqual([]);

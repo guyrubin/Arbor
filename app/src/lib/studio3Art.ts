@@ -5,7 +5,7 @@
  *  a v30 stage, a canal garden, five toys, the Wind-up Racer rover in side view and its parts).
  *  No person, no text, no likeness in any of it, except the Season v52 cast cards below. Provenance: docs/design/kids-studio-3-art.json. */
 import { STUDIO_WORLD_HOSTS, STUDIO_CREW_CHEER, type CrewId } from "./studioStageArt";
-import { STUDIO_VALLEY, studioArt, type StudioArtKey } from "./kidThemeManifest";
+import { studioArt, type StudioArtKey } from "./kidThemeManifest";
 
 const K3 = "/visuals/studio-v2/kids3";
 const FILM = "/visuals/studio-v2/film";
@@ -63,20 +63,14 @@ export const STUDIO3_PORTALS: Record<Studio3RoomId, { src: string; position: str
   cozy: v30Portal("studio.portal.feelings"),
 };
 
-/** Season v52 (Guy, 5 Dec): each place card on the home shows the show's cast (Bebe, GobGob,
- *  Aya, Chock and Pep) in a frame from the season that matches the room. Bebe and GobGob are the
- *  shared cast, never a child's own hero; the files carry `crew` in their stem and are named in
- *  lib/childLikenessFiles.named.ts under Guy's 5 Dec approval. Source jobs: Higgsfield project
- *  "Bebe & GobGob — Season v52", recorded in docs/design/kids-studio-3-art.json (pack "season-v52"). */
+/** Season v52 (Guy, 5 Dec): the cast in the season's frame of a room, a shelf cover in My creations.
+ *  Bebe and GobGob are the shared cast, never a child's own hero; the files carry `crew` in their
+ *  stem and are named in lib/childLikenessFiles.named.ts under Guy's 5 Dec approval. Source:
+ *  docs/design/kids-studio-3-art.json (pack "season-v52"). */
 export interface Studio3CastCard { src: string; src480: string; position: string }
 const castCard = (stem: string, position = "50% 50%"): Studio3CastCard => ({ src: `${FILM}/${stem}.webp`, src480: `${FILM}/${stem}-480.webp`, position });
-export const STUDIO3_CAST_CARDS: Record<Studio3RoomId | "all", Studio3CastCard> = {
-  toybox: castCard("s52-room-toybox-crew", "40% 60%"),
+export const STUDIO3_CAST_CARDS: { story: Studio3CastCard } = {
   story: castCard("s52-room-story-crew", "62% 55%"),
-  sound: castCard("s52-room-sound-crew", "58% 45%"),
-  trail: castCard("s52-room-trail-crew", "40% 50%"),
-  cozy: castCard("s52-room-cozy-crew", "50% 45%"),
-  all: castCard("s52-all-games-crew", "45% 60%"),
 };
 
 /** Season v52 cast cut-outs (Guy, 5 Dec): the show's five, cut from the season's locked
@@ -194,5 +188,28 @@ export const STUDIO3_GLASS_SHELF = {
   aspect: 295 / 141,
 } as const;
 
-/** The valley the home stands in: the shipped v30 plate (tall crop on phones). */
-export const STUDIO3_VALLEY = { wide: STUDIO_VALLEY.wide.src, wide480: STUDIO_VALLEY.wide.src480, tall: STUDIO_VALLEY.tall.src, tall480: STUDIO_VALLEY.tall.src480 } as const;
+/** The felt valley (24 Dec 2026): the home as one place. Two empty plates (landscape and portrait),
+ *  the same two at dusk, one landmark house per room, and the small felt and wood pieces the home is
+ *  made of. No person, no text, no likeness. Provenance: docs/design/kids-studio-felt-art-home.json. */
+const FELT = "/visuals/studio-v2/felt";
+const valley = (suffix: string) => ({
+  wide: `${FELT}/valley-wide${suffix}.webp`, wide800: `${FELT}/valley-wide${suffix}-800.webp`,
+  tall: `${FELT}/valley-tall${suffix}.webp`, tall640: `${FELT}/valley-tall${suffix}-640.webp`,
+});
+export const STUDIO3_VALLEY = { day: valley(""), dusk: valley("-dusk") } as const;
+
+/** A room's house in the valley. `lights` are its windows and lanterns at dusk: centre x, centre y
+ *  and width, in % of the picture. */
+export interface Studio3House { src: string; /** width / height */ aspect: number; lights: readonly (readonly [x: number, y: number, w: number])[] }
+const house = (room: Studio3RoomId, aspect: number, lights: Studio3House["lights"]): Studio3House => ({ src: `${FELT}/place-${room}.webp`, aspect, lights });
+export const STUDIO3_HOUSES: Record<Studio3RoomId, Studio3House> = {
+  toybox: house("toybox", 0.895, [[19, 69, 17], [56.5, 70, 17], [48, 47, 44]]),
+  story: house("story", 0.864, [[49, 60, 46]]),
+  sound: house("sound", 0.964, [[24.5, 50, 16], [76, 50, 16], [49, 57, 24]]),
+  trail: house("trail", 1.042, [[49, 66, 30], [78, 40, 18]]),
+  cozy: house("cozy", 1.019, [[26, 56, 26], [67, 66, 34], [39, 82, 16]]),
+};
+export const STUDIO3_FELT = {
+  sign: `${FELT}/sign.webp`, paper: `${FELT}/paper.webp`, cloud: `${FELT}/cloud.webp`, flower: `${FELT}/flower.webp`,
+  dock: { games: `${FELT}/dock-games.webp`, make: `${FELT}/dock-make.webp`, books: `${FELT}/dock-books.webp`, mine: `${FELT}/dock-mine.webp` },
+} as const;

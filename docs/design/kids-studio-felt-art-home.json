@@ -1,0 +1,243 @@
+{
+ "pack": "kids-studio-felt home v1",
+ "created": "2026-12-24",
+ "rule": "The Kids Studio home as one felt place: the valley in two lights, a house per room, and the felt and wood of its signs, shelf and paper.",
+ "content": "No person, no character, no text, no logo, no likeness. The companions on the home are shipped cut-outs from the shared cast.",
+ "review": {
+  "status": "pending (Guy)",
+  "owner": "Kids design (art/rights approver)"
+ },
+ "files": [
+  {
+   "path": "/visuals/studio-v2/felt/valley-wide.webp",
+   "sha256": "cbaff8911736e8829b418ccdecd8fbc3a4989f2c3a24984a77b1292988b98f93",
+   "what": "The home's felt valley, landscape: hills, pebble path, plaza, stream; no buildings, no characters",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "0f829bc6-9faf-4515-92d5-02592ae8a0f5",
+    "style_reference": "shipped rooms-v2 plates (trail, cozy, story)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/valley-wide-800.webp",
+   "sha256": "a0e960cdf9758a1ca8728ff7d083f189eec79eeb3a68226f20cd15ad4c589643",
+   "what": "The home's felt valley, landscape: hills, pebble path, plaza, stream; no buildings, no characters (resized copy)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "0f829bc6-9faf-4515-92d5-02592ae8a0f5",
+    "style_reference": "shipped rooms-v2 plates (trail, cozy, story)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/valley-tall.webp",
+   "sha256": "b32774d2b5ef423581614e02f443a1675f9dd05c5478b093d51b25ee25b97e36",
+   "what": "The home's felt valley, portrait: winding path, stream, plaza; no buildings, no characters",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "70a29360-cad4-4aa1-9c62-c04590cb7a3e",
+    "style_reference": "shipped rooms-v2 plates (trail, cozy, story)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/valley-tall-640.webp",
+   "sha256": "8d051c7a6097b769cc8cb10dd1fa1dc47693e37444b9c8d3a5dc0c6cec9f6ba5",
+   "what": "The home's felt valley, portrait: winding path, stream, plaza; no buildings, no characters (resized copy)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "70a29360-cad4-4aa1-9c62-c04590cb7a3e",
+    "style_reference": "shipped rooms-v2 plates (trail, cozy, story)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/valley-wide-dusk.webp",
+   "sha256": "230b9b0fd0d14a5e0e1d9611b55fc766c573930cccb74946106a65509109833a",
+   "what": "The landscape valley at dusk (same geometry)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "c044c8d1-52bd-43c6-9fec-5d2cc91f48b9",
+    "style_reference": "valley-wide (job 0f829bc6-9faf-4515-92d5-02592ae8a0f5)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/valley-wide-dusk-800.webp",
+   "sha256": "85fbbb1f3367ab5ebdda3d9460ca627c163c65219bdd2815f44c4683b1f6e4ab",
+   "what": "The landscape valley at dusk (same geometry) (resized copy)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "c044c8d1-52bd-43c6-9fec-5d2cc91f48b9",
+    "style_reference": "valley-wide (job 0f829bc6-9faf-4515-92d5-02592ae8a0f5)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/valley-tall-dusk.webp",
+   "sha256": "11344cabdb2da4c352f06365c4e44f9a4013ce236c396f4af36d6f8bf8d67486",
+   "what": "The portrait valley at dusk (same geometry)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "de2c5a64-9371-4bc5-9b2e-e2d864b2486d",
+    "style_reference": "valley-tall (job 70a29360-cad4-4aa1-9c62-c04590cb7a3e)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/valley-tall-dusk-640.webp",
+   "sha256": "21e47a00ae2b84c8f538b3165ac00548fd844c135cf100b07311093b285c726f",
+   "what": "The portrait valley at dusk (same geometry) (resized copy)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "de2c5a64-9371-4bc5-9b2e-e2d864b2486d",
+    "style_reference": "valley-tall (job 70a29360-cad4-4aa1-9c62-c04590cb7a3e)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/place-toybox.webp",
+   "sha256": "84e5c6f42d64c07f9006acbc005cade39734d9a9517e2637462b4e6bea291a27",
+   "what": "Toybox: a red toy-chest house with a wind-up key, blocks and a ladder",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "3f6dd732-14f7-47bb-aced-c521241cbedf",
+    "style_reference": "felt landmark houses (trail, cozy, story)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/place-story.webp",
+   "sha256": "a521a42e07a42267aa845e353339a0e5077fa429e159d2d9d84238d89223b6bd",
+   "what": "Story: a striped theatre pavilion with book steps",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "369bce9c-4f93-49fa-8b1e-7199d61e8861",
+    "style_reference": "shipped rooms-v2 plates (trail, cozy, story)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/place-sound.webp",
+   "sha256": "cd6b505d923e13c1879050092db3805b002d543c8f81320a85a82e9b720e75ee",
+   "what": "Sound: a drum house with a horn and a xylophone ramp",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "9b95ed13-5550-4ef2-b041-7b6c8b9d4ac1",
+    "style_reference": "felt landmark houses (trail, cozy, story)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/place-trail.webp",
+   "sha256": "82a36b6e3e2e5420ee5815fc36d4700a1d8d021a4fab36d144d4a12a7cbea413",
+   "what": "Trail: a mossy burrow with a magnifying glass",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "4aa3b3dd-fb70-40a7-8b9b-80b25a9d05da",
+    "style_reference": "shipped rooms-v2 plates (trail, cozy, story)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/place-cozy.webp",
+   "sha256": "5bb4386228088da1602f33b644cb6676e0d98b17db998ba4f0fdfb230beafad7",
+   "what": "Cozy: a knitted dome with bunting and a lantern",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "c65a0fa4-0ccf-45a2-bcd6-c5724db0887b",
+    "style_reference": "shipped rooms-v2 plates (trail, cozy, story)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/dock-games.webp",
+   "sha256": "5f8e460853e52e7f1261457999a05ca76a481c9e1c1e17074c4adfd4cec0e7e3",
+   "what": "A wooden toy game controller",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "45c2480a-6e4f-4d1a-aa2f-5d400ca24c99",
+    "style_reference": "toybox house (job 3f6dd732-14f7-47bb-aced-c521241cbedf)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/dock-make.webp",
+   "sha256": "9efa23b01e10ea5f8473c691fd84ea6bcfb603b6e76491da2c844e113944a859",
+   "what": "A wooden artist palette with felt paints",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "45c2480a-6e4f-4d1a-aa2f-5d400ca24c99",
+    "style_reference": "toybox house (job 3f6dd732-14f7-47bb-aced-c521241cbedf)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/dock-books.webp",
+   "sha256": "53b9b7a242f0015ac1cbc15d21e8dbe3358cd36555b82104cc741ec9776b7cf5",
+   "what": "An open felt storybook, blank pages",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "45c2480a-6e4f-4d1a-aa2f-5d400ca24c99",
+    "style_reference": "toybox house (job 3f6dd732-14f7-47bb-aced-c521241cbedf)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/dock-mine.webp",
+   "sha256": "a013353051d87d896d494d616018575f4e8948ca1b8a7c327f924a6e8583789f",
+   "what": "A keepsake box with a felt heart and star",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "45c2480a-6e4f-4d1a-aa2f-5d400ca24c99",
+    "style_reference": "toybox house (job 3f6dd732-14f7-47bb-aced-c521241cbedf)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/cloud.webp",
+   "sha256": "d774f43046c64050c33c17431121d94f32044f897492e0c97171b5aaa7f0bc37",
+   "what": "A needle-felt cloud",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "45c2480a-6e4f-4d1a-aa2f-5d400ca24c99",
+    "style_reference": "toybox house (job 3f6dd732-14f7-47bb-aced-c521241cbedf)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/flower.webp",
+   "sha256": "6adaf4a9ccdedaa587885d6c165c0259bc089dd34b6beed96f054ca2e761b062",
+   "what": "A felt flower",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "45c2480a-6e4f-4d1a-aa2f-5d400ca24c99",
+    "style_reference": "toybox house (job 3f6dd732-14f7-47bb-aced-c521241cbedf)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/sign.webp",
+   "sha256": "7cb4c5fb0a642791973fd3f9f7352c2440d26dc57df64c200a8a5989e120cf8d",
+   "what": "A blank wood and felt sign, stretched as a nine-slice frame",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "b1a2495a-29f6-4492-8839-d4bb3408eeb9",
+    "style_reference": "cozy house (job c65a0fa4-0ccf-45a2-bcd6-c5724db0887b)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/paper.webp",
+   "sha256": "ae86b40875a971f4c9f6cd61976ccd38ef07c5b2c64d059b6d14042a222b8244",
+   "what": "Cream felt, a seamless tile cut from the sign's panel",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "b1a2495a-29f6-4492-8839-d4bb3408eeb9",
+    "style_reference": "cozy house (job c65a0fa4-0ccf-45a2-bcd6-c5724db0887b)"
+   }
+  }
+ ]
+}
