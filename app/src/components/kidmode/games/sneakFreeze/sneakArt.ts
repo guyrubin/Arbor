@@ -32,6 +32,7 @@
 import type { PrizeId, WatcherPose } from "./rules";
 import type { CoverId, FieldOrientation } from "../../game/fieldLayout";
 import { devPlaceholderArt } from "./devPlaceholderArt";
+import { firebaseEnabled } from "../../../../lib/firebase";
 import { PROOF_SCENE_ART_URL, fetchProofJson } from "../../proofAssets";
 
 export interface ArtSprite {
@@ -92,6 +93,9 @@ export function mergeArt(base: SneakArt, raw: unknown, source: "proof" | "inject
 /** The proof art file (urls resolved against its folder) merged over `base`;
  *  `base` unchanged when the file is absent or has no usable slot. */
 export async function loadProofArt(base: SneakArt, fetcher?: Parameters<typeof fetchProofJson>[1]): Promise<SneakArt> {
+  // As with the hero, proof art is local sandbox material. A shared scene
+  // has no family, child or approved-avatar binding.
+  if (firebaseEnabled !== false) return base;
   const raw = await fetchProofJson(PROOF_SCENE_ART_URL, fetcher);
   return raw ? mergeArt(base, raw, "proof") : base;
 }
@@ -108,6 +112,7 @@ export function artUrls(art: SneakArt): string[] {
 }
 
 export function readSneakArt(storage?: Pick<Storage, "getItem"> | null, base = devPlaceholderArt()): SneakArt {
+  if (firebaseEnabled !== false) return base;
   try {
     const store = storage ?? (typeof localStorage !== "undefined" ? localStorage : null);
     const raw = store?.getItem(SNEAK_ART_KEY);
