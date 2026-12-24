@@ -2,7 +2,7 @@
 .studio-keepsakes--collection .studio-keepsakes__strip { block-size: clamp(72px, 15vw, 128px); }
 .studio-keepsakes--collection .studio-keepsakes__shelf[data-empty=true] {
   flex-flow: row wrap;
-  align-items: baseline;
+  align-items: center;
   padding-block: 12px;
 }
 .studio-keepsakes--collection [data-empty=true] h2 { font-size: 17px; }
@@ -65,4 +65,37 @@
 }
 .studio-keepsakes--collection [data-kid-book="joseph-and-his-brothers"] .studio-keepsakes__book .story-prop {
   inline-size: 46%;
+}
+
+/* The illustrated maker and story choices wrap independently of viewport
+   width, including when a larger text setting narrows the panel. */
+.studio-keepsakes__starts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.studio-keepsakes--collection .studio-keepsakes__start {
+  min-block-size: 64px;
+  max-inline-size: 100%;
+  padding: 6px 14px;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  color: var(--studio-teal-ink);
+  background: var(--studio-teal-soft);
+}
+.studio-keepsakes__starts .studio-keepsakes__start { flex: 1 1 210px; }
+.studio-keepsakes__start .studio-activity-picture {
+  flex: 0 0 60px;
+  block-size: 50px;
+  border-radius: 10px;
+}
+.studio-keepsakes__start .studio-activity-picture__symbol { display: none; }
+.studio-keepsakes--collection .studio-keepsakes__start[data-studio-keepsakes-read] {
+  background: var(--studio-surface);
+}
+.studio-keepsakes__shelf .studio-keepsakes__start { margin-inline-start: auto; }
+@media (max-width: 520px) {
+  .studio-keepsakes__shelf .studio-keepsakes__start { inline-size: 100%; }
 }

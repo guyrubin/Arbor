@@ -370,6 +370,26 @@ describe("V2 entry, identity and persistent result", () => {
       expect(origin.name).toBe(studio3Copy(lang).rooms[room].title);
     }
   });
+  it("warms only the selected responsive room while the intro is open", () => {
+    vi.stubGlobal("localStorage", { getItem: (key: string) => key === "arbor.flags.studioNext" ? "1" : null });
+    resetStudioNextFlagForTests();
+    const writes: string[] = [];
+    vi.stubGlobal("Image", class {
+      set sizes(value: string) { writes.push(value); }
+      set srcset(value: string) { writes.push(value); }
+      set src(value: string) { writes.push(value); }
+    });
+    try {
+      const draw = () => render("room-warm", () => StudioGameSession({ activityId: "memory", onBack: vi.fn() }));
+      expect(draw()[0].props["data-studio-phase"]).toBe("intro");
+      draw();
+      expect(writes).toEqual([
+        "(min-width: 700px) 620px, 100vw",
+        "/visuals/studio-v2/bop/scene-delivery-480.webp 480w, /visuals/studio-v2/bop/scene-delivery.webp 1024w",
+        "/visuals/studio-v2/bop/scene-delivery-480.webp",
+      ]);
+    } finally { resetStudioNextFlagForTests(); }
+  });
   it("KS3 E1: with the next games on, every game opens on the Game Cut kit's opening shot, then plays", () => {
     vi.stubGlobal("localStorage", { getItem: (k: string) => k === "arbor.flags.studioNext" ? "1" : null, setItem: () => {}, removeItem: () => {} });
     resetStudioNextFlagForTests();
