@@ -316,6 +316,12 @@
   .s3-home .s3-tile:last-child:nth-child(odd){flex-basis:100%}
   .s3-tile:last-child:nth-child(odd) .s3-tile__art{aspect-ratio:2/1}
 }
+/* A short phone puts three signs in one row: a slimmer frame keeps them apart in any font. */
+@media (max-width:640px) and (min-aspect-ratio:1/2) and (orientation:portrait){
+  .s3-home[data-s3-places] .s3-place__text strong{padding-inline:.12em;border-inline-width:.4em}
+  [data-slot=mid-a]{--x:17}
+  [data-slot=mid-b]{--x:83}
+}
 /* A tall phone: the houses follow the winding path instead, each on its own bend. */
 @media (max-width:640px) and (max-aspect-ratio:1/2){
   .s3-home{--sy:76}
