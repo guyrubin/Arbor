@@ -13,9 +13,9 @@
 .s3-life__sky{position:absolute;overflow:hidden}
 /* A lane as wide as the window carries its cloud right across it; --s3-look is the child's own pan
    (-1 to 1), so the far sky slides a little less than the room: a small depth cue. */
-.s3-life__lane{position:absolute;inset-inline:0;block-size:100%;transform:translateX(var(--s3-still));animation:s3-cloud var(--s3-secs) linear var(--s3-at) infinite}
+.s3-life__lane{position:absolute;inset-inline:0;block-size:100%;transform:translateX(var(--s3-still));animation:s3-sky-drift var(--s3-secs) linear var(--s3-at) infinite}
 .s3-life__lane>img{display:block;block-size:auto;opacity:.86;translate:calc(var(--s3-look,0) * 34%) 0}
-@keyframes s3-cloud{from{transform:translateX(-45%)}to{transform:translateX(105%)}}
+@keyframes s3-sky-drift{from{transform:translateX(-45%)}to{transform:translateX(105%)}}
 .s3-life__water{position:absolute}
 .s3-life__water>i{position:absolute;display:block;inline-size:14%;block-size:max(2px,.4cqh);border-radius:50%;background:var(--studio-surface);opacity:.4;animation:s3-glint 5.1s ease-in-out infinite}
 @keyframes s3-glint{0%,100%{opacity:0;transform:translateX(-30%) scaleX(.5)}50%{opacity:.75;transform:translateX(30%) scaleX(1.2)}}
@@ -50,14 +50,14 @@
 .s3-spot[data-studio3-spot=path]>.s3-stitch{rotate:-19deg}
 /* The bridge has its paw prints instead. */
 .s3-spot[data-studio3-spot=bridge]>.s3-stitch{display:none}
-.s3-stitch{position:absolute;inset:var(--s3-trace,3px);border-radius:var(--s3-stitch-shape,inherit);pointer-events:none;border:2.5px dashed var(--studio-surface);filter:drop-shadow(0 1px 1px var(--studio-text-soft));opacity:.72;animation:s3-invite 24s ease-in-out calc(var(--s3-turn,0) * 3s) infinite}
+.s3-stitch{position:absolute;inset:var(--s3-trace,3px);border-radius:var(--s3-stitch-shape,inherit);pointer-events:none;border:2.5px dashed var(--studio-surface);filter:drop-shadow(0 1px 1px var(--studio-text-soft));opacity:.72;animation:s3-stitch-invite 24s ease-in-out calc(var(--s3-turn,0) * 3s) infinite}
 /* A toy that stands on its own is ringed at its foot, like a felt mat under it. */
 .s3-spot:not([data-zone])>.s3-stitch{inset:auto -8% -7%;block-size:max(16px,24%);border-radius:50%;z-index:-1;background:color-mix(in srgb,var(--studio-surface) 45%,transparent)}
 .s3-spot:not([data-zone]){isolation:isolate}
-.s3-spot[data-zone]>.s3-stitch::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(closest-side,transparent 55%,var(--studio-surface));opacity:0;animation:s3-invite-glow 24s ease-in-out calc(var(--s3-turn,0) * 3s) infinite}
+.s3-spot[data-zone]>.s3-stitch::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(closest-side,transparent 55%,var(--studio-surface));opacity:0;animation:s3-stitch-invite-glow 24s ease-in-out calc(var(--s3-turn,0) * 3s) infinite}
 /* One object at a time takes its turn; while the child is choosing, the others wait. */
-@keyframes s3-invite{0%,10%,100%{opacity:.72;scale:1}3%{opacity:1;scale:1.035}6%{opacity:1;scale:.99}8%{opacity:1;scale:1.02}}
-@keyframes s3-invite-glow{0%,10%,100%{opacity:0}4%{opacity:.5}}
+@keyframes s3-stitch-invite{0%,10%,100%{opacity:.72;scale:1}3%{opacity:1;scale:1.035}6%{opacity:1;scale:.99}8%{opacity:1;scale:1.02}}
+@keyframes s3-stitch-invite-glow{0%,10%,100%{opacity:0}4%{opacity:.5}}
 .s3-spot[data-door]:not([data-zone],[data-react])>:is(img,.s3-sprite-wrap){animation:s3-nudge 24s ease-in-out calc(var(--s3-turn,0) * 3s) infinite;transform-origin:50% 100%}
 @keyframes s3-nudge{0%,9%,100%{transform:none}2%{transform:rotate(-4deg)}4.5%{transform:rotate(4deg) translateY(-3px)}7%{transform:rotate(-2deg)}}
 .s3-room[data-guiding] :is(.s3-stitch,.s3-stitch::after),.s3-room[data-guiding] .s3-spot[data-door]:not([data-zone],[data-react])>:is(img,.s3-sprite-wrap){animation:none}
@@ -82,7 +82,7 @@
 .s3-room .s3-spot[data-react][data-studio3-spot=butterfly]>.s3-sprite-wrap{animation:s3-loop 1.05s ease-in-out}
 .s3-room .s3-spot[data-react][data-studio3-spot=cloud]>.s3-sprite-wrap{animation:s3-puff .9s var(--studio-ease-spring)}
 .s3-room .s3-spot[data-react][data-studio3-spot=horse]>.s3-sprite-wrap{animation:s3-gallop .42s ease-in-out 2;transform-origin:50% 100%}
-.s3-room .s3-spot[data-react]:is([data-studio3-spot=rockboat],[data-studio3-spot=sailboat])>.s3-sprite-wrap{animation:s3-sail 1s ease-in-out;transform-origin:50% 90%}
+.s3-room .s3-spot[data-react]:is([data-studio3-spot=rockboat],[data-studio3-spot=sailboat])>.s3-sprite-wrap{animation:s3-toy-sail 1s ease-in-out;transform-origin:50% 90%}
 .s3-room .s3-spot[data-react][data-studio3-spot=teacup]>img{animation:s3-tip .8s ease-in-out;transform-origin:20% 100%}
 .s3-room .s3-spot[data-react][data-studio3-spot=drumtoy]>.s3-sprite-wrap{animation:s3-drumroll .2s ease-out 4;transform-origin:50% 100%}
 /* A painted cushion or bar cannot move, so its felt edge squashes for it. */
@@ -95,7 +95,7 @@
 @keyframes s3-loop{0%,100%{transform:none}25%{transform:translate(34px,-30px) rotate(24deg)}50%{transform:translate(0,-58px)}75%{transform:translate(-34px,-30px) rotate(-24deg)}}
 @keyframes s3-puff{0%,100%{transform:none}30%{transform:scale(1.22,.86)}60%{transform:scale(.94,1.12) translateY(-10px)}}
 @keyframes s3-gallop{0%,100%{transform:rotate(0)}30%{transform:rotate(-13deg) translate(-6px,-8px)}70%{transform:rotate(12deg) translate(8px,0)}}
-@keyframes s3-sail{0%,100%{transform:none}30%{transform:translateX(20px) rotate(8deg)}65%{transform:translateX(-14px) rotate(-7deg)}}
+@keyframes s3-toy-sail{0%,100%{transform:none}30%{transform:translateX(20px) rotate(8deg)}65%{transform:translateX(-14px) rotate(-7deg)}}
 @keyframes s3-tip{0%,100%{transform:rotate(0)}40%{transform:rotate(-26deg)}70%{transform:rotate(7deg)}}
 @keyframes s3-drumroll{0%,100%{transform:none}40%{transform:scale(1.06,.88)}}
 @keyframes s3-sink{0%{opacity:1;transform:scale(.8,.6)}100%{opacity:0;transform:scale(1.1)}}

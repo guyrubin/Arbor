@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -26,6 +26,11 @@ describe("the rooms breathe (roomLife)", () => {
     for (const [, name, body] of frames) for (const [, prop] of body.matchAll(/[{;]\s*([\w-]+)\s*:/g)) {
       expect(["transform", "opacity", "scale", "rotate", "translate"], name).toContain(prop);
     }
+  });
+  it("no two Studio 3.0 sheets share an animation name (names are global: the last sheet loaded would win)", () => {
+    const names = readdirSync(__dirname).filter((f) => f.endsWith(".css"))
+      .flatMap((f) => [...readFileSync(path.join(__dirname, f), "utf8").matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => m[1]));
+    expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([]);
   });
   it("never takes a touch, and rests while a mission is up", () => {
     expect(css).toMatch(/\.s3-life\{[^}]*pointer-events:none/);
