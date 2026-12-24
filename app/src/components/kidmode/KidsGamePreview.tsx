@@ -65,6 +65,7 @@ export function GameGuide({ lang }: { lang: StudioLanguage }) {
     "hoop-hop": { art: "kit-pep-playful-480", hint: words.aim },
     "bloom-brook": { art: "kit-aya-delighted-480", hint: words.water },
     "star-stitch": { art: "kit-chock-attentive-480", hint: words.trace },
+    "wool-run": { art: "kit-aya-delighted-480", hint: words.wool.how },
   } as const;
   const games = [
     ...VALLEY_GAMES.map(({ id, title, invite }) => ({

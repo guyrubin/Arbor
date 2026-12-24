@@ -1,12 +1,13 @@
 import type { AgedChild } from "../../../../lib/age/forChild";
-import { valleyGame } from "../games/valley/valleyGames";
+import { valleyGame, valleyRoom } from "../games/valley/valleyGames";
 import type { Studio3RoomId } from "../../../../lib/studio3Art";
 import { studio3RoomForActivity, isStudio3Room } from "./studio3Rooms";
 
 /** Additional sitting filter, applied alongside the catalogue's age, language and feature gates.
  * Legacy parent-launched activities without a room keep their own catalogue checks. */
 export function roomAllowsActivity(id: string, rooms: readonly Studio3RoomId[], child?: AgedChild | null): boolean {
-  const room = valleyGame(id)?.room ?? studio3RoomForActivity(id, child);
+  const game = valleyGame(id);
+  const room = game ? valleyRoom(game, child) : studio3RoomForActivity(id, child);
   return room === null || rooms.includes(room);
 }
 

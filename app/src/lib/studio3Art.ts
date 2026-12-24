@@ -161,5 +161,23 @@ export const STUDIO3_GLASS_SHELF = {
   aspect: 295 / 141,
 } as const;
 
+/** Wool Run (games/valley): two felt skies and the toys its ball of wool rolls past. Places and props
+ *  only. Provenance: docs/design/kids-studio-felt-art-wool.json. */
+const FELT = "/visuals/studio-v2/felt";
+export const STUDIO3_WOOL = {
+  sky: {
+    day: { src: `${FELT}/wool-day.webp`, src800: `${FELT}/wool-day-800.webp` },
+    evening: { src: `${FELT}/wool-eve.webp`, src800: `${FELT}/wool-eve-800.webp` },
+  },
+  card: `${FELT}/wool-card.webp`,
+  ball: `${FELT}/wool-ball.webp`, basket: `${FELT}/wool-basket.webp`, spool: `${FELT}/wool-spool.webp`,
+  hills: { green: `${FELT}/wool-hill-green.webp`, sage: `${FELT}/wool-hill-sage.webp` },
+  mushroom: `${FELT}/wool-mushroom.webp`, cloud: `${FELT}/wool-cloud.webp`, post: `${FELT}/wool-post.webp`,
+  sail: `${FELT}/wool-sail.webp`, stick: `${FELT}/wool-stick.webp`,
+  /** Six sewing buttons in a row. */
+  buttons: `${FELT}/wool-buttons.webp`,
+  meadow: `${FELT}/wool-meadow.webp`,
+} as const;
+
 /** The valley the home stands in: the shipped v30 plate (tall crop on phones). */
 export const STUDIO3_VALLEY = { wide: STUDIO_VALLEY.wide.src, wide480: STUDIO_VALLEY.wide.src480, tall: STUDIO_VALLEY.tall.src, tall480: STUDIO_VALLEY.tall.src480 } as const;

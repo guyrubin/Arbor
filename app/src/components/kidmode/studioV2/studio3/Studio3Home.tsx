@@ -28,7 +28,7 @@ import { isStudioMakerId, studioActivityFits, type StudioActivityId, type Studio
 import { STUDIO3_ROOM_ORDER, studio3SheetSections } from "./studio3Rooms";
 import { roomAllowsActivity } from "./studioAccess";
 import { studio3Copy } from "./studio3Copy";
-import type { ValleyGame } from "../games/valley/valleyGames";
+import { valleyRoom, type ValleyGame } from "../games/valley/valleyGames";
 import { ValleyGameTile } from "../games/valley/ValleyGameShelf";
 import type { StudioOrigin } from "./studio3Origin";
 import { launchValleyMission, valleyFinished, valleyInvite, valleyMissionsFor, valleyTurn, VALLEY_MISSION_ROOM, type ValleyMissionId } from "../missions/discover/valleyMissions";
@@ -162,7 +162,7 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
     // Surface the hunt beside the short game, without cloning it into a separate shelf.
     tiles: [...(sheet.find(section => section.room === room)?.tiles ?? [])].sort((a, b) =>
       Number(b.kind === "activity" && b.id === "find-pep-chock") - Number(a.kind === "activity" && a.id === "find-pep-chock")),
-    shortGames: onValleyGame ? games.filter(game => game.room === room) : [],
+    shortGames: onValleyGame ? games.filter(game => valleyRoom(game, childProfile) === room) : [],
   })).filter(section => section.tiles.length || section.shortGames.length);
   // Both pickers inherit the exact room, age, language and feature gates. The two
   // creation games outside the maker catalogue also have things a child can save.

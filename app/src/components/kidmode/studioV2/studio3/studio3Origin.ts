@@ -1,5 +1,5 @@
 import type { AgedChild } from "../../../../lib/age/forChild";
-import { valleyGame } from "../games/valley/valleyGames";
+import { valleyGame, valleyRoom } from "../games/valley/valleyGames";
 /** Kids Studio: "back goes where you came from" (Stream C, one place model; KS3-I A9: one
  *  router for both homes). ONE origin record, captured when a child opens a game, the garage,
  *  My books, the quest or an arcade world, drives three things together: where Back goes, what
@@ -50,7 +50,8 @@ export function originFrom(view: string, id: string | null | undefined): StudioO
 /** A game with no recorded origin (a grown-up's door, an older saved state) belongs to its room
  *  on 3.0; on the 2.0 home (`rooms: false`), and for an activity no room holds, to its world. */
 export function defaultGameOrigin(activityId: string, { rooms = true, child }: { rooms?: boolean; child?: AgedChild | null } = {}): StudioOrigin {
-  const room = rooms ? valleyGame(activityId)?.room ?? studio3RoomForActivity(activityId, child) : null;
+  const game = valleyGame(activityId);
+  const room = !rooms ? null : game ? valleyRoom(game, child) : studio3RoomForActivity(activityId, child);
   if (room) return { kind: "inRoom", room };
   const activity = studioActivity(activityId);
   return activity ? { kind: "world", world: activity.worldId } : { kind: "valley" };

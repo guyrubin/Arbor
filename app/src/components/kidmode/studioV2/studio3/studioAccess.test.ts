@@ -57,6 +57,9 @@ describe("The two pickers share a destination model with launch, restore and Bac
       expect(defaultGameOrigin("skyshift", { child })).toEqual({ kind: "inRoom", room });
       expect(roomAllowsView("studio-game", "skyshift", [room], child)).toBe(true);
       expect(roomAllowsView("studio-game", "skyshift", room === "toybox" ? ["trail"] : ["toybox"], child)).toBe(false);
+      expect(defaultGameOrigin("wool-run", { child })).toEqual({ kind: "inRoom", room });
+      expect(roomAllowsView("studio-game", "wool-run", [room], child)).toBe(true);
+      expect(roomAllowsView("studio-game", "wool-run", room === "toybox" ? ["trail"] : ["toybox"], child)).toBe(false);
     });
   }
   for (const { id, room } of VALLEY_GAMES) {

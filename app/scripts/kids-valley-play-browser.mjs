@@ -173,8 +173,88 @@ async function exercise(cell) {
     else await page.locator(".vg-facets").evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
     await shot("kite");
   };
+  const playWool = async () => {
+    await open("wool-run");
+    const knob = page.locator('[data-wool-knob="0-1"]');
+    const next = page.locator("[data-vg-next]"), go = page.locator("[data-wool-go]");
+    const board = await page.locator(".vg-wool-board").boundingBox();
+    const at = async selector => { const box = await page.locator(selector).first().boundingBox(); return [box.x + box.width / 2, box.y + box.height / 2]; };
+    const ready = () => page.locator('.vg-wool[data-phase=draw], .vg-wool[data-phase=miss]').waitFor();
+    // Everything a child touches is on the screen and big enough.
+    for (const button of await page.locator(".vg-tools button").all()) {
+      const box = await button.boundingBox();
+      assert.ok(box.width >= 47.9 && box.height >= 47.9 && box.x >= 0 && box.x + box.width <= cell.w && box.y + box.height <= cell.h, cell.id + " wool tool " + JSON.stringify(box));
+    }
+    assert.ok(board.width > cell.w * .5 && board.y >= 0, cell.id + " wool board " + JSON.stringify(board));
+    await shot("wool-first");
+    // The world does not turn round with the language: the ball waits on the left, the basket on the right.
+    const start = await at(".vg-wool-ball"), basket = await at(".vg-wool-basket");
+    assert.ok(start[0] < basket[0], cell.id + " wool world mirrored");
+    // One real drawn stroke. `points` are parts of the way from the ball to the basket.
+    const draw = async points => {
+      const way = points.map(([x, y]) => [start[0] + (basket[0] - start[0]) * x, start[1] + (basket[1] - start[1]) * y]);
+      if (touch) await drag("touchStart", way[0]); else { await page.mouse.move(...way[0]); await page.mouse.down(); }
+      for (let i = 1; i < way.length; i++) for (let step = 1; step <= 8; step++) {
+        const p = way[i - 1].map((v, n) => v + (way[i][n] - v) * step / 8);
+        if (touch) await drag("touchMove", p); else await page.mouse.move(...p);
+      }
+      if (touch) { await page.waitForTimeout(120); await drag("touchEnd"); } else await page.mouse.up();
+      await knob.waitFor();
+    };
+    const tapBall = async () => { const p = await at(".vg-wool-ball"); if (touch) { await drag("touchStart", p); await drag("touchEnd"); } else await page.mouse.click(...p); };
+    // A line that stops short is a soft plop: no score, no ending, and the yarn stays.
+    await draw([[0, 0], [.2, .5], [.42, .9]]);
+    await shot("wool-drawn");
+    await tapBall();
+    await page.locator('.vg-wool[data-phase=miss]').waitFor();
+    assert.equal(await next.count(), 0);
+    assert.equal(await knob.count(), 1);
+    await shot("wool-miss");
+    // Pull its loose end to the basket and go again.
+    const loose = await center(knob), rim = [basket[0], basket[1] - (basket[1] - start[1]) * .3];
+    if (touch) { await drag("touchStart", loose); for (let i = 1; i <= 8; i++) await drag("touchMove", loose.map((v, n) => v + (rim[n] - v) * i / 8)); await page.waitForTimeout(120); await drag("touchEnd"); }
+    else { await page.mouse.move(...loose); await page.mouse.down(); await page.mouse.move(...rim, { steps: 8 }); await page.mouse.up(); }
+    await tapBall(); await complete();
+    await shot("wool-home");
+    await press(next); await ready();
+    // Keys alone: ready-made yarn, an end moved with the arrows and said out loud, then Roll.
+    await page.locator('[data-wool-idea="1"]').focus();
+    await page.keyboard.press("Enter");
+    await knob.focus();
+    const before = await knob.boundingBox();
+    await page.keyboard.press("ArrowUp");
+    assert.ok((await knob.boundingBox()).y < before.y - 4, cell.id + " arrow did not lift the yarn");
+    assert.match(await page.locator(".vg-guide [aria-live]").innerText(), cell.lang === "he" ? /למעלה/ : /Up/);
+    await page.keyboard.press("ArrowDown");
+    await go.focus(); await page.keyboard.press("Enter");
+    await complete();
+    // Two taps on Hint do it for a child who would rather watch. On through to the meadow.
+    for (let hill = 3; hill <= 10; hill++) {
+      await press(next); await ready();
+      await press(page.locator("[data-vg-hint]")); await page.locator(".vg-wool-dots").waitFor();
+      if (hill === 5) await shot("wool-dots");
+      await press(page.locator("[data-vg-hint]")); await knob.waitFor();
+      if (hill === 6) assert.equal(await page.locator(".vg-wool-knob").count(), 4);
+      await press(go);
+      await page.locator('[data-valley-play][data-complete=true]').waitFor({ timeout: 25000 });
+      if (hill > 5) await shot("wool-hill-" + hill);
+    }
+    await press(next);
+    await page.locator(".vg-wool[data-meadow]").waitFor();
+    const toy = page.locator("[data-wool-toy]").first(), was = await toy.boundingBox();
+    await toy.focus(); await page.keyboard.press("ArrowRight");
+    assert.ok((await toy.boundingBox()).x > was.x + 3, cell.id + " meadow toy did not move");
+    assert.equal(await page.locator("[data-vg-hint]").count(), 0);
+    await shot("wool-meadow");
+    if (reduced) assert.equal(await page.locator(".vg").evaluate(el => el.getAnimations({ subtree: true }).length), 0);
+    // The hills come back the other way round.
+    await press(page.locator("[data-wool-again]")); await ready();
+    await page.locator("[data-vg-hint]").waitFor();
+    assert.ok((await at(".vg-wool-ball"))[0] > (await at(".vg-wool-basket"))[0], cell.id + " encore is not a new way round");
+    await shot("wool-encore");
+  };
   try {
-    if (cell.w > 320) await playValley();
+    if (cell.w > 320) { await playValley(); await playWool(); }
     for (const id of cell.w === 320 ? ["feelings-forest"] : ["feelings-forest", "sound-explorer"]) {
       await open(id, false);
       const buttons = page.locator(id === "feelings-forest" ? "[data-feeling]" : ".studio-sound-choice");

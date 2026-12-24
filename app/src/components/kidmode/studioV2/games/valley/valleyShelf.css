@@ -1,4 +1,4 @@
 .vg-cover img{position:absolute;height:100%;width:100%;inset:0;object-fit:cover}
 .vg-cover img + img{object-fit:contain;object-position:bottom;left:2%;width:70%;height:96%;top:5%;filter:drop-shadow(0 3px 4px var(--studio-shade))}
 .s3-tile__art.vg-cover svg{inset:auto;inline-size:auto;position:absolute;top:10%;right:4%;height:72%;color:var(--studio-surface)}
-.vg-cover img:last-child{left:60%;width:36%;height:62%;top:10%;transform:rotate(12deg)}
+.vg-cover img + img:last-child{left:60%;width:36%;height:62%;top:10%;transform:rotate(12deg)}

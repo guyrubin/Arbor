@@ -66,7 +66,7 @@ describe("P0 age/locale eligibility matrix (synthetic 60–120 months + unknown,
       const short = valleyGamesFor(child(m), open, NOW);
       const choices = [...short.map(g => g.id), ...sheet.flatMap(s => s.tiles.map(t => t.kind === "activity" ? t.id : "chaos-garage"))];
       expect(new Set(choices).size).toBe(choices.length);
-      expect(choices).toHaveLength(m === null ? 1 : m === 60 ? 21 : m >= 108 ? 4 : 29);
+      expect(choices).toHaveLength(m === null ? 1 : m === 60 ? 22 : m >= 108 ? 4 : 30);
       expect(choices.includes("find-pep-chock")).toBe(m !== null && m < 108);
       expect(rooms).toEqual(EXPECTED[key]);
       expect(Object.fromEntries(sheet.map((s) => [s.room, s.tiles.length]))).toEqual(EXPECTED_SHEET[key]);
