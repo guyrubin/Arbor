@@ -7,7 +7,7 @@ import { Stage, type RoundProps, type ValleyProps } from "./ValleyGameStage";
 import { gameWords } from "./gameCopy";
 import { WOOL_LEVELS, WOOL_MEADOW } from "./woolLevels";
 import { BALL, BASKET, CLOUD, HILL, PAD, STEP, WORLD, ballHome, curve, dist, friendSide, lay, length, mirror, play, pull, smooth, spool, startRun, stepRun,
-  type Board, type Pt, type Run, type RunEvent, type Scene, type Shape } from "./woolRun";
+  type Board, type Pt, type Run, type RunEvent, type Scene, type Shape } from "./woolPhysics";
 import { drawYarn, yarnTone } from "./yarn";
 import "./woolRun.css";
 

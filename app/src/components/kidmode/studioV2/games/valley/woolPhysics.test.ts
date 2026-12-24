@@ -5,7 +5,7 @@ import { STUDIO3_WOOL } from "../../../../../lib/studio3Art";
 import { describe, expect, it } from "vitest";
 import { WOOL_LEVELS, WOOL_MEADOW } from "./woolLevels";
 import { BALL, BASKET, STEP, WORLD, YARN, ballHome, curve, cut, dist, lay, length, mirror, play, pull, resample, smooth, spool, startRun, stepRun, tuck,
-  type Board, type Pt, type Scene, type Shape, type WoolLevel } from "./woolRun";
+  type Board, type Pt, type Scene, type Shape, type WoolLevel } from "./woolPhysics";
 
 const shapes = ["wide", "tall"] as const;
 const flat: Scene = { start: [200, 200], basket: [1300, 600] };

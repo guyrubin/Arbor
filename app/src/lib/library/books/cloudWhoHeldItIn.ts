@@ -352,7 +352,7 @@ export const cloudWhoHeldItIn: Book = {
       overlays: bank(0.31),
       artStates: [
         opening(BEFORE, "bush", { en: "A dark grey cloud appears in the sky.", he: "ענן אפור כהה מופיע בשמיים." }),
-        { id: "room", overlays: AFTER, sound: "pillow-3", cue: { atFraction: 0.85 }, silentAfterMs: 4200, description: { en: "Chock has moved over, and the cloud sits beside him.", he: "צ׳וק זז הצידה, והענן יושב לידו." } },
+        { id: "moved-over", overlays: AFTER, sound: "pillow-3", cue: { atFraction: 0.85 }, silentAfterMs: 4200, description: { en: "Chock has moved over, and the cloud sits beside him.", he: "צ׳וק זז הצידה, והענן יושב לידו." } },
       ],
     },
   ],

@@ -208,17 +208,16 @@ export const STUDIO3_GLASS_SHELF = {
 /** The felt valley (24 Dec 2026): the home as one place. Two empty plates (landscape and portrait),
  *  the same two at dusk, one landmark house per room, and the small felt and wood pieces the home is
  *  made of. No person, no text, no likeness. Provenance: docs/design/kids-studio-felt-art-home.json. */
-const FELT = "/visuals/studio-v2/felt";
 const valley = (suffix: string) => ({
-  wide: `${FELT}/valley-wide${suffix}.webp`, wide800: `${FELT}/valley-wide${suffix}-800.webp`,
-  tall: `${FELT}/valley-tall${suffix}.webp`, tall640: `${FELT}/valley-tall${suffix}-640.webp`,
+  wide: `${FELT_DIR}/valley-wide${suffix}.webp`, wide800: `${FELT_DIR}/valley-wide${suffix}-800.webp`,
+  tall: `${FELT_DIR}/valley-tall${suffix}.webp`, tall640: `${FELT_DIR}/valley-tall${suffix}-640.webp`,
 });
 export const STUDIO3_VALLEY = { day: valley(""), dusk: valley("-dusk") } as const;
 
 /** A room's house in the valley. `lights` are its windows and lanterns at dusk: centre x, centre y
  *  and width, in % of the picture. */
 export interface Studio3House { src: string; /** width / height */ aspect: number; lights: readonly (readonly [x: number, y: number, w: number])[] }
-const house = (room: Studio3RoomId, aspect: number, lights: Studio3House["lights"]): Studio3House => ({ src: `${FELT}/place-${room}.webp`, aspect, lights });
+const house = (room: Studio3RoomId, aspect: number, lights: Studio3House["lights"]): Studio3House => ({ src: `${FELT_DIR}/place-${room}.webp`, aspect, lights });
 export const STUDIO3_HOUSES: Record<Studio3RoomId, Studio3House> = {
   toybox: house("toybox", 0.895, [[19, 69, 17], [56.5, 70, 17], [48, 47, 44]]),
   story: house("story", 0.864, [[49, 60, 46]]),
@@ -227,6 +226,6 @@ export const STUDIO3_HOUSES: Record<Studio3RoomId, Studio3House> = {
   cozy: house("cozy", 1.019, [[26, 56, 26], [67, 66, 34], [39, 82, 16]]),
 };
 export const STUDIO3_FELT = {
-  sign: `${FELT}/sign.webp`, paper: `${FELT}/paper.webp`, cloud: `${FELT}/cloud.webp`, flower: `${FELT}/flower.webp`,
-  dock: { games: `${FELT}/dock-games.webp`, make: `${FELT}/dock-make.webp`, books: `${FELT}/dock-books.webp`, mine: `${FELT}/dock-mine.webp` },
+  sign: `${FELT_DIR}/sign.webp`, paper: `${FELT_DIR}/paper.webp`, cloud: `${FELT_DIR}/cloud.webp`, flower: `${FELT_DIR}/flower.webp`,
+  dock: { games: `${FELT_DIR}/dock-games.webp`, make: `${FELT_DIR}/dock-make.webp`, books: `${FELT_DIR}/dock-books.webp`, mine: `${FELT_DIR}/dock-mine.webp` },
 } as const;

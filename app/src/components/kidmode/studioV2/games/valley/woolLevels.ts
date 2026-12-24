@@ -1,7 +1,7 @@
-import type { WoolLevel } from "./woolRun";
+import type { WoolLevel } from "./woolPhysics";
 
 /** Ten hand-made hills, one new idea at a time, then a meadow with no puzzle at all.
- *  Every board is drawn twice (a phone held either way) and proved in woolRun.test.ts:
+ *  Every board is drawn twice (a phone held either way) and proved in woolPhysics.test.ts:
  *  each ready line works, they are clearly different, and no yarn never works. */
 export const WOOL_LEVELS: readonly WoolLevel[] = [
   { idea: "slope", friend: "aya", lines: 1, spool: 1.6, boards: {

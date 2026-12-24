@@ -333,7 +333,7 @@ export function StudioGameSession({ activityId, onBack, origin, stageProps, stag
 /** KS3-I B8: the ONE pair of result choices: Play again, then the way back (the primary).
  *  Each is a picture with its words: felt arrows for again, and the very place Back leads to.
  *  DOM order stays again → back; a phone shows the primary first (studioGame.css). */
-export function studioResultActions({ again, back, onAgain, onBack, backPicture = STUDIO3_VALLEY.wide480, againData = { "data-studio-replay": "" } }: { again: string; back: string; onAgain: () => void; onBack?: () => void; backPicture?: string; againData?: Readonly<Record<`data-${string}`, string>> }) {
+export function studioResultActions({ again, back, onAgain, onBack, backPicture = STUDIO3_VALLEY.day.wide800, againData = { "data-studio-replay": "" } }: { again: string; back: string; onAgain: () => void; onBack?: () => void; backPicture?: string; againData?: Readonly<Record<`data-${string}`, string>> }) {
   return <div className="studio-game-card__actions studio-game-card__result-actions">
     <button type="button" {...againData} className="studio-game-button-v2" onClick={onAgain}>{again}<FeltStep picture="turn" className="studio-result-picture" /></button>
     {onBack && <button type="button" data-studio-back="" className="studio-game-button-v2 studio-game-button-v2--primary" onClick={onBack}>{back}<img className="studio-result-picture" src={backPicture} alt="" draggable={false} decoding="async" /></button>}

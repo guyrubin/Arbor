@@ -1,4 +1,4 @@
-import type { Pt } from "./woolRun";
+import type { Pt } from "./woolPhysics";
 
 /** How yarn looks: a round strand with twisted plies and a little fuzz. Drawn on a canvas in
  *  board units, and only when a line changes. */
