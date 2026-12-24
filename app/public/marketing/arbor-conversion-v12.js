@@ -18,6 +18,31 @@ export function trialHref(href, search, lang) {
 }
 
 if (typeof document !== 'undefined') {
+  // Keep links to the previous Israeli sections useful.
+  if (location.pathname.endsWith('/arbor-il.html')) {
+    const anchors = { pricing: 'plans', capabilities: 'worlds', how: 'tour', memory: 'control',
+      privacy: 'control', trust: 'control', 'hero-comic': 'kids', join: 'start', compare: 'worlds' };
+    const id = location.hash.slice(1);
+    if (Object.hasOwn(anchors, id)) location.replace('#' + anchors[id]);
+  }
+  // Carry only attribution and the bounded example id across locale changes.
+  const langMenu = document.querySelector('.lang-menu');
+  if (langMenu) {
+    for (const link of langMenu.querySelectorAll('a')) {
+      const url = new URL(trialHref(link.href, location.search, link.lang), location.href);
+      url.searchParams.delete('lang');
+      link.href = url.pathname + url.search;
+    }
+    document.addEventListener('click', event => {
+      if (langMenu.open && !langMenu.contains(event.target)) langMenu.open = false;
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && langMenu.open) {
+        langMenu.open = false;
+        langMenu.querySelector('summary').focus();
+      }
+    });
+  }
   const he = document.documentElement.lang === 'he';
   document.querySelectorAll('a[href*="entry=landing"]').forEach(link => {
     link.href = trialHref(link.getAttribute('href'), location.search, he ? 'he' : 'en');

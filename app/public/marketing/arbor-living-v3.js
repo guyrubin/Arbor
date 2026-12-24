@@ -59,14 +59,10 @@ const stamp = () => {
   if (!picked) return;
   $$('a[href*="start=trial"]').forEach(a => { const u = new URL(a.href, location.href); u.searchParams.set('moment', picked); a.href = u.pathname + u.search; });
 };
-import('./arbor-conversion-v12.js').then(({ trialHref }) => {
-  $$('a[href*="entry=landing"]').forEach(a => { a.href = trialHref(a.getAttribute('href'), location.search, HE ? 'he' : 'en'); });
-  stamp();
-}).catch(() => {});
 stamp();
 
 /* ---------- header and the phone bar ---------- */
-const topBar = $('#top-bar'), bar = $('#cta-bar'), heroCta = $('.hero .btn'), closeSec = $('#start');
+const topBar = $('#top-bar'), bar = $('#cta-bar'), heroCta = $('[data-entry-slot="hero"]'), closeSec = $('#start');
 const onScroll = () => {
   topBar.classList.toggle('scrolled', scrollY > 12);
   if (bar) bar.classList.toggle('show', heroCta.getBoundingClientRect().bottom < 0 && closeSec.getBoundingClientRect().top > innerHeight * 0.7);
@@ -449,10 +445,3 @@ else setTimeout(mountForms, 300);
 
 /* ---------- recording hook (?film=1) ---------- */
 if (filmOnly) window.__film = { total, starts, render: t => { firstPass = t < starts[1]; render(t); if (forms && forms.renderAt) forms.renderAt(t); }, ready: () => document.fonts.ready.then(() => !!forms || html.classList.contains('no-webgl')) };
-
-/* ---------- language menu: closes on a click outside it, or on Escape ---------- */
-const langMenu = document.querySelector('.lang-menu');
-if (langMenu) {
-  document.addEventListener('click', e => { if (langMenu.open && !langMenu.contains(e.target)) langMenu.open = false; });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && langMenu.open) { langMenu.open = false; langMenu.querySelector('summary').focus(); } });
-}

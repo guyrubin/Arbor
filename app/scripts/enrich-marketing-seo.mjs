@@ -2,42 +2,38 @@ import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 const root = path.resolve("public/marketing");
-const origin = "https://arborprd-westeu.web.app";
+const origin = "https://arborparentingapp.com";
 const logo = `${origin}/brand/arbor-mark-transparent.png`;
 const supportedLanguages = ["he", "en", "de", "nl", "fr"];
 
+const summaries = JSON.parse(await readFile(new URL('marketing-translations.json', import.meta.url), 'utf8'));
 const localeMeta = {
   he: {
-    appDescription:
-      "Arbor היא מלווה הורות מבוססת בינה מלאכותית, שנשענת על ידע בהתפתחות הילד: זיכרון חי, הכוונה ממומחים, משחק יומי, סיפורים אישיים וסיכום מקצועי מאושר להורה.",
+    appDescription: summaries.he.description,
     audience: "הורים לילדים צעירים",
     guidesName: "מדריכים",
     guidesPath: "guides.html",
   },
   en: {
-    appDescription:
-      "Arbor is an AI parenting companion grounded in child-development knowledge: living memory, expert guidance, daily play, personalized stories, and parent-approved professional handoff.",
+    appDescription: summaries.en.description,
     audience: "parents of young children",
     guidesName: "Guides",
     guidesPath: "guides-en.html",
   },
   de: {
-    appDescription:
-      "Arbor ist ein KI-Begleiter für Eltern, fundiert im Wissen über kindliche Entwicklung: lebendige Erinnerung, fundierte Orientierung, tägliches Spiel, personalisierte Geschichten und eine von Eltern freigegebene professionelle Übergabe.",
+    appDescription: summaries.de.description,
     audience: "Eltern junger Kinder",
     guidesName: "Guides",
     guidesPath: "guides-en.html",
   },
   nl: {
-    appDescription:
-      "Arbor is een AI-begeleider voor ouders, gebaseerd op kennis over kinderontwikkeling: levend geheugen, deskundige begeleiding, dagelijks spel, persoonlijke verhalen en een door ouders goedgekeurde professionele overdracht.",
+    appDescription: summaries.nl.description,
     audience: "ouders van jonge kinderen",
     guidesName: "Guides",
     guidesPath: "guides-en.html",
   },
   fr: {
-    appDescription:
-      "Arbor est un compagnon IA pour les parents, fondé sur les connaissances du développement de l'enfant: mémoire vivante, repères experts, jeu quotidien, histoires personnalisées et dossier professionnel validé par les parents.",
+    appDescription: summaries.fr.description,
     audience: "parents de jeunes enfants",
     guidesName: "Guides",
     guidesPath: "guides-en.html",
@@ -153,7 +149,7 @@ function jsonLdFor({ file, html }) {
     },
     "publisher": { "@id": orgId },
     "inLanguage": lang,
-    "dateModified": "2026-06-17",
+    "dateModified": pick(/"dateModified": "([0-9-]+)"/, html) || undefined,
   });
 
   if (!isLanding && !isGuideHub) {
@@ -165,7 +161,7 @@ function jsonLdFor({ file, html }) {
       "mainEntityOfPage": { "@id": pageId },
       "author": { "@id": orgId },
       "publisher": { "@id": orgId },
-      "dateModified": "2026-06-17",
+      "dateModified": pick(/"dateModified": "([0-9-]+)"/, html) || undefined,
       "inLanguage": lang,
     });
   }
@@ -222,7 +218,8 @@ function upsertJsonLd(html, data) {
   return html.replace("</head>", `${block}\n</head>`);
 }
 
-const files = await listHtmlFiles(root);
+// The locale generator owns the landing pages, including their structured data.
+const files = (await listHtmlFiles(root)).filter(file => !isLandingPage(toPublicPath(file)) && !file.endsWith("arbor-il.html"));
 for (const file of files) {
   const html = await readFile(file, "utf8");
   const canonical = pick(/<link\s+rel=["']canonical["']\s+href=["']([^"']+)["'][^>]*>/i, html)

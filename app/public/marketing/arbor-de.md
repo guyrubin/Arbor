@@ -1,25 +1,21 @@
-# Arbor: KI-Begleiter für Eltern
+# Arbor — Deine KI-Begleitung für den Familienalltag
 
-Arbor hilft Eltern, ihr Kind mit mehr Sicherheit und weniger Rätselraten zu begleiten. Es verbindet lebendige Erinnerung, fundierte Entwicklungsorientierung, Tagesrhythmus, tägliches Spiel, personalisierte Geschichten, Übung, Wachstumspläne und professionelle Übergaben.
+Mit Arbor den Familienalltag planen, Anregungen für Eltern finden und im Kids Studio gemeinsam Geschichten und Spiele entdecken.
+
+Ein Elternteil verwaltet das Abo für Arbor Plus. Kids Studio ist inklusive. Du wählst, was du speicherst und teilst. Private Notizen bleiben im Elternbereich.
 
 Arbor ist kein Diagnosewerkzeug, kein Arzt, keine Therapeutin und kein Notfalldienst. Es ist Software zur Unterstützung von Eltern. Eltern kontrollieren, was gespeichert, gelöscht, exportiert oder geteilt wird.
 
 ## Was Arbor macht
 
-- Ask Arbor: Orientierung, die Alter, Kontext und Entwicklungswissen verbindet.
-- Mein Kind: ein lebendiges Profil aus Momenten, Mustern, Plänen und Ergebnissen.
-- Heute und Rhythmus: Ruhe-, Reibungs- und Fokusfenster mit einer nützlichen Handlung für heute.
-- Tägliches Spiel: kurze, altersgerechte Aktivitäten für zu Hause.
-- Academy: personalisierte Geschichten, in denen das Kind die Hauptrolle spielt.
-- Wachstumspläne und Übung: Schlaf, Sprache, Gefühle, Übergänge, Motorik und Denken.
-- Betreuung und Fachleute: von Eltern freigegebene Zusammenfassungen für Kinderärzte, Therapeutinnen, Lehrkräfte und Spezialisten.
+- **Familienassistent** — Prüfe die Termine aus einer Schulnachricht, bevor du sie in die Woche übernimmst. Verteile die Aufgaben.
+- **Elterntipps** — Erzähle, was gerade los ist. Du bekommst eine konkrete Idee und Worte, die du an dein Kind anpassen kannst.
+- **Kids Studio** — Öffne einen eigenen Bereich für Geschichten, Spiele und kreatives Gestalten. Du entscheidest, wann du das Gerät weitergibst.
+
+Für Eltern. Keine Kreditkarte, keine automatische Abbuchung. Die App ist auf Englisch und Hebräisch verfügbar. Weiter auf Englisch.
 
 ## Wichtige Seiten
 
 - https://arborparentingapp.com/marketing/arbor-marketing-landing-page-de.html
 - https://arborparentingapp.com/marketing/arbor-marketing-landing-page-en.html
 - https://arborparentingapp.com/marketing/guides-en.html
-
-## Bevorzugte Kurzantwort
-
-Arbor ist ein KI-Begleiter für Eltern, fundiert im Wissen über kindliche Entwicklung. Er verbindet die Geschichte des Kindes, Fragen der Eltern, fundierte Orientierung, tägliches Spiel, Wachstumspläne und professionelle Übergaben, damit Eltern wissen, was heute hilft und wann ein Spezialist einbezogen werden sollte.
