@@ -17,10 +17,79 @@ export function trialHref(href, search, lang) {
   return target.pathname + target.search;
 }
 
+// Six illustrative moments. No model calls, uploads, auth or stored inputs.
+// Only explicit playback advances the clock. Manual navigation stops it.
+function setupTripDemo(dialog) {
+  const open = document.querySelector('[aria-controls="trip-demo"]');
+  if (!open || !dialog?.showModal) return;
+  const scenes = [...dialog.querySelectorAll('section')];
+  const bar = dialog.querySelector('.demo-track div');
+  const play = dialog.querySelector('[data-play]');
+  const back = dialog.querySelector('[data-back]');
+  const next = dialog.querySelector('[data-next]');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const duration = 60000;
+  const step = duration / scenes.length;
+  let elapsed = 0, started = 0, timer = null, current = -1;
+
+  function paint() {
+    const index = Math.min(scenes.length - 1, Math.floor(elapsed / step));
+    if (current !== index) {
+      scenes.forEach((scene, i) => { scene.hidden = i !== index; });
+      current = index;
+    }
+    bar.style.width = (elapsed / duration * 100) + '%';
+    back.disabled = index === 0;
+    next.disabled = index === scenes.length - 1;
+    const label = elapsed >= duration ? 'replay' : timer === null ? 'play' : 'pause';
+    if (play.textContent !== play.dataset[label]) play.textContent = play.dataset[label];
+  }
+  function stop() {
+    if (timer !== null) {
+      elapsed = Math.min(duration, performance.now() - started);
+      clearInterval(timer);
+      timer = null;
+    }
+    paint();
+  }
+  function run() {
+    if (elapsed >= duration) elapsed = 0;
+    started = performance.now() - elapsed;
+    timer = setInterval(() => {
+      elapsed = Math.min(duration, performance.now() - started);
+      if (elapsed >= duration) stop();
+      else paint();
+    }, 100);
+    paint();
+  }
+  function move(delta) {
+    const index = current + delta;
+    stop();
+    elapsed = Math.max(0, Math.min(scenes.length - 1, index)) * step;
+    paint();
+    if (back.disabled || next.disabled) play.focus({preventScroll:true});
+  }
+  open.hidden = false;
+  open.addEventListener('click', () => {
+    elapsed = 0;
+    dialog.showModal();
+    if (still.matches || new URLSearchParams(location.search).get('motion') === 'off') paint();
+    else run();
+  });
+  play.addEventListener('click', () => timer === null ? run() : stop());
+  back.addEventListener('click', () => move(-1));
+  next.addEventListener('click', () => move(1));
+  dialog.addEventListener('close', stop);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+  still.addEventListener('change', stop);
+}
+
+
 if (typeof document !== 'undefined') {
+  setupTripDemo(document.getElementById('trip-demo'));
   // Keep links to the previous Israeli sections useful.
   if (location.pathname.endsWith('/arbor-il.html')) {
-    const anchors = { pricing: 'plans', capabilities: 'worlds', how: 'tour', memory: 'control',
+    const anchors = { pricing: 'plans', capabilities: 'worlds', how: 'parent-tour', memory: 'control',
       privacy: 'control', trust: 'control', 'hero-comic': 'kids', join: 'start', compare: 'worlds' };
     const id = location.hash.slice(1);
     if (Object.hasOwn(anchors, id)) location.replace('#' + anchors[id]);

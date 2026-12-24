@@ -27,7 +27,8 @@ describe("family landing and adult handoff", () => {
     const graph = JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)![1]);
     expect(graph).toMatchObject({ url: expected, inLanguage: lang, about: { name: "Arbor", inLanguage: ["en", "he"] } });
     const first = html.slice(0, html.indexOf('id="worlds"'));
-    expect([...first.matchAll(/data-experience="([^"]+)"/g)].map(m => m[1])).toEqual(["assistant", "parenting", "studio"]);
+    expect([...first.matchAll(/data-experience="([^"]+)"/g)].map(m => m[1])).toEqual(["family-assistant", "parenting", "studio"]);
+    expect(html).not.toMatch(/\bundefined\b/);
     expect(html).not.toMatch(/Arbor Family\b|\/bop\/|GobGob|hero avatar|child’s own photos/i);
     const links = [...html.matchAll(/data-entry-slot="([^"]+)" href="([^"]+)"/g)];
     expect(links.map(m => m[1])).toEqual(expect.arrayContaining(["hero", "header", "offer"]));
@@ -36,6 +37,21 @@ describe("family landing and adult handoff", () => {
       expect(link.origin + link.pathname).toBe(origin + "/");
       expect(trialLanguage(link.search)).toBe(lang === "he" ? "he" : "en");
       expect(link.searchParams.get("utm_content")).toBe(`${lang}_${slot}`);
+    }
+  });
+
+  it("keeps legacy Israel campaign links on the canonical Hebrew app and away from clinical promises", () => {
+    const html = read("public/marketing/arbor-il.html");
+    expect(html).toContain(`rel="canonical" href="${origin}${path("he")}"`);
+    expect(html).not.toMatch(/arborprd-westeu|web\.app|הדרך שבה אנשי המקצוע|ציון הגייה|ציון דיבור|מומחה אמיתי/);
+    expect(html.match(/<dialog class="trip-demo"[\s\S]+?<\/dialog>/)?.[0].match(/<section\b/g)).toHaveLength(6);
+    const links = [...html.matchAll(/data-entry-slot="([^"]+)" href="([^"]+)"/g)];
+    expect(links.map(m => m[1])).toEqual(expect.arrayContaining(["header","hero","demo","guide","kids","offer","plus","final","bar"]));
+    for (const [, slot, href] of links) {
+      const target = new URL(href.replaceAll("&amp;", "&"), origin + "/marketing/arbor-il.html");
+      expect(target.origin + target.pathname).toBe(origin + "/");
+      expect(trialLanguage(target.search)).toBe("he");
+      expect(target.searchParams.get("utm_content")).toBe(`he_${slot}`);
     }
   });
 

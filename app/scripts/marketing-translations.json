@@ -1,5 +1,22 @@
 {
   "en": {
+    "demo": {
+      "button": "See the trip in 60 seconds",
+      "close": "Close",
+      "play": "Play",
+      "pause": "Pause",
+      "replay": "Replay",
+      "back": "Previous",
+      "next": "Next",
+      "steps": [
+        ["A note from school", "“We leave at 8:15 on Friday. Please pack a hat and a water bottle.”", "A parent chooses the message to bring into Arbor."],
+        ["One less thing to remember", "Friday · 8:15 am — School trip", "Check the date before saving it. Decide who will get the bag ready."],
+        ["“What if I sit alone?”", "The bag is packed. The first bus ride is still on your child’s mind.", "Describe the worry in your own words."],
+        ["Words you can try", "“Who would you like to sit next to? Let’s practice asking them.”", "Choose what sounds like you. Decide what’s worth keeping."],
+        ["A different kind of trip", "Open Kids Studio and read The Paper Boat together.", "You choose the story. Your private notes stay in the parent space."],
+        ["Where should we sail?", "Let your child choose a destination. Fold a boat together and take it there.", "You can keep playing away from the screen."]
+      ]
+    },
     "locale": "en_US",
     "skip": "Skip to content",
     "language": "Choose language",
@@ -22,6 +39,23 @@
     "intro": "Follow a sample family from dinner to bedtime. Choose a scene to see what the parent can do."
   },
   "he": {
+    "demo": {
+      "button": "הטיול בדקה אחת",
+      "close": "סגירה",
+      "play": "הפעלה",
+      "pause": "השהיה",
+      "replay": "שוב",
+      "back": "הקודם",
+      "next": "הבא",
+      "steps": [
+        ["הודעה מבית הספר", "״ביום חמישי יוצאים ב־8:15. נא להביא כובע ובקבוק מים.״", "ההורה בוחר איזו הודעה להעתיק לארבור."],
+        ["דבר אחד פחות לזכור", "יום חמישי · 8:15 בבוקר — טיול שנתי", "בודקים את התאריך לפני ששומרים ובוחרים מי יכין את התיק."],
+        ["״ואם אשב לבד?״", "התיק מוכן, אבל הנסיעה הראשונה באוטובוס עדיין מעסיקה את הילד.", "מתארים במילים שלכם מה מטריד אותו."],
+        ["מילים שאפשר לנסות", "״ליד מי היית רוצה לשבת? בוא ננסה יחד לחשוב איך לשאול.״", "בוחרים ניסוח שמרגיש לכם טבעי ומחליטים מה כדאי לשמור."],
+        ["יוצאים למסע אחר", "פותחים את סטודיו הילדים וקוראים יחד את ״סירת הנייר״.", "אתם בוחרים את הסיפור. ההערות הפרטיות נשארות באזור ההורים."],
+        ["לאן נפליג?", "הילדים בוחרים יעד. מקפלים יחד סירת נייר ומשיטים אותה לשם.", "אפשר להמשיך לשחק גם בלי המסך."]
+      ]
+    },
     "locale": "he_IL",
     "skip": "דילוג לתוכן",
     "language": "בחירת שפה",
@@ -44,6 +78,23 @@
     "intro": "מצטרפים למשפחה לדוגמה מארוחת הערב ועד שעת השינה. בוחרים רגע ורואים מה אפשר לעשות באפליקציה."
   },
   "de": {
+    "demo": {
+      "button": "Der Ausflug in 60 Sekunden",
+      "close": "Schließen",
+      "play": "Start",
+      "pause": "Pause",
+      "replay": "Noch mal",
+      "back": "Zurück",
+      "next": "Weiter",
+      "steps": [
+        ["Post aus der Schule", "„Abfahrt am Freitag um 8:15 Uhr. Bitte Sonnenhut und Trinkflasche mitbringen.“", "Du entscheidest, welche Nachricht du in Arbor einfügst."],
+        ["Eine Sorge weniger", "Freitag · 8:15 Uhr — Schulausflug", "Prüfe den Termin vor dem Speichern. Wer packt den Rucksack?"],
+        ["„Und wenn ich alleine sitze?“", "Der Rucksack ist fertig, doch die erste Fahrt beschäftigt dein Kind noch.", "Beschreibe die Sorge mit eigenen Worten."],
+        ["Ein Gesprächsanfang", "„Neben wem möchtest du sitzen? Wir können üben, wie du fragst.“", "Finde deine eigenen Worte und entscheide, was du speichern möchtest."],
+        ["Eine andere Reise", "Öffne Kids Studio und lest gemeinsam The Paper Boat.", "Du wählst die Geschichte. Private Notizen bleiben im Elternbereich."],
+        ["Wohin segeln wir?", "Dein Kind bestimmt das Ziel. Faltet zusammen ein Papierboot und segelt los.", "Das Spiel geht auch ohne Bildschirm weiter."]
+      ]
+    },
     "locale": "de_DE",
     "skip": "Zum Inhalt",
     "language": "Sprache wählen",
@@ -69,6 +120,23 @@
     "legal": ["Datenschutz", "Nutzungsbedingungen", "Hilfe"]
   },
   "fr": {
+    "demo": {
+      "button": "La sortie en 60 secondes",
+      "close": "Fermer",
+      "play": "Lire",
+      "pause": "Pause",
+      "replay": "Revoir",
+      "back": "Précédent",
+      "next": "Suivant",
+      "steps": [
+        ["Un mot de l’école", "« Départ vendredi à 8 h 15. Merci de prévoir un chapeau et une gourde. »", "Vous choisissez le message à copier dans Arbor."],
+        ["Une chose de moins à retenir", "Vendredi · 8 h 15 — Sortie scolaire", "Vérifiez la date avant de l’enregistrer. Qui va préparer le sac ?"],
+        ["« Et si je suis tout seul ? »", "Le sac est prêt, mais votre enfant pense encore au premier trajet en car.", "Décrivez son inquiétude avec vos mots."],
+        ["Pour ouvrir la conversation", "« À côté de qui aimerais-tu t’asseoir ? On peut s’entraîner à le demander. »", "Adaptez les mots à votre famille et choisissez ce que vous gardez."],
+        ["Un autre voyage", "Ouvrez Kids Studio et lisez ensemble The Paper Boat.", "Vous choisissez l’histoire. Vos notes privées restent dans l’espace parents."],
+        ["Où allons-nous naviguer ?", "Votre enfant choisit le cap. Pliez un bateau en papier et partez ensemble.", "Le jeu continue sans écran."]
+      ]
+    },
     "locale": "fr_FR",
     "skip": "Aller au contenu",
     "language": "Choisir la langue",
@@ -94,6 +162,23 @@
     "legal": ["Confidentialité", "Conditions d’utilisation", "Aide"]
   },
   "nl": {
+    "demo": {
+      "button": "Het uitje in 60 seconden",
+      "close": "Sluiten",
+      "play": "Afspelen",
+      "pause": "Pauze",
+      "replay": "Opnieuw",
+      "back": "Vorige",
+      "next": "Volgende",
+      "steps": [
+        ["Een bericht van school", "‘We vertrekken vrijdag om 8.15 uur. Neem een pet en een drinkfles mee.’", "Jij kiest welk bericht je in Arbor plakt."],
+        ["Iets minder om te onthouden", "Vrijdag · 8.15 uur — Schoolreisje", "Controleer de datum voordat je die bewaart. Wie pakt de tas in?"],
+        ["‘Wat als ik alleen zit?’", "De tas is ingepakt, maar je kind denkt nog aan de eerste busrit.", "Vertel in je eigen woorden wat je kind bezighoudt."],
+        ["Zo kun je beginnen", "‘Naast wie wil je zitten? Zullen we samen oefenen hoe je dat vraagt?’", "Kies wat bij jullie past en wat je wilt bewaren."],
+        ["Een andere reis", "Open Kids Studio en lees samen The Paper Boat.", "Jij kiest het verhaal. Privénotities blijven in het oudergedeelte."],
+        ["Waar varen we naartoe?", "Je kind kiest de bestemming. Vouw samen een papieren bootje en vaar erheen.", "Het spel gaat verder zonder scherm."]
+      ]
+    },
     "locale": "nl_NL",
     "skip": "Naar de inhoud",
     "language": "Taal kiezen",

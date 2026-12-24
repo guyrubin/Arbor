@@ -700,10 +700,10 @@ html:not(.js) .fam-again,.still .fam-again,.fam-again[hidden]{display:none}
   .plan .btn{justify-self:stretch;padding-inline:16px}
 }
 @media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation:none!important;transition-duration:.01ms!important}
+  *,*::before,*::after{animation:none!important;transition:none!important}
   html{scroll-behavior:auto}
 }
-.still *,.still *::before,.still *::after{animation:none!important;transition-duration:.01ms!important}
+.still *,.still *::before,.still *::after{animation:none!important;transition:none!important}
 
 /* ?film=1 : only the film, on a 1280 by 720 stage, for recording */
 .filmonly body{overflow:hidden}
@@ -718,28 +718,28 @@ html:not(.js) .fam-again,.still .fam-again,.fam-again[hidden]{display:none}
 /* A single family moment before the detailed parent tour. */
 .family{padding-block:clamp(86px,7vw,108px) clamp(54px,6vw,88px)}
 .family .wrap{display:grid;grid-template-columns:1.12fr 1fr;gap:5%;align-items:center}
-.promise,.trip{min-width:0}
+.promise,.school-trip{min-width:0}
 .promise h1{font-size:clamp(2.3rem,4.55vw,4.1rem);line-height:1.08;letter-spacing:-.032em}
 .promise em{font-style:normal;color:var(--sapphire)}
 .promise .lead{margin-block-start:24px;max-width:43ch}
 .promise .fine{margin-block-start:16px;max-width:50ch}
-.trip{position:relative;isolation:isolate}
-.trip::before{content:"";position:absolute;z-index:-1;inset:-12% -15% 0;background:radial-gradient(ellipse 49% 50% at 50% 46%,#dae8ff 0%,#eef2f8 51%,transparent 100%)}
-.trip>img{width:100%;height:clamp(172px,19vw,288px);object-fit:contain;mix-blend-mode:multiply;animation:arrive .85s var(--ease) both}
-.trip h2{font:650 .92rem/1.45 ArborSans,ArborHebrew,sans-serif;letter-spacing:0;color:var(--muted);text-align:center;margin-block:4px 18px}
-.trip details{background:var(--surface);border-radius:20px;box-shadow:0 8px 24px -15px #14225a35;border:1px solid var(--rule);margin-block:8px;--accent:var(--sapphire-deep);--tint:var(--well)}
-.trip details:nth-of-type(2){--accent:var(--green-ink);--tint:var(--green-soft)}
-.trip details:last-child{--accent:#6240a1;--tint:#f3edff}
-.trip details[open]{box-shadow:var(--lift);border-color:var(--accent)}
-.trip summary{display:grid;grid-template-columns:38px 1fr 24px;align-items:center;column-gap:14px;padding:14px 18px;list-style:none;cursor:pointer;border-radius:20px;line-height:1.4}
-.trip summary::-webkit-details-marker{display:none}
-.trip summary span:first-child{grid-row:1/3;display:grid;place-items:center;block-size:38px;border-radius:50%;font-weight:650;font-size:.9rem;background:var(--tint);color:var(--accent)}
-.trip summary strong{color:var(--accent);font-weight:650;font-size:.89rem}
-.trip summary span:last-child{grid-column:2;font-size:1.16rem;font-weight:600}
-.trip summary::after{content:"+";grid-column:3;grid-row:1/3;font:400 1.55rem/1 ArborSans;color:var(--accent);text-align:center}
-.trip details[open] summary::after{content:"−"}
-.trip summary:hover strong{text-decoration:underline;text-underline-offset:3px}
-.trip details p{padding-inline:70px 26px;padding-block-end:18px;color:var(--ink-soft);line-height:1.5;animation:arrive .35s var(--ease) both}
+.school-trip{position:relative;isolation:isolate}
+.school-trip::before{content:"";position:absolute;z-index:-1;inset:-12% -15% 0;background:radial-gradient(ellipse 49% 50% at 50% 46%,#dae8ff 0%,#eef2f8 51%,transparent 100%)}
+.school-trip>img{width:100%;height:clamp(172px,19vw,288px);object-fit:contain;mix-blend-mode:multiply;animation:arrive .85s var(--ease) both}
+.school-trip h2{font:650 .92rem/1.45 ArborSans,ArborHebrew,sans-serif;letter-spacing:0;color:var(--muted);text-align:center;margin-block:4px 18px}
+.school-trip details{background:var(--surface);border-radius:20px;box-shadow:0 8px 24px -15px #14225a35;border:1px solid var(--rule);margin-block:8px;--accent:var(--sapphire-deep);--tint:var(--well)}
+.school-trip details:nth-of-type(2){--accent:var(--green-ink);--tint:var(--green-soft)}
+.school-trip details:last-child{--accent:#6240a1;--tint:#f3edff}
+.school-trip details[open]{box-shadow:var(--lift);border-color:var(--accent)}
+.school-trip summary{display:grid;grid-template-columns:38px 1fr 24px;align-items:center;column-gap:14px;padding:14px 18px;list-style:none;cursor:pointer;border-radius:20px;line-height:1.4}
+.school-trip summary::-webkit-details-marker{display:none}
+.school-trip summary span:first-child{grid-row:1/3;display:grid;place-items:center;block-size:38px;border-radius:50%;font-weight:650;font-size:.9rem;background:var(--tint);color:var(--accent)}
+.school-trip summary strong{color:var(--accent);font-weight:650;font-size:.89rem}
+.school-trip summary span:last-child{grid-column:2;font-size:1.16rem;font-weight:600}
+.school-trip summary::after{content:"+";grid-column:3;grid-row:1/3;font:400 1.55rem/1 ArborSans;color:var(--accent);text-align:center}
+.school-trip details[open] summary::after{content:"−"}
+.school-trip summary:hover strong{text-decoration:underline;text-underline-offset:3px}
+.school-trip details p{padding-inline:70px 26px;padding-block-end:18px;color:var(--ink-soft);line-height:1.5;animation:arrive .35s var(--ease) both}
 @keyframes arrive{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
 #worlds .lead{margin-block:20px 36px;max-width:72ch}
 .capabilities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5%}
@@ -751,17 +751,17 @@ html:not(.js) .fam-again,.still .fam-again,.fam-again[hidden]{display:none}
 .offer .btn{margin-block-start:24px}
 .k-stage{background:linear-gradient(120deg,#e4edff,#f4f0ff 55%,#f8f2ea)}
 .k-world img{object-fit:contain;mix-blend-mode:multiply}
-#tour{padding-block:56px}
+#parent-tour{padding-block:56px}
 html:not(.js) .top{background:var(--canvas)}
 html:not(.js) .k-tabs,html:not(.js) .hold,html:not(.js) .chapters{display:none}
 @media(max-width:900px){
   .family .wrap{grid-template-columns:minmax(0,1fr);gap:16px;max-width:640px}
   .promise h1{font-size:clamp(2.15rem,7.8vw,3.6rem)}
-  .trip{display:grid;grid-template-columns:min(35%,148px) 1fr;align-items:center}
-  .trip>img{height:auto}
-  .trip h2{margin:0;text-align:start;padding-inline:8px}
-  .trip details{grid-column:1/-1;margin-block:4px}
-  .trip::before{inset:-16% -25%;background:radial-gradient(ellipse closest-side,#dae8ff,transparent)}
+  .school-trip{display:grid;grid-template-columns:min(35%,148px) 1fr;align-items:center}
+  .school-trip>img{height:auto}
+  .school-trip h2{margin:0;text-align:start;padding-inline:8px}
+  .school-trip details{grid-column:1/-1;margin-block:4px}
+  .school-trip::before{inset:-16% -25%;background:radial-gradient(ellipse closest-side,#dae8ff,transparent)}
   .capabilities{grid-template-columns:1fr;gap:28px}
   .capabilities article{display:grid;grid-template-columns:min(25%,135px) 1fr;column-gap:16px;align-items:start}
   .capabilities img{grid-row:1/3}
@@ -778,11 +778,40 @@ html:not(.js) .k-tabs,html:not(.js) .hold,html:not(.js) .chapters{display:none}
   .promise .lead{font-size:1rem;line-height:1.5;margin-block-start:16px}
   .promise .cta-row{margin-block-start:18px;justify-content:center;row-gap:8px}
   .promise .fine{margin-block-start:10px}
-  .trip summary{padding:10px 12px;grid-template-columns:32px 1fr 18px;column-gap:10px}
-  .trip summary span:first-child{block-size:32px}
-  .trip summary span:last-child{font-size:1.03rem}
-  .trip details p{padding-inline:54px 18px;font-size:1rem}
+  .school-trip summary{padding:10px 12px;grid-template-columns:32px 1fr 18px;column-gap:10px}
+  .school-trip summary span:first-child{block-size:32px}
+  .school-trip summary span:last-child{font-size:1.03rem}
+  .school-trip details p{padding-inline:54px 18px;font-size:1rem}
   .capabilities article{column-gap:10px}
   .capabilities p{font-size:1rem}
   .capabilities img{margin-block:0}
+}
+
+/* Self-contained parent demo. Without scripts the native examples remain. */
+.demo-open:not([hidden]){display:inline-flex;min-height:44px;align-items:center;gap:10px;color:var(--sapphire-deep);font-weight:650}
+.demo-open::before{content:"";width:0;height:0;border-block:7px solid transparent;border-inline-start:11px solid currentColor}
+.demo-open:hover{text-decoration:underline;text-underline-offset:5px}
+html:has(.trip-demo[open]){overflow:hidden}
+.trip-demo{padding:22px 28px 28px;color:var(--ink);background:var(--canvas);border:none;width:min(500px,100% - 24px);max-height:94dvh;border-radius:28px;box-shadow:0 35px 88px -20px #14225a66;text-align:center;overscroll-behavior:contain}
+.trip-demo::backdrop{background:#10193e99}
+.demo-head,.demo-controls{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.demo-head h2{font:600 1rem/1.35 ArborSans,ArborHebrew,sans-serif;text-align:start}
+.trip-demo button{color:var(--sapphire-deep);font-weight:650;min-height:44px;padding:6px 10px;border-radius:12px;font-size:1rem}
+.trip-demo button:disabled{color:var(--muted);cursor:default}
+.trip-demo button:hover:not(:disabled),.trip-demo [data-play]{background:var(--well)}
+.trip-demo section{min-height:calc(18rem + min(19dvh,150px));animation:arrive .32s var(--ease) both}
+.trip-demo img{max-height:min(19dvh,150px);width:auto;margin:0 auto 12px}
+.trip-demo h3{font-size:clamp(1.4rem,5vw,2rem)}
+.trip-demo .line{font-size:1.14rem;font-weight:600;margin-block:12px}
+.trip-demo section p:last-child{color:var(--muted);font-size:1rem}
+.demo-track{height:5px;background:var(--rule-strong);border-radius:5px;margin-block:14px 6px;overflow:hidden}
+.demo-track div{height:100%;background:var(--sapphire)}
+.demo-controls{margin-block-end:12px}
+.trip-demo .btn{width:100%}
+@media(max-width:420px),(max-height:700px){
+  .trip-demo{padding:12px 16px 16px}
+  .trip-demo section{min-height:calc(15rem + min(14dvh,116px))}
+  .trip-demo img{max-height:min(14dvh,116px)}
+  .trip-demo button{font-size:.92rem;padding:5px 6px}
+  .trip-demo .line{font-size:1rem}
 }

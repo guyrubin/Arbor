@@ -59,26 +59,83 @@
     <p class="kicker">Je AI-hulp voor het hele gezin</p>
     <h1 id="hero-title">Plan de dag.<br>Vind de woorden.<br><em>Speel samen.</em></h1>
     <p class="lead">Het eerste schoolreisje begint al de avond ervoor. Bereid de ochtend voor, praat over de spanning en lees samen een verhaal voor het slapengaan.</p>
-    <div class="cta-row"><a class="btn" data-entry-slot="hero" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=landing&amp;utm_medium=organic&amp;utm_campaign=evergreen&amp;utm_content=nl_hero">14 dagen gratis proberen</a><a class="link" href="#worlds">Zo werkt het</a></div>
+    <div class="cta-row"><a class="btn" data-entry-slot="hero" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=landing&amp;utm_medium=organic&amp;utm_campaign=evergreen&amp;utm_content=nl_hero">14 dagen gratis proberen</a><button type="button" hidden class="demo-open" aria-controls="trip-demo" aria-haspopup="dialog">Het uitje in 60 seconden</button></div>
     <p class="fine">Voor ouders. Geen betaalkaart of automatische afschrijving. De app is beschikbaar in het Engels en Hebreeuws. Je gaat verder in het Engels.</p>
   </div>
-  <div class="trip" id="example">
+  <div class="school-trip" id="example">
     <img src="/visuals/parent/v2/together-960.webp" alt="" width="960" height="640" fetchpriority="high">
     <h2>Het eerste schoolreisje · Voorbeeld</h2>
-    <details name="trip" open data-experience="assistant">
+    <details name="school-trip" open data-experience="family-assistant">
       <summary><span aria-hidden="true">01</span><strong>Gezinsassistent</strong><span>Klaar voor vertrek</span></summary>
       <p>Schoolreisje · Vrijdag om 8.15 uur. Neem een drinkfles en een pet mee.</p>
     </details>
-    <details name="trip" data-experience="parenting">
+    <details name="school-trip" data-experience="parenting">
       <summary><span aria-hidden="true">02</span><strong>Opvoedtips</strong><span>Praat over de busreis</span></summary>
       <p>‘Wat wil je graag weten over de busreis?’</p>
     </details>
-    <details name="trip" data-experience="studio">
+    <details name="school-trip" data-experience="studio">
       <summary><span aria-hidden="true">03</span><strong>Kids Studio</strong><span>Vaar mee voor het slapengaan</span></summary>
       <p>Lees samen The Paper Boat. Waar zou je kind nu naartoe willen varen?</p>
     </details>
   </div>
 </div></section>
+<dialog class="trip-demo" aria-labelledby="trip-title" id="trip-demo">
+  <div class="demo-head">
+    <h2 id="trip-title">Het eerste schoolreisje · Voorbeeld</h2>
+    <form method="dialog"><button autofocus>Sluiten</button></form>
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    <section>
+      <img src="/visuals/parent/v2/area-school-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Gezinsassistent · <bdi>1 / 6</bdi></p>
+      <h3>Een bericht van school</h3>
+      <p class="line">‘We vertrekken vrijdag om 8.15 uur. Neem een pet en een drinkfles mee.’</p>
+      <p>Jij kiest welk bericht je in Arbor plakt.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/empty-weekly-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Gezinsassistent · <bdi>2 / 6</bdi></p>
+      <h3>Iets minder om te onthouden</h3>
+      <p class="line">Vrijdag · 8.15 uur — Schoolreisje</p>
+      <p>Controleer de datum voordat je die bewaart. Wie pakt de tas in?</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/area-feelings-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Opvoedtips · <bdi>3 / 6</bdi></p>
+      <h3>‘Wat als ik alleen zit?’</h3>
+      <p class="line">De tas is ingepakt, maar je kind denkt nog aan de eerste busrit.</p>
+      <p>Vertel in je eigen woorden wat je kind bezighoudt.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/area-words-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Opvoedtips · <bdi>4 / 6</bdi></p>
+      <h3>Zo kun je beginnen</h3>
+      <p class="line">‘Naast wie wil je zitten? Zullen we samen oefenen hoe je dat vraagt?’</p>
+      <p>Kies wat bij jullie past en wat je wilt bewaren.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/empty-learn-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Kids Studio · <bdi>5 / 6</bdi></p>
+      <h3>Een andere reis</h3>
+      <p class="line">Open Kids Studio en lees samen The Paper Boat.</p>
+      <p>Jij kiest het verhaal. Privénotities blijven in het oudergedeelte.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/together-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Kids Studio · <bdi>6 / 6</bdi></p>
+      <h3>Waar varen we naartoe?</h3>
+      <p class="line">Je kind kiest de bestemming. Vouw samen een papieren bootje en vaar erheen.</p>
+      <p>Het spel gaat verder zonder scherm.</p>
+    </section>
+  </div>
+  <div class="demo-track" aria-hidden="true"><div></div></div>
+  <div class="demo-controls">
+    <button type="button" data-back>Vorige</button>
+    <button type="button" data-play="Afspelen" data-pause="Pauze" data-replay="Opnieuw">Afspelen</button>
+    <button type="button" data-next>Volgende</button>
+  </div>
+  <a class="btn" data-entry-slot="demo" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=landing&amp;utm_medium=organic&amp;utm_campaign=evergreen&amp;utm_content=nl_demo">14 dagen gratis proberen</a>
+</dialog>
 <section class="sec white" id="worlds" aria-labelledby="worlds-title"><div class="wrap">
   <h2 id="worlds-title">Eén app voor het hele gezin</h2>
   <p class="lead">Eén ouder beheert het abonnement op Arbor Plus. Kids Studio is inbegrepen. Jij kiest wat je bewaart en deelt. Privénotities blijven in het oudergedeelte.</p>

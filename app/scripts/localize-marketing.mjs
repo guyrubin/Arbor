@@ -10,14 +10,18 @@ const origin = 'https://arborparentingapp.com';
 const page = lang => `arbor-marketing-landing-page-${lang}.html`;
 const url = lang => `${origin}/marketing/${page(lang)}`;
 const art = ['area-school', 'area-words', 'together'];
-const worlds = ['assistant', 'parenting', 'studio'];
+const worlds = ['family-assistant', 'parenting', 'studio'];
 const marker = '<!-- Authored product tour -->';
 const escape = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-const escapeValues = value => Array.isArray(value) ? value.map(escapeValues) : escape(value);
+function escapeValues(value) {
+  if (Array.isArray(value)) return value.map(escapeValues);
+  if (typeof value === 'string') return escape(value);
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, escapeValues(v)]));
+}
 const entries = Object.entries(names);
 
 function render(lang) {
-  const t = Object.fromEntries(Object.entries(copy[lang]).map(([k, v]) => [k, escapeValues(v)]));
+  const t = escapeValues(copy[lang]);
   const he = lang === 'he';
   const tour = lang === 'en' || he;
   const title = `Arbor — ${t.kicker}`;
@@ -27,7 +31,7 @@ function render(lang) {
     url: url(lang), inLanguage: lang, description: t.description,
     about: { '@type': 'SoftwareApplication', name: 'Arbor', operatingSystem: 'Web', inLanguage: ['en', 'he'] }
   };
-  const shortPage = `<section id="plans" class="sec offer" aria-labelledby="offer-title"><div class="wrap">
+  const shortPage = tour ? null : `<section id="plans" class="sec offer" aria-labelledby="offer-title"><div class="wrap">
   <h2 id="offer-title">${t.offer}</h2>
   <p class="lead">Arbor Plus · ${t.price}</p>
   <p>${t.renewal}</p>
@@ -43,7 +47,7 @@ function render(lang) {
   if (tour) {
     const parts = readFileSync(new URL(page(lang), dir), 'utf8').split(marker);
     if (parts.length !== 2) throw new Error(`Expected one tour marker in ${lang}`);
-    end = `<section class="hero" id="tour" aria-labelledby="tour-title"><div class="wrap">
+    end = `<section class="hero" id="parent-tour" aria-labelledby="tour-title"><div class="wrap">
   <div class="hero-copy">
     <h2 id="tour-title">${t.tour}</h2>
     <p class="lead">${t.intro}</p>
@@ -88,7 +92,7 @@ ${tour ? '<canvas id="forms" aria-hidden="true"></canvas>' : ''}
   <a class="brand" href="#top"><img src="/brand/arbor-mark-128.webp" alt="" width="34" height="34">Arbor</a>
   <nav aria-label="Arbor">
     <a href="#worlds">${t.nav[0]}</a>
-    <a href="#${tour ? 'tour' : 'example'}">${t.nav[1]}</a>
+    <a href="#${tour ? 'parent-tour' : 'example'}">${t.nav[1]}</a>
     <a href="#plans">${t.nav[2]}</a>
   </nav>
   <details class="lang-menu">
@@ -105,18 +109,40 @@ ${tour ? '<canvas id="forms" aria-hidden="true"></canvas>' : ''}
     <p class="kicker">${t.kicker}</p>
     <h1 id="hero-title">${t.headline[0]}<br>${t.headline[1]}<br><em>${t.headline[2]}</em></h1>
     <p class="lead">${t.lead}</p>
-    <div class="cta-row">${cta('hero')}<a class="link" href="#worlds">${t.nav[0]}</a></div>
+    <div class="cta-row">${cta('hero')}<button type="button" hidden class="demo-open" aria-controls="trip-demo" aria-haspopup="dialog">${t.demo.button}</button></div>
     <p class="fine">${t.terms}</p>
   </div>
-  <div class="trip" id="example">
+  <div class="school-trip" id="example">
     <img src="/visuals/parent/v2/together-960.webp" alt="" width="960" height="640" fetchpriority="high">
     <h2>${t.example}</h2>
-    ${t.worlds.map(([label, action, example], i) => `<details name="trip"${i ? '' : ' open'} data-experience="${worlds[i]}">
+    ${t.worlds.map(([label, action, example], i) => `<details name="school-trip"${i ? '' : ' open'} data-experience="${worlds[i]}">
       <summary><span aria-hidden="true">0${i+1}</span><strong>${label}</strong><span>${action}</span></summary>
       <p>${example}</p>
     </details>`).join('\n    ')}
   </div>
 </div></section>
+<dialog class="trip-demo" aria-labelledby="trip-title" id="trip-demo">
+  <div class="demo-head">
+    <h2 id="trip-title">${t.example}</h2>
+    <form method="dialog"><button autofocus>${t.demo.close}</button></form>
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    ${t.demo.steps.map(([heading, text, action], i) => `<section${i ? ' hidden' : ''}>
+      <img src="/visuals/parent/v2/${['area-school','empty-weekly','area-feelings','area-words','empty-learn','together'][i]}-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">${t.worlds[Math.floor(i / 2)][0]} · <bdi>${i+1} / 6</bdi></p>
+      <h3>${heading}</h3>
+      <p class="line">${text}</p>
+      <p>${action}</p>
+    </section>`).join('\n    ')}
+  </div>
+  <div class="demo-track" aria-hidden="true"><div></div></div>
+  <div class="demo-controls">
+    <button type="button" data-back>${t.demo.back}</button>
+    <button type="button" data-play="${t.demo.play}" data-pause="${t.demo.pause}" data-replay="${t.demo.replay}">${t.demo.play}</button>
+    <button type="button" data-next>${t.demo.next}</button>
+  </div>
+  ${cta('demo')}
+</dialog>
 <section class="sec white" id="worlds" aria-labelledby="worlds-title"><div class="wrap">
   <h2 id="worlds-title">${t.features}</h2>
   <p class="lead">${t.control}</p>

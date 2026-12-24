@@ -59,26 +59,83 @@
     <p class="kicker">Votre compagnon IA pour la vie de famille</p>
     <h1 id="hero-title">Prévoir la journée.<br>Trouver les mots.<br><em>Jouer ensemble.</em></h1>
     <p class="lead">La première sortie scolaire commence dès la veille. Préparez le départ, parlez de ce qui inquiète votre enfant et partagez une histoire avant de dormir.</p>
-    <div class="cta-row"><a class="btn" data-entry-slot="hero" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=landing&amp;utm_medium=organic&amp;utm_campaign=evergreen&amp;utm_content=fr_hero">Essayer 14 jours gratuitement</a><a class="link" href="#worlds">Comment ça marche</a></div>
+    <div class="cta-row"><a class="btn" data-entry-slot="hero" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=landing&amp;utm_medium=organic&amp;utm_campaign=evergreen&amp;utm_content=fr_hero">Essayer 14 jours gratuitement</a><button type="button" hidden class="demo-open" aria-controls="trip-demo" aria-haspopup="dialog">La sortie en 60 secondes</button></div>
     <p class="fine">Pour les parents. Sans carte ni prélèvement automatique. L’application est disponible en anglais et en hébreu. La suite est en anglais.</p>
   </div>
-  <div class="trip" id="example">
+  <div class="school-trip" id="example">
     <img src="/visuals/parent/v2/together-960.webp" alt="" width="960" height="640" fetchpriority="high">
     <h2>Première sortie scolaire · Exemple</h2>
-    <details name="trip" open data-experience="assistant">
+    <details name="school-trip" open data-experience="family-assistant">
       <summary><span aria-hidden="true">01</span><strong>Assistant familial</strong><span>Préparer le départ</span></summary>
       <p>Sortie scolaire · Vendredi à 8 h 15. Prévoir une gourde et un chapeau.</p>
     </details>
-    <details name="trip" data-experience="parenting">
+    <details name="school-trip" data-experience="parenting">
       <summary><span aria-hidden="true">02</span><strong>Conseils aux parents</strong><span>Parler du trajet</span></summary>
       <p>« Qu’aimerais-tu savoir sur le trajet en car ? »</p>
     </details>
-    <details name="trip" data-experience="studio">
+    <details name="school-trip" data-experience="studio">
       <summary><span aria-hidden="true">03</span><strong>Kids Studio</strong><span>Mettre les voiles avant de dormir</span></summary>
       <p>Lisez ensemble The Paper Boat. Où votre enfant aimerait-il naviguer ensuite ?</p>
     </details>
   </div>
 </div></section>
+<dialog class="trip-demo" aria-labelledby="trip-title" id="trip-demo">
+  <div class="demo-head">
+    <h2 id="trip-title">Première sortie scolaire · Exemple</h2>
+    <form method="dialog"><button autofocus>Fermer</button></form>
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    <section>
+      <img src="/visuals/parent/v2/area-school-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Assistant familial · <bdi>1 / 6</bdi></p>
+      <h3>Un mot de l’école</h3>
+      <p class="line">« Départ vendredi à 8 h 15. Merci de prévoir un chapeau et une gourde. »</p>
+      <p>Vous choisissez le message à copier dans Arbor.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/empty-weekly-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Assistant familial · <bdi>2 / 6</bdi></p>
+      <h3>Une chose de moins à retenir</h3>
+      <p class="line">Vendredi · 8 h 15 — Sortie scolaire</p>
+      <p>Vérifiez la date avant de l’enregistrer. Qui va préparer le sac ?</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/area-feelings-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Conseils aux parents · <bdi>3 / 6</bdi></p>
+      <h3>« Et si je suis tout seul ? »</h3>
+      <p class="line">Le sac est prêt, mais votre enfant pense encore au premier trajet en car.</p>
+      <p>Décrivez son inquiétude avec vos mots.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/area-words-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Conseils aux parents · <bdi>4 / 6</bdi></p>
+      <h3>Pour ouvrir la conversation</h3>
+      <p class="line">« À côté de qui aimerais-tu t’asseoir ? On peut s’entraîner à le demander. »</p>
+      <p>Adaptez les mots à votre famille et choisissez ce que vous gardez.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/empty-learn-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Kids Studio · <bdi>5 / 6</bdi></p>
+      <h3>Un autre voyage</h3>
+      <p class="line">Ouvrez Kids Studio et lisez ensemble The Paper Boat.</p>
+      <p>Vous choisissez l’histoire. Vos notes privées restent dans l’espace parents.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/together-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Kids Studio · <bdi>6 / 6</bdi></p>
+      <h3>Où allons-nous naviguer ?</h3>
+      <p class="line">Votre enfant choisit le cap. Pliez un bateau en papier et partez ensemble.</p>
+      <p>Le jeu continue sans écran.</p>
+    </section>
+  </div>
+  <div class="demo-track" aria-hidden="true"><div></div></div>
+  <div class="demo-controls">
+    <button type="button" data-back>Précédent</button>
+    <button type="button" data-play="Lire" data-pause="Pause" data-replay="Revoir">Lire</button>
+    <button type="button" data-next>Suivant</button>
+  </div>
+  <a class="btn" data-entry-slot="demo" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=landing&amp;utm_medium=organic&amp;utm_campaign=evergreen&amp;utm_content=fr_demo">Essayer 14 jours gratuitement</a>
+</dialog>
 <section class="sec white" id="worlds" aria-labelledby="worlds-title"><div class="wrap">
   <h2 id="worlds-title">Une appli pour toute la famille</h2>
   <p class="lead">Un parent gère l’abonnement Arbor Plus, qui inclut Kids Studio. Vous choisissez ce que vous enregistrez et partagez. Vos notes privées restent dans l’espace parents.</p>

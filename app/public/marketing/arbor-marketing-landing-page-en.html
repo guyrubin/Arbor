@@ -39,7 +39,7 @@
   <a class="brand" href="#top"><img src="/brand/arbor-mark-128.webp" alt="" width="34" height="34">Arbor</a>
   <nav aria-label="Arbor">
     <a href="#worlds">How it works</a>
-    <a href="#tour">Product tour</a>
+    <a href="#parent-tour">Product tour</a>
     <a href="#plans">Plans</a>
   </nav>
   <details class="lang-menu">
@@ -60,26 +60,83 @@
     <p class="kicker">Your AI family companion</p>
     <h1 id="hero-title">Plan the day.<br>Find the words.<br><em>Make time to play.</em></h1>
     <p class="lead">Before the first school trip, plan the morning, talk through the butterflies and share a bedtime story.</p>
-    <div class="cta-row"><a class="btn" data-entry-slot="hero" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=landing&amp;utm_medium=organic&amp;utm_campaign=evergreen&amp;utm_content=en_hero">Start my 14 free days</a><a class="link" href="#worlds">How it works</a></div>
+    <div class="cta-row"><a class="btn" data-entry-slot="hero" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=landing&amp;utm_medium=organic&amp;utm_campaign=evergreen&amp;utm_content=en_hero">Start my 14 free days</a><button type="button" hidden class="demo-open" aria-controls="trip-demo" aria-haspopup="dialog">See the trip in 60 seconds</button></div>
     <p class="fine">For parents. No card or automatic charge. The app is available in English and Hebrew.</p>
   </div>
-  <div class="trip" id="example">
+  <div class="school-trip" id="example">
     <img src="/visuals/parent/v2/together-960.webp" alt="" width="960" height="640" fetchpriority="high">
     <h2>A first school trip · Example</h2>
-    <details name="trip" open data-experience="assistant">
+    <details name="school-trip" open data-experience="family-assistant">
       <summary><span aria-hidden="true">01</span><strong>Family Assistant</strong><span>Get ready for the bus</span></summary>
       <p>School trip · Friday, 8:15 am. Bring a water bottle and a hat.</p>
     </details>
-    <details name="trip" data-experience="parenting">
+    <details name="school-trip" data-experience="parenting">
       <summary><span aria-hidden="true">02</span><strong>Parenting</strong><span>Talk about the first ride</span></summary>
       <p>“What would you like to know about the bus ride?”</p>
     </details>
-    <details name="trip" data-experience="studio">
+    <details name="school-trip" data-experience="studio">
       <summary><span aria-hidden="true">03</span><strong>Kids Studio</strong><span>Set sail before bedtime</span></summary>
       <p>Read The Paper Boat together. Where would your child sail next?</p>
     </details>
   </div>
 </div></section>
+<dialog class="trip-demo" aria-labelledby="trip-title" id="trip-demo">
+  <div class="demo-head">
+    <h2 id="trip-title">A first school trip · Example</h2>
+    <form method="dialog"><button autofocus>Close</button></form>
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    <section>
+      <img src="/visuals/parent/v2/area-school-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Family Assistant · <bdi>1 / 6</bdi></p>
+      <h3>A note from school</h3>
+      <p class="line">“We leave at 8:15 on Friday. Please pack a hat and a water bottle.”</p>
+      <p>A parent chooses the message to bring into Arbor.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/empty-weekly-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Family Assistant · <bdi>2 / 6</bdi></p>
+      <h3>One less thing to remember</h3>
+      <p class="line">Friday · 8:15 am — School trip</p>
+      <p>Check the date before saving it. Decide who will get the bag ready.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/area-feelings-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Parenting · <bdi>3 / 6</bdi></p>
+      <h3>“What if I sit alone?”</h3>
+      <p class="line">The bag is packed. The first bus ride is still on your child’s mind.</p>
+      <p>Describe the worry in your own words.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/area-words-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Parenting · <bdi>4 / 6</bdi></p>
+      <h3>Words you can try</h3>
+      <p class="line">“Who would you like to sit next to? Let’s practice asking them.”</p>
+      <p>Choose what sounds like you. Decide what’s worth keeping.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/empty-learn-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Kids Studio · <bdi>5 / 6</bdi></p>
+      <h3>A different kind of trip</h3>
+      <p class="line">Open Kids Studio and read The Paper Boat together.</p>
+      <p>You choose the story. Your private notes stay in the parent space.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/together-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Kids Studio · <bdi>6 / 6</bdi></p>
+      <h3>Where should we sail?</h3>
+      <p class="line">Let your child choose a destination. Fold a boat together and take it there.</p>
+      <p>You can keep playing away from the screen.</p>
+    </section>
+  </div>
+  <div class="demo-track" aria-hidden="true"><div></div></div>
+  <div class="demo-controls">
+    <button type="button" data-back>Previous</button>
+    <button type="button" data-play="Play" data-pause="Pause" data-replay="Replay">Play</button>
+    <button type="button" data-next>Next</button>
+  </div>
+  <a class="btn" data-entry-slot="demo" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=landing&amp;utm_medium=organic&amp;utm_campaign=evergreen&amp;utm_content=en_demo">Start my 14 free days</a>
+</dialog>
 <section class="sec white" id="worlds" aria-labelledby="worlds-title"><div class="wrap">
   <h2 id="worlds-title">One app for the whole family</h2>
   <p class="lead">One parent manages the Arbor Plus subscription. Kids Studio is included. You choose what to save and share. Your private notes stay on the adult side.</p>
@@ -101,7 +158,7 @@
     </article>
   </div>
 </div></section>
-<section class="hero" id="tour" aria-labelledby="tour-title"><div class="wrap">
+<section class="hero" id="parent-tour" aria-labelledby="tour-title"><div class="wrap">
   <div class="hero-copy">
     <h2 id="tour-title">An evening with Arbor</h2>
     <p class="lead">Follow a sample family from dinner to bedtime. Choose a scene to see what the parent can do.</p>

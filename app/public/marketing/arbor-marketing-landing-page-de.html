@@ -59,26 +59,83 @@
     <p class="kicker">Deine KI-Begleitung für den Familienalltag</p>
     <h1 id="hero-title">Den Tag planen.<br>Worte finden.<br><em>Zusammen spielen.</em></h1>
     <p class="lead">Der erste Schulausflug beginnt schon am Vorabend. Plant den Morgen, sprecht über die Aufregung und lest zusammen eine Geschichte.</p>
-    <div class="cta-row"><a class="btn" data-entry-slot="hero" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=landing&amp;utm_medium=organic&amp;utm_campaign=evergreen&amp;utm_content=de_hero">14 Tage kostenlos testen</a><a class="link" href="#worlds">So geht’s</a></div>
+    <div class="cta-row"><a class="btn" data-entry-slot="hero" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=landing&amp;utm_medium=organic&amp;utm_campaign=evergreen&amp;utm_content=de_hero">14 Tage kostenlos testen</a><button type="button" hidden class="demo-open" aria-controls="trip-demo" aria-haspopup="dialog">Der Ausflug in 60 Sekunden</button></div>
     <p class="fine">Für Eltern. Keine Kreditkarte, keine automatische Abbuchung. Die App ist auf Englisch und Hebräisch verfügbar. Weiter auf Englisch.</p>
   </div>
-  <div class="trip" id="example">
+  <div class="school-trip" id="example">
     <img src="/visuals/parent/v2/together-960.webp" alt="" width="960" height="640" fetchpriority="high">
     <h2>Der erste Schulausflug · Beispiel</h2>
-    <details name="trip" open data-experience="assistant">
+    <details name="school-trip" open data-experience="family-assistant">
       <summary><span aria-hidden="true">01</span><strong>Familienassistent</strong><span>Alles bereit für die Fahrt</span></summary>
       <p>Schulausflug · Freitag, 8:15 Uhr. Trinkflasche und Sonnenhut mitnehmen.</p>
     </details>
-    <details name="trip" data-experience="parenting">
+    <details name="school-trip" data-experience="parenting">
       <summary><span aria-hidden="true">02</span><strong>Elterntipps</strong><span>Über die Fahrt sprechen</span></summary>
       <p>„Was möchtest du über die Busfahrt wissen?“</p>
     </details>
-    <details name="trip" data-experience="studio">
+    <details name="school-trip" data-experience="studio">
       <summary><span aria-hidden="true">03</span><strong>Kids Studio</strong><span>Vor dem Schlafen in See stechen</span></summary>
       <p>Lest gemeinsam The Paper Boat. Wohin würde dein Kind als Nächstes segeln?</p>
     </details>
   </div>
 </div></section>
+<dialog class="trip-demo" aria-labelledby="trip-title" id="trip-demo">
+  <div class="demo-head">
+    <h2 id="trip-title">Der erste Schulausflug · Beispiel</h2>
+    <form method="dialog"><button autofocus>Schließen</button></form>
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    <section>
+      <img src="/visuals/parent/v2/area-school-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Familienassistent · <bdi>1 / 6</bdi></p>
+      <h3>Post aus der Schule</h3>
+      <p class="line">„Abfahrt am Freitag um 8:15 Uhr. Bitte Sonnenhut und Trinkflasche mitbringen.“</p>
+      <p>Du entscheidest, welche Nachricht du in Arbor einfügst.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/empty-weekly-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Familienassistent · <bdi>2 / 6</bdi></p>
+      <h3>Eine Sorge weniger</h3>
+      <p class="line">Freitag · 8:15 Uhr — Schulausflug</p>
+      <p>Prüfe den Termin vor dem Speichern. Wer packt den Rucksack?</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/area-feelings-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Elterntipps · <bdi>3 / 6</bdi></p>
+      <h3>„Und wenn ich alleine sitze?“</h3>
+      <p class="line">Der Rucksack ist fertig, doch die erste Fahrt beschäftigt dein Kind noch.</p>
+      <p>Beschreibe die Sorge mit eigenen Worten.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/area-words-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Elterntipps · <bdi>4 / 6</bdi></p>
+      <h3>Ein Gesprächsanfang</h3>
+      <p class="line">„Neben wem möchtest du sitzen? Wir können üben, wie du fragst.“</p>
+      <p>Finde deine eigenen Worte und entscheide, was du speichern möchtest.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/empty-learn-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Kids Studio · <bdi>5 / 6</bdi></p>
+      <h3>Eine andere Reise</h3>
+      <p class="line">Öffne Kids Studio und lest gemeinsam The Paper Boat.</p>
+      <p>Du wählst die Geschichte. Private Notizen bleiben im Elternbereich.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/together-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Kids Studio · <bdi>6 / 6</bdi></p>
+      <h3>Wohin segeln wir?</h3>
+      <p class="line">Dein Kind bestimmt das Ziel. Faltet zusammen ein Papierboot und segelt los.</p>
+      <p>Das Spiel geht auch ohne Bildschirm weiter.</p>
+    </section>
+  </div>
+  <div class="demo-track" aria-hidden="true"><div></div></div>
+  <div class="demo-controls">
+    <button type="button" data-back>Zurück</button>
+    <button type="button" data-play="Start" data-pause="Pause" data-replay="Noch mal">Start</button>
+    <button type="button" data-next>Weiter</button>
+  </div>
+  <a class="btn" data-entry-slot="demo" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=landing&amp;utm_medium=organic&amp;utm_campaign=evergreen&amp;utm_content=de_demo">14 Tage kostenlos testen</a>
+</dialog>
 <section class="sec white" id="worlds" aria-labelledby="worlds-title"><div class="wrap">
   <h2 id="worlds-title">Eine App für die ganze Familie</h2>
   <p class="lead">Ein Elternteil verwaltet das Abo für Arbor Plus. Kids Studio ist inklusive. Du wählst, was du speicherst und teilst. Private Notizen bleiben im Elternbereich.</p>

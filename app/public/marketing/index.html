@@ -39,7 +39,7 @@
   <a class="brand" href="#top"><img src="/brand/arbor-mark-128.webp" alt="" width="34" height="34">Arbor</a>
   <nav aria-label="Arbor">
     <a href="#worlds">איך זה עובד</a>
-    <a href="#tour">סיור באפליקציה</a>
+    <a href="#parent-tour">סיור באפליקציה</a>
     <a href="#plans">מחירים</a>
   </nav>
   <details class="lang-menu">
@@ -60,26 +60,83 @@
     <p class="kicker">מלווה AI לכל המשפחה</p>
     <h1 id="hero-title">מתכננים את היום.<br>מוצאים את המילים.<br><em>מפנים זמן למשחק.</em></h1>
     <p class="lead">הטיול הראשון מתחיל הרבה לפני שהאוטובוס מגיע. מתארגנים לבוקר, מדברים על הפרפרים בבטן וקוראים יחד סיפור לפני השינה.</p>
-    <div class="cta-row"><a class="btn" data-entry-slot="hero" href="/?entry=landing&amp;start=trial&amp;lang=he&amp;utm_source=landing&amp;utm_medium=organic&amp;utm_campaign=evergreen&amp;utm_content=he_hero">מתחילים 14 ימים בחינם</a><a class="link" href="#worlds">איך זה עובד</a></div>
+    <div class="cta-row"><a class="btn" data-entry-slot="hero" href="/?entry=landing&amp;start=trial&amp;lang=he&amp;utm_source=landing&amp;utm_medium=organic&amp;utm_campaign=evergreen&amp;utm_content=he_hero">מתחילים 14 ימים בחינם</a><button type="button" hidden class="demo-open" aria-controls="trip-demo" aria-haspopup="dialog">הטיול בדקה אחת</button></div>
     <p class="fine">להורים. בלי כרטיס אשראי ובלי חיוב אוטומטי. האפליקציה זמינה בעברית ובאנגלית.</p>
   </div>
-  <div class="trip" id="example">
+  <div class="school-trip" id="example">
     <img src="/visuals/parent/v2/together-960.webp" alt="" width="960" height="640" fetchpriority="high">
     <h2>הטיול הראשון · דוגמה</h2>
-    <details name="trip" open data-experience="assistant">
+    <details name="school-trip" open data-experience="family-assistant">
       <summary><span aria-hidden="true">01</span><strong>העוזר המשפחתי</strong><span>מתארגנים ליציאה</span></summary>
       <p>טיול שנתי · יום חמישי, 8:15 בבוקר. להביא בקבוק מים וכובע.</p>
     </details>
-    <details name="trip" data-experience="parenting">
+    <details name="school-trip" data-experience="parenting">
       <summary><span aria-hidden="true">02</span><strong>הדרכת הורים</strong><span>מדברים על הנסיעה</span></summary>
       <p>״מה היית רוצה לדעת על הנסיעה באוטובוס?״</p>
     </details>
-    <details name="trip" data-experience="studio">
+    <details name="school-trip" data-experience="studio">
       <summary><span aria-hidden="true">03</span><strong>סטודיו הילדים</strong><span>מפליגים לפני השינה</span></summary>
       <p>קוראים יחד את ״סירת הנייר״. לאן הייתם מפליגים עכשיו?</p>
     </details>
   </div>
 </div></section>
+<dialog class="trip-demo" aria-labelledby="trip-title" id="trip-demo">
+  <div class="demo-head">
+    <h2 id="trip-title">הטיול הראשון · דוגמה</h2>
+    <form method="dialog"><button autofocus>סגירה</button></form>
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    <section>
+      <img src="/visuals/parent/v2/area-school-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">העוזר המשפחתי · <bdi>1 / 6</bdi></p>
+      <h3>הודעה מבית הספר</h3>
+      <p class="line">״ביום חמישי יוצאים ב־8:15. נא להביא כובע ובקבוק מים.״</p>
+      <p>ההורה בוחר איזו הודעה להעתיק לארבור.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/empty-weekly-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">העוזר המשפחתי · <bdi>2 / 6</bdi></p>
+      <h3>דבר אחד פחות לזכור</h3>
+      <p class="line">יום חמישי · 8:15 בבוקר — טיול שנתי</p>
+      <p>בודקים את התאריך לפני ששומרים ובוחרים מי יכין את התיק.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/area-feelings-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">הדרכת הורים · <bdi>3 / 6</bdi></p>
+      <h3>״ואם אשב לבד?״</h3>
+      <p class="line">התיק מוכן, אבל הנסיעה הראשונה באוטובוס עדיין מעסיקה את הילד.</p>
+      <p>מתארים במילים שלכם מה מטריד אותו.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/area-words-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">הדרכת הורים · <bdi>4 / 6</bdi></p>
+      <h3>מילים שאפשר לנסות</h3>
+      <p class="line">״ליד מי היית רוצה לשבת? בוא ננסה יחד לחשוב איך לשאול.״</p>
+      <p>בוחרים ניסוח שמרגיש לכם טבעי ומחליטים מה כדאי לשמור.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/empty-learn-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">סטודיו הילדים · <bdi>5 / 6</bdi></p>
+      <h3>יוצאים למסע אחר</h3>
+      <p class="line">פותחים את סטודיו הילדים וקוראים יחד את ״סירת הנייר״.</p>
+      <p>אתם בוחרים את הסיפור. ההערות הפרטיות נשארות באזור ההורים.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/together-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">סטודיו הילדים · <bdi>6 / 6</bdi></p>
+      <h3>לאן נפליג?</h3>
+      <p class="line">הילדים בוחרים יעד. מקפלים יחד סירת נייר ומשיטים אותה לשם.</p>
+      <p>אפשר להמשיך לשחק גם בלי המסך.</p>
+    </section>
+  </div>
+  <div class="demo-track" aria-hidden="true"><div></div></div>
+  <div class="demo-controls">
+    <button type="button" data-back>הקודם</button>
+    <button type="button" data-play="הפעלה" data-pause="השהיה" data-replay="שוב">הפעלה</button>
+    <button type="button" data-next>הבא</button>
+  </div>
+  <a class="btn" data-entry-slot="demo" href="/?entry=landing&amp;start=trial&amp;lang=he&amp;utm_source=landing&amp;utm_medium=organic&amp;utm_campaign=evergreen&amp;utm_content=he_demo">מתחילים 14 ימים בחינם</a>
+</dialog>
 <section class="sec white" id="worlds" aria-labelledby="worlds-title"><div class="wrap">
   <h2 id="worlds-title">אפליקציה אחת לכל המשפחה</h2>
   <p class="lead">אחד ההורים מנהל את המנוי ל־Arbor Plus, שכולל גם את סטודיו הילדים. אתם בוחרים מה לשמור ולשתף. ההערות הפרטיות שלכם נשארות באזור ההורים.</p>
@@ -101,7 +158,7 @@
     </article>
   </div>
 </div></section>
-<section class="hero" id="tour" aria-labelledby="tour-title"><div class="wrap">
+<section class="hero" id="parent-tour" aria-labelledby="tour-title"><div class="wrap">
   <div class="hero-copy">
     <h2 id="tour-title">ערב עם Arbor</h2>
     <p class="lead">מצטרפים למשפחה לדוגמה מארוחת הערב ועד שעת השינה. בוחרים רגע ורואים מה אפשר לעשות באפליקציה.</p>
