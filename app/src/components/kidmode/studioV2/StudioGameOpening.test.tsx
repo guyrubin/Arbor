@@ -14,8 +14,8 @@ import { StudioGameOpening } from "./StudioGameOpening";
 import { studioGameVoice } from "./studioGameVoice";
 import { STUDIO_GAME_SELECTION, studioActivity } from "./studioCatalog";
 
-const draw = (id: (typeof STUDIO_GAME_SELECTION)[number], lang: "en" | "he") => renderToStaticMarkup(
-  <StudioGameOpening activityId={id} lang={lang} title={`Title ${id}`} place="Mystery Trail" voice={studioGameVoice(id, lang, studioActivity(id)?.worldId)} picture={{ src: "/visuals/x.webp" }} onStart={() => {}} />);
+const draw = (id: (typeof STUDIO_GAME_SELECTION)[number], lang: "en" | "he", room: string | null = "Mystery Trail") => renderToStaticMarkup(
+  <StudioGameOpening activityId={id} lang={lang} title={`Title ${id}`} room={room} voice={studioGameVoice(id, lang, studioActivity(id)?.worldId)} picture={{ src: "/visuals/x.webp" }} onStart={() => {}} />);
 
 describe("KS3 E1: the Game Cut opening for every game", () => {
   it("draws the whole picture as one start button, with the place, title and host line, in EN and HE", () => {
@@ -27,17 +27,27 @@ describe("KS3 E1: the Game Cut opening for every game", () => {
       expect(html).toContain("Mystery Trail");
       expect(html).toContain(lang === "he" ? "נוגעים ומתחילים" : "Tap to begin");
       expect(html).toContain(studioGameVoice(id, lang, studioActivity(id)?.worldId).intro.replace(/'/g, "&#x27;"));
-      // KS3-I B2: the beats are three icon-and-word chips, never numbered (no counter, no digit).
+      // One big play button, a picture and not words: the words stay on the control's name.
+      expect(html.match(/class="play-opening__go"/g), `${id} ${lang}: one play button`).toHaveLength(1);
+      // KS3-I B2: each beat is a felt picture with its words, never numbered (no counter, no digit).
       const voice = studioGameVoice(id, lang, studioActivity(id)?.worldId);
+      expect(voice.pictures, `${id} ${lang}: a picture is authored for every beat`).toHaveLength(voice.beats.length);
       if (voice.beats.length) {
-        const chips = html.match(/<ol class="studio-game-beats studio-opening__beats"[\s\S]*?<\/ol>/)?.[0] ?? "";
-        expect(chips.match(/<li /g) ?? [], `${id} ${lang}`).toHaveLength(voice.beats.length);
-        expect(chips.match(/<svg/g) ?? [], `${id} ${lang}: one picture per beat`).toHaveLength(voice.beats.length);
-        expect(chips.replace(/<[^>]*>/g, ""), `${id} ${lang}`).not.toMatch(/[0-9]/);
+        const steps = html.match(/<ol class="play-opening__steps"[\s\S]*?<\/ol>/)?.[0] ?? "";
+        expect(steps.match(/<li[ >]/g) ?? [], `${id} ${lang}`).toHaveLength(voice.beats.length);
+        expect([...steps.matchAll(/data-felt-step="(\w+)"/g)].map(m => m[1]), `${id} ${lang}: one picture per beat`).toEqual(voice.pictures);
+        expect(new Set(voice.pictures).size, `${id}: the pictures tell the beats apart`).toBe(voice.pictures.length);
+        expect(steps.replace(/<[^>]*>/g, ""), `${id} ${lang}`).not.toMatch(/[0-9]/);
       }
       expect(html).toContain(`aria-label="${lang === "he" ? "נוגעים ומתחילים" : "Tap to begin"}: Title ${id}"`);
       expect(html).not.toMatch(/bebe|gobgob/i);
     }
+  });
+  it("names a place only when the child came from one: the All games list is not a place", () => {
+    expect(draw("memory", "en")).toContain('class="play-opening__place"');
+    const open = draw("memory", "en", null);
+    expect(open).not.toContain("play-opening__place");
+    expect(open).not.toContain("Mystery Trail");
   });
   it("Sprout appears only as the guide of Sprout's games; the crew wear the kit's heads", () => {
     expect(draw("feelings-forest", "en")).toContain('data-play-coach="sprout"');

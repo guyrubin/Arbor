@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Pause,
   Play,
-  RotateCcw,
   Users,
   Star,
   Camera,
@@ -16,7 +15,7 @@ import {
 } from "lucide-react";
 import { useArbor } from "../../../../../context/ArborContext";
 import { useLanguage } from "../../../../../context/LanguageContext";
-import { STUDIO3_CAST, STUDIO3_HORIZON } from "../../../../../lib/studio3Art";
+import { STUDIO3_CAST, STUDIO3_FELT, STUDIO3_HORIZON } from "../../../../../lib/studio3Art";
 import { HeroAvatar } from "../../../../ui/HeroAvatar";
 import { HeroFigure, prefersReducedMotion } from "../../../hero/HeroFigure";
 import type { HeroPoseId } from "../../../hero/heroSheet";
@@ -26,6 +25,9 @@ import { useStudioGameBack } from "../../studioGameBack";
 import { type HorizonId, horizonCopy, horizonPace, type Pace } from "./catalogue";
 import { newRound, orders, step, value, type Round, type Point } from "./round";
 import { createPainter } from "./paint";
+import { steer, type View } from "./camera";
+import { FeltStep } from "../makers/play/PlayActs";
+import { FeltConfetti } from "../../StudioStage";
 import { horizonSound } from "./sound";
 import "./horizon.css";
 
@@ -249,7 +251,6 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
           : id === "flip-fever"
             ? [300, 750, 1300]
             : [500, 1800, 3600];
-  const next = targets.find((goal) => ui.points < goal);
   const delta = ui.points - (session.mark ?? 0);
   useLayoutEffect(() => {
     const el = canvas.current!,
@@ -286,8 +287,17 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
     let lastTap: (Point & { at: number }) | undefined;
     let finishTime = 0,
       lastIdlePaint = 0;
+    let view: View;
+    /** The world's fit to this stage: CSS keeps the read-out and the controls clear of the field. */
+    function frameStage() {
+      const css = getComputedStyle(board), ratio = el.width / Math.max(1, el.clientWidth);
+      const inset = (name: string) => (parseFloat(css.getPropertyValue(name)) || 0) * ratio;
+      view = paint.frame(id, el.width, el.height, { top: inset("--field-top"), bottom: inset("--field-bottom") });
+      setWidth(Math.max(24, Math.round((80 * view.s) / ratio)));
+    }
     function camera(value: boolean) {
       paint.view(value);
+      frameStage();
       dirty = true;
     }
     function dash() {
@@ -303,13 +313,14 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
     const resize = () => {
       const factor = Math.min(2, window.devicePixelRatio || 1);
       const w = Math.min(1920, Math.max(640, Math.round(el.clientWidth * factor)));
-      const h = Math.round(w * Math.max(9 / 16, el.clientHeight / Math.max(1, el.clientWidth)));
-      if (el.width !== w || el.height !== h) {
+      const h = Math.max(1, Math.round((w * el.clientHeight) / Math.max(1, el.clientWidth)));
+      const changed = el.width !== w || el.height !== h;
+      if (changed) {
         el.width = w;
         el.height = h;
-        if (game.done) paint.draw(game, 0, false);
       }
-      setWidth(Math.max(24, Math.round(el.clientWidth * 0.083)));
+      frameStage();
+      if (changed && game.done) paint.draw(game, 0, false);
       dirty = true;
     };
     resize();
@@ -371,7 +382,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
     function direction(p: Point) {
       if (game.id !== "echo-heist" || active === "paused" || game.done) return;
       if (active === "ready") act();
-      game.direction = p;
+      game.direction = steer(view, p);
     }
     function release() {
       game.release();
@@ -582,7 +593,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
   return (
     <section
       className="hzn"
-      style={{ "--hzn-scene": `url("${STUDIO3_HORIZON.stage[id]}")` } as CSSProperties}
+      style={{ "--felt-cloth": `url("${STUDIO3_FELT.cloth}")` } as CSSProperties}
       data-horizon={id}
       data-phase={phase}
       data-pace={pace}
@@ -592,21 +603,6 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
       data-aiming={ui.aiming || undefined}
       dir={he ? "rtl" : "ltr"}
     >
-      <div className="hzn__score" aria-hidden="true">
-        <b key={ui.points}>{ui.points}</b>
-        <div>
-          <div className="hzn__stars">
-            {targets.map((goal) => (
-              <Star
-                key={goal}
-                data-earned={ui.points >= goal || undefined}
-                fill={ui.points >= goal ? "currentColor" : "none"}
-              />
-            ))}
-          </div>
-          <span>{next ? l("Next star at ", "הכוכב הבא ב־") + next : l("All stars!", "כל הכוכבים!")}</span>
-        </div>
-      </div>
       <div className="hzn__arena">
         <div className="hzn__hud" dir={he ? "rtl" : "ltr"}>
           <span>{ui.counter}</span>
@@ -742,6 +738,8 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
           </div>
         </div>
       ) : (
+        <>
+        {phase === "result" && !previewPace && <FeltConfetti key={session.key} />}
         <div className="hzn__panel hzn__end" role="status">
           {phase === "result" ? (
             <>
@@ -749,14 +747,12 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
                 <Trophy aria-hidden="true" size={22} /> {ui.points} {l("points", "נקודות")}
                 <span
                   className="hzn__stars"
-                  aria-label={targets.filter((goal) => ui.points >= goal).length + "/3"}
+                  role="img"
+                  aria-label={targets.filter((goal) => ui.points >= goal).length + l(" stars", " כוכבים")}
                 >
-                  {targets.map((goal) => (
-                    <Star
-                      key={goal}
-                      data-earned={ui.points >= goal || undefined}
-                      fill={ui.points >= goal ? "currentColor" : "none"}
-                    />
+                  {/* Only what was found: an empty star would say what was not. */}
+                  {targets.filter((goal) => ui.points >= goal).map((goal) => (
+                    <Star key={goal} data-earned="" fill="currentColor" />
                   ))}
                 </span>
               </strong>
@@ -772,7 +768,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
               )}
               <div className="hzn__row">
                 <button autoFocus className="hzn__primary" data-horizon-replay="" onClick={() => restart(session.mark)}>
-                  <RotateCcw />
+                  <FeltStep picture="turn" />
                   {l("Again", "שוב")}
                 </button>
                 <button data-horizon-pass="" onClick={() => restart(ui.points)}>
@@ -791,7 +787,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
                   {l("Resume", "המשך")}
                 </button>
                 <button onClick={() => restart(session.mark)}>
-                  <RotateCcw />
+                  <FeltStep picture="turn" />
                   {l("Restart", "מהתחלה")}
                 </button>
               </div>
@@ -804,6 +800,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
             {back ?? l("Back", "חזרה")}
           </button>
         </div>
+        </>
       )}
     </section>
   );

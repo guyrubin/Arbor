@@ -810,7 +810,7 @@ export default function PaperBoat() {
       ? <GameFinish title={w.finish} subtitle={w.transfer} onPlayAgain={reset} playAgainLabel={shared.again} homeLabel={shared.home} />
       : <section className="pb-root" data-adventure="paper-boat" data-spread={spread} data-settled={settled} data-pb-open={!covered} data-pb-rocks={b.stream.d >= RIVER_END} data-pb-lanterns={b.river.gates} data-pb-course={riverLanterns(b.river).map(item => item.lane).join(',')} data-pb-stream={riverItems(b.stream).filter(item => item.kind === 'rock').map(item => item.lane).join(',')} data-pb-calm={b.storm.calmed} data-pb-docked={b.harbour.docked} data-pb-launched={b.launched} data-pb-home={homeDone} data-pb-turnable={showNext} data-pb-finale={finale} data-pb-hint={showing ?? ''} dir={dir} onKeyDown={keyDown} aria-label={w.book}>
         <PlayStage id="paper-boat" grade={GRADES[shownSpread]} camera={shot} shake={shake} parallax world={scenery}>
-          {!opened && <PlayOpening title={w.title} place={w.place} onDone={openBook} />}
+          {!opened && <PlayOpening host="aya" title={w.title} place={w.place} onDone={openBook} />}
           <HudCoach who={coach.who} mood={coach.mood} line={coach.line} onPoke={() => { touch(); sound.current?.tap(); buzz(); flash(w.toys[coach.who][1]); }} pokeLabel={w.crew[coach.who]} />
           <HudQuest label={w.quest} current={covered ? -1 : spread} steps={w.places.map((label, i) => ({ key: `s${i}`, label, done: spreadDone(b, i as SpreadIndex) && (i < 3 || homeDone), icon: questIcons[i] }))} />
           <HudToast show={toast !== null}>{toast}</HudToast>

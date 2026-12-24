@@ -1,0 +1,56 @@
+{
+ "pack": "kids-studio-felt v1 (openings and finishes)",
+ "created": "2026-12-24",
+ "rule": "Props only. Characters on these screens are shipped cut-outs; none was generated or edited.",
+ "content": "No person, no character, no text, no logo, no likeness.",
+ "review": {
+  "status": "pending (Guy)",
+  "owner": "Kids design (art/rights approver per the platform blueprint §7)"
+ },
+ "files": [
+  {
+   "path": "/visuals/studio-v2/felt/open-play.webp",
+   "sha256": "634369f175de8f70d05b2dbb5c91f5087118c410ebf58ede09f9df9b846a0003",
+   "what": "Coral felt play button with a cream felt triangle (openings)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "9ed9977b-8bc1-499d-8bb4-86d672549f06",
+    "style_reference": "style reference media b98e4a0d-cef0-445b-8363-c1acb94ffc71 (trail)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/open-felt.webp",
+   "sha256": "189824de3b7638a52beff74970a1ecfe30227d1f48c7b1d47f3b14738d5345d4",
+   "what": "Tiling cream wool-felt cloth (opening hem, finish card)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "415089e7-d15a-4620-b02e-5aea218245f2",
+    "style_reference": "none"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/open-steps.webp",
+   "sha256": "7726768610c9d41f65e3caefe82a58e9ed8880d851dce5eb55133811b49a3242",
+   "what": "Sheet of 12 felt step pictures: look, listen, tap, turn, carry, star, heart, cosy, lamp, pair, flag, music",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "0f784f06-4a30-466e-ab21-4db78fd60426",
+    "style_reference": "style reference media 44b118c8-7d06-4f61-a304-55eb7b764801 (cozy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/felt/open-confetti.webp",
+   "sha256": "cebac513d41db83100bb5be8b1456b1c95e04d5b5e4c5705257263e206909465",
+   "what": "Sheet of 12 wool-felt confetti shapes (finish)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "994276a0-e1d4-4cef-8164-3b4afa56db2f",
+    "style_reference": "style reference media b98e4a0d-cef0-445b-8363-c1acb94ffc71 (trail)"
+   }
+  }
+ ]
+}

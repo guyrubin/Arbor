@@ -8,7 +8,7 @@ export { PlayFx } from './PlayFx';
 export type { PlayFxHandle, PlayFxProps, FxKind, FxOptions } from './PlayFx';
 export { HudCoach, HudQuest, HudDock, HudButton, HudChip, HudToast, COACH_HEADS, coachHead } from './PlayHud';
 export type { CoachWho, CoachMood, HudCoachProps, HudQuestProps, HudQuestStep, HudDockProps, HudButtonProps, HudChipProps, HudToastProps } from './PlayHud';
-export { PlayOpening, PlaySetPiece, OPENING_MS, OPENING_REDUCED_MS } from './PlayActs';
+export { PlayOpening, PlaySetPiece, OpeningHem, FeltStep, OPENING_MS, OPENING_REDUCED_MS } from './PlayActs';
 export type { PlayOpeningProps, PlaySetPieceProps } from './PlayActs';
 export {
   useShake, usePointerParallax, useReducedMotion, prefersReducedMotion, hitPause, releaseHitPause, spring, springFor,

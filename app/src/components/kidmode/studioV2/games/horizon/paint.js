@@ -1,4 +1,4 @@
-import { flightLens, roofLens, project, unproject } from "./camera";
+import { fitView, flightLens, roofLens, project, toStage, toWorld, unproject } from "./camera";
 import { crystal3D, flapjack3D, glider3D } from "./models";
 import { doors, landing, panX, panY, T, gravity, orders, value } from "./round";
 
@@ -18,29 +18,43 @@ export function createPainter(c, art, actors, he, low) {
   function ready(image) {
     return image?.complete && image.naturalWidth > 0;
   }
-  // Render in world units. A portrait screen reveals extra space above
-  // and below instead of distorting the geometry or the tap coordinates.
-  let extra = 0,
+  // Render in world units. `view` is the rectangle of the world this stage shows:
+  // a taller or wider screen reveals more scenery, never a distorted board.
+  let view = fitView("skyshift", 960, 540, { top: 0, bottom: 0 }, !low),
+    footer = 0,
     lens = roofLens({ x: 480, y: 277 }, true),
-    chase = !low;
+    chase = !low,
+    facing = 1;
   let flight = flightLens(0, 283),
     readyTime = 0;
-  function scene(pan = 0, tilt = 0) {
+  function frame(id, width, height, insets) {
+    view = fitView(id, width, height, insets, chase);
+    footer = insets.bottom / view.s;
+    return view;
+  }
+  function wash(...colors) {
+    box(view.x - 2, view.y - 2, view.w + 4, view.h + 4, 0, grad(0, 540, ...colors));
+  }
+  /** The scenery covers the view. `rest`: a height in the picture (0..1) that sits at a world y. */
+  function scene(pan = 0, tilt = 0, rest = null) {
     if (!ready(art.atlas)) return false;
     const a = art.atlas,
       ratio = a.naturalWidth / a.naturalHeight;
-    const height = Math.max(960 / ratio, 540 + 2 * extra) * (low ? 1.002 : 1.074);
+    const height = Math.max(view.w / ratio, view.h) * (low ? 1.002 : 1.074);
+    const spare = (height - view.h) / 2;
+    const middle = view.y + view.h / 2;
+    const wanted = rest ? rest.y - (rest.at - 0.5) * height : middle;
     c.drawImage(
       a,
-      480 - (height * ratio) / 2 + (low ? 0 : pan),
-      270 - height / 2 + (low ? 0 : tilt),
+      view.x + (view.w - height * ratio) / 2 + (low ? 0 : pan),
+      clamp(wanted, middle - spare, middle + spare) - height / 2 + (low ? 0 : clamp(tilt, -spare, spare)),
       height * ratio,
       height,
     );
     return true;
   }
   function pointer(id, u, v) {
-    const p = { x: u * 960, y: v * (540 + 2 * extra) - extra };
+    const p = toWorld(view, u, v);
     const q = id === "echo-heist" ? unproject(lens, p) : p;
     return { x: clamp(q.x, 67, 893), y: clamp(q.y, 102, 461) };
   }
@@ -48,8 +62,9 @@ export function createPainter(c, art, actors, he, low) {
     const el = actors[index];
     if (!el) return;
     el.hidden = false;
-    el.style.left = x / 9.6 + "%";
-    el.style.top = ((y + extra) * 100) / (540 + 2 * extra) + "%";
+    const at = toStage(view, { x, y });
+    el.style.left = at.x * 100 + "%";
+    el.style.top = at.y * 100 + "%";
     el.style.transform =
       "translate(-50%, -50%) rotate(" + angle + "rad) scale(" + size * face + "," + size + ")";
     el.style.opacity = opacity;
@@ -166,7 +181,7 @@ export function createPainter(c, art, actors, he, low) {
     }
   }
   function say(txt, x, y, color = "#fff") {
-    words.push({ txt, x: clamp(x, 108, 852), y: clamp(y, 126, 485), color, age: 0 });
+    words.push({ txt, x: clamp(x, view.x + 108, view.x + view.w - 108), y: clamp(y, view.y + 126, view.y + view.h - footer - 55), color, age: 0 });
   }
   function effects(dt) {
     for (let ring of ripples) {
@@ -197,11 +212,13 @@ export function createPainter(c, art, actors, he, low) {
     fx = fx.filter((f) => f.age < 0.57);
     words = words.filter((f) => f.age < 1);
   }
-  function tip(str, y = 488) {
+  function tip(str) {
+    const y = view.y + view.h - footer - 32;
     c.font = "900 19px system-ui";
     let w = c.measureText(str).width + 44;
-    box(480 - w / 2, y - 21, w, 42, 19, "#091533ed", "#e6fbff80", 1.2);
-    label(str, 480, y, 19, "#fff");
+    const x = view.x + view.w / 2;
+    box(x - w / 2, y - 21, w, 42, 19, "#091533ed", "#e6fbff80", 1.2);
+    label(str, x, y, 19, "#fff");
   }
 
   function signal({ cue, x, y, points }) {
@@ -334,7 +351,7 @@ export function createPainter(c, art, actors, he, low) {
       const z = 150 * i - ((g.run + 30) % 150);
       for (let side of [-1, 1]) {
         const p = flight(z, 496, side * 251);
-        if (p.x < -50 || p.x > 1010) continue;
+        if (p.x < view.x - 50 || p.x > view.x + view.w + 50) continue;
         group(p.x, p.y, 0, p.k);
         box(-4, -21, 8, 64, 4, "#264476");
         oval(0, 42, 19, 7, "#275baa", "#98faff", 2);
@@ -413,31 +430,31 @@ export function createPainter(c, art, actors, he, low) {
       if (dir) line([-9, dir * 62, 0, dir * 71, 9, dir * 62], "#fffef1", 6);
       end();
     }
-    if (next?.fork) tip(he ? "זהב 250     •     כחול 100" : "Gold 250     •     Blue 100", 506 + extra);
+    if (next?.fork) tip(he ? "זהב 250     •     כחול 100" : "Gold 250     •     Blue 100");
   }
   function skyArt(g) {
     const d = g.run,
       progress = g.run / (g.gates.at(-1).x - 210),
       biome = progress < 0.31 ? 0 : progress < 0.67 ? 1 : 2;
     if (!scene(-28 * sin(d / 630), clamp((270 - g.y) * 0.069, -16, 16)))
-      box(0, 0, 960, 540, 0, grad(0, 540, "#0879b8", "#56cfff", "#ffe7bc"));
+      wash("#0879b8", "#56cfff", "#ffe7bc");
     if (biome) {
       group();
       c.globalAlpha = clamp((progress - 0.31) * 4, 0, 1);
-      box(0, -extra, 960, 540 + 2 * extra, 0, grad(0, 540, "#8729a273", "#ff83297b", "#f78d4280"));
+      wash("#8729a273", "#ff83297b", "#f78d4280");
       end();
       if (biome === 2) {
         group();
         c.globalAlpha = clamp((progress - 0.67) * 6, 0, 1);
-        box(0, -extra, 960, 540 + extra * 2, 0, grad(0, 540, "#051139f5", "#19165acc", "#2346938c"));
+        wash("#051139f5", "#19165acc", "#2346938c");
         end();
       }
     }
     if (biome === 2)
       for (let i = 0; i < 75; i++)
         dot(
-          (61 * i + 987 - d * 0.014) % 960,
-          30 + 235 * (0.5 + 0.49 * sin(i * 44)),
+          view.x + ((61 * i + 987 - d * 0.014) % view.w),
+          view.y + view.h * (0.06 + 0.42 * (0.5 + 0.49 * sin(i * 44))),
           (i % 4) * 0.36,
           "#fffae8",
         );
@@ -454,7 +471,7 @@ export function createPainter(c, art, actors, he, low) {
         let x = ((155 * i + 11100 - d * 1.24) % 1200) - 110;
         line([x, i * 37 + 72, x + 25 + i * 6, i * 37 + 72], "#fff9da99", 1 + (i % 3));
       }
-    let visible = g.gates.filter((a) => a.x - d > -68 && a.x - d < 1040);
+    let visible = g.gates.filter((a) => a.x - d > -68 && a.x - d < view.x + view.w + 80);
     for (let a of visible) {
       group();
       if (a.i < g.passed) c.globalAlpha = 0.35;
@@ -493,7 +510,7 @@ export function createPainter(c, art, actors, he, low) {
       }
     }
     if (next && next.fork && next.x - d < 860)
-      tip(he ? "זהב 250     •     כחול 100" : "Gold 250     •     Blue 100", 502);
+      tip(he ? "זהב 250     •     כחול 100" : "Gold 250     •     Blue 100");
   }
   function cake(x, y, r = 0, s = 1, syrup = false) {
     group(x, y, r, s);
@@ -523,7 +540,8 @@ export function createPainter(c, art, actors, he, low) {
       px = g.plateX(),
       b = g.ball,
       land = b ? landing(b) : g.aimX();
-    if (!scene()) box(0, -extra, 960, 540 + 2 * extra, 0, grad(0, 540, "#fda645", "#fff1a8", "#de773a"));
+    // The painted counter stays under the plates on any screen.
+    if (!scene(0, 0, { at: 0.79, y: 462 })) wash("#fda645", "#fff1a8", "#de773a");
     oval(795, 460, 89, 13, "#96311455");
     oval(129, 457, 95, 16, "#96311455");
     const bounce = low ? 0 : g.splash > 0 && g.landed === 1 ? sin(g.splash * 23) * 4 : 0;
@@ -639,10 +657,10 @@ export function createPainter(c, art, actors, he, low) {
     }
   }
   function echoArt(g) {
-    lens = roofLens(g, low);
+    lens = roofLens(g, low, view.upright);
     const at = (x, y, z = 0) => project(lens, x, y, z);
     if (!scene((480 - g.x) * 0.04, (270 - g.y) * 0.048))
-      box(0, -extra, 960, 540 + extra * 2, 0, grad(0, 540, "#161652", "#6b398f", "#121638"));
+      wash("#161652", "#6b398f", "#121638");
     const vertices = [
       [90, 54],
       [866, 54],
@@ -828,13 +846,14 @@ export function createPainter(c, art, actors, he, low) {
       const near = g.carried > 0 && Math.hypot(a.x - g.x, a.y - g.y) < 108 && g.pace !== "gentle" && g.safe <= 0;
       glow(p.x, p.y - 21, 63, near ? "#ff446bbb" : "#f644ec77");
       oval(p.x, p.y, 33 * p.k, 18 * p.k, null, near ? "#ff876f" : "#e795ff", 3);
-      move(j, p.x, p.y - 36 * p.k, 0.99 * p.k, a.f, 0, 0.68);
+      move(j, p.x, p.y - 36 * p.k, 0.99 * p.k, view.upright ? 1 : a.f, 0, 0.68);
     }
     const last = g.history.at(-4);
-    const lean = low || !last ? 0 : clamp((g.x - last.x) * 0.017, -0.32, 0.32);
+    const lean = low || !last ? 0 : clamp((h.x - at(last.x, last.y).x) * 0.018, -0.32, 0.32);
+    if (Math.abs(lean) > 0.02) facing = Math.sign(lean);
     oval(h.x, h.y, 38 * h.k, 10 * h.k, "#07102fb0", "#49fefe", 3);
     if (g.safe > 0) dot(h.x, h.y - 38 * h.k, 58 * h.k, "#9bfff825", "#85fffd", 3);
-    move(0, h.x, h.y - 44 * h.k, 1.22 * h.k, g.face, lean);
+    move(0, h.x, h.y - 44 * h.k, 1.22 * h.k, view.upright ? facing : g.face, lean);
     for (let i = 0; i < g.carried; i++) {
       const a = clock * 2 + (i * TAU) / g.carried;
       crystal3D(c, h.x + 48 * cos(a) * h.k, h.y - 48 * h.k + 16 * sin(a) * h.k, 0.39 * h.k, clock + i);
@@ -842,14 +861,13 @@ export function createPainter(c, art, actors, he, low) {
   }
 
   function draw(g, dt, readyPhase = false) {
-    const s = c.canvas.width / 960;
-    extra = Math.max(0, (c.canvas.height / s - 540) / 2);
-    c.setTransform(s, 0, 0, s, 0, s * extra);
+    const s = view.s;
+    c.setTransform(s, 0, 0, s, -s * view.x, -s * view.y);
     if (readyPhase) readyTime += dt;
     t = g.time;
     clock = low ? 0 : t + readyTime;
     c.fillStyle = "#101838";
-    c.fillRect(0, -extra, 960, 540 + 2 * extra);
+    c.fillRect(view.x, view.y, view.w, view.h);
     if (g.id === "skyshift") skyArt(g);
     else if (g.id === "flip-fever") flipArt(g);
     else echoArt(g);
@@ -857,6 +875,7 @@ export function createPainter(c, art, actors, he, low) {
   }
   return {
     draw,
+    frame,
     signal,
     pointer,
     view: (enabled) => {

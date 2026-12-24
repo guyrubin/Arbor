@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { flightLens, project, roofLens, unproject } from "./camera";
+import { fieldFor, fitView, flightLens, project, roofLens, steer, toStage, toWorld, unproject } from "./camera";
+import type { HorizonId } from "./catalogue";
 import { EchoRound, FlipRound, SkyshiftRound, step } from "./round";
 
 describe("Coastal arcade cameras", () => {
@@ -37,6 +38,62 @@ describe("Coastal arcade cameras", () => {
         expect(pilot.y).toBeGreaterThan(70);
         expect(pilot.y).toBeLessThan(460);
       }
+  });
+});
+/** Stage shapes under the 76px kid bar, with the insets horizon.css reserves for them. */
+const STAGES = [
+  ["phone", 390, 768, { top: 62, bottom: 150 }],
+  ["small phone", 360, 564, { top: 62, bottom: 150 }],
+  ["phone on its side", 844, 314, { top: 26, bottom: 0 }],
+  ["tablet", 768, 948, { top: 62, bottom: 150 }],
+  ["tablet on its side", 1024, 692, { top: 40, bottom: 78 }],
+  ["desktop", 1280, 724, { top: 40, bottom: 78 }],
+  ["wide desktop", 2560, 900, { top: 40, bottom: 78 }],
+] as const;
+describe("One world on every stage shape", () => {
+  const ids: HorizonId[] = ["skyshift", "flip-fever", "echo-heist"];
+  it.each(STAGES)("%s: the whole field shows between the read-out and the controls, undistorted", (_name, w, h, insets) => {
+    for (const id of ids) for (const chase of [true, false]) {
+      const v = fitView(id, w, h, insets, chase), f = fieldFor(id, v.upright, chase);
+      // One scale on both axes, and the view is exactly the stage: no bars, no stretch.
+      expect(v.w * v.s).toBeCloseTo(w, 6);
+      expect(v.h * v.s).toBeCloseTo(h, 6);
+      const a = toStage(v, f), b = toStage(v, { x: f.x + f.w, y: f.y + f.h });
+      expect(a.x).toBeGreaterThanOrEqual(-1e-9);
+      expect(b.x).toBeLessThanOrEqual(1 + 1e-9);
+      expect(a.y * h).toBeGreaterThanOrEqual(insets.top - 1e-6);
+      expect(b.y * h).toBeLessThanOrEqual(h - insets.bottom + 1e-6);
+      const p = { x: 311, y: 207 }, s = toStage(v, p), back = toWorld(v, s.x, s.y);
+      expect(back.x).toBeCloseTo(p.x, 7);
+      expect(back.y).toBeCloseTo(p.y, 7);
+    }
+  });
+  it.each(STAGES)("%s: a touch on a gem lands on that gem, clear of the controls", (_name, w, h, insets) => {
+    const v = fitView("echo-heist", w, h, insets, true), game = new EchoRound();
+    for (const hero of [{ x: 67, y: 102 }, { x: 480, y: 277 }, { x: 893, y: 461 }]) for (let i = 0; i < 4; i++) {
+      const lens = roofLens(hero, false, v.upright);
+      game.banks = i;
+      for (const target of [...game.gems(), { x: 480, y: 277 }]) {
+        const at = toStage(v, project(lens, target.x, target.y));
+        expect(at.x * w).toBeGreaterThan(8);
+        expect(at.x * w).toBeLessThan(w - 8);
+        expect(at.y * h).toBeGreaterThan(insets.top);
+        expect(at.y * h).toBeLessThan(h - insets.bottom);
+        const hit = unproject(lens, toWorld(v, at.x, at.y));
+        expect(hit.x).toBeCloseTo(target.x, 6);
+        expect(hit.y).toBeCloseTo(target.y, 6);
+      }
+    }
+  });
+  it("arrow keys move the way the screen shows, also on the turned roof", () => {
+    for (const [, w, h, insets] of STAGES) {
+      const v = fitView("echo-heist", w, h, insets, true), lens = roofLens({ x: 480, y: 277 }, true, v.upright);
+      const from = project(lens, 480, 277);
+      for (const key of [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }]) {
+        const d = steer(v, key), to = project(lens, 480 + d.x * 60, 277 + d.y * 60);
+        expect((to.x - from.x) * key.x + (to.y - from.y) * key.y).toBeGreaterThan(20);
+      }
+    }
   });
 });
 describe("Gesture mechanics", () => {

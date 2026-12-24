@@ -1,7 +1,6 @@
-import type React from "react";
-import { Eye, Hand, Sparkles } from "lucide-react";
-import { HudCoach, PlayStage } from "./games/makers/play";
-import { PLAY_TAP_TO_BEGIN, tapToBeginLabel } from "./games/makers/play/PlayActs";
+import type { CSSProperties } from "react";
+import { HudCoach, OpeningHem, PlayStage } from "./games/makers/play";
+import { tapToBeginLabel } from "./games/makers/play/PlayActs";
 import { ArborMascot } from "../../ui/ArborMascot";
 import { useArborOptional } from "../../../context/ArborContext";
 import { useGameVoice } from "../game/useGameVoice";
@@ -9,28 +8,33 @@ import { HuntPortrait } from "./games/HuntPortrait";
 import { StudioPlayHero } from "./StudioPlayHero";
 import type { StudioGameVoice } from "./studioGameVoice";
 
-/** Kids Studio 3.0 (Stream E1): every game opens the way a maker does, on the
- *  shared Game Cut kit. One full-bleed shot of the game's own picture, the
- *  host's line in the kit's HUD coach, the place and the title on the picture,
- *  and the whole picture is the start button: a child who cannot read taps
- *  anywhere (or the big "Tap to begin" pill) and is playing. Unlike a maker's
- *  timed opening shot it waits for that tap, so a game never starts while the
- *  host is still being read out. Sprout guides only the games Sprout is in;
- *  Bebe and GobGob are never a host.
- *  KS3-I B2: a pre-reader hears what to do. The host's one instruction line and
- *  the three beats are read aloud once (the child arrived here by a tap), and
- *  the beats show as three icon-and-word chips, never numbered. */
+/** Kids Studio 3.0 (Stream E1): every game opens the way a maker does, on the shared Game
+ *  Cut kit and its one felt opening (OpeningHem). The game's own picture stands bare at full
+ *  colour above the hem, the host's line is in the kit's HUD coach, and the whole picture is
+ *  the start button: a child who cannot read taps anywhere (or the big felt play button) and
+ *  is playing. It waits for that tap, so a game never starts while the host is still being
+ *  read out. Sprout guides only the games Sprout is in; Bebe and GobGob are never a host.
+ *  KS3-I B2: a pre-reader hears what to do. The host's one instruction line and the three
+ *  beats are read aloud once (the child arrived here by a tap), and each beat is a felt
+ *  picture with its words under it, never numbered. */
 /** The hero stands in the shot at a size that suits the screen (the figure is laid out in px). */
-const heroSize = () => (typeof window !== "undefined" && Math.min(window.innerWidth, window.innerHeight) < 600 ? 170 : 240);
-/** One picture per beat: look, do, done. */
-const BEAT_ICONS = [Eye, Hand, Sparkles] as const;
+const heroSize = () => {
+  if (typeof window === "undefined") return 240;
+  const short = Math.min(window.innerWidth, window.innerHeight);
+  return short < 600 ? (window.innerWidth > window.innerHeight ? 150 : 210) : 280;
+};
+/** Where each cover's cast stands, [upright screen, wide screen], so a crop never cuts a face. */
+const PICTURE_FOCUS: Readonly<Record<string, readonly [string, string]>> = {
+  memory: ["88% 70%", "50% 74%"], pattern: ["62% 100%", "50% 92%"], puzzle: ["50% 40%", "50% 34%"],
+  "river-rescue": ["28% 60%", "50% 72%"], "rhythm-garden": ["28% 70%", "50% 72%"], sneak: ["50% 55%", "50% 62%"],
+};
 
 export interface StudioGameOpeningProps {
   activityId: string;
   lang: "en" | "he";
   title: string;
-  /** Where the game stands: the 3.0 room it was opened from, or its world. */
-  place: string;
+  /** The real 3.0 room the game was opened from; null (All games) draws no kicker. */
+  room: string | null;
   voice: StudioGameVoice;
   /** The game's own picture (its cover); null keeps the kit's pearl stage. */
   picture: { src: string; srcSet?: string; objectPosition?: string } | null;
@@ -47,11 +51,12 @@ export function studioOpeningLines(voice: Pick<StudioGameVoice, "intro" | "beats
   return [voice.intro, ...voice.beats].filter(Boolean);
 }
 
-export function StudioGameOpening({ activityId, lang, title, place, voice, picture, onStart, clearBar = false, hostInPicture = false }: StudioGameOpeningProps) {
+export function StudioGameOpening({ activityId, lang, title, room, voice, picture, onStart, clearBar = false, hostInPicture = false }: StudioGameOpeningProps) {
   const childId = useArborOptional()?.childProfile?.id ?? "";
   useGameVoice({ childId, lang, text: studioOpeningLines(voice), cueKey: `opening:${activityId}` });
+  const focus = PICTURE_FOCUS[activityId];
   return <PlayStage id={`opening-${activityId}`} className={`studio-opening${clearBar ? " studio-opening--under-bar" : ""}`} world={<>
-    {picture ? <img className="studio-opening__picture" src={picture.src} srcSet={picture.srcSet} sizes="100vw" alt="" draggable={false} decoding="async" fetchPriority="high" style={{ objectPosition: picture.objectPosition }} />
+    {picture ? <img className="studio-opening__picture" src={picture.src} srcSet={picture.srcSet} sizes="100vw" alt="" draggable={false} decoding="async" fetchPriority="high" style={{ "--focus": focus?.[0] ?? picture.objectPosition, "--focus-wide": focus?.[1] ?? picture.objectPosition } as CSSProperties} />
       : <span className="studio-opening__picture studio-opening__picture--plain" aria-hidden="true" />}
     {activityId === "find-pep-chock" && <span className="studio-opening__hunt" aria-hidden="true"><HuntPortrait /></span>}
     {!hostInPicture && <span className="studio-opening__hero" aria-hidden="true"><StudioPlayHero size={heroSize()} /></span>}
@@ -62,19 +67,8 @@ export function StudioGameOpening({ activityId, lang, title, place, voice, pictu
         <p className="play-coach__bubble" aria-live="polite" data-beat="a"><span className="play-coach__line">{voice.intro}</span></p>
       </div>
       : <HudCoach who={voice.guide} mood="curious" line={voice.intro} speak={false} />}
-    <div className="play-opening studio-opening__shot" data-play-opening="">
-      <button type="button" className="play-opening__skip" data-studio-start="" onClick={onStart} aria-label={tapToBeginLabel(lang, title)} />
-      <div className="play-opening__lockup">
-        <p className="play-opening__place">{place}</p>
-        <h1 className="play-opening__title">{title}</h1>
-        {voice.beats.length > 0 && <ol className="studio-game-beats studio-opening__beats" aria-label={voice.beatsLabel} data-studio-beats="">
-          {voice.beats.map((beat, index) => {
-            const Glyph = BEAT_ICONS[index % BEAT_ICONS.length];
-            return <li key={beat} style={{ "--beat": index } as React.CSSProperties}><Glyph size={20} aria-hidden="true" /><span>{beat}</span></li>;
-          })}
-        </ol>}
-        <p className="play-opening__hint" aria-hidden="true"><span>{PLAY_TAP_TO_BEGIN[lang]}</span><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></p>
-      </div>
-    </div>
+    <OpeningHem title={title} heading="h1" room={room} host={activityId === "river-rescue" ? "pep" : undefined} stepsLabel={voice.beatsLabel}
+      steps={voice.beats.map((label, index) => ({ label, picture: voice.pictures[index] ?? "star" }))}
+      onClick={onStart} aria-label={tapToBeginLabel(lang, title)} data-studio-start="" />
   </PlayStage>;
 }

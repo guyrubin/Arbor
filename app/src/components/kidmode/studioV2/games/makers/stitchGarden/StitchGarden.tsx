@@ -698,7 +698,7 @@ function StitchGardenRound({ onAgain }: { onAgain: () => void }) {
     <section className="sg-root" data-adventure="stitch-garden" data-phase={act} data-chapter={chapter} dir={lang === 'he' ? 'rtl' : 'ltr'} onPointerDownCapture={onAnyInput} onKeyDownCapture={onAnyInput} onScrollCapture={keepStill}>
       {act === 'done' && made ? <GameFinish creation={made} title={w.finish} subtitle={w.transfer} onPlayAgain={onAgain} playAgainLabel={shared.again} homeLabel={shared.home} />
         : <PlayStage id="stitch-garden" grade={cloth === 'indigo' ? 'cool' : 'day'} camera={camera} shake={shake} parallax world={world}>
-          {act === 'opening' && <PlayOpening title={w.title} place={w.place} onDone={begin} />}
+          {act === 'opening' && <PlayOpening host="aya" title={w.title} place={w.place} onDone={begin} />}
           <HudCoach who="aya" mood={mood} line={line} onPoke={act === 'play' ? pokeAya : undefined} pokeLabel={w.toys.aya} />
           <HudQuest steps={steps} current={act === 'play' ? chapter : -1} label={w.questLabel} />
           {sewing && act === 'play' && <div className="sg-ringchip" data-sg-lights={lights}><WaitRing lights={lights} /></div>}

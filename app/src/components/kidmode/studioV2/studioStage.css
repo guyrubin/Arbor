@@ -19,16 +19,24 @@
 .studio-stage__cheer > img[data-crew=pep] { animation-duration: .62s, 1.3s; }
 @keyframes studio-cheer-pop { from { opacity: 0; translate: 0 70%; scale: .7; } to { opacity: 1; translate: 0 0; scale: 1; } }
 @keyframes studio-cheer-hop { 0%, 70%, 100% { translate: 0 0; } 82% { translate: 0 -9%; } }
-.studio-stage__confetti { position: absolute; inset: -40% 0 0; overflow: hidden; }
-.studio-stage__confetti > i { position: absolute; inset-block-start: 0; inset-inline-start: calc(4% + var(--i) * 6.8%); inline-size: 9px; block-size: 14px; border-radius: 3px; opacity: 0;
-  background: var(--studio-teal); animation: studio-confetti 2.4s cubic-bezier(.25,.6,.4,1) calc(.25s + var(--i) * 60ms) 2 both; }
-.studio-stage__confetti > i:nth-child(3n) { background: var(--studio-signal); block-size: 9px; border-radius: 50%; }
-.studio-stage__confetti > i:nth-child(3n+1) { background: var(--studio-sky, var(--studio-teal)); rotate: 30deg; }
-@keyframes studio-confetti { 0% { opacity: 0; translate: 0 -10px; } 12% { opacity: 1; } 100% { opacity: 0; translate: calc((var(--i) - 7) * 4px) 260px; rotate: 340deg; } }
+/* Wool-felt confetti over the whole finish: transform and opacity only, one fall. */
+.studio-stage__confetti { position: absolute; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
+.studio-stage__confetti > i { position: absolute; inset-block-start: -48px; left: calc(var(--x) * 1%); inline-size: 34px; block-size: 34px; margin-inline-start: -17px; background-size: 400% 300%; opacity: 0;
+  animation: studio-confetti calc(3.1s + var(--s) * 1s) cubic-bezier(.3,.35,.55,1) calc(.15s + var(--i) * 70ms) both; }
+@keyframes studio-confetti {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) scale(var(--s)); }
+  6% { opacity: 1; }
+  30% { transform: translate3d(26px, 28vh, 0) rotate(120deg) scale(var(--s)); }
+  60% { transform: translate3d(-20px, 58vh, 0) rotate(250deg) scale(var(--s)); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(12px, 96vh, 0) rotate(400deg) scale(var(--s)); }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .studio-stage__host, .studio-stage__cheer > img { animation: none; }
-  .studio-stage__confetti { display: none; }
+  .studio-stage__confetti > i { animation: none; opacity: 1; inset-block-start: calc(8px + var(--s) * 34px); left: calc(48% + var(--x) * .5%); rotate: calc(var(--i) * 47deg); }
+  [dir=rtl] .studio-stage__confetti > i { left: calc(2% + var(--x) * .5%); }
+  .studio-stage__confetti > i:nth-child(n+9) { display: none; }
 }
 
 /* World rooms: the room itself fills the page, sharp; the pearl veil sits only under
@@ -48,10 +56,10 @@
 .studio-game-view__environment.studio-stage__game-room > img { filter: none; transform: none; }
 .studio-game-view__environment.studio-stage__game-room::after { background: linear-gradient(180deg, color-mix(in srgb, var(--studio-pearl) 14%, transparent), color-mix(in srgb, var(--studio-pearl) 46%, transparent)); }
 /* The finish: the crew cheer from the start side; the child's hero keeps the end side. */
-.studio-stage__card-cheer { justify-content: flex-start; padding-inline-start: 4%; inset-inline-end: 210px; z-index: 1; }
-.studio-stage__card-cheer > img { inline-size: clamp(76px, 30%, 128px); }
-.studio-stage__card-cheer > img[data-crew=aya] { inline-size: clamp(68px, 25%, 108px); }
-@media (max-width: 520px) { .studio-stage__card-cheer { inset-inline-end: 150px; } }
+.studio-stage__card-cheer { justify-content: flex-start; padding-inline-start: 3%; inset-inline-end: 26%; z-index: 1; }
+.studio-stage__card-cheer > img { flex: none; inline-size: min(42%, 170px); margin-inline: -4.5%; }
+.studio-stage__card-cheer > img:first-child { margin-inline-start: 0; }
+.studio-stage__card-cheer > img[data-crew=aya] { inline-size: min(35%, 142px); }
 
 /* B-GAME-42: each game is introduced by its own crew guide in that guide's voice, three
    beats that say what the hands will do, and a finish that names what the child did. */
@@ -82,12 +90,5 @@
 @media (prefers-reduced-motion: reduce) { .studio-game-beats > li, .studio-game-guide__bubble, .studio-game-guide__face { animation: none; } }
 .studio-game-card__transfer { margin: 12px auto 0; max-inline-size: 440px; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--studio-teal) 12%, var(--studio-surface)); color: var(--studio-teal-ink); font-size: 15px; font-weight: 800; line-height: 1.4; }
 
-/* KS3-I B2: the opening's beats are three icon-and-word chips on the picture: a picture
-   for each step, never a number. */
-.studio-opening__beats { justify-content: center; margin-block: 6px 0; }
-.studio-opening__beats > li { padding-block: 7px; padding-inline: 10px 14px; box-shadow: 0 4px 12px var(--studio-shade); }
-.studio-opening__beats > li::before { content: none; }
-.studio-opening__beats > li > svg { flex: none; color: var(--studio-teal-ink); }
-@container play (max-width: 560px) { .studio-opening__beats { gap: 6px; } .studio-opening__beats > li { font-size: 14px; padding-block: 6px; padding-inline: 8px 12px; } }
 /* KS3-I B9: Hebrew is never letter-spaced (the uppercase tracking is a Latin device). */
 [dir=rtl] .studio-game-card__kicker, [dir=rtl] .studio-game-guide__bubble > b { letter-spacing: 0; }
