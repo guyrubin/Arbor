@@ -1,0 +1,299 @@
+{
+ "pack": "kids-studio felt art: story lane",
+ "created": "2026-12-24",
+ "book": "cloud-who-held-it-in",
+ "rule": "Reuse first: Aya, Chock and Pep are shipped cut-outs composed by the reader. This pack holds only places, props and the wool cloud.",
+ "content": "No person, no text, no logo, no likeness. No Bebe or GobGob. No companion was generated or altered.",
+ "review": {
+  "status": "pending (Guy)",
+  "owner": "Kids design (art/rights approver per the platform blueprint §7)"
+ },
+ "files": [
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/PLcover.webp",
+   "sha256": "770e27455be55afa13d79c63b69d15538fda4ef3512e78d87fd148c0d6999a82",
+   "what": "Cover: felt hilltop framed by beans, carrots and flowers",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "e48e93a1-36db-4588-8e45-75152746758e",
+    "style_reference": "shipped felt-world still (job b98e4a0d-cef0-445b-8363-c1acb94ffc71) + this book's PLgarden (job bf19f021-3632-4f86-917b-311684d85295)"
+   }
+  },
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/PLgarden.webp",
+   "sha256": "caa4819948c1e2c58b98fcf247d69d448b23759003e03e85a0e702624a0a04ed",
+   "what": "Dry valley garden, watering can on its side",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "bf19f021-3632-4f86-917b-311684d85295",
+    "style_reference": "shipped felt-world still (job b98e4a0d-cef0-445b-8363-c1acb94ffc71)"
+   }
+  },
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/PLrain.webp",
+   "sha256": "3d54460811bfc1cea7cfbbc587d6735035b605d1fc7034797f87e33a9be09b2e",
+   "what": "The same garden in a downpour, the path a river",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "4156b5fb-053e-4448-b961-d7bfbd248d6d",
+    "style_reference": "this book's PLgarden (job bf19f021-3632-4f86-917b-311684d85295)"
+   }
+  },
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/PLfresh.webp",
+   "sha256": "5882f5377a7cf8ada0f8a12d5474301e684f4bff5b439780ecdf3d6f8190721c",
+   "what": "The same garden the morning after",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "2fb97da4-fb31-45b0-81ef-853559687fa2",
+    "style_reference": "this book's PLgarden (job bf19f021-3632-4f86-917b-311684d85295)"
+   }
+  },
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/PLhill.webp",
+   "sha256": "b6278c3fb972c6f476654888603eaf2101d073a04dc9ab36c942bc91c268501c",
+   "what": "Far side of the hill, open sky",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "c4ac3ea7-e4d7-4d27-9673-9aad9ff6609a",
+    "style_reference": "shipped felt-world still (job b98e4a0d-cef0-445b-8363-c1acb94ffc71)"
+   }
+  },
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/PLhilllate.webp",
+   "sha256": "1e64ac129335b8f4b273344ff8583c944fef5011292ba6259bb450d1bebe5784",
+   "what": "PLhill colour-graded to late light (local edit, no new generation)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "c4ac3ea7-e4d7-4d27-9673-9aad9ff6609a",
+    "style_reference": "shipped felt-world still (job b98e4a0d-cef0-445b-8363-c1acb94ffc71)"
+   }
+  },
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/PLbank.webp",
+   "sha256": "a20cb1b416fe2059fd061217097867fa9e116f839ce19864a7e7bd630f6a3b75",
+   "what": "Grassy bank above the valley, evening",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "efd4cd1e-45b2-4d40-a1ed-12b70886550a",
+    "style_reference": "shipped felt-world still (job b98e4a0d-cef0-445b-8363-c1acb94ffc71)"
+   }
+  },
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/PLbankday.webp",
+   "sha256": "cd303b13f342bac057d57c7de34c26a6e5a184550624110533b499a2c25687e5",
+   "what": "The same bank on a bright afternoon",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "4155b80f-37d8-4145-9ca2-8f0cf0e17dd2",
+    "style_reference": "this book's PLbank (job efd4cd1e-45b2-4d40-a1ed-12b70886550a)"
+   }
+  },
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/PLdusk.webp",
+   "sha256": "f2d4155eaa2f7c386d5e109cf0c5296500bba94bde336072ade934709edc7566",
+   "what": "Lavender dusk over low hills",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "7e608d5f-376b-4082-b6ff-7b9fbaf10e7e",
+    "style_reference": "this book's PLbank (job efd4cd1e-45b2-4d40-a1ed-12b70886550a)"
+   }
+  },
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/overlays/cloud-hold.webp",
+   "sha256": "c0db87a24b4c679bae24a17ca64caf3c6524ed212c8a81237e901452f32ba22d",
+   "what": "The wool cloud holding its breath",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "23ce583d-1e4e-4d95-900a-0110fd9f4a88",
+    "style_reference": "shipped felt-world still (job b98e4a0d-cef0-445b-8363-c1acb94ffc71)"
+   }
+  },
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/overlays/cloud-puff.webp",
+   "sha256": "2e98fb6cdaaa90bd4eb1b6f0d67271bbc248c555f7cde0d683062f98a9e6cfa4",
+   "what": "The cloud puffed up",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "c985eadb-4cf6-482d-80b5-fe2c0bfb5bfc",
+    "style_reference": "this book's cloud (job 23ce583d-1e4e-4d95-900a-0110fd9f4a88)"
+   }
+  },
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/overlays/cloud-giggle.webp",
+   "sha256": "bd5086f1ae398250b575a2fe5daf6f0013788445c4fe264df23aff8b99eaa75b",
+   "what": "The cloud giggling",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "8d79749f-11f7-4c44-9f08-a75d18a24368",
+    "style_reference": "this book's cloud (job 23ce583d-1e4e-4d95-900a-0110fd9f4a88)"
+   }
+  },
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/overlays/cloud-huge.webp",
+   "sha256": "7e68969fbd56c2eb0f22176737cb986c69b3b1dfb59d7747cb5d3121ee0d4bdd",
+   "what": "The cloud enormous",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "e83fd525-5233-430a-b64a-37186a086774",
+    "style_reference": "this book's cloud (job 23ce583d-1e4e-4d95-900a-0110fd9f4a88)"
+   }
+  },
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/overlays/cloud-sit.webp",
+   "sha256": "e2d2477f615e71994055a02e970d852fc54d9d386e6f8f2d750ccb5c24e3786e",
+   "what": "The cloud sitting low and heavy",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "69dfcb9e-8e03-41b7-a82c-206afd55dd1c",
+    "style_reference": "this book's cloud (job 23ce583d-1e4e-4d95-900a-0110fd9f4a88)"
+   }
+  },
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/overlays/cloud-letgo.webp",
+   "sha256": "5cd9817f442d0c28d9093af59ac776ffb349813c79a39c9f72e449a8c4f5aaa1",
+   "what": "The cloud letting its rain go",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "e2ef99fe-7d3c-4558-895e-e57d88194905",
+    "style_reference": "this book's cloud (job 23ce583d-1e4e-4d95-900a-0110fd9f4a88)"
+   }
+  },
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/overlays/cloud-white.webp",
+   "sha256": "b80cc5bf0ffa2eb39f530d975697c9f2e301a046683c376b753db07d5d64aa96",
+   "what": "The cloud small and white",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "a68ed068-8ffe-49a5-bd39-852dc9eddadd",
+    "style_reference": "this book's cloud (job 23ce583d-1e4e-4d95-900a-0110fd9f4a88)"
+   }
+  },
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/overlays/lump.webp",
+   "sha256": "1f76d785e2d7107c3ad8eaec1909ab294b57171bdc9c9203c321a17eefec8922",
+   "what": "Wool lump (cut from the props sheet)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "42e3b04c-d1a2-4bdf-87bc-6be61d7bd32d",
+    "style_reference": "this book's cloud (job 23ce583d-1e4e-4d95-900a-0110fd9f4a88)"
+   }
+  },
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/overlays/feather.webp",
+   "sha256": "89af6ef00568e5319a07e842198458ca354bae684e7f50d8a44c7e7ee274e699",
+   "what": "Felt feather (cut from the props sheet)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "42e3b04c-d1a2-4bdf-87bc-6be61d7bd32d",
+    "style_reference": "this book's cloud (job 23ce583d-1e4e-4d95-900a-0110fd9f4a88)"
+   }
+  },
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/overlays/drop.webp",
+   "sha256": "0e07a0d6c578125ea64f28b455a7800d28e7c2122c40cac47727b7b1a8b7e093",
+   "what": "Felt raindrop (cut from the props sheet)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "42e3b04c-d1a2-4bdf-87bc-6be61d7bd32d",
+    "style_reference": "this book's cloud (job 23ce583d-1e4e-4d95-900a-0110fd9f4a88)"
+   }
+  },
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/overlays/tune.webp",
+   "sha256": "5f25d433c7c830b8f2e4c470d75a7cbed77772a24a8435d35d4ee2dfb9d1e254",
+   "what": "Felt music note (cut from the props sheet)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "42e3b04c-d1a2-4bdf-87bc-6be61d7bd32d",
+    "style_reference": "this book's cloud (job 23ce583d-1e4e-4d95-900a-0110fd9f4a88)"
+   }
+  },
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/overlays/card-lump.webp",
+   "sha256": "12a2c7df5d2ca186001af3e7ada09e77cef057ead1bf7b71b5de3b8bfc6b53f7",
+   "what": "The lump with a clear margin: choice picture and page 5 keepsake",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "42e3b04c-d1a2-4bdf-87bc-6be61d7bd32d",
+    "style_reference": "this book's cloud (job 23ce583d-1e4e-4d95-900a-0110fd9f4a88)"
+   }
+  },
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/overlays/card-feather.webp",
+   "sha256": "25c41fc6ea66a642a885f8a344b4e84333640b60e3c3bc70710909b5ea92763d",
+   "what": "The feather with a clear margin: choice picture and page 5 keepsake",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "42e3b04c-d1a2-4bdf-87bc-6be61d7bd32d",
+    "style_reference": "this book's cloud (job 23ce583d-1e4e-4d95-900a-0110fd9f4a88)"
+   }
+  },
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/overlays/card-tune.webp",
+   "sha256": "a09e0be2e3a513567b6f95e10787f5f51edc90659e526693246ae45e968a9b2d",
+   "what": "The tune with a clear margin: choice picture and page 5 keepsake",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "42e3b04c-d1a2-4bdf-87bc-6be61d7bd32d",
+    "style_reference": "this book's cloud (job 23ce583d-1e4e-4d95-900a-0110fd9f4a88)"
+   }
+  },
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/overlays/rainfall.webp",
+   "sha256": "906f72692e486ab8e1dbca94b049a4e26d34d74a2e6486399de7cbccbd2bd8f9",
+   "what": "Yarn rain, thinned where the faces are",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "a08fdf62-af73-4d8f-889a-73cd998f61f3",
+    "style_reference": "none"
+   }
+  },
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/overlays/hillfront.webp",
+   "sha256": "af6581a3b0bc5e29f8246e0c00bd53bd10f3b3877a72956afa7984bfb14c52c6",
+   "what": "Near slope cut from PLhill, so the cloud can hide behind it",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "c4ac3ea7-e4d7-4d27-9673-9aad9ff6609a",
+    "style_reference": "shipped felt-world still (job b98e4a0d-cef0-445b-8363-c1acb94ffc71)"
+   }
+  },
+  {
+   "path": "/visuals/books/cloud-who-held-it-in/overlays/shade.webp",
+   "sha256": "d30c7b5289b8f7cc0856abf862fa6e90de1376bc3c8f76f400959d19d7ea3ef3",
+   "what": "Soft contact shadow (drawn in code)",
+   "source": {
+    "tool": "local script",
+    "model": null,
+    "job": null,
+    "style_reference": null
+   }
+  }
+ ]
+}

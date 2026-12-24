@@ -198,7 +198,7 @@ describe("B-BOOK-28: actual legacy kid open/page/choice/ending boundaries", () =
     expect(library).toBeTruthy();
     const ids = (library.props.libraryBooks ?? []).map((entry: any) => entry.book.id);
     expect(ids).toEqual([
-      ...(age >= 5 && age <= 8 ? [FESTIVAL_BOOK_ID] : []),
+      ...(age >= 5 && age <= 8 ? [FESTIVAL_BOOK_ID, "cloud-who-held-it-in"] : []),
       ...(age >= 4 && age <= 6 ? ["best-thing-ever"] : []),
       ...(age >= 6 && age <= 8 ? ["a-tiny-seed"] : []),
       ...(age >= 3 && age <= 5 ? ["last-little-sound"] : []),
