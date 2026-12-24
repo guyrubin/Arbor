@@ -7,5 +7,8 @@ export function LargePrint({ lang, large, onChange }: { lang: "en" | "he"; large
     ? (lang === "he" ? "חזרה לגודל הרגיל" : "Restore text size")
     : (lang === "he" ? "הגדלת הטקסט" : "Larger text");
   return <button type="button" className="book-enlarge" aria-label={label} title={label}
-    onClick={() => onChange(!large)}><Icon name={large ? "zoom_out" : "zoom_in"} size={24} /></button>;
+    onClick={() => onChange(!large)}>
+    <span aria-hidden="true">{lang === "he" ? "א" : "A"}</span>
+    <Icon name={large ? "remove" : "add"} size={16} />
+  </button>;
 }
