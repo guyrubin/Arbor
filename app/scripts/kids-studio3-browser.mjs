@@ -7,7 +7,7 @@
  *   2. Rooms: every object is hit-testable (not occluded); the first tap reacts and offers
  *      "Play"; the second opens the activity; Back returns to the same room. The Story room's
  *      theatre opens Story Stage (KIDS-07): pick, place, act it out, Make a puppet (the props on
- *      Clay Theatre's set, Back to the stage as left), Watch a story, undo, Back to the room. All 21 menu
+ *      Clay Theatre's set, Back to the stage as left), Watch a story, undo, Back to the room. All 22 menu
  *      activities are reached. Age-gated activities are absent at 38 months, present at 74.
  *   3. Chaos Garage: build, Undo, test drive, result, Try again keeps parts, back to the
  *      Toybox; the 5-tap ball secret; the plate's objects react in place and the bench drawer's
@@ -70,6 +70,7 @@
  *  24. Sneak & Freeze appears in the Toybox at 60 months and moves to Mystery Trail at 72.
  *      The age cutoff and device opt-out apply to both the room and All games.
  *
+ *  25. Find Pep & Chock through the age-appropriate room index, clues, completion and Back.
  * Objects are targeted by their data attributes (spot key, activity id from the overlay's
  * `data-kid-view`), never by coordinates, so re-measured rooms keep passing.
  * Synthetic child, no API or external request, no microphone, sound muted.
@@ -92,18 +93,18 @@ import { GAMES as MAKER_GAMES, pauseMakerClock, play as playMaker } from './kids
 const output = path.resolve(process.env.KIDS_STUDIO3_EVIDENCE_DIR || 'output/kids-studio3');
 await mkdir(output, { recursive: true });
 const partArg = process.argv.indexOf('--part');
-const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]);
+const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]);
 /** KS3-H-1: the 390 x 844 phone the Play-line wrap was measured on, beside the release cells.
  *  Only parts that name these ids run on them. */
 const EXTRA_VIEWPORTS = [{ id: 'mobile390-en', w: 390, h: 844, lang: 'en' }, { id: 'mobile390-he', w: 390, h: 844, lang: 'he' },
   // A2-09 (part 19): a phone on its side, the device box of record (release-config.mjs).
   ...DEVICE_VIEWPORTS.filter(viewport => viewport.id.startsWith('landscape-'))];
 
-/** The menu the rooms must reach: STUDIO_GAME_SELECTION (9, Sound Explorer since KS3-I A2) +
+/** The menu the rooms must reach: STUDIO_GAME_SELECTION (10) +
  *  STUDIO_MAKERS (12) in src/components/kidmode/studioV2/studioCatalog.ts. A room may add more;
  *  none may go missing. All games (KS3-I A1) is this menu plus the Toybox's Chaos Garage. */
 const MENU_ACTIVITIES = [
-  'river-rescue', 'memory', 'pattern', 'puzzle', 'sneak', 'feelings-forest', 'calm-builder', 'rhythm-garden', 'sound-explorer',
+  'river-rescue', 'memory', 'pattern', 'puzzle', 'find-pep-chock', 'sneak', 'feelings-forest', 'calm-builder', 'rhythm-garden', 'sound-explorer',
   'mend-bowl', 'stitch-garden', 'paper-boat', 'season-dial', 'crank-works', 'windup-race',
   'clay-theatre', 'bottle-lab', 'ice-age-friend', 'tiny-builders', 'fox-trail', 'maker-desk',
 ];
@@ -115,7 +116,7 @@ const roomsFor = months => (months < 72 ? ['toybox', 'story', 'cozy'] : ROOMS);
 const OLDER_ROOM_ACTIVITIES = ['rhythm-garden', 'sound-explorer', 'memory', 'puzzle', 'pattern', 'river-rescue', 'fox-trail', 'ice-age-friend'];
 const offeredFor = months => MENU_ACTIVITIES.filter(id =>
   (months >= 48 || !GATED_AT_38_MONTHS.includes(id)) &&
-  (months >= 60 || id !== 'sneak') &&
+  (months >= 60 || !['sneak', 'find-pep-chock'].includes(id)) &&
   (months >= 72 || !OLDER_ROOM_ACTIVITIES.includes(id)));
 /** Activities a 38-month-old is not offered (catalogue age bands start at 48m). */
 const GATED_AT_38_MONTHS = ['pattern'];
@@ -436,7 +437,7 @@ async function part1Valley(cell, record) {
   await cell.press(page.locator(ALL_GAMES));
   const sheet = await sheetIndex(page);
   assert.deepEqual(sheet.rooms, ROOMS.filter(room => sheet.rooms.includes(room)), 'All games lists the rooms in the valley\'s order');
-  assert.deepEqual(sheet.featured, ['skyshift', 'flip-fever', 'echo-heist']);
+  assert.deepEqual(sheet.featured.slice().sort(), ['echo-heist', 'flip-fever', 'skyshift']);
   const offered = offeredFor(cell.months);
   assert.deepEqual([...sheet.tiles].sort(), [...offered, 'chaos-garage'].sort(), 'All games = the menu + Chaos Garage');
   assert.equal(await page.locator('#s3-all-games [data-studio3-world]').count(), 0, 'All games shows no world doors');
@@ -2132,7 +2133,7 @@ async function horizonRound(cell, record) {
   const games = ['skyshift', 'flip-fever', 'echo-heist'];
   const shelf = page.locator('#s3-all-games [data-horizon-game]');
   await shelf.first().waitFor();
-  assert.deepEqual(await shelf.evaluateAll(tiles => tiles.map(tile => tile.dataset.horizonGame)), games);
+  assert.deepEqual(await shelf.evaluateAll(tiles => tiles.map(tile => tile.dataset.horizonGame).sort()), [...games].sort());
   for (const id of games) {
     await press(page.locator('#s3-all-games [data-horizon-game="' + id + '"]'));
     const game = page.locator('[data-horizon="' + id + '"]');
@@ -2188,7 +2189,7 @@ async function part24Sneak(cell, record, disabled = false) {
   assert.deepEqual(await page.locator('[data-studio3-portal]').evaluateAll(els => els.map(el => el.dataset.studio3Portal)), roomsFor(months));
   await press(page.locator(ALL_GAMES));
   const sheet = await sheetIndex(page);
-  assert.deepEqual(sheet.featured, ['skyshift', 'flip-fever', 'echo-heist']);
+  assert.deepEqual(sheet.featured.slice().sort(), ['echo-heist', 'flip-fever', 'skyshift']);
   const expected = offeredFor(months).filter(id => !disabled || id !== 'sneak');
   assert.deepEqual([...sheet.tiles].sort(), [...expected, 'chaos-garage'].sort(), 'The game index follows the age and device settings');
   const activity = page.locator('[data-studio-game="sneak"][data-studio-phase]');
@@ -2227,6 +2228,39 @@ async function part24Sneak(cell, record, disabled = false) {
   await atRoom(page, room);
 }
 
+async function findPepChockRound(cell) {
+  const { page, press, months } = cell;
+  await cell.go();
+  await atValley(page);
+  await press(page.locator(ALL_GAMES));
+  const tile = page.locator('[data-studio3-sheet-tile="find-pep-chock"]');
+  await tile.waitFor();
+  assert.equal(await tile.count(), 1);
+  assert.equal(await tile.evaluate(el => el.closest('[data-studio3-sheet-room]').dataset.studio3SheetRoom), months < 72 ? 'toybox' : 'trail');
+  await tile.scrollIntoViewIfNeeded();
+  await shot(cell, 'hunt-picker');
+  await press(tile);
+  await waitView(page, 'studio-game:find-pep-chock', 'Find Pep & Chock');
+  await expectBackTo(cell, 'allGames', 'Find Pep & Chock');
+  await press(page.locator('[data-studio-start]'));
+  const spots = page.locator('.hunt-spot');
+  const action = page.locator('.hunt-dock button');
+  for (let round = 0; round < 5; round++) {
+    await page.waitForFunction(n => document.querySelectorAll('.hunt-spot').length === n, round + 3);
+    await minTarget(spots, 'Hiding spots');
+    await noOverflow(page, 'Find Pep & Chock');
+    if (round === 0 || round === 4) await shot(cell, 'hunt-' + round);
+    await press(action);
+    await press(action);
+    await press(page.locator('.hunt-spot[data-hint="true"]'));
+    await page.locator('.hunt-spot[data-found="true"]').waitFor();
+    await press(action);
+  }
+  await page.locator('[data-studio-phase="result"]').waitFor();
+  await barBack(cell);
+  await tile.waitFor();
+}
+
 // ── Matrix ──────────────────────────────────────────────────────────────────────────────
 const browser = await chromium.launch({ headless: true,
   ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {}),
@@ -2234,6 +2268,8 @@ const browser = await chromium.launch({ headless: true,
 });
 const results = [], failures = [], started = Date.now();
 const runs = [
+  [25, 'find-pep-chock-toybox', findPepChockRound, { months: 60 }, ['mobile-en', 'mobile-he']],
+  [25, 'find-pep-chock-trail', findPepChockRound, { months: 85 }, ['desktop-en', 'landscape-he']],
   [21, 'valley-games', part21ValleyGames, {}, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [21, 'valley-games-young', part21ValleyGames, { months: 38 }, ['mobile-en']],
   [23, 'horizon-gentle', horizonRound, { months: 60, realHero: true }, ['mobile390-en', 'mobile-he']],

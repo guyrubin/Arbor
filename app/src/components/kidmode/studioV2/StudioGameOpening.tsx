@@ -5,6 +5,7 @@ import { PLAY_TAP_TO_BEGIN, tapToBeginLabel } from "./games/makers/play/PlayActs
 import { ArborMascot } from "../../ui/ArborMascot";
 import { useArborOptional } from "../../../context/ArborContext";
 import { useGameVoice } from "../game/useGameVoice";
+import { HuntPortrait } from "./games/HuntPortrait";
 import { StudioPlayHero } from "./StudioPlayHero";
 import type { StudioGameVoice } from "./studioGameVoice";
 
@@ -52,6 +53,7 @@ export function StudioGameOpening({ activityId, lang, title, place, voice, pictu
   return <PlayStage id={`opening-${activityId}`} className={`studio-opening${clearBar ? " studio-opening--under-bar" : ""}`} world={<>
     {picture ? <img className="studio-opening__picture" src={picture.src} srcSet={picture.srcSet} sizes="100vw" alt="" draggable={false} decoding="async" fetchPriority="high" style={{ objectPosition: picture.objectPosition }} />
       : <span className="studio-opening__picture studio-opening__picture--plain" aria-hidden="true" />}
+    {activityId === "find-pep-chock" && <span className="studio-opening__hunt" aria-hidden="true"><HuntPortrait /></span>}
     {!hostInPicture && <span className="studio-opening__hero" aria-hidden="true"><StudioPlayHero size={heroSize()} /></span>}
   </>}>
     {voice.guide === "sprout"

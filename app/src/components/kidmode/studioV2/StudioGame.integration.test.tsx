@@ -133,8 +133,8 @@ beforeEach(() => {
 afterEach(() => { for (const key of [...h.stores.keys()]) cleanup(key); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe("V2 entry, identity and persistent result", () => {
-  // B-GAME-37: + the three full-character adventures, so every tile of the curated eight is here.
-  const ids = ["memory", "feelings", "mimic", "pattern", "beat", "sound-explorer", "calm-builder", "puzzle", "sneak", "river-rescue", "feelings-forest", "rhythm-garden"] as const;
+  // B-GAME-37: + the three full-character adventures, so every curated tile is here.
+  const ids = ["memory", "feelings", "mimic", "pattern", "beat", "sound-explorer", "calm-builder", "puzzle", "find-pep-chock", "sneak", "river-rescue", "feelings-forest", "rhythm-garden"] as const;
   it.each(ids)("%s starts its real registered mechanic under the canonical EN/HE title", id => {
     for (const lang of ["en", "he"] as const) {
       h.lang = lang;
@@ -195,7 +195,7 @@ describe("V2 entry, identity and persistent result", () => {
     } finally { spy.mockRestore(); }
   });
   it("new games are Studio routes, never false legacy arcade destinations", () => {
-    for (const id of ["sound-explorer", "calm-builder", "puzzle"] as const) {
+    for (const id of ["sound-explorer", "calm-builder", "puzzle", "find-pep-chock"] as const) {
       expect(KID_WORLDS.some(world => (world.worldId as string) === id)).toBe(false);
       expect(studioLegacyRoute(id)).toBeNull(); expect(STUDIO_GAME_COMPONENTS[id]).toBeDefined();
     }

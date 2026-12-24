@@ -1263,6 +1263,8 @@ export const en: Dict = {
   "kid.game.feelings-forest.sub": "Little stories. Big feelings.",
   "kid.game.rhythm-garden.title": "Sound Orbit",
   "kid.game.rhythm-garden.sub": "Catch a rhythm. Make it yours.",
+  "kid.game.find-pep-chock.title": "Find Pep & Chock",
+  "kid.game.find-pep-chock.sub": "Play hide-and-seek with the pups",
   "kid.game.puzzle.title": "Puzzle Planet",
   "kid.game.puzzle.sub": "Bring a picture together",
   // B-PLAY-08: the three parent-branch Mimic literals, keyed.
@@ -4050,6 +4052,8 @@ export const he: Dict = {
   "kid.game.feelings-forest.sub": "סיפורים קטנים. רגשות גדולים.",
   "kid.game.rhythm-garden.title": "מסלול הצלילים",
   "kid.game.rhythm-garden.sub": "תופסים קצב. יוצרים מנגינה משלך.",
+  "kid.game.find-pep-chock.title": "איפה פפ וצ'וק?",
+  "kid.game.find-pep-chock.sub": "משחקים מחבואים עם הכלבים",
   "kid.game.puzzle.title": "עולם הפאזלים",
   "kid.game.puzzle.sub": "מחברים תמונה יחד",
   "prac.mimic.camUnavailable": "המצלמה לא זמינה — המשחק עובד באותה מידה פנים מול פנים. אתם המראה!",

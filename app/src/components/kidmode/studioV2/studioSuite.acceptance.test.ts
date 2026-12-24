@@ -1,6 +1,5 @@
 /**
- * B-GAME-37 — the curated nine (the eight, plus Sound Explorer since it has a room spot,
- * KS3-I A2), as ONE acceptance matrix (the synthetic half;
+ * B-GAME-37 — the curated games as ONE acceptance matrix (the synthetic half;
  * real-device audio timing, rotation and save/reopen are Guy's half). For
  * every tile of the child menu (STUDIO_GAME_SELECTION):
  *   - it is a real, eligible, lazily loaded mechanic with an EN and a HE
@@ -10,7 +9,7 @@
  *     is per language;
  *   - the result offers Play again and Home (GameFinish, or Sneak & Freeze's
  *     own ending), never an automatic next game.
- * A tenth tile, or a finish test renamed away, fails here first.
+ * A tile without evidence, or a finish test renamed away, fails here first.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -33,16 +32,17 @@ const FINISH: Record<string, { file: string; test: string; perLanguage: boolean;
   "rhythm-garden": { file: "components/kidmode/studioV2/games/adventures/adventureFlows.test.tsx", test: "Rhythm: visual clues, gentle retry, three patterns, bounded composition, pause, and finish", perLanguage: true, result: "components/kidmode/studioV2/games/adventures/RhythmGarden.tsx" },
   memory: { file: "components/kidmode/studioV2/StudioGame.integration.test.tsx", test: "Memory solves actual pairs; playOnly=%s retains legacy recording defaults", perLanguage: false, result: "components/practice/MemoryMatch.tsx" },
   pattern: { file: "components/kidmode/studioV2/StudioGame.integration.test.tsx", test: "Pattern answers its real six-puzzle session; playOnly=%s", perLanguage: false, result: "components/practice/PatternPowerWorld.tsx" },
+  "find-pep-chock": { file: "components/kidmode/studioV2/games/FindPepChock.test.tsx", test: "finds Pep and Chock in every room before completion and can replay", perLanguage: true, result: "components/kidmode/studioV2/games/FindPepChock.tsx" },
   puzzle: { file: "components/kidmode/studioV2/games/newGames.flow.test.tsx", test: "wrong placement cannot progress; all four correct fragments complete it", perLanguage: false, result: "components/kidmode/studioV2/games/PuzzlePlanet.tsx" },
   "calm-builder": { file: "components/kidmode/studioV2/games/newGames.flow.test.tsx", test: "requires placement, permits moving/removing/undo, then finishes by choice", perLanguage: false, result: "components/kidmode/studioV2/games/CalmBuilder.tsx" },
   "sound-explorer": { file: "components/kidmode/studioV2/games/newGames.flow.test.tsx", test: "requires every correct source and supports an entirely silent session", perLanguage: false, result: "components/kidmode/studioV2/games/SoundExplorer.tsx" },
   sneak: { file: "components/kidmode/games/sneakFreeze/rules.test.ts", test: "a sitting ends after exactly three tags, with three prizes", perLanguage: false, result: "components/kidmode/games/sneakFreeze/Ending.tsx" },
 };
 
-describe("B-GAME-37: the curated nine, end to end", () => {
-  it("the child menu is exactly the nine curated tiles, each with its finish evidence", () => {
-    expect(STUDIO_GAME_SELECTION).toHaveLength(9);
-    expect(new Set(STUDIO_GAME_SELECTION).size).toBe(9);
+describe("B-GAME-37: the curated games, end to end", () => {
+  it("the child menu is exactly the ten curated tiles, each with its finish evidence", () => {
+    expect(STUDIO_GAME_SELECTION).toHaveLength(10);
+    expect(new Set(STUDIO_GAME_SELECTION).size).toBe(10);
     expect([...STUDIO_GAME_SELECTION].sort()).toEqual(Object.keys(FINISH).sort());
   });
 
@@ -55,7 +55,7 @@ describe("B-GAME-37: the curated nine, end to end", () => {
     expect(he.title).not.toMatch(/[A-Za-z]/);
   });
 
-  it("every tile opens under its canonical EN/HE title through StudioGame (the integration matrix lists all nine)", () => {
+  it("every tile opens under its canonical EN/HE title through StudioGame (the integration matrix lists all ten)", () => {
     const src = read("components/kidmode/studioV2/StudioGame.integration.test.tsx");
     const ids = /const ids = \[([^\]]+)\] as const;/.exec(src)![1];
     for (const id of STUDIO_GAME_SELECTION) expect(ids, id).toContain(`"${id}"`);

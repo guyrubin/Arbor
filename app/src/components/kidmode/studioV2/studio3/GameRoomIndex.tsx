@@ -18,13 +18,14 @@ export function moveWithinPicker(button: HTMLButtonElement, targetId: string) {
   destination.scrollIntoView({ block: "start", inline: "nearest" });
 }
 
-export function GameRoomIndex({ sections, lang }: {
+export function GameRoomIndex({ sections, lang, make = false }: {
+  make?: boolean;
   sections: readonly { room: Studio3RoomId }[];
   lang: Language;
 }) {
   if (sections.length < 2) return null;
   const { rooms } = studio3Copy(lang);
-  return <nav className="s3-game-index" aria-label={lang === "he" ? "משחקים לפי חדר" : "Games by room"}>
+  return <nav className="s3-game-index" aria-label={make ? (lang === "he" ? "יצירה לפי חדר" : "Make by room") : (lang === "he" ? "משחקים לפי חדר" : "Games by room")}>
     {sections.map(({ room }) => {
       const portal = STUDIO3_CAST_CARDS[room];
       const target = `s3-games-${room}`;

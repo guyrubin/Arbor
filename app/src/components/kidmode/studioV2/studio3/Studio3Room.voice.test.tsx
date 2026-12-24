@@ -190,7 +190,7 @@ describe("One voice at a time: a mission card quiets the room guide (6 Dec 2026)
     expect(steppedBack(tree)).toBe(true);
     expect(h.say).toHaveBeenCalledTimes(1);
     // A toy touched under the card still answers with its ping, but the guide stays quiet.
-    (find(tree, (n) => n.props["data-studio3-spot"] === "magnifier")?.props.onClick as (() => void) | undefined)?.();
+    (find(tree, (n) => n.props["data-studio3-spot"] === "butterfly")?.props.onClick as (() => void) | undefined)?.();
     tree = draw("trail"); vi.advanceTimersByTime(400);
     expect(steppedBack(tree)).toBe(true);
     expect(h.say).toHaveBeenCalledTimes(1);

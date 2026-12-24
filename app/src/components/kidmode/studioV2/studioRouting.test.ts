@@ -5,7 +5,7 @@ import { studioSurfaceFor as studioActivityView } from "./studioCatalog";
 import { parentDoorTarget } from "./studioCatalog";
 
 describe("V2 routes preserve real destinations", () => {
-  it.each(["memory", "feelings", "mimic", "sound-explorer", "pattern", "calm-builder", "beat", "puzzle", "sneak"])("opens %s through its real V2 game", id => {
+  it.each(["memory", "feelings", "mimic", "sound-explorer", "pattern", "calm-builder", "beat", "puzzle", "find-pep-chock", "sneak"])("opens %s through its real V2 game", id => {
     expect(studioActivityView(id)).toBe("studio-game");
     expect(restoredKidView("studio-game", id)).toBe("studio-game");
   });

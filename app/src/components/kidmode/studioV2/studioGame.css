@@ -128,6 +128,7 @@
 .studio-opening__picture--plain { background: linear-gradient(180deg, var(--studio-mist), var(--studio-pearl)); }
 /* KS3-I B9: the hero stands on the floor of the shot (never floating mid-picture); a game
    whose own cover already holds its cast shows no second figure (StudioGameOpening hostInPicture). */
+.studio-opening__hunt { position: absolute; inset-inline-end: 5%; inset-block-end: 7%; inline-size: min(25cqi, 32cqb); aspect-ratio: 1; filter: drop-shadow(0 6px 8px var(--studio-shade)); pointer-events: none; }
 .studio-opening__hero { position: absolute; inset-inline-start: clamp(4px, 5cqi, 72px); inset-block-end: 0; display: block; pointer-events: none; }
 .studio-opening__sprout { place-items: center; padding: 2px; }
 .studio-opening .play-coach { max-inline-size: min(100%, 520px); }

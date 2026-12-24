@@ -22,6 +22,7 @@ export const STUDIO_ACTIVITY_LOADERS = {
   beat: cachedModule(() => import('../practice/BeatKeeperWorld')),
   sneak: cachedModule(() => import('./games/sneakFreeze/SneakFreeze')),
   'calm-builder': cachedModule(() => import('./studioV2/games/CalmBuilder')),
+  'find-pep-chock': cachedModule(() => import('./studioV2/games/FindPepChock')),
   puzzle: cachedModule(async () => studioNextFlagOn() ? await import('./studioV2/games/adventures/OopsButton') : await import('./studioV2/games/PuzzlePlanet')),
   'sound-explorer': cachedModule(() => import('./studioV2/games/SoundExplorer')),
   'mend-bowl': cachedModule(() => import('./studioV2/games/makers/mendBowl/MendBowl')),

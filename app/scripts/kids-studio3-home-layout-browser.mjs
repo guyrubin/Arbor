@@ -255,7 +255,7 @@ try {
       }
       if (screenshots) await page.screenshot({ path: path.join(output, `${cell}.png`) });
       if (action === 'sheet') {
-        if (!patch.make && m.rooms.length > 1) {
+        if (m.rooms.length > 1) {
           const room = m.rooms.at(-1);
           const jump = page.locator(`#s3-jump-${room}`);
           await jump.focus();

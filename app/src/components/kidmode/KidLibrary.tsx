@@ -20,7 +20,7 @@
  *   Flowers, ages 5–8) lead the grid as covers of their own (StockBookTile); a tap opens the
  *   existing library reader over the shell (the caller's `onOpenLibraryBook`).
  */
-import { useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { type KeyboardEvent, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import type { ChildProfile, HeroStorySpec } from "../../types";
 import { storyCoverArt, type KidThemeId } from "../../lib/kidThemeManifest";
 import { kidsStoriesText } from "../../lib/i18nElevation/kidsStories";
@@ -88,6 +88,34 @@ function useGridColumns(el: HTMLElement | null, fallback: number): number {
   return columns;
 }
 
+// Keep native buttons and Tab order. Arrow keys follow the laid-out shelf,
+// including a short last row. Only a focused cover can move focus.
+export function navigateBookShelf(event: KeyboardEvent<HTMLUListElement>, columns: number) {
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const { currentTarget: grid, target, key } = event;
+  if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(key)) return;
+  if (grid.ownerDocument.activeElement !== target || grid.getAttribute("aria-busy") === "true") return;
+  const covers = Array.from(grid.querySelectorAll<HTMLButtonElement>(":scope > li > button"));
+  const index = covers.findIndex(cover => cover === target);
+  if (index < 0) return;
+
+  const last = covers.length - 1;
+  const rowStart = index - index % columns;
+  let next = index;
+  if (key === "Home") next = 0;
+  else if (key === "End") next = last;
+  else if (key === "ArrowUp" && rowStart > 0) next -= columns;
+  else if (key === "ArrowDown" && rowStart + columns <= last) next = Math.min(index + columns, last);
+  else if (key === "ArrowLeft" || key === "ArrowRight") {
+    const forward = (key === "ArrowLeft") === (getComputedStyle(grid).direction === "rtl");
+    next = forward ? Math.min(index + 1, rowStart + columns - 1, last) : Math.max(index - 1, rowStart);
+  }
+  if (next === index) return;
+  event.preventDefault();
+  covers[next].focus({ preventScroll: true });
+  covers[next].scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
 export default function KidLibrary(props: KidLibraryProps) {
   // Remount the reading surface on every owner/child change. Merely keying
   // the nested shelf is insufficient: its "reading" callback can leave the
@@ -118,7 +146,7 @@ function ScopedKidLibrary({ books, theme, lang, childProfile, loadingId, onOpen,
     <div className="space-y-6" data-testid="kid-library">
       {!readingComic && (books.length + editions.length > 0 ? (
         <BookReturns childId={childProfile.id} finished={readLibraryBooks}>
-        <ul ref={setGrid} data-kid-studio="" className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(160px,240px))] sm:justify-center" data-kid-library-grid="" style={{ listStyle: "none", margin: 0, padding: 0 }} aria-busy={loadingId ? true : undefined}>
+        <ul ref={setGrid} onKeyDown={event => navigateBookShelf(event, columns)} data-kid-studio="" className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(160px,240px))] sm:justify-center" data-kid-library-grid="" style={{ listStyle: "none", margin: 0, padding: 0 }} aria-busy={loadingId ? true : undefined}>
           {editions.map((entry) => (
             <li key={`library:${entry.book.id}`} style={{ opacity: loadingId ? 0.6 : 1 }}>
               <StockBookTile entry={entry} childId={childProfile.id} lang={lang} theme={theme} read={!!readLibraryBooks?.has(entry.book.id)} readLabel={kidsStoriesText("kidBooks.readMark", lang)} onOpen={() => { if (!loadingId) onOpenLibraryBook?.(entry.book.id); }} />

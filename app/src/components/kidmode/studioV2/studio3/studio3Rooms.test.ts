@@ -57,15 +57,17 @@ describe("Kids Studio 3.0 rooms reuse the catalogue (no new game but the garage)
     expect(theatre.target).toEqual({ kind: "storyStage", watch: "feelings-forest" });
     expect(studioActivity((theatre.target as { watch: string }).watch)).toBeTruthy();
   });
-  it("all nine curated games and all twelve makers have a place on the valley", () => {
+  it("all ten curated games and all twelve makers have a place on the valley", () => {
     const placed = new Set(STUDIO3_ROOM_ORDER.flatMap((r) => STUDIO3_ROOMS[r].flatMap(studio3SpotActivities)));
     for (const id of [...STUDIO_GAME_SELECTION, ...STUDIO_MAKER_IDS]) expect(placed.has(id), id).toBe(true);
   });
-  it("exactly 21 activities are placed: the menu, Sound Explorer (Sound Workshop, Guy, 2 Dec 2026) included, and nothing else", () => {
+  it("exactly 22 activities are placed: the menu, Sound Explorer (Sound Workshop, Guy, 2 Dec 2026) included, and nothing else", () => {
     const placed = STUDIO3_ROOM_ORDER.flatMap((r) => STUDIO3_ROOMS[r].flatMap(studio3SpotActivities));
-    expect(placed).toHaveLength(21);
-    expect(new Set(placed).size).toBe(21);
+    expect(placed).toHaveLength(22);
+    expect(new Set(placed).size).toBe(22);
     expect([...placed].sort()).toEqual(([...STUDIO_GAME_SELECTION, ...STUDIO_MAKER_IDS] as string[]).sort());
+    expect(studio3RoomForActivity("find-pep-chock")).toBe("trail");
+    expect(STUDIO3_ROOMS.trail.find(s => s.key === "magnifier")?.target).toEqual({ kind: "activity", id: "find-pep-chock" });
     expect(studio3RoomForActivity("sound-explorer")).toBe("sound");
     // the arcade/parent-only games stay out of the rooms (decision 4: only Sound Explorer moves)
     for (const id of ["beat", "pose", "adventures", "reading", "speech", "feelings", "mimic"]) expect(studio3RoomForActivity(id), id).toBeNull();

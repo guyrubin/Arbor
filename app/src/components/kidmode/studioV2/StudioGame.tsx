@@ -72,6 +72,7 @@ export const STUDIO_GAME_COMPONENTS: Partial<Record<StudioActivityId, React.Comp
   "echo-heist": lazy(STUDIO_ACTIVITY_LOADERS["echo-heist"]),
   memory: MemoryMatch, feelings: FeelingsDetective, mimic: CameraFreeMimic,
   pattern: SequenceQuest, beat: RhythmHero, sneak: SneakFreeze,
+  "find-pep-chock": lazy(STUDIO_ACTIVITY_LOADERS["find-pep-chock"]),
   "calm-builder": CalmBuilder, puzzle: PuzzlePlanet, "sound-explorer": SoundExplorer,
   "mend-bowl": MendBowl, "stitch-garden": StitchGarden, "paper-boat": PaperBoat,
   "season-dial": SeasonDial, "crank-works": CrankWorks, "windup-race": WindupRace,
@@ -120,7 +121,7 @@ export function StudioGameSession({ activityId, onBack, origin, stageProps, stag
   const activity = studioActivity(activityId);
   // Playbank games open on their own film cover; adventures on their room; the rest on their world's door.
   const candidate = activity ? kidArt(theme, isStudioCoverId(activityId) ? `studio.cover.${activityId}`
-    : ["river-rescue", "feelings-forest", "rhythm-garden"].includes(activityId) ? `world.${activityId}.tile` as Parameters<typeof kidArt>[1]
+    : ["river-rescue", "feelings-forest", "rhythm-garden", "find-pep-chock"].includes(activityId) ? `world.${activityId}.tile` as Parameters<typeof kidArt>[1]
     : `studio.portal.${activity.worldId}`) : null;
   // Only neutral environments belong behind the canonical profile portrait.
   const art = candidate && !candidate.hasHero ? candidate : null;

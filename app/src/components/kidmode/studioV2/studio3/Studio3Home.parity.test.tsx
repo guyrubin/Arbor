@@ -1,4 +1,4 @@
-import { horizonFor, isHorizon } from "../games/horizon/catalogue";
+import { horizonFor } from "../games/horizon/catalogue";
 /**
  * Stream A (home parity hotfix): the Kids Studio 3.0 valley carries what the
  * legacy home's bottom rail did. A running Everyday Plan keeps the step and title
@@ -632,9 +632,9 @@ describe("3.0 valley: All games is a picture index of the rooms (KS3-I A1)", () 
       // KS-01 "Age 3–5": three places (Toybox, Story, Cozy); the others are absent, never locked.
       const sections = studio3SheetSections(child, lang, { sneakEnabled: sneakFreezeFlagOn() }).filter((sec) => roomsForAge(child).includes(sec.room));
       const featured = [...html.matchAll(/data-horizon-game="([^"]+)"/g)].map(m => m[1]);
-      expect(featured).toEqual(horizonFor(child, roomsForAge(child)).map(g => g.id));
+      expect(featured).toEqual(sections.flatMap(({ room }) => horizonFor(child, [room]).map(g => g.id)));
       expect([...tiles, ...featured].sort()).toEqual(sections.flatMap((sec) => sec.tiles.map((t) => t.kind === "activity" ? t.id : "chaos-garage")).sort());
-      expect([...html.matchAll(/data-studio3-sheet-room="([^"]+)"/g)].map((m) => m[1])).toEqual(sections.filter(sec => sec.tiles.some(t => t.kind !== "activity" || !isHorizon(t.id))).map(sec => sec.room));
+      expect([...html.matchAll(/data-studio3-sheet-room="([^"]+)"/g)].map((m) => m[1])).toEqual(sections.map(sec => sec.room));
       const menu = STUDIO_V2_WORLDS.flatMap((world) => studioMenuActivities(world, child, lang, undefined, { sneakEnabled: sneakFreezeFlagOn() }).map((a) => a.id as string));
       if (age >= 6) expect(new Set([...tiles, ...featured]), `${age} ${lang}`).toEqual(new Set([...menu, "chaos-garage"]));
       else {
@@ -730,9 +730,9 @@ describe("P0 age eligibility (6 Dec 2026): no room card or Sprout suggestion lea
       h.age = 9; h.lang = lang;
       const html = valley({ initialSheetOpen: true });
       expect([...html.matchAll(/data-studio3-portal="([^"]+)"/g)].map((m) => m[1]), lang).toEqual(["toybox", "story", "trail"]);
-      expect([...html.matchAll(/data-studio3-sheet-room="([^"]+)"/g)].map((m) => m[1]), lang).toEqual(["toybox"]);
+      expect([...html.matchAll(/data-studio3-sheet-room="([^"]+)"/g)].map((m) => m[1]), lang).toEqual(["toybox", "story", "trail"]);
       expect([...html.matchAll(/data-studio3-sheet-tile="([^"]+)"/g)].map((m) => m[1]), lang).toEqual(["chaos-garage"]);
-      expect([...html.matchAll(/data-horizon-game="([^"]+)"/g)].map(m => m[1]), lang).toEqual(["skyshift", "flip-fever", "echo-heist"]);
+      expect([...html.matchAll(/data-horizon-game="([^"]+)"/g)].map(m => m[1]), lang).toEqual(["flip-fever", "echo-heist", "skyshift"]);
       expect(html).toContain('data-s3-places="3"');
       expect(html).toContain("data-studio3-make");
     }
