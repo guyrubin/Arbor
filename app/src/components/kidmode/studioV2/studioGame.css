@@ -181,6 +181,7 @@ img.studio-result-picture { border-radius: 50%; object-fit: cover; box-shadow: 0
 }
 /* The child's own thing is the star of its finish: the party scene steps back a little. */
 .studio-game-card--result[data-studio-created] .studio-game-card__window { block-size: 170px; }
+.studio-game-card--result[data-studio-created] .studio-game-card__hero { inline-size: 200px; block-size: 200px; inset-inline-end: -14px; scale: .62; }
 @media (min-width: 680px) and (max-height: 600px) {
   .studio-game-card--result .studio-game-card__window, .studio-game-card--result[data-studio-created] .studio-game-card__window { block-size: auto; min-block-size: 200px; max-block-size: 226px; }
   .studio-game-card--result .studio-game-card__title { font-size: 28px; }
