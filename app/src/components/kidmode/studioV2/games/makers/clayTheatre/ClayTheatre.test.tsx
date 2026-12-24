@@ -24,7 +24,7 @@ describe('Clay Theatre opens on its stage', () => {
     const html = render('en'), w = CLAY_THEATRE_COPY.en;
     expect(html).toContain('data-adventure="clay-theatre"'); expect(html).toContain('data-phase="opening"'); expect(html).toContain('data-chapter="cans"');
     expect(html).toContain('data-play-stage="clay-theatre"'); expect(html).toContain('data-play-opening');
-    expect(html).toContain(w.title); expect(html).toContain(w.place); expect(html).toContain(w.coach.welcome.replace('’', '’'));
+    expect(html).toContain(`<h2 class="play-opening__title">${w.title}</h2>`); expect(html).not.toContain('play-opening__place'); expect(html).toContain(w.coach.welcome.replace('’', '’'));
     for (const label of [w.quest.shape, w.quest.animate, w.quest.direct]) expect(html).toContain(label);
     expect(html).toMatch(/<section[^>]*dir="ltr"/);
     // The stage is the section's direct child (the play kit's sizing depends on it), and no old boxed layout is left.
@@ -35,7 +35,7 @@ describe('Clay Theatre opens on its stage', () => {
     const html = render('he'), w = CLAY_THEATRE_COPY.he;
     expect(html).toMatch(/<section[^>]*dir="rtl"/);
     expect(html).toMatch(/class="ct-world" dir="ltr"/);
-    expect(html).toContain(w.title); expect(html).toContain(w.place); expect(html).toContain(w.coach.welcome);
+    expect(html).toContain(`<h2 class="play-opening__title">${w.title}</h2>`); expect(html).not.toContain('play-opening__place'); expect(html).toContain(w.coach.welcome);
     expect(html).not.toContain(CLAY_THEATRE_COPY.en.coach.welcome);
   });
   it('nothing on the first frame is a score, a timer or a list of films', () => {

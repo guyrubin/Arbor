@@ -44,7 +44,6 @@
 .studio-game-button-v2:focus-visible { outline: 3px solid var(--studio-teal-ink); outline-offset: 4px; }
 .studio-game-button-v2:active { transform: scale(.97); }
 .studio-game-view[dir="rtl"] .studio-game-button-v2--primary > svg { transform: scaleX(-1); }
-.studio-game-card--result .studio-game-card__window { block-size: 210px; }
 .studio-game-card--result .studio-game-card__body { text-align: center; }
 .studio-game-card--result .studio-game-card__actions { justify-content: center; }
 .studio-game-card__keepsake { margin-block-start: 20px; }
@@ -72,7 +71,6 @@
   .studio-game-card__actions { gap: 10px; margin-block-start: 20px; }
   .studio-game-card__actions > button { flex: 1 1 auto; }
   .studio-game-card__portrait { inset-inline-end: 12px; inset-block-end: 12px; }
-  .studio-game-card--result .studio-game-card__window { block-size: 190px; }
   .studio-game-view--play { padding: 16px 10px 28px; }
   .studio-game-view--full { min-block-size: 0; padding: 0; }
 }
@@ -94,7 +92,7 @@
 .studio-game-card__hero .studio-play-hero[data-game-hero-source=current-portrait] { border-radius: 46% 46% 12% 12%; overflow: hidden; mask-image: linear-gradient(black 78%, transparent); }
 .studio-play-hero[data-game-hero-source=current-portrait] img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
 .studio-play-hero[data-game-hero-source=current-portrait] > div > span { display: none; }
-.studio-game-card--result .studio-game-card__hero { scale: .85; transform-origin: bottom; }
+.studio-game-card--result .studio-game-card__hero { inset-inline-end: 8px; scale: .8; transform-origin: bottom; }
 .studio-game-card__intro-actions { justify-content: space-between; align-items: center; }
 .studio-game-card__guide { display: flex; align-items: center; gap: 10px; flex: 1; min-inline-size: 170px; }
 .studio-game-card__guide > svg { flex-shrink: 0; }
@@ -122,14 +120,22 @@
 }
 
 /* KS3 E1: one intro pattern. A game opens like a maker, on the Game Cut kit's
-   stage: its own picture full bleed, the host in the HUD coach, the place and
-   title on the picture, the whole picture a start button. */
-.studio-opening__picture { position: absolute; inset: 0; display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+   stage: its own picture bare and at full colour, standing on the felt hem that carries
+   the name and the play button (makerPlay.css), the host in the HUD coach. */
+.studio-opening__picture { position: absolute; inset-inline: 0; inset-block: 0 calc(var(--play-hem, 220px) - 16px); display: block; inline-size: 100%; block-size: auto; object-fit: cover; object-position: var(--focus, 50% 50%); }
+img.studio-opening__picture { block-size: calc(100% - var(--play-hem, 220px) + 16px); }
 .studio-opening__picture--plain { background: linear-gradient(180deg, var(--studio-mist), var(--studio-pearl)); }
-/* KS3-I B9: the hero stands on the floor of the shot (never floating mid-picture); a game
-   whose own cover already holds its cast shows no second figure (StudioGameOpening hostInPicture). */
-.studio-opening__hunt { position: absolute; inset-inline-end: 5%; inset-block-end: 7%; inline-size: min(25cqi, 32cqb); aspect-ratio: 1; filter: drop-shadow(0 6px 8px var(--studio-shade)); pointer-events: none; }
-.studio-opening__hero { position: absolute; inset-inline-start: clamp(4px, 5cqi, 72px); inset-block-end: 0; display: block; pointer-events: none; }
+/* KS3-I B9: the hero stands on the hem (never floating mid-picture); a game whose own cover
+   already holds its cast shows no second figure (StudioGameOpening hostInPicture). */
+.studio-opening__hunt { position: absolute; inset-inline-end: 4%; inset-block-end: calc(var(--play-hem, 220px) - 6px); inline-size: min(44cqi, 40cqb); aspect-ratio: 128 / 112; filter: drop-shadow(0 6px 8px var(--studio-shade)); pointer-events: none; }
+.studio-opening__hero { position: absolute; inset-inline-start: clamp(4px, 5cqi, 72px); inset-block-end: calc(var(--play-hem, 220px) - 10px); display: block; pointer-events: none; }
+@container play (min-aspect-ratio: 1/1) { .studio-opening__picture { object-position: var(--focus-wide, 50% 50%); } }
+@media (prefers-reduced-motion: no-preference) {
+  .studio-opening__picture { animation: studio-opening-settle 1.3s var(--studio-ease-soft) both; transform-origin: 50% 70%; }
+  .studio-opening__hero, .studio-opening__hunt { animation: studio-opening-hop .7s var(--studio-ease-spring) .3s both; }
+  @keyframes studio-opening-settle { from { scale: 1.08; } }
+  @keyframes studio-opening-hop { from { opacity: 0; translate: 0 45%; } }
+}
 .studio-opening__sprout { place-items: center; padding: 2px; }
 .studio-opening .play-coach { max-inline-size: min(100%, 520px); }
 /* Sneak & Freeze floats the Kid Mode bar over its stage: the HUD starts below it. */
@@ -138,11 +144,6 @@
   .studio-opening .play-coach__bubble { font-size: 15px; }
 }
 
-/* KS3-I B8: one ending. The result choices sit under the finish title on both homes;
-   on a phone the way back (the primary) comes first, Play again beside it. */
-@media (max-width: 640px) {
-  .studio-game-card__result-actions > .studio-game-button-v2--primary { order: -1; }
-}
 /* KS3-I B5: after a wrong answer the Sound Explorer host tilts its head, curious (posture only:
    the animals show feeling with ears, tail and posture). `rotate` leaves the breathing transform alone. */
 .studio-sound-cast .studio-sound-friend { transition: rotate .3s var(--studio-ease-soft); }
@@ -150,38 +151,48 @@
 [dir=rtl] .studio-sound-cast[data-host-mood=curious] .studio-sound-friend { rotate: 9deg; }
 @media (prefers-reduced-motion: reduce) { .studio-sound-cast .studio-sound-friend { transition: none; } }
 
-/* Let the finish scene read as a single framed photograph. Keep the title
-   and both choices on the first screen before the optional follow-up. */
-.studio-game-card--result .studio-game-card__window {
-  border-radius: var(--k-r);
-  box-shadow: var(--k-d1);
+/* The finish: a felt party card. The crew and the child's own hero cheer in the place they
+   came from, wool confetti falls over everything, and two picture buttons say what next.
+   KS3-I B8: the choices sit under the title on both homes; on a phone the way back (the
+   primary) comes first. */
+.studio-game-card--result { position: relative; padding: 14px 14px 22px; border: 0; border-radius: 30px; background: var(--mk-paper) var(--felt-cloth) 0 0 / 240px;
+  outline: 3px dashed color-mix(in srgb, var(--studio-teal) 75%, transparent); outline-offset: -9px;
+  box-shadow: 0 5px 0 var(--mk-paper-shade), 0 26px 50px color-mix(in srgb, var(--studio-graphite) 34%, transparent); }
+.studio-game-card--result .studio-game-card__window { block-size: clamp(210px, 34dvh, 330px); border: 0; border-radius: 20px; box-shadow: inset 0 0 0 4px var(--mk-paper); }
+.studio-game-card--result .studio-game-card__window::after { box-shadow: inset 0 0 0 4px var(--mk-paper); border-radius: inherit; z-index: 4; }
+.studio-game-card--result .studio-game-card__world { inset-block-start: 12px; inset-inline-start: 12px; border-radius: var(--k-r-pill); padding: 6px 14px; background: var(--mk-paper); font-size: 14px; }
+.studio-game-card--result .studio-game-card__body { padding: 12px 8px 0; }
+.studio-game-card--result .studio-game-card__title { max-inline-size: 24ch; margin-inline: auto; text-wrap: balance; font-weight: 900 !important; font-size: clamp(28px, 7.4vw, 42px); }
+.studio-game-card--result .studio-game-card__kicker { margin: 0 0 2px; color: var(--studio-teal-ink); text-transform: none; letter-spacing: 0; font-size: 16px; }
+.studio-game-card--result .studio-game-card__result-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 220px); justify-content: center; align-items: stretch; gap: 14px; margin-block-start: 14px; }
+.studio-game-card__result-actions .studio-game-button-v2 { flex-direction: column-reverse; justify-content: flex-end; gap: 6px; padding: 10px 12px 12px; border: 0; border-radius: 24px; background: var(--studio-surface); text-wrap: balance;
+  box-shadow: 0 5px 0 var(--mk-paper-shade), 0 12px 20px -6px var(--studio-shade); }
+.studio-game-card__result-actions .studio-game-button-v2--primary { background: var(--studio-teal-ink); color: var(--studio-surface); box-shadow: 0 5px 0 color-mix(in srgb, var(--studio-teal-ink) 62%, black), 0 12px 20px -6px var(--studio-shade); }
+.studio-game-card__result-actions .studio-game-button-v2:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--mk-paper-shade); }
+.studio-game-view[dir="rtl"] .studio-game-card__result-actions .studio-result-picture { transform: none; }
+.studio-result-picture { display: block; inline-size: 72px; block-size: 72px; }
+img.studio-result-picture { border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 4px var(--mk-paper); }
+.studio-game-card--result .studio-game-card__transfer { background: transparent; }
+@media (max-width: 640px) {
+  .studio-game-view:has(.studio-game-card--result) { padding: 12px 10px 24px; align-content: start; }
+  .studio-game-card--result .studio-game-card__window { block-size: clamp(190px, 32dvh, 280px); }
+  .studio-game-card--result .studio-game-card__result-actions { gap: 10px; }
+  .studio-game-card__result-actions > .studio-game-button-v2--primary { order: -1; }
 }
-.studio-game-card--result .studio-game-card__title {
-  max-inline-size: 24ch;
-  margin-inline: auto;
-  text-wrap: balance;
-}
-.studio-game-card--result .studio-game-card__kicker {
-  display: inline-block;
-  background: var(--studio-teal-soft);
-  padding: 5px 13px;
-  border-radius: var(--k-r-pill);
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: 15px;
-}
-.studio-game-card--result .studio-game-card__result-actions {
-  margin-block-start: 16px;
-}
-.studio-game-card__result-actions .studio-game-button-v2 { text-wrap: balance; }
-.studio-game-card__result-actions .studio-game-button-v2--primary { box-shadow: 0 4px 0 var(--k-lip), var(--k-d2); }
-.studio-game-card__result-actions .studio-game-button-v2:active { box-shadow: inset 0 3px 5px var(--studio-shade); }
-@media (max-width: 480px) {
-  .studio-game-card--result .studio-game-card__body { padding-block-start: 14px; }
-  .studio-game-card--result .studio-game-card__title { font-size: clamp(23px, 6.8vw, 30px); }
-  .studio-game-card__result-actions .studio-game-button-v2 { padding-inline: 12px; gap: 6px; font-size: 16px; }
+/* The child's own thing is the star of its finish: the party scene steps back a little. */
+.studio-game-card--result[data-studio-created] .studio-game-card__window { block-size: 170px; }
+.studio-game-card--result[data-studio-created] .studio-game-card__hero { inline-size: 200px; block-size: 200px; inset-inline-end: -14px; scale: .62; }
+@media (min-width: 680px) and (max-height: 600px) {
+  .studio-game-card--result .studio-game-card__window, .studio-game-card--result[data-studio-created] .studio-game-card__window { block-size: auto; min-block-size: 200px; max-block-size: 226px; }
+  .studio-game-card--result .studio-game-card__title { font-size: 28px; }
+  .studio-result-picture { inline-size: 56px; block-size: 56px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .studio-game-card--result .studio-game-card__kicker { animation: studio-finish-tag .45s var(--studio-ease-spring); }
-  @keyframes studio-finish-tag { from { translate: 0 8px; opacity: 0; } }
+  .studio-game-card--result { animation: studio-finish-card .6s var(--studio-ease-spring) both; }
+  .studio-game-card--result .studio-game-card__title { animation: studio-finish-title .7s var(--studio-ease-spring) .25s both; }
+  .studio-game-card__result-actions > button { animation: studio-finish-tag .5s var(--studio-ease-spring) .5s backwards; }
+  .studio-game-card__result-actions > button + button { animation-delay: .62s; }
+  @keyframes studio-finish-card { from { opacity: 0; translate: 0 40px; scale: .94; } }
+  @keyframes studio-finish-title { from { opacity: 0; scale: .7; } }
+  @keyframes studio-finish-tag { from { translate: 0 18px; opacity: 0; } }
 }

@@ -145,23 +145,50 @@ button.play-coach__portrait:focus-visible, .play-button:focus-visible, .play-chi
   animation: play-toast-in .4s var(--studio-ease-spring) both; }
 
 /* ---------- the opening shot ---------- */
-.play-opening { position: absolute; inset: 0; z-index: 2; display: grid; align-content: end; justify-items: center; pointer-events: auto;
-  padding: 0 24px calc(var(--play-safe-b) + clamp(28px, 9cqb, 92px));
-  background: linear-gradient(to top, color-mix(in srgb, var(--studio-pearl) 90%, transparent), color-mix(in srgb, var(--studio-pearl) 52%, transparent) 26%, transparent 56%); animation: play-fade .5s var(--studio-ease-soft) both; }
+/* The picture stands bare. A cream felt hem, scalloped and stitched, runs along the bottom
+   with the name, the steps and one felt play button; the scene stands above it (--play-hem,
+   measured by OpeningHem), so nothing is printed over a face. */
+.play-opening { position: absolute; inset: 0; z-index: 2; pointer-events: auto; }
 .play-opening__skip { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
 .play-opening__skip:focus-visible { outline: 3px solid var(--studio-teal-ink); outline-offset: -6px; }
-.play-opening__lockup { position: relative; display: grid; justify-items: center; gap: 6px; max-inline-size: min(100%, 760px); text-align: center; pointer-events: none; }
-.play-opening__place { margin: 0; padding: 6px 14px; border: 1px solid var(--play-glass-edge); border-radius: 999px; background: var(--play-glass); -webkit-backdrop-filter: var(--play-blur); backdrop-filter: var(--play-blur);
-  color: var(--studio-teal-ink); font: 800 13px/1.2 var(--studio-font); letter-spacing: .08em; text-transform: uppercase; animation: play-rise .5s var(--studio-ease-soft) .15s both; }
-[lang=he] .play-opening__place, [dir=rtl] .play-opening__place { letter-spacing: 0; }
-.arbor-play .play-opening .play-opening__title, .play-opening__title { margin: 0; color: var(--studio-graphite) !important; font: 900 clamp(40px, 11cqmin, 84px)/1.02 var(--studio-font) !important; letter-spacing: -.03em; text-wrap: balance; animation: play-title .7s var(--studio-ease-spring) .25s both; }
+.play-opening__hem { --go: clamp(104px, 30cqi, 124px); --scallop: 13px;
+  position: absolute; inset-inline: 0; inset-block-end: 0; display: grid; justify-items: center; gap: 10px; text-align: center; pointer-events: none;
+  padding: calc(var(--go) * .5 + 8px) 16px calc(var(--play-safe-b) + 6px); color: var(--studio-graphite);
+  filter: drop-shadow(0 -3px 5px color-mix(in srgb, var(--studio-graphite) 26%, transparent));
+  animation: play-hem-in .62s var(--studio-ease-spring) both; }
+/* The cloth: it runs on below the screen so the spring never shows its lower edge. */
+.play-opening__hem::before { content: ""; position: absolute; inset: 0 0 -60px; z-index: -2; background: var(--mk-paper) var(--felt-cloth) 0 0 / 240px;
+  --edge: radial-gradient(circle var(--scallop) at 50% var(--scallop), black 96%, transparent) 50% 0 / calc(var(--scallop) * 2) var(--scallop) repeat-x, linear-gradient(black, black) 0 calc(var(--scallop) - 1px) / 100% 100% no-repeat;
+  -webkit-mask: var(--edge); mask: var(--edge); }
+/* A running stitch in teal yarn. */
+.play-opening__hem::after { content: ""; position: absolute; z-index: -1; inset-inline: 0; inset-block-start: calc(var(--scallop) + 7px); block-size: 4px;
+  background: repeating-linear-gradient(90deg, var(--studio-teal) 0 13px, transparent 13px 22px); opacity: .8; }
+.play-opening__name { display: grid; justify-items: center; gap: 2px; min-inline-size: 0; max-inline-size: 100%; }
+.play-opening__place { margin: 0; color: var(--studio-teal-ink); font: 800 15px/1.25 var(--studio-font); }
+.arbor-play .play-opening .play-opening__title, .play-opening__title { margin: 0; color: var(--studio-graphite) !important; font: 900 clamp(31px, 9.4cqi, 54px)/1.06 var(--studio-font) !important; letter-spacing: -.02em; text-wrap: balance; }
 [dir=rtl] .play-opening__title { letter-spacing: 0; }
-.play-opening__hint { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-block-size: var(--studio-tap); margin: 16px 0 0; padding: 12px 22px; border: 1px solid var(--studio-action); border-radius: 18px; background: var(--studio-action); color: var(--studio-action-ink); box-shadow: 0 4px 0 var(--studio-shade), 0 10px 24px var(--studio-shade); font: 800 17px/1.2 var(--studio-font); animation: play-rise .4s var(--studio-ease-soft) .25s both; }
-.play-opening__hint svg { inline-size: 22px; block-size: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-[dir=rtl] .play-opening__hint svg { transform: scaleX(-1); }
-.play-opening__skip:is(:focus-visible, :active) + .play-opening__lockup .play-opening__hint { outline: 3px solid var(--studio-teal-ink); outline-offset: 4px; }
+/* The companion stands on the cloth's edge, at the start side, clear of the play button. */
+.play-opening__host { position: absolute; z-index: -3; inset-block-end: calc(100% - var(--scallop) - 4px); inset-inline-start: clamp(10px, 5cqi, 64px); block-size: min(27cqb, 230px); overflow: hidden; }
+.play-opening__host > img { display: block; block-size: 100%; inline-size: auto; animation: play-host-in .7s var(--studio-ease-spring) .5s both; }
+.play-opening__host[data-opening-host=pep] { block-size: min(19cqb, 170px); }
+/* The one play button: a felt disc sewn onto the hem's edge. It breathes until it is tapped. */
+.play-opening__go { position: absolute; inset-block-start: calc(var(--go) * -.5 + 4px); inset-inline-start: calc(50% - var(--go) / 2); inline-size: var(--go); block-size: var(--go); border-radius: 50%;
+  animation: play-go-in .7s var(--studio-ease-spring) .28s both, play-go-breathe 1.9s ease-in-out 1.3s infinite; }
+.play-opening__go > img { display: block; inline-size: 100%; block-size: 100%; border-radius: 50%; box-shadow: 0 7px 0 -2px var(--mk-rust), 0 14px 18px -4px color-mix(in srgb, var(--studio-graphite) 50%, transparent); transition: transform .12s var(--studio-ease-soft); }
+.play-opening__skip:active + .play-opening__hem .play-opening__go > img { transform: translateY(5px) scale(.95); }
+.play-opening__skip:focus-visible + .play-opening__hem .play-opening__go { outline: 4px solid var(--studio-teal-ink); outline-offset: 5px; }
+/* Steps: three felt pictures, their words small underneath. */
+.play-opening__steps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; inline-size: min(100%, 520px); margin: 4px 0 0; padding: 0; list-style: none; }
+.play-opening__steps > li { display: grid; justify-items: center; align-content: start; gap: 5px; min-inline-size: 0; font: 800 14px/1.2 var(--studio-font); text-wrap: balance; animation: play-step-in .5s var(--studio-ease-spring) calc(.42s + var(--step) * .12s) both; }
+.play-felt-step { inline-size: 60px; }
+/* A maker's live scene rises half the hem while the hem is up, and settles back as play begins. */
+.play-stage:not(.studio-opening) .play-stage__world { transition: translate .5s var(--studio-ease-soft); }
+.play-stage:not(.studio-opening):has(.play-opening) .play-stage__world { translate: 0 calc(var(--play-hem, 0px) * -.5); }
+/* The hem is the opening's ground: the grade would only dull the picture. */
+.play-stage:has(.play-opening) .play-stage__grade { opacity: 0; }
 /* While the opening holds, the rest of the HUD waits out of frame. */
 .play-stage__hud:has(.play-opening) > :is(.play-quest, .play-dock, .play-toast) { opacity: 0; pointer-events: none; }
+.play-stage__hud:has(.play-opening) > .play-quest { position: absolute; }
 .play-stage__hud:has(.play-opening) > .play-dock * { pointer-events: none; }
 
 /* ---------- the set-piece ---------- */
@@ -214,18 +241,37 @@ button.play-coach__portrait:focus-visible, .play-button:focus-visible, .play-chi
   .play-coach__portrait { inline-size: var(--studio-tap); block-size: var(--studio-tap); }
   .play-coach__bubble { padding-block: 7px; font-size: 15px; }
   .play-button[data-size=l] { min-block-size: var(--studio-tap); font-size: 18px; }
-  .play-opening { padding-block-end: calc(var(--play-safe-b) + 18px); }
-  .arbor-play .play-opening .play-opening__title, .play-opening__title { font-size: clamp(34px, 15cqb, 60px) !important; }
   .play-setpiece { padding-block-end: clamp(20px, 9cqb, 40px); }
   .play-setpiece__caption { padding: 7px 18px; font-size: 15.5px; }
 }
-/* A phone on its side: the title stands at the start edge, clear of the middle of the picture, and the dock keeps to the end corner. */
+/* Wider than tall: the hem is one low band, name first, steps in the middle, play at the end. */
+@container play (min-aspect-ratio: 1/1) {
+  .play-opening__hem { --go: clamp(116px, 22cqb, 156px); --side: max(28px, calc((100cqi - 1120px) / 2));
+    grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; column-gap: 32px; text-align: start;
+    padding: calc(var(--scallop) + 20px) calc(var(--side) + var(--go) + 32px) calc(var(--play-safe-b) + 4px) var(--side); padding-inline: var(--side) calc(var(--side) + var(--go) + 32px); }
+  .play-opening__hem:not([data-steps]) { grid-template-columns: minmax(0, 1fr); min-block-size: 112px; }
+  .play-opening__name { justify-items: start; }
+  .play-opening__hem[data-steps] .play-opening__name { max-inline-size: 34cqi; }
+  .arbor-play .play-opening .play-opening__title, .play-opening__title { font-size: clamp(34px, 4.2cqi, 54px) !important; }
+  .play-opening__go { inset-block-start: calc(var(--go) * -.3); inset-inline: auto var(--side); }
+  .play-opening__steps { justify-self: center; margin: 0; }
+}
+@container play (min-aspect-ratio: 1/1) and (min-width: 900px) and (min-height: 560px) {
+  .play-opening__steps > li { font-size: 16px; }
+  .play-felt-step { inline-size: 72px; }
+}
+/* A phone on its side: short of room, so the steps are their pictures alone (the host says the words). */
+@container play (max-height: 460px) {
+  .play-opening__hem { --go: 98px; --side: calc(var(--play-safe-s) + 8px); --scallop: 10px; padding-block: calc(var(--scallop) + 14px) 8px; column-gap: 16px; }
+  .play-opening__hem:not([data-steps]) { min-block-size: 76px; }
+  .arbor-play .play-opening .play-opening__title, .play-opening__title { font-size: clamp(26px, 3.6cqi, 34px) !important; }
+  .play-opening__place { font-size: 14px; }
+  .play-opening__host, .play-opening__host[data-opening-host=pep] { block-size: 40cqb; }
+  .play-opening__steps { inline-size: auto; grid-auto-columns: max-content; gap: 14px; }
+  .play-opening__steps .play-felt-step { inline-size: 48px; }
+  .play-opening__steps > li > span:not(.play-felt-step) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 @container play (max-height: 460px) and (min-aspect-ratio: 8/5) {
-  .play-opening { justify-items: start; padding-inline: calc(var(--play-safe-s) + 8px);
-    background: linear-gradient(to top, color-mix(in srgb, var(--studio-pearl) 70%, transparent), transparent 60%); }
-  .play-opening__lockup { justify-items: start; max-inline-size: 42cqi; text-align: start; }
-  .arbor-play .play-opening .play-opening__title, .play-opening__title { font-size: clamp(28px, 13cqb, 46px) !important; }
-  .play-opening__hint { margin-block-start: 4px; }
   .play-dock { justify-self: end; }
   .play-coach { max-inline-size: min(100%, 300px); }
 }
@@ -245,8 +291,11 @@ button.play-coach__portrait:focus-visible, .play-button:focus-visible, .play-chi
 @keyframes play-pip-done { 0% { scale: .6; } 60% { scale: 1.22; } 100% { scale: 1; } }
 @keyframes play-rise { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
 @keyframes play-toast-in { from { opacity: 0; translate: 0 -10px; scale: .92; } to { opacity: 1; translate: 0 0; scale: 1; } }
-@keyframes play-title { from { opacity: 0; translate: 0 22px; scale: .96; } to { opacity: 1; translate: 0 0; scale: 1; } }
-@keyframes play-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes play-hem-in { from { translate: 0 100%; } to { translate: 0 0; } }
+@keyframes play-host-in { from { translate: 0 102%; } to { translate: 0 0; } }
+@keyframes play-go-in { from { scale: 0; rotate: -50deg; } to { scale: 1; rotate: 0deg; } }
+@keyframes play-go-breathe { 0%, 100% { scale: 1; } 50% { scale: 1.07; } }
+@keyframes play-step-in { from { opacity: 0; translate: 0 24px; scale: .7; } to { opacity: 1; translate: 0 0; scale: 1; } }
 @keyframes play-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
 @keyframes play-cue { 0%, 100% { opacity: .95; scale: 1; } 50% { opacity: .35; scale: 1.04; } }
 :root[data-play-hitpause] .play-stage *, :root[data-play-hitpause] .play-stage *::before, :root[data-play-hitpause] .play-stage *::after { animation-play-state: paused !important; }

@@ -34,6 +34,8 @@ vi.mock("../../../lib/voice", () => ({ stopVoice: vi.fn(), isActive: () => false
 vi.mock("../audio/kidAudio", () => ({ kidHush: h.kidHush, kidSay: h.say, kidSfx: h.sfx, useKidReadAloudMuted: () => h.muted, onKidHush: (fn: () => void) => { h.hush.push(fn); return () => {}; } }));
 
 import { HudCoach } from "../studioV2/games/makers/play/PlayHud";
+import { OpeningHem, type OpeningStep } from "../studioV2/games/makers/play/PlayActs";
+import { STUDIO3_FELT_STEPS } from "../../../lib/studio3Art";
 import { StudioGameOpening, studioOpeningLines } from "../studioV2/StudioGameOpening";
 import { studioGameVoice } from "../studioV2/studioGameVoice";
 import { answerTone, useAnswerFeedback } from "./answerFeedback";
@@ -96,7 +98,7 @@ describe("HudCoach speaks through the one game voice (KS3-I B1)", () => {
 describe("A game's opening is heard (KS3-I B2)", () => {
   for (const lang of ["en", "he"] as const) it(`says the instruction and the beats as ONE queue, once (${lang})`, () => {
     const voice = studioGameVoice("memory", lang, "playbank");
-    const props = { activityId: "memory", lang, title: "Memory", place: "Playbank", voice, picture: null, onStart: () => {} };
+    const props = { activityId: "memory", lang, title: "Memory", room: "Playbank", voice, picture: null, onStart: () => {} };
     const tree = run(() => StudioGameOpening(props));
     run(() => StudioGameOpening(props));
     vi.advanceTimersByTime(400);
@@ -106,13 +108,17 @@ describe("A game's opening is heard (KS3-I B2)", () => {
     // The HUD coach shows the same line without saying it a second time.
     const coach = tree.find(n => n.type === HudCoach);
     if (coach) expect(coach.props.speak).toBe(false);
-    // Three icon-and-word chips, never a numeral.
-    const chips = tree.find(n => n.props["data-studio-beats"] === "");
-    expect(nodes(chips).filter(n => n.type === "li")).toHaveLength(3);
+    // Three picture-and-word steps on the one shared hem, saying what the voice says, never a numeral.
+    const hem = tree.find(n => n.type === OpeningHem);
+    const steps = hem?.props.steps as readonly OpeningStep[];
+    expect(steps.map(step => step.label)).toEqual(voice.beats);
+    expect(steps).toHaveLength(3);
+    expect(steps.every(step => STUDIO3_FELT_STEPS.includes(step.picture))).toBe(true);
+    expect(steps.some(step => /\d/.test(step.label))).toBe(false);
   });
   it("is silent with Sound off", () => {
     h.muted = true;
-    run(() => StudioGameOpening({ activityId: "memory", lang: "en", title: "Memory", place: "Playbank", voice: studioGameVoice("memory", "en"), picture: null, onStart: () => {} }));
+    run(() => StudioGameOpening({ activityId: "memory", lang: "en", title: "Memory", room: "Playbank", voice: studioGameVoice("memory", "en"), picture: null, onStart: () => {} }));
     vi.advanceTimersByTime(400);
     expect(h.say).not.toHaveBeenCalled();
   });

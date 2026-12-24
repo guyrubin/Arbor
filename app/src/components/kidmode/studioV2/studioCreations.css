@@ -1,4 +1,10 @@
-.studio-creation-result { margin-block-start: 24px; }
+.studio-creation-result { margin-block-start: 18px; }
+/* The child's own work is mounted like a picture on the felt: a white card that settles into place. */
+.studio-creation-result > .studio-creation { padding: 16px 14px 18px; border-radius: 22px; background: var(--studio-surface); box-shadow: 0 5px 0 var(--studio-line), 0 14px 24px -8px var(--studio-shade); }
+@media (prefers-reduced-motion: no-preference) {
+  .studio-creation-result > .studio-creation { animation: studio-creation-mount .6s var(--studio-ease-spring) .75s backwards; }
+  @keyframes studio-creation-mount { from { opacity: 0; transform: translateY(24px) rotate(-3deg); } }
+}
 .studio-creation h3 { margin: 0 0 14px; font-size: 23px; color: inherit; }
 /* The app-wide heading rule paints h3 in the parent ink and display face; a kept
    creation's name sits on the dark Studio card, in the kid voice. */
@@ -22,7 +28,7 @@
 .studio-creation-room[data-pictures] > span { background: color-mix(in srgb, var(--arbor-paper-elevated) 45%, transparent); box-shadow: none; }
 .studio-creation-room[data-pictures] > span[data-object=empty] { opacity: 0; }
 .studio-creation-thing { display: block; inline-size: 64px; block-size: 64px; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 6px 6px var(--studio-shade, var(--arbor-rule))); }
-.studio-creation-receipt { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.studio-creation-receipt { margin-block-start: 16px; display: flex; align-items: center; justify-content: center; gap: 6px; }
 @media (prefers-reduced-motion: reduce) { .studio-creation-notes > span[data-lit=true] { transform: none; } }
 .studio-creation-dance { flex-wrap: nowrap; gap: clamp(3px, 1.2vw, 8px); }
 .studio-creation-dance > span { width: clamp(30px, 8vw, 40px); height: clamp(30px, 8vw, 40px); flex: 0 0 auto; border-radius: 50%; }

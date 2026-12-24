@@ -61,7 +61,9 @@ describe.each(['en', 'he'] as const)('play kit: the HUD in %s', lang => {
   });
   it('the opening is the title on the picture and one whole-stage skip button, named in the child’s language', () => {
     const open = stage(lang, true);
-    expect(open).toContain(`<h2 class="play-opening__title">${w.title}</h2>`); expect(open).toContain(w.place);
+    expect(open).toContain(`<h2 class="play-opening__title">${w.title}</h2>`);
+    // No room opened this one, so no place is claimed; the one play button is a picture.
+    expect(open).not.toContain('play-opening__place'); expect(open.match(/class="play-opening__go"/g)).toHaveLength(1);
     expect(open).toMatch(new RegExp(`<button type="button" class="play-opening__skip" aria-label="${w.skip}: ${w.title}"`));
     expect(html).not.toContain('play-opening');
   });

@@ -670,7 +670,7 @@ export function WindupRound({ onAgain, mission }: { onAgain: () => void; mission
             <span className="play-button__icon" aria-hidden="true"><Wind /></span><span className="play-button__label">{w.lean}</span>
           </button>}
         </HudDock>
-        {phase === 'openShot' && <PlayOpening title={w.title} place={w.place} onDone={openingDone} holdMs={reduced ? 1400 : OPEN_S * 1000} />}
+        {phase === 'openShot' && <PlayOpening host="pep" title={w.title} place={w.place} onDone={openingDone} holdMs={reduced ? 1400 : OPEN_S * 1000} />}
         <PlaySetPiece active={framed} caption={w.caption} />
       </PlayStage>
     </section>

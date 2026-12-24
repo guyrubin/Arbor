@@ -1,7 +1,7 @@
 import { isHorizon } from "./games/horizon/catalogue";
 import { STUDIO_ACTIVITY_LOADERS, preloadStudioActivity } from '../kidPrefetch';
 import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowRight, RotateCcw, Waves } from "lucide-react";
+import { ArrowRight, Waves } from "lucide-react";
 import { useArbor } from "../../../context/ArborContext";
 import { useAuth } from "../../../context/AuthContext";
 import { useLanguage } from "../../../context/LanguageContext";
@@ -20,7 +20,8 @@ import { GameCompletionProvider } from "../game/GameSessionContext";
 import { KidFinishMoment } from "../rewards/KidSouvenir";
 import { isStudioMakerId, studioActivity, studioActivityFits, type StudioActivityId } from "./studioCatalog";
 import { StudioMakerCover } from "./StudioMakerArt";
-import { StudioCrewCheer, StudioWorldPlate } from "./StudioStage";
+import { FeltConfetti, StudioCrewCheer, StudioWorldPlate } from "./StudioStage";
+import { FeltStep } from "./games/makers/play/PlayActs";
 import { studioCopy } from "./studioCopy";
 import { studioGameVoice } from "./studioGameVoice";
 import { StudioGameGuide } from "./StudioGameGuide";
@@ -33,7 +34,7 @@ import { StudioGameOpening, studioOpeningLines } from './StudioGameOpening';
 import { studioNextFlagOn } from './studioNextFlag';
 import { StudioPlaceContext, StudioResumeContext } from './studioPlace';
 import { peekStudio3Resume, spendStudio3Resume } from './studio3/studio3Continue';
-import { STUDIO3_ROOM_PLATES, studio3Host, type Studio3RoomId } from '../../../lib/studio3Art';
+import { STUDIO3_OPEN_FELT, STUDIO3_ROOM_PLATES, STUDIO3_VALLEY, studio3Host, type Studio3RoomId } from '../../../lib/studio3Art';
 import type { StagePropId } from './studio3/storyStageModel';
 import { StageDoorContext, StageHandoffContext, type StageDoor } from './studio3/stageHandoff';
 import type { StudioOriginWords } from './studio3/studio3Origin';
@@ -132,6 +133,8 @@ export function StudioGameSession({ activityId, onBack, origin, stageProps, stag
   const backLabel = origin?.back ?? words.back;
   const placeName = origin ? origin.name : activity ? labels.worlds[activity.worldId].title : null;
   const roomPlate = origin?.room ?? null;
+  // Only a real place wears a name on the finish; "All games" is a list, not somewhere the child stood.
+  const finishPlace = origin && !roomPlate ? null : placeName;
   // Kids Studio 3.0: the room the game was opened from lends its host to a game without one.
   const voice = studioGameVoice(activityId, lang, activity?.worldId, roomPlate ? studio3Host(roomPlate).crew : undefined);
   // A game opened from a 3.0 room goes Home to that room: Sneak's Home and a finish card's
@@ -281,14 +284,16 @@ export function StudioGameSession({ activityId, onBack, origin, stageProps, stag
     const picture = cover ? { src: cover.src480, srcSet: cover.srcSet } : art ? { src: art.src480, srcSet: kidArtSrcSet(art), objectPosition: art.objectPosition } : null;
     return <div className="studio-game-view studio-game-view--play studio-game-view--opening" data-studio-game={activityId} data-studio-phase="intro" role="region" aria-label={copy.title} dir={lang === "he" ? "rtl" : "ltr"}>
       <div className="studio-game-view__mechanic">
-        <StudioGameOpening activityId={activityId} lang={lang} title={copy.title} place={placeName ?? copy.title} voice={voice} picture={picture} hostInPicture={!!cover || (!!art && isStudioCoverId(activityId))} clearBar={activityId === "sneak"} onStart={() => setPhase("play")} />
+        <StudioGameOpening activityId={activityId} lang={lang} title={copy.title} room={roomPlate ? placeName : null} voice={voice} picture={picture} hostInPicture={!!cover || (!!art && isStudioCoverId(activityId))} clearBar={activityId === "sneak"} onStart={() => setPhase("play")} />
       </div>
     </div>;
   }
 
-  const resultActions = studioResultActions({ again: words.again, back: backLabel, onAgain: () => { complete.current = false; activeRound.current += 1; setRound(activeRound.current); setPhase("play"); }, onBack });
-  return <section className="studio-game-view" data-studio-game={activityId} data-studio-phase={phase} dir={lang === "he" ? "rtl" : "ltr"} aria-label={copy.title}>
+  const resultActions = studioResultActions({ again: words.again, back: backLabel, onAgain: () => { complete.current = false; activeRound.current += 1; setRound(activeRound.current); setPhase("play"); }, onBack, backPicture: roomPlate ? STUDIO3_ROOM_PLATES[roomPlate].src800 : undefined });
+  return <section className="studio-game-view" data-studio-game={activityId} data-studio-phase={phase} dir={lang === "he" ? "rtl" : "ltr"} aria-label={copy.title}
+    style={{ "--felt-cloth": `url("${STUDIO3_OPEN_FELT.cloth}")` } as React.CSSProperties}>
     {environment}
+    {phase === "result" && <FeltConfetti key={round} />}
     <div className={`studio-game-card${phase === "result" ? " studio-game-card--result" : ""}`} data-studio-created={phase === "result" ? creation?.kind : undefined}>
       <div className="studio-game-card__window" aria-hidden="true">
         {/* The finish brings the existing hero and crew into their empty world
@@ -296,7 +301,7 @@ export function StudioGameSession({ activityId, onBack, origin, stageProps, stag
             host cannot appear a second time behind the live cast. */}
         {phase === "result" && activity ? roomPlate ? <Studio3RoomPlate room={roomPlate} sizes="(min-width: 700px) 620px, 100vw" /> : <StudioWorldPlate worldId={activity.worldId} sizes="(min-width: 700px) 620px, 100vw" />
           : maker ? <StudioMakerCover id={maker} size="card" /> : cover ? <img src={cover.src480} srcSet={cover.srcSet} sizes="(min-width: 700px) 620px, 100vw" alt="" draggable={false} decoding="async" /> : isStudioAdventure(activityId) ? <StudioAdventureScene activityId={activityId} /> : art && <img src={art.src480} srcSet={kidArtSrcSet(art)} sizes="(min-width: 700px) 620px, 100vw" alt="" draggable={false} decoding="async" style={{ objectPosition: art.objectPosition }} />}
-        {placeName && <span className="studio-game-card__world" data-studio-place="">{placeName}</span>}
+        {finishPlace && <span className="studio-game-card__world" data-studio-place="">{finishPlace}</span>}
         <div className="studio-game-card__hero"><StudioPlayHero size={230} celebrate={phase === "result"} /></div>
         {phase === "result" && <StudioCrewCheer className="studio-stage__card-cheer" />}
       </div>
@@ -326,11 +331,12 @@ export function StudioGameSession({ activityId, onBack, origin, stageProps, stag
 }
 
 /** KS3-I B8: the ONE pair of result choices: Play again, then the way back (the primary).
+ *  Each is a picture with its words: felt arrows for again, and the very place Back leads to.
  *  DOM order stays again → back; a phone shows the primary first (studioGame.css). */
-export function studioResultActions({ again, back, onAgain, onBack, againData = { "data-studio-replay": "" } }: { again: string; back: string; onAgain: () => void; onBack?: () => void; againData?: Readonly<Record<`data-${string}`, string>> }) {
+export function studioResultActions({ again, back, onAgain, onBack, backPicture = STUDIO3_VALLEY.wide480, againData = { "data-studio-replay": "" } }: { again: string; back: string; onAgain: () => void; onBack?: () => void; backPicture?: string; againData?: Readonly<Record<`data-${string}`, string>> }) {
   return <div className="studio-game-card__actions studio-game-card__result-actions">
-    <button type="button" {...againData} className="studio-game-button-v2" onClick={onAgain}><RotateCcw size={20} aria-hidden="true" />{again}</button>
-    {onBack && <button type="button" data-studio-back="" className="studio-game-button-v2 studio-game-button-v2--primary" onClick={onBack}>{back}<ArrowRight size={22} aria-hidden="true" /></button>}
+    <button type="button" {...againData} className="studio-game-button-v2" onClick={onAgain}>{again}<FeltStep picture="turn" className="studio-result-picture" /></button>
+    {onBack && <button type="button" data-studio-back="" className="studio-game-button-v2 studio-game-button-v2--primary" onClick={onBack}>{back}<img className="studio-result-picture" src={backPicture} alt="" draggable={false} decoding="async" /></button>}
   </div>;
 }
 

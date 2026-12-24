@@ -39,6 +39,23 @@ export const STUDIO3_HORIZON = {
   },
 } as const;
 
+/** Felt Valley openings and endings (24 Dec 2026): one felt cloth, one play button, twelve step
+ *  pictures and twelve pieces of confetti, shared by every game and maker. The two sheets are
+ *  4 x 3 equal cells. No people, characters or text. Provenance: docs/design/kids-studio-felt-art-open.json. */
+export const STUDIO3_OPEN_FELT = {
+  cloth: "/visuals/studio-v2/felt/open-felt.webp",
+  play: "/visuals/studio-v2/felt/open-play.webp",
+  steps: "/visuals/studio-v2/felt/open-steps.webp",
+  confetti: "/visuals/studio-v2/felt/open-confetti.webp",
+} as const;
+/** The step sheet's cells, left to right, top to bottom. */
+export const STUDIO3_FELT_STEPS = ["look", "listen", "tap", "turn", "carry", "star", "heart", "cosy", "lamp", "pair", "flag", "music"] as const;
+export type Studio3FeltStep = (typeof STUDIO3_FELT_STEPS)[number];
+/** Where a cell of a 4 x 3 sheet sits, as a CSS background-position. */
+export function feltCell(index: number): string {
+  return `${((index % 4) * 100) / 3}% ${Math.floor(index / 4) * 50}%`;
+}
+
 export type Studio3RoomId = "toybox" | "story" | "sound" | "trail" | "cozy";
 
 export interface Studio3Plate { src800: string; srcLarge: string; largeWidth: number; /** width / height of the picture */ aspect: number }

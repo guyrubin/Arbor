@@ -40,7 +40,6 @@
 }
 .ks-preview__play:has([data-horizon="flip-fever"]) { --zone: 50%; }
 .ks-preview__play:has([data-horizon="echo-heist"]) { --zone: 99.4%; }
-.ks-preview__play .hzn__score { display: none; }
 .ks-preview__play .hzn__hud [data-horizon-points] { display: block; }
 .ks-preview__play .hzn__panel { padding: 10px 6px; }
 .ks-preview__art {

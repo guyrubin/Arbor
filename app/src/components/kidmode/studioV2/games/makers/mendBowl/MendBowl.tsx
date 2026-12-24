@@ -680,7 +680,7 @@ export default function MendBowl() {
       : <section className="mb" data-adventure="mend-bowl" data-phase={phase} data-pattern={pattern} data-round={round % 3} dir={lang === 'he' ? 'rtl' : 'ltr'} onPointerDownCapture={noteInput} onKeyDownCapture={noteInput}>
         {/* The scene keeps its own left and right in both languages; only the HUD follows the reading direction. */}
         <PlayStage id="mend-bowl" grade={phase === 'finale' ? 'warm' : light} camera={camera} shake={shake} parallax world={world}>
-          {phase === 'open' && <PlayOpening title={w.title} place={w.where} onDone={begin} />}
+          {phase === 'open' && <PlayOpening host="chock" title={w.title} place={w.where} onDone={begin} />}
           <HudCoach who={host} mood={mood} line={(idle.hinting ? null : say) ?? cue} onPoke={patHost} pokeLabel={w.chock} />
           <HudQuest label={w.questName} current={chapter} steps={[
             { key: 'glaze-job', label: w.questGlaze, done: chapter > 0, icon: <Droplet aria-hidden="true" /> },
