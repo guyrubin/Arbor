@@ -10,7 +10,8 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
-import { practiceClockScript, practiceOutcome } from './capture/practice-states.mjs';
+import { checkClosedAndReplay } from './v16-practice-replay.mjs';
+import { practiceOutcome } from './capture/practice-states.mjs';
 import { RELEASE_VIEWPORTS } from './capture/release-config.mjs';
 
 const base = (process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
@@ -51,7 +52,7 @@ async function journey(context, cell) {
     }
     return route.continue();
   });
-  await context.addInitScript({ content: practiceClockScript(bundle) });
+  await checkClosedAndReplay(context, base, lang, bundle);
   await context.addInitScript(({ lang, id }) => {
     localStorage.setItem('arbor.uiLang', lang);
     localStorage.setItem('arbor.aiLang', lang);
