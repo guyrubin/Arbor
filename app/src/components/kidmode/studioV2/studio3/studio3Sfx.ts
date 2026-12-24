@@ -29,10 +29,10 @@ const instrumentSpots = Object.fromEntries(Object.entries(BEAT_SPOT_ROW).map(([k
 
 /** The room only decodes its own objects. Each material can answer without a generic tap. */
 export const STUDIO3_SPOT_SFX: Readonly<Record<Studio3RoomId, Readonly<Record<string, Studio3Sfx>>>> = {
-  toybox: { ball: "boing", crank: "ratchet", mouse: "ratchet", blocks: "tumble", glassShelf: "bottle", jack: "wood-1", tiptoe: "wood-1" },
+  toybox: { ball: "boing", crank: "ratchet", mouse: "ratchet", blocks: "tumble", glassShelf: "bottle", jack: "wood-1", magnifier: "marimba-c5", tiptoe: "wood-1" },
   story: { stage: "curtain", books: "page-1", flapbook: "page-2", boat: "splash", rockboat: "wood-2", clay: "pillow-3", feltCrown: "pillow-1" },
   sound: { ...instrumentSpots, xylophone: "marimba-c5", speakerBox: "bell-d5", maracas: "page-3" },
-  trail: { bush: "bush", canal: "splash", sailboat: "splash", crate: "wood-2", barrel: "wood-3", bridge: "wood-1", dome: "bell-d5" },
+  trail: { bush: "bush", canal: "splash", sailboat: "splash", crate: "wood-2", barrel: "wood-3", butterfly: "glass-a4-2", magnifier: "marimba-g4", bridge: "wood-1", dome: "bell-d5" },
   cozy: { window: "marimba-g4", throw: "pillow-1", shelf: "bottle", calm: "pillow-3", "cushion-amber": "pillow-1", "cushion-blue": "pillow-2",
     bottles: "bottle", cloud: "pillow-3", horse: "wood-2", teacup: "glass-a4-1" },
 };

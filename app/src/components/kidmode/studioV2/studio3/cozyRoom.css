@@ -5,20 +5,36 @@
 .s3-room[data-s3-cozy] .s3-room__scroll{inset-block-end:var(--s3-cozy-h,76px)}
 /* The tray takes the room's foot, so the guide stands on it (as in the Sound Workshop). */
 .s3-room[data-s3-cozy] .s3-host{inset-block-end:calc(var(--s3-cozy-h,76px) + 8px)}
+.s3-room[data-s3-cozy] .s3-host{--s3-host-scale:.36}
+.s3-room[data-s3-cozy] .s3-host img{block-size:clamp(72px,14vh,120px)}
+.s3-room[data-s3-cozy] .s3-host__hero img{block-size:100%}
 .s3-room[data-s3-cozy] .s3-pan{inset-block-start:calc((100% - var(--s3-cozy-h,76px)) * .45)}
 /* Evening: the plate dimmed (the board's .dim), the pearl around it unchanged. */
 .s3-room[data-s3-evening] .s3-room__plate>img{filter:brightness(.82) saturate(.9)}
 
-.s3-cozy{position:absolute;inset-inline:0;inset-block-end:0;z-index:7;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}
-.s3-cozy__chip{display:inline-flex;align-items:center;gap:8px;min-block-size:48px;min-inline-size:48px;padding:0 18px;border:0;border-radius:999px;background:var(--studio-surface);color:var(--studio-ink);font-weight:800;font-size:15px;box-shadow:inset 0 0 0 2px var(--studio-mist);cursor:pointer}
-.s3-cozy__chip[data-on]{background:var(--studio-teal-soft);color:var(--studio-teal-ink);box-shadow:inset 0 0 0 3px var(--studio-teal)}
+.s3-cozy{position:absolute;inset-inline:0;inset-block-end:0;z-index:7;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;max-inline-size:none;border-radius:0;background:var(--studio-mist) var(--s3-oak) 50% 0/auto 340px repeat-x;box-shadow:0 -8px 22px -10px var(--studio-shade)}
+/* The tray is the room's own oak shelf, wall to wall; its rounded front edge catches the light. */
+.s3-cozy::before{content:"";position:absolute;inset-inline:0;inset-block-start:0;block-size:7px;background:linear-gradient(to bottom,var(--studio-frost),transparent);pointer-events:none}
+/* Felt chips with a stitched edge; the one that is on is teal felt. */
+.s3-cozy__chip{position:relative;display:inline-flex;align-items:center;gap:8px;min-block-size:52px;min-inline-size:48px;padding:0 20px;border:0;border-radius:18px;background:var(--studio-pearl);color:var(--studio-ink);font-weight:800;font-size:15px;box-shadow:0 3px 0 var(--studio-line),0 6px 12px var(--studio-shade);cursor:pointer;transition:transform .16s var(--studio-ease-spring)}
+.s3-cozy__chip::after{content:"";position:absolute;inset:4px;border-radius:14px;border:2px dashed var(--studio-line);pointer-events:none}
+.s3-cozy__chip[data-on]{background:var(--studio-teal-soft);color:var(--studio-teal-ink)}
+.s3-cozy__chip[data-on]::after{border-color:var(--studio-teal)}
+.s3-cozy__chip:active{transform:scale(1.03,.9)}
 .s3-cozy__chip:focus-visible{outline:3px solid var(--studio-teal-ink);outline-offset:2px}
 
-/* The little lights: nine bulbs strung round the top of the window (CozyRoom COZY_LIGHT_SPOTS).
-   Off: a pale grey bulb; on: white with a soft white ring (white light, never a yellow haze). */
+/* The little lights: nine frosted bulbs on a wool string round the top of the window (CozyRoom
+   COZY_LIGHT_SPOTS). Off: frosted glass; on: white light behind and in each bulb (white light, never
+   a yellow haze), one after another round the string. */
 .s3-cozy__lights{position:absolute;inset:0;z-index:1;pointer-events:none}
-.s3-cozy__lights>i{position:absolute;translate:-50% -50%;display:block;inline-size:16px;block-size:16px;border-radius:50%;background:color-mix(in srgb, var(--studio-graphite) 10%, var(--studio-mist));box-shadow:0 2px 0 var(--studio-shade);transition:background-color .2s ease,box-shadow .2s ease}
-.s3-cozy__lights[data-cozy-lights=on]>i{background:var(--studio-surface);box-shadow:0 0 0 5px color-mix(in srgb, var(--studio-surface) 50%, transparent),0 2px 6px var(--studio-shade)}
+.s3-cozy__lights::before{content:"";position:absolute;left:35%;top:12.9%;inline-size:30%;block-size:53.7%;border-radius:50%;border:max(2px,.4cqh) solid var(--studio-pearl);clip-path:inset(-4px -4px 50%);filter:drop-shadow(0 2px 1px var(--studio-shade))}
+.s3-cozy__lights>i{position:absolute;translate:-50% -8%;display:block;inline-size:max(16px,4cqh);aspect-ratio:96/205;background:var(--s3-bulb) 50% 0/contain no-repeat;transform-origin:50% 4%;animation:s3-hang 3.6s ease-in-out infinite alternate}
+.s3-cozy__lights>i:nth-child(3n+1){animation-delay:-1.3s}
+.s3-cozy__lights>i:nth-child(3n+2){animation-delay:-2.6s}
+.s3-cozy__lights>i::after{content:"";position:absolute;inset-inline:-55%;inset-block-end:-28%;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,var(--studio-surface) 32%,color-mix(in srgb,var(--studio-surface) 45%,transparent) 52%,transparent);opacity:0;transition:opacity .3s ease}
+.s3-cozy__lights[data-cozy-lights=on]>i::after{opacity:1}
+.s3-cozy__lights>i:nth-child(n+4)::after{transition-delay:.12s}
+.s3-cozy__lights>i:nth-child(n+7)::after{transition-delay:.24s}
 
 /* The lamp on the table (centre x, foot y, like a room object). Off: the board's greyed lamp. */
 .s3-cozy__lamp{position:absolute;transform:translate(-50%,-100%);z-index:3;display:block;min-inline-size:44px;min-block-size:44px;border:0;padding:0;background:none;cursor:pointer;border-radius:18px}
@@ -34,14 +50,14 @@
 .s3-cozy__rug-cloth>svg{position:absolute;inset:0;inline-size:100%;block-size:100%;display:block;overflow:visible}
 .s3-cozy__rug .sg-hoop,.s3-cozy__rug .sg-hoop-shadow{display:none}
 
-/* The wall shelf (Mend the Bowl's door, studio3Rooms "shelf"; A2-11): a pearl ledge on the left
+/* The wall shelf (Mend the Bowl's door, studio3Rooms "shelf"; A2-11): an oak shelf with a knitted edge on the left
    wall, always there; a kept bowl sits on it. Both are pictures: they take no pointer. */
 .s3-cozy__shelf,.s3-cozy__shelf-bowl{position:absolute;left:30%;top:52%;inline-size:10%;block-size:1.8%;transform:translate(-50%,0);z-index:0;pointer-events:none}
-.s3-cozy__shelf{border-radius:6px;background:var(--studio-pearl);box-shadow:inset 0 -2px 0 var(--studio-line),0 6px 10px var(--studio-shade)}
+.s3-cozy__shelf{left:29.2%;inline-size:11%;block-size:auto;aspect-ratio:520/135;background:50% 0/contain no-repeat;filter:drop-shadow(0 7px 7px var(--studio-shade))}
 .s3-cozy__bowl{position:absolute;left:50%;bottom:40%;inline-size:62%;block-size:auto;aspect-ratio:1;transform:translateX(-50%) scaleY(.55);transform-origin:50% 100%;display:block;overflow:visible}
 
-@media (max-height:520px){.s3-cozy{gap:6px;padding-block:8px}.s3-cozy__chip{min-block-size:44px;padding:0 14px}}
-@media (prefers-reduced-motion:reduce){.s3-cozy__lights>i,.s3-cozy__lamp img{transition:none}}
+@media (max-height:520px){.s3-cozy{gap:6px;padding-block:8px}.s3-cozy__chip{min-block-size:48px;padding:0 16px}}
+@media (prefers-reduced-motion:reduce){.s3-cozy__lights>i::after,.s3-cozy__lamp img,.s3-cozy__chip{transition:none}}
 
 /* The control mirrors the object, including the next time of day. */
 .s3-cozy__chip svg { order: -1; flex: none; color: var(--studio-teal-ink); }
@@ -50,4 +66,9 @@
   .s3-room .s3-cozy { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding-inline: 8px; }
   .s3-cozy .s3-cozy__chip { flex-direction: column; justify-content: center; block-size: 100%; padding: 6px 2px; gap: 3px; border-radius: 16px; font-size: 14px; line-height: 1.18; }
   .s3-cozy .s3-cozy__chip svg { block-size: 18px; }
+}
+/* A phone on its side: the room keeps the height it has without the tray, as the Sound Workshop does
+   (soundWorkshop.css), so the picture is not squeezed under its objects; the tray follows below. */
+@media (orientation:landscape) and (max-height:520px){
+  .s3-room[data-s3-cozy]{block-size:calc(max(100svh - var(--s3-bar-h,76px), 440px) + var(--s3-cozy-h,76px))}
 }

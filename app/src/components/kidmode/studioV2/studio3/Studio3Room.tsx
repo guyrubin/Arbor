@@ -45,13 +45,16 @@ import { CozyRoomPlate, CozyRoomTray, useCozyRoom } from "./CozyRoom";
 import { BAND_SPOT, bandFits } from "../missions/sound/bandRules";
 import { bandCopy } from "../missions/sound/bandCopy";
 import { BandEntry, BandOverlay } from "../missions/sound/BandEntry";
+import { RoomLife } from "./RoomLife";
+import { useRoomDrag } from "./useRoomDrag";
 import type { CozyChange } from "./cozyRoomModel";
 import "../studioBase.css";
 import "./studio3.css";
 import "./roomClues.css";
 import "./toyboxSneak.css";
+import "./roomLife.css";
 
-/** Each door has its own mark, even in silence. The Play triangle is reserved
+/** Each door answers a touch with its own mark, even in silence. The Play triangle is reserved
  *  for the follow-up action. */
 const ROOM_MARK: Record<string, LucideIcon> = {
   blocks: Boxes, mouse: Wind, jack: LampDesk, crank: Cog, glassShelf: FlaskConical, tiptoe: Footprints, chaosGarage: CarFront,
@@ -283,6 +286,8 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     if (!el) return;
     const max = plateWidth(el) - el.clientWidth;
     const pos = Math.abs(el.scrollLeft);
+    // The far sky slides a little less than the room (roomLife.css).
+    if (max > 0) el.style?.setProperty("--s3-look", ((pos / max) * 2 - 1).toFixed(3));
     setEdge((prev) => prev.start === pos > 8 && prev.end === pos < max - 8 ? prev : { start: pos > 8, end: pos < max - 8 });
   };
   const useLayout = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -320,10 +325,11 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     const max = el.scrollWidth - el.clientWidth;
     // Keep the first paw prints in frame without displacing the Missing Sign door.
     const left = room === "trail" && spots.some(s => s.key === "bridge") ? max * .47
-      : room === "toybox" ? max * .3 : max * .5;
+      : room === "toybox" ? max * .3 : room === "cozy" ? max * .47 : max * .5;
     el.scrollLeft = lang === "he" ? left - max : left;
     readEdges();
   }, [room, lang]);
+  useRoomDrag(scroller, room);
   // B-KID-180: each object's own foley (file sound bank, one per mount; StrictMode-safe).
   const bank = useRef<KidSoundBank | null>(null);
   useEffect(() => {
@@ -433,6 +439,8 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     if (!el) return;
     el.scrollBy({ left: dir * (lang === "he" ? -1 : 1) * el.clientWidth * 0.6, behavior: roomScrollBehavior() });
   };
+  // The doors take turns inviting a touch (roomLife.css): one stitched edge at a time.
+  const doors = spots.filter((s) => s.target.kind !== "toy").map((s) => s.key);
   const chosenSpot = spots.find((s) => s.key === chosen) ?? null;
   const tiptoeing = !missionUp && !quiet && spots.some((s) => s.key === (chosen ?? hint) && s.target.kind === "activity" && s.target.id === "sneak");
   // KS3-I B3: clamp the Play pill inside the visible room, clear of its edges and of the chosen
@@ -536,12 +544,13 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
 
   return <section className="studio-v2 s3-room" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-room={room} data-s3-beat={beatRoom ? "" : undefined}
     data-guiding={missionUp ? undefined : chosen ?? (!quiet ? hint : null) ?? undefined}
-    data-mission-up={missionUp ? "" : undefined} data-s3-cozy={cozyRoom ? "" : undefined} data-s3-evening={cozyRoom && cozy.room.evening ? "" : undefined}
+    data-mission-up={missionUp ? "" : undefined} data-can-pan={edge.start || edge.end ? "" : undefined} data-s3-cozy={cozyRoom ? "" : undefined} data-s3-evening={cozyRoom && cozy.room.evening ? "" : undefined}
     style={beatRoom ? { ["--s3-beat-ms" as string]: `${beat.stepMs}ms` } : undefined} onPointerDownCapture={onGamePiecePointerDown}>
     <div className="s3-room__scroll" ref={scroller} onScroll={onScroll}>
       {/* The picture never mirrors with the language; only the HUD does. */}
       <div className="s3-room__plate" dir="ltr" style={{ ["--s3-ar" as string]: plate.aspect }}>
         <img src={plate.src800} srcSet={`${plate.src800} 800w, ${plate.srcLarge} ${plate.largeWidth}w`} sizes="(max-width: 640px) 220vw, 140vw" alt="" draggable={false} decoding="async" fetchPriority="high" />
+        <RoomLife room={room} />
         {cozyRoom && <CozyRoomPlate childId={childProfile.id} lang={lang} room={cozy.room} onChange={decorate} />}
         {castHere.map((c, i) => {
           const art = STUDIO3_CAST[c.who];
@@ -549,7 +558,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
           return <button key={c.who} type="button" className="s3-cast" data-studio3-cast={c.who} data-flip={c.flip ? "" : undefined} data-s3-tablet={tablet ? "" : undefined} data-s3-phone={phone ? "" : undefined} data-s3-desktop={desk ? "" : undefined}
             data-beat-dance={beatRoom && beat.playing && c.who === "gobgob" ? "" : undefined}
             data-hop={castHop?.who === c.who ? castHop.n : undefined} aria-label={castCopy.talkTo(castCopy.names[c.who])} onClick={() => talk(c)}
-            style={{ left: `${c.x}%`, top: `${c.y}%`, height: `${c.h}%`, aspectRatio: `${art.aspect} / 1`, animationDelay: `${i * -0.9}s`, ...tablet, ...phone, ...desk }}>
+            style={{ left: `${c.x}%`, top: `${c.y}%`, height: `${c.h}%`, aspectRatio: `${art.aspect} / 1`, ["--s3-breath" as string]: `${i * -0.9}s`, animationDelay: `${0.25 + i * 0.12}s`, ...tablet, ...phone, ...desk }}>
             <img key={castHop?.who === c.who ? castHop.n : 0} src={art.src360} srcSet={`${art.src360} 1x, ${art.src} 2x`} alt="" draggable={false} decoding="async" />
           </button>;
         })}
@@ -563,12 +572,12 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
           const kept = keptOf(s);
           const tablet = studio3TabletVars(room, s.key, s), phone = studio3PhoneVars(room, s.key, s), shelf = studio3TabletShelfVars(room, s.key, s), desk = studio3DesktopVars(room, s.key, s);
           return <button key={s.key} type="button" className="s3-spot" data-studio3-spot={s.key} data-zone={zone ? "" : undefined} data-s3-tablet={tablet ? "" : undefined} data-s3-tablet-shelf={shelf ? "" : undefined} data-s3-phone={phone ? "" : undefined} data-s3-desktop={desk ? "" : undefined} data-kept={s.target.kind === "activity" ? kept : undefined}
-            data-kid-material-sound={studio3SpotSfx(room, s.key) ? "" : undefined}
+            data-kid-material-sound={studio3SpotSfx(room, s.key) ? "" : undefined} data-door={s.target.kind === "toy" ? undefined : ""}
             data-clue={!missionUp && !quiet && hint === s.key ? "" : undefined}
             data-react={react?.key === s.key ? s.reaction : undefined} aria-expanded={s.target.kind === "toy" ? undefined : chosen === s.key}
             aria-controls={chosen === s.key ? "s3-room-action" : undefined}
             aria-label={title ? [title, s.target.kind === "activity" ? copy.spotNames[s.key] : undefined, kept ? copy.kept : undefined].filter(Boolean).join(", ") : copy.spotNames[s.key] ?? copy.rooms[room].title} onClick={() => touch(s, i)}
-            style={{ left: `${s.x}%`, top: `${s.y}%`, height: `${s.h}%`, width: zone ? `${s.w}%` : undefined, ...tablet, ...shelf, ...phone, ...desk }}>
+            style={{ left: `${s.x}%`, top: `${s.y}%`, height: `${s.h}%`, width: zone ? `${s.w}%` : undefined, ["--s3-turn" as string]: s.target.kind === "toy" ? undefined : doors.indexOf(s.key), ...tablet, ...shelf, ...phone, ...desk }}>
             {pad && <span className="s3-pad-mark" aria-hidden="true"><BeatInstrument row={pad} lit={react?.key === s.key} /></span>}
             {s.key === "bridge" && !missionUp && <span className="s3-paw-path" aria-hidden="true"><PawPrint size={17} /><PawPrint size={20} /><PawPrint size={23} /></span>}
             {s.key === "tiptoe" && <img className="s3-tiptoe" src={studioArt("studio.cover.sneak").src480} alt="" draggable={false} decoding="async" />}
@@ -578,9 +587,10 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
             </span>}
             {sheet && <span className="s3-sprite-wrap" aria-hidden="true"><span className="s3-sprite" style={{ ["--s3-sheet" as string]: `url(${sheet.src})`, ["--s3-cell" as string]: sheet.aspect, animationDelay: `${i * -0.37}s` }} /></span>}
             {react?.key === s.key && <span className="s3-ping" key={react.n} aria-hidden="true" data-studio3-ping={s.key}>{pad ? <Music size={18} /> : <Mark size={18} />}</span>}
-            {s.target.kind !== "toy" && chosen !== s.key && (kept
-              ? <span className="s3-pin s3-pin--kept" aria-hidden="true" data-studio3-kept={s.key}><Check size={16} /><span dir={lang === "he" ? "rtl" : "ltr"}>{copy.kept}</span></span>
-              : <span className="s3-pin" data-door-mark={s.key} aria-hidden="true"><Mark size={20} strokeWidth={2.25} /></span>)}
+            {react?.key === s.key && <span className="s3-burst" key={`b${react.n}`} aria-hidden="true">{Array.from({ length: 6 }, (_, k) => <i key={k} style={{ ["--n" as string]: k }} />)}</span>}
+            {/* The object itself is the button: a stitched felt edge in its own shape, no icon over it. */}
+            {s.target.kind !== "toy" && <span className="s3-stitch" aria-hidden="true" data-door-stitch={s.key} />}
+            {kept && chosen !== s.key && <span className="s3-pin s3-pin--kept" aria-hidden="true" data-studio3-kept={s.key}><Check size={16} /><span dir={lang === "he" ? "rtl" : "ltr"}>{copy.kept}</span></span>}
           </button>;
         })}
         {lantern && <button type="button" className="s3-spot lantern-entry" data-lantern-entry="" data-react={react?.key === "lantern" ? "wobble" : undefined} data-s3-tablet={studio3TabletVars(room, "lantern", LANTERN_SPOT) ? "" : undefined} data-s3-tablet-shelf={studio3TabletShelfVars(room, "lantern", LANTERN_SPOT) ? "" : undefined} data-s3-phone={lanternPhone ? "" : undefined} data-s3-desktop={lanternDesk ? "" : undefined}

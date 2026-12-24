@@ -1,5 +1,5 @@
-/* A framed peek into Sneak hangs from the Toybox shelf. The picture, pin and
-   reactive outline share one button. No transparent target beyond the frame. */
+/* A framed peek into Sneak hangs from the Toybox shelf. The picture and its
+   stitched edge share one button. No transparent target beyond the frame. */
 :where(.s3-room) .s3-spot[data-studio3-spot=tiptoe]{
   border-radius:clamp(14px,3cqh,24px);
   background:var(--studio-surface);
@@ -12,9 +12,6 @@
 .s3-room .s3-spot img.s3-tiptoe{
   box-sizing:border-box;inline-size:100%;block-size:100%;object-fit:cover;object-position:50% 55%;
   border-radius:inherit;border:4px solid var(--studio-surface);filter:none;transform-origin:50% 0
-}
-.s3-room .s3-spot[data-studio3-spot=tiptoe] .s3-pin{
-  inset-block-start:auto;inset-block-end:0;inset-inline-start:auto;inset-inline-end:0;translate:none
 }
 .s3-room .s3-spot[data-studio3-spot=tiptoe]:active img{filter:brightness(.91)}
 @media (min-width:700px) and (max-width:1199.98px) and (max-height:699.98px){

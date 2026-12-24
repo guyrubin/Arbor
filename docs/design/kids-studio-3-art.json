@@ -33,28 +33,6 @@
    }
   },
   {
-   "path": "/visuals/studio-v2/kids3/garage-turntable-800.webp",
-   "sha256": "1d81db4c6ccaa9790eee02660a9a234d2d44615123311ff66d9f10e6e5c13ce7",
-   "what": "Chaos Garage, empty turntable (resized copy)",
-   "source": {
-    "tool": "Higgsfield",
-    "model": "gpt_image_2_6",
-    "job": "6bee8bb4-c993-4793-bb88-8c3ee3c6b03e",
-    "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
-   }
-  },
-  {
-   "path": "/visuals/studio-v2/kids3/garage-turntable.webp",
-   "sha256": "6ac8370656d21abe96c8ef97cced505311dd732ff8fa8b80087247e4e49160e3",
-   "what": "Chaos Garage, empty turntable",
-   "source": {
-    "tool": "Higgsfield",
-    "model": "gpt_image_2_6",
-    "job": "6bee8bb4-c993-4793-bb88-8c3ee3c6b03e",
-    "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
-   }
-  },
-  {
    "path": "/visuals/studio-v2/kids3/rover-side.webp",
    "sha256": "eb7daf694e76a626925198e7c6e0f27942ee34a7681a7619e50462b939f0f89a",
    "what": "Side view, no wheels, of the shipped Wind-up Racer rover (refs: makers/windup-race-rover-front, -rear)",
@@ -205,28 +183,6 @@
     "tool": "Higgsfield",
     "model": "gpt_image_2_6",
     "job": "2a437fd1-6b35-4fef-8d6a-0c9f4acd646a",
-    "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
-   }
-  },
-  {
-   "path": "/visuals/studio-v2/kids3/toybox-room-800.webp",
-   "sha256": "f131644454f21b45c6f0885bd374822f35ed83719ae2ae820b284c3cc4dba6e6",
-   "what": "Toybox Mayhem room, empty floor and shelf, roll-up garage door (resized copy)",
-   "source": {
-    "tool": "Higgsfield",
-    "model": "gpt_image_2_6",
-    "job": "a0830554-7941-4758-bb5a-2aea60806188",
-    "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
-   }
-  },
-  {
-   "path": "/visuals/studio-v2/kids3/toybox-room.webp",
-   "sha256": "2e31ff862e733e7cc7769e1ebe6a9f25cfe3b417922eca1cf10e8f2411a7727a",
-   "what": "Toybox Mayhem room, empty floor and shelf, roll-up garage door",
-   "source": {
-    "tool": "Higgsfield",
-    "model": "gpt_image_2_6",
-    "job": "a0830554-7941-4758-bb5a-2aea60806188",
     "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
    }
   },

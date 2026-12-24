@@ -13,6 +13,10 @@ const FILM = "/visuals/studio-v2/film";
  *  looping toy sprites. Provenance: docs/design/kids-studio-3-art.json (pack "rooms-v2"). */
 const K3V2 = "/visuals/studio-v2/kids3/rooms-v2";
 
+/** The felt pack (rooms): places and props rebuilt in needle felt and painted wood. No person, no
+ *  character. Provenance: docs/design/kids-studio-felt-art-rooms.json. */
+const FELT = "/visuals/studio-v2/felt";
+
 /** Original coastal environments commissioned for the arcade (December 2026).
  * Generated without characters or text. Only the selected stage loads in full.
  * The current hero stays on the client in a separate layer. */
@@ -41,7 +45,7 @@ export interface Studio3Plate { src800: string; srcLarge: string; largeWidth: nu
 
 /** Each room's plate. Coordinates in studio3Rooms are percentages of this picture. */
 export const STUDIO3_ROOM_PLATES: Record<Studio3RoomId, Studio3Plate> = {
-  toybox: { src800: `${K3}/toybox-room-800.webp`, srcLarge: `${K3}/toybox-room.webp`, largeWidth: 1600, aspect: 1600 / 905 },
+  toybox: { src800: `${FELT}/toybox-room-800.webp`, srcLarge: `${FELT}/toybox-room.webp`, largeWidth: 1600, aspect: 1600 / 905 },
   story: { src800: `${K3V2}/story-room-800.webp`, srcLarge: `${K3V2}/story-room.webp`, largeWidth: 1600, aspect: 1600 / 893 },
   sound: { src800: `${K3V2}/sound-room-800.webp`, srcLarge: `${K3V2}/sound-room.webp`, largeWidth: 1600, aspect: 1600 / 893 },
   trail: { src800: `${K3V2}/trail-room-800.webp`, srcLarge: `${K3V2}/trail-room.webp`, largeWidth: 1600, aspect: 1600 / 893 },
@@ -84,18 +88,20 @@ export const STUDIO3_CAST: Record<Studio3CastId, Studio3CastArt> = {
   bebe: cast("bebe", 0.33), gobgob: cast("gobgob", 0.415), aya: cast("aya", 0.51), chock: cast("chock-front", 0.46), pep: cast("pep", 0.866),
 };
 /** Who stands where in each room: plate percentages like a spot (x = centre, y = feet, h = height),
- *  on floor the room's objects leave free (checked against studio3Rooms' spots). */
+ *  on floor the room's objects leave free and clear of both bottom corners, where the room's guide
+ *  stands (left in English, right in Hebrew): no friend is ever drawn on top of another. */
 export interface Studio3CastPlace { who: Studio3CastId; x: number; y: number; h: number; flip?: boolean }
 export const STUDIO3_ROOM_CAST: Record<Studio3RoomId, readonly Studio3CastPlace[]> = {
-  toybox: [{ who: "gobgob", x: 76, y: 95, h: 40 }, { who: "pep", x: 13, y: 97, h: 22 }],
-  story: [{ who: "aya", x: 70, y: 65, h: 22 }, { who: "bebe", x: 93, y: 99, h: 46, flip: true }],
-  sound: [{ who: "gobgob", x: 93, y: 97, h: 40, flip: true }, { who: "aya", x: 63.5, y: 80, h: 21 }],
-  trail: [{ who: "chock", x: 7, y: 87, h: 26 }, { who: "pep", x: 71, y: 60, h: 16, flip: true }, { who: "bebe", x: 95, y: 97, h: 44, flip: true }],
-  cozy: [{ who: "gobgob", x: 5, y: 96, h: 34 }, { who: "aya", x: 94, y: 94, h: 30, flip: true }],
+  toybox: [{ who: "gobgob", x: 76, y: 77, h: 33 }, { who: "pep", x: 21, y: 80, h: 20 }],
+  story: [{ who: "aya", x: 70, y: 65, h: 22 }, { who: "bebe", x: 82.5, y: 65, h: 33, flip: true }],
+  sound: [{ who: "gobgob", x: 89.3, y: 80, h: 28 }, { who: "aya", x: 63.5, y: 80, h: 21 }],
+  trail: [{ who: "chock", x: 82.6, y: 64, h: 24 }, { who: "pep", x: 71, y: 60, h: 16, flip: true }, { who: "bebe", x: 92.5, y: 69, h: 34, flip: true }],
+  cozy: [{ who: "gobgob", x: 15.7, y: 74.8, h: 28 }, { who: "aya", x: 84, y: 74, h: 23, flip: true }],
 };
 
-/** One shipped host per room (the same crew cut-outs StudioWorld uses) and its cheer pose. */
-const ROOM_CREW: Record<Studio3RoomId, CrewId> = { toybox: "chock", story: "aya", sound: "pep", trail: "pep", cozy: "aya" };
+/** One shipped host per room (the same crew cut-outs StudioWorld uses) and its cheer pose. The host
+ *  is the crew friend who is NOT already standing in that room's cast: one body per friend. */
+const ROOM_CREW: Record<Studio3RoomId, CrewId> = { toybox: "chock", story: "pep", sound: "pep", trail: "aya", cozy: "chock" };
 const HOST_BY_CREW: Record<CrewId, { src: string; src480: string }> = {
   chock: { src: "/visuals/studio-v2/makers/kit-chock-front.webp", src480: "/visuals/studio-v2/makers/kit-chock-front-480.webp" },
   pep: STUDIO_WORLD_HOSTS.playbank,
@@ -128,7 +134,7 @@ export type Studio3SpriteId = keyof typeof STUDIO3_SPRITES;
 
 /** Chaos Garage: the shipped Wind-up Racer rover, drawn side-on without wheels, and its parts. */
 export const STUDIO3_GARAGE = {
-  plate: { src800: `${K3}/garage-turntable-800.webp`, srcLarge: `${K3}/garage-turntable.webp`, largeWidth: 1600 },
+  plate: { src800: `${FELT}/garage-turntable-800.webp`, srcLarge: `${FELT}/garage-turntable.webp`, largeWidth: 1600 },
   course: { src: `${K3}/chaos-run-course.webp`, src1000: `${K3}/chaos-run-course-1000.webp`, aspect: 2000 / 857 },
   rover: `${K3}/rover-side.webp`,
   wheels: { big: `${K3}/toy-wheel-big.webp`, small: `${K3}/toy-wheel-small.webp`, bouncy: `${K3}/toy-wheel-bouncy.webp` },
@@ -150,6 +156,16 @@ export const STUDIO3_STAGE = {
  *  that stands on the cozy room's table. Already on disk; no new art. */
 export const STUDIO3_COZY = {
   lamp: { src: "/visuals/studio-v2/bop/item-lamp.webp", aspect: 245 / 300 },
+} as const;
+
+/** The rooms' handmade parts: the oak bench under the beat pads and the cozy controls, the stitched
+ *  felt pads, Cozy World's wall shelf and little lights, and the cloud behind the windows. */
+export const STUDIO3_FELT = {
+  bench: `${FELT}/oak-bench.webp`,
+  pads: { rest: `${FELT}/beat-pad-cream.webp`, star: `${FELT}/beat-pad-amber.webp`, chimes: `${FELT}/beat-pad-violet.webp`, drum: `${FELT}/beat-pad-blue.webp` },
+  shelf: `${FELT}/cozy-shelf.webp`,
+  bulb: `${FELT}/string-bulb.webp`,
+  cloud: `${FELT}/cloud.webp`,
 } as const;
 
 /** A2-11 (Guy, 7 Dec 2026): Bottle Lab's glass shelf in the Toybox. Bottle Lab's own shipped

@@ -896,13 +896,13 @@ async function part16SoundWorkshopMotion(cell, record) {
   const lit = () => page.locator('[data-beat-card][data-hit]').evaluateAll(els => els.map(el => el.dataset.beatCard));
   const moves = () => page.locator('[data-beat-card][data-hit] > .s3-beat__jump').evaluateAll(els => els.map(el => getComputedStyle(el).animationName));
   assert.deepEqual(await lit(), ['star', 'drum'], 'Sound Workshop: step 1 lights the star harp and the drum');
-  assert.deepEqual(await moves(), ['s3-squash', 's3-squash'], 'Sound Workshop: with Sound off the crew on the hit still jump (s3-squash)');
+  assert.deepEqual(await moves(), ['s3-ding', 's3-ding'], 'Sound Workshop: with Sound off the crew on the hit still swing (s3-ding)');
   const hop = await page.locator('[data-studio3-cast="gobgob"][data-beat-dance] img').first().evaluate(el => getComputedStyle(el).animationName);
   assert.equal(hop, 's3-cast-hop', 'Sound Workshop: GobGob hops in time while the beat plays');
   await page.clock.runFor(330);
   assert.equal(await step(), 'star:1', 'Sound Workshop: the playhead moves to step 2');
   assert.ok((await lit()).includes('chimes'), 'Sound Workshop: the chimes the child turned on light on step 2');
-  assert.ok((await moves()).every(name => name === 's3-squash'), 'Sound Workshop: every hit on step 2 is a moving picture');
+  assert.ok((await moves()).every(name => name === 's3-ding'), 'Sound Workshop: every hit on step 2 is a moving picture');
   await shot(cell, 'sound-workshop-motion');
   await page.clock.runFor(320 * 6);
   assert.deepEqual(await audioSince(page, before), { audibleSources: 0, speech: 0, captures: 0, media: [] }, 'Sound Workshop with Sound off: no audible Web Audio source, speech, capture or media while the beat plays');
@@ -910,7 +910,7 @@ async function part16SoundWorkshopMotion(cell, record) {
   assert.equal(await page.locator('[data-beat-pad][data-col]').count(), 0, 'Sound Workshop: Stop hides the playhead');
   await cell.press(pad);
   await noOverflow(page, 'Sound Workshop (motion)');
-  record.part16 = { soundOff: true, squash: true, hop, silent: true };
+  record.part16 = { soundOff: true, swing: true, hop, silent: true };
 }
 
 /** KS-06 on a phone on its side (A2-09 review round 2): 844 x 390 is too short for the room and
