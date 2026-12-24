@@ -285,6 +285,53 @@ describe("H26 • a replacement WebView cannot recover a revoked draft", () => {
     expect(held).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["missing ledger", {}],
+    ["empty ledger", { sinks: {} }],
+    ["array ledger", { sinks: [] }],
+    ["invalid value", { sinks: { "device:keepShare": false } }],
+    ["count instead of confirmation", { sinks: { "device:keepShare": 0 } }],
+  ] as const)("blocks draft recovery on a structurally incomplete erase receipt (%s)", async (_, receipt) => {
+    const rows = JSON.stringify([{ uid, childId: "demo", receipt: {
+      childId: "demo", erasedAt: "2026-12-23T12:00:00Z", ...receipt,
+    } }]);
+    localStorage.setItem("arbor.pendingErase", rows);
+    postMessage.mockImplementation(async ({ action }) => action === "sync" ? draft() : { ok: true });
+    const ios = await restart();
+    const synced = await ios.syncIOSShare(uid);
+    expect(held).not.toHaveBeenCalled();
+    expect(synced).toBe(false);
+    expect(await ios.reconcileIOSShareAccount(uid)).toBe(false);
+    expect(postMessage).not.toHaveBeenCalled();
+    expect(localStorage.getItem("arbor.pendingErase")).toBe(rows);
+  });
+
+  it.each([true, false])("prioritizes explicit purge over uncertainty (incomplete first %s)", async first => {
+    const uncertain = { uid, receipt: { sinks: {} } };
+    const pending = { uid, receipt: { sinks: { "device:keepShare": "not-reached" } } };
+    const rows = JSON.stringify(first ? [uncertain, pending] : [pending, uncertain]);
+    localStorage.setItem("arbor.pendingErase", rows);
+    const ios = await restart();
+    expect(await ios.syncIOSShare(uid)).toBe(true);
+    expect(postMessage.mock.calls).toEqual([[{ action: "clear" }]]);
+    expect(held).not.toHaveBeenCalled();
+    expect(localStorage.getItem("arbor.pendingErase")).toBe(rows);
+  });
+
+  it("allows a new share when only an unrelated sink is still pending", async () => {
+    const rows = JSON.stringify([{ uid, childId: "demo", receipt: {
+      childId: "demo", erasedAt: "2026-12-23T12:00:00Z",
+      sinks: { "device:keepShare": "cleared", "server:memoryEvents": "not-reached" },
+    } }]);
+    localStorage.setItem("arbor.pendingErase", rows);
+    postMessage.mockResolvedValueOnce(draft());
+    const ios = await restart();
+    expect(await ios.syncIOSShare(uid)).toBe(true);
+    expect(held).toHaveBeenCalledTimes(1);
+    expect(postMessage.mock.calls).toEqual([[{ action: "sync", uid }]]);
+    expect(localStorage.getItem("arbor.pendingErase")).toBe(rows);
+  });
+
   it("blocks reads on malformed storage without discarding a legitimate new share", async () => {
     localStorage.setItem("arbor.pendingErase", "{");
     expect(await reconcileIOSShareAccount(uid)).toBe(false);

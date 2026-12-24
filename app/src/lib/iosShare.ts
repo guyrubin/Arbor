@@ -36,11 +36,17 @@ function revocation(): "allow" | "pending" | "unknown" {
     // without persisting the revocation. Never settle a receipt here.
     const rows: unknown = JSON.parse(localStorage.getItem("arbor.pendingErase") ?? "[]");
     if (!Array.isArray(rows)) return "unknown";
+    // The device slot is shared across profiles. An explicit retry must
+    // win regardless of row order. This sink confirms deletion with
+    // "cleared" only, never a count. Missing evidence cannot authorize a
+    // read or disposal of a potentially new share. Leave the receipt intact.
+    let uncertain = false;
     for (const row of rows) {
-      if (!row?.receipt || typeof row.receipt !== "object") return "unknown";
-      if (row.receipt.sinks?.["device:keepShare"] === "not-reached") return "pending";
+      const result = row?.receipt?.sinks?.["device:keepShare"];
+      if (result === "not-reached") return "pending";
+      if (result !== "cleared") uncertain = true;
     }
-    return "allow";
+    return uncertain ? "unknown" : "allow";
   } catch { return "unknown"; }
 }
 
