@@ -1,5 +1,25 @@
+/** B-AIOPS-12. A billing refusal is terminal across attempts, regions and
+ * hedges. A bare 429 / RESOURCE_EXHAUSTED can also mean transient capacity.
+ * Only inspect provider error fields, never serialize request bodies. */
+export function isBillingRefusal(error: unknown): boolean {
+  const denied = (value: unknown) => typeof value === "string" &&
+    /\b(?:billing(?: account)? (?:is )?(?:disabled|closed|suspended|not active)|(?:spend(?:ing)? (?:cap|limit)|billing (?:limit|hard limit)|(?:monthly |daily )?spend(?:ing)? budget) (?:has been |is )?(?:reached|exceeded|exhausted)|insufficient (?:credits|funds))\b/i.test(value.replace(/[_-]/g, " "));
+  const record = (value: unknown) => value && typeof value === "object" ? value as Record<string, unknown> : {};
+  const refusal = (value: unknown) => {
+    const entry = record(value);
+    return denied(value) || denied(entry.reason) || denied(entry.code) || denied(entry.message);
+  };
+  const outer = record(error);
+  const data = record(record(outer.response).data);
+  return [error, outer.cause, outer.error, data, data.error].some(value => {
+    const entry = record(value);
+    return refusal(value) || [entry.details, entry.errorDetails].some(items => Array.isArray(items) && items.some(refusal));
+  });
+}
+
 /** Transient model failures worth retrying: rate limits, brief unavailability, dropped sockets. */
 export const isTransientModelError = (err: any): boolean => {
+  if (isBillingRefusal(err)) return false;
   const status = err?.status ?? err?.code ?? err?.response?.status;
   if (status === 429 || status === 500 || status === 503) return true;
   const msg = String(err?.message || err || "");

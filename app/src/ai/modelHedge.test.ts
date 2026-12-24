@@ -164,3 +164,21 @@ describe("W11-AI VertexGeminiProvider hedges a stuck call", () => {
     expect(out.join("")).toBe("Choose the shoes.");
   });
 });
+
+it("B-AIOPS-12 stops a pending hedge timer and aborts a sibling after an explicit spend denial", async () => {
+  vi.useFakeTimers();
+  const sibling = deferred<string>();
+  const limit = { status: 429, reason: "SPENDING_LIMIT_EXCEEDED" };
+  const signals: AbortSignal[] = [];
+  const start = vi.fn(({ signal }: { signal: AbortSignal }) => {
+    signals.push(signal);
+    return signals.length === 1 ? sibling.promise : Promise.reject(limit);
+  });
+  const run = hedgedCall({ plan: { delayMs: 500, maxLegs: 3 }, start });
+  const result = run.catch(error => error);
+  await vi.advanceTimersByTimeAsync(2000);
+  sibling.resolve("late");
+  expect(await result).toBe(limit);
+  expect(signals[0].aborted).toBe(true);
+  expect(start).toHaveBeenCalledTimes(2);
+});

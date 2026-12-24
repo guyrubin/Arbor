@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({ slots: [] as unknown[], at: 0 }));
 vi.mock("react", async original => {
   const real = await original<typeof import("react")>();
-  return { ...real, useState: (initial: unknown) => {
+  return { ...real, useEffect: (run: () => void) => run(), useState: (initial: unknown) => {
     const index = state.at++;
     if (!(index in state.slots)) state.slots[index] = initial;
     return [state.slots[index], (next: unknown) => { state.slots[index] = typeof next === "function" ? (next as (value: unknown) => unknown)(state.slots[index]) : next; }];

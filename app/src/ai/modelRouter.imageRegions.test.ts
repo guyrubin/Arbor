@@ -78,3 +78,15 @@ describe("Vertex image generation — EU regional fallback (22 Sep 2026 europe-w
     expect(calls.at(-1)).toBe("europe-west3");
   });
 });
+
+it("B-AIOPS-12 never interprets a disabled billing account as regional capacity", async () => {
+  quiet();
+  const calls: string[] = [];
+  const failure = { status: 429, message: "RESOURCE_EXHAUSTED: billing account not found", reason: "BILLING_DISABLED" };
+  const provider = new VertexGeminiProvider(createTestConfig(), factoryFor({
+    "europe-west4": () => Promise.reject(failure),
+    "europe-west1": () => Promise.resolve(ok)
+  }, calls));
+  await expect(provider.generateImage({ prompt: "synthetic", budget: budget(), eligibility })).rejects.toBe(failure);
+  expect(calls).toEqual(["europe-west4"]);
+});

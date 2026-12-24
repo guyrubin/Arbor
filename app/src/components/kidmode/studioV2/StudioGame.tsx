@@ -1,7 +1,6 @@
 import { isHorizon } from "./games/horizon/catalogue";
 import { STUDIO_ACTIVITY_LOADERS, preloadStudioActivity } from '../kidPrefetch';
 import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { preload } from "react-dom";
 import { ArrowRight, RotateCcw, Waves } from "lucide-react";
 import { useArbor } from "../../../context/ArborContext";
 import { useAuth } from "../../../context/AuthContext";
@@ -230,7 +229,14 @@ export function StudioGameSession({ activityId, onBack, origin, stageProps, stag
     void preloadStudioActivity(activityId).catch(() => { /* Play owns retry/fallback. */ });
     // The game's room loads while its cover shows (B-KID-175).
     const scene = studioNextScene(activityId);
-    if (scene) preload(scene.src480, { as: "image", imageSrcSet: scene.srcSet, imageSizes: BOP_SCENE_SIZES });
+    // A child can linger on the intro or leave without playing. Warm just
+    // the selected responsive image without promising an immediate paint.
+    if (scene && typeof Image !== "undefined") {
+      const room = new Image();
+      room.sizes = BOP_SCENE_SIZES;
+      room.srcset = scene.srcSet;
+      room.src = scene.src480;
+    }
   }, [activityId, eligible, phase]);
 
   // A maker draws its own cover; an unavailable one keeps the plain world art.

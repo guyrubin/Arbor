@@ -170,3 +170,58 @@ describe("H26 • private iOS handoff", () => {
     expect(held).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("H26 • lost native channel", () => {
+  function disconnect() {
+    const handlers = (window as unknown as { webkit: { messageHandlers: { arborKeep?: unknown } } }).webkit.messageHandlers;
+    const saved = handlers.arborKeep;
+    delete handlers.arborKeep;
+    return () => { handlers.arborKeep = saved; };
+  }
+
+  it("revokes a mounted review immediately but never reports a lost channel as a confirmed purge", async () => {
+    const closed = vi.fn();
+    window.addEventListener("arbor:ios-share-cleared", closed);
+    postMessage.mockResolvedValueOnce(draft());
+    await syncIOSShare(uid);
+    expect(peekKeepInbound()?.nativeId).toBe(id);
+    const restore = disconnect();
+    expect(await clearIOSShare()).toBe(false);
+    expect(peekKeepInbound()).toBeNull();
+    expect(closed).toHaveBeenCalledTimes(1);
+    expect(await clearIOSShare()).toBe(false);
+    restore();
+    expect(await clearIOSShare()).toBe(true);
+    expect(postMessage).toHaveBeenLastCalledWith({ action: "clear" });
+  });
+
+  it("invalidates an in-flight reply even if the handler disappears before the erase", async () => {
+    let finish!: (v: unknown) => void;
+    postMessage.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    const pending = syncIOSShare(uid);
+    const restore = disconnect();
+    const result = await clearIOSShare();
+    finish(draft());
+    await pending;
+    restore();
+    expect(held).not.toHaveBeenCalled();
+    expect(peekKeepInbound()).toBeNull();
+    expect(result).toBe(false);
+  });
+
+  it("keeps an older shell with no share capability a no-op", async () => {
+    disconnect();
+    expect(await clearIOSShare()).toBe(true);
+    expect(postMessage).not.toHaveBeenCalled();
+  });
+});
+
+it("retries an unconfirmed purge before a foreground sync may read native text", async () => {
+  postMessage.mockRejectedValueOnce(new Error("locked"));
+  expect(await clearIOSShare()).toBe(false);
+  expect(await syncIOSShare(uid)).toBe(true);
+  expect(postMessage.mock.calls).toEqual([[{ action: "clear" }], [{ action: "clear" }]]);
+  expect(held).not.toHaveBeenCalled();
+  expect(await syncIOSShare(uid)).toBe(true);
+  expect(postMessage).toHaveBeenLastCalledWith({ action: "sync", uid });
+});

@@ -10,10 +10,14 @@ type WebKitWindow = Window & { webkit?: { messageHandlers?: { arborKeep?: Bridge
 
 // Installed only by the host app when its embedded extension and dedicated
 // container both exist. Neither Safari nor older iOS builds have this channel.
+const capable = new WeakSet<Window>();
+const purgePending = new WeakSet<Window>();
 function bridge(): Bridge | undefined {
   if (typeof window === "undefined" || window.location?.protocol !== "capacitor:" ||
       window.location.hostname !== "localhost") return;
-  return (window as WebKitWindow).webkit?.messageHandlers?.arborKeep;
+  const channel = (window as WebKitWindow).webkit?.messageHandlers?.arborKeep;
+  if (channel) capable.add(window);
+  return channel;
 }
 
 export const iosShareAvailable = () => !!bridge();
@@ -40,12 +44,21 @@ let delivered: { uid: string; id: string; received: boolean } | null = null;
  * visible in the device erase receipt. The web has no such native sink. */
 export async function clearIOSShare(): Promise<boolean> {
   const channel = bridge();
-  if (!channel) return true;
-  generation++;
+  // Never mistake a lost channel for an older shell with no native sink.
+  // Revoke in-memory delivery even if the durable delete cannot be sent.
+  if (typeof window === "undefined" || !capable.has(window)) return true;
+  const owner = window;
+  purgePending.add(owner);
+  const request = ++generation;
   delivered = null;
   clearNativeKeep();
   window.dispatchEvent?.(new CustomEvent(IOS_SHARE_CLEARED));
-  try { return success(await send(channel, { action: "clear" })); }
+  if (!channel) return false;
+  try {
+    if (!success(await send(channel, { action: "clear" })) || request !== generation) return false;
+    purgePending.delete(owner);
+    return true;
+  }
   catch { return false; }
 }
 
@@ -54,7 +67,8 @@ export async function clearIOSShare(): Promise<boolean> {
  * without retrieving text or renewing the extension's permission. */
 export async function reconcileIOSShareAccount(uid: string | null): Promise<boolean> {
   const channel = bridge();
-  if (!channel) return true;
+  if (typeof window !== "undefined" && purgePending.has(window)) return clearIOSShare();
+  if (!channel) return typeof window === "undefined" || !capable.has(window);
   const previous = phoneSettingsAccount();
   if (!uid || uid === "local-sandbox" || (previous && previous !== uid) ||
       isKidModeActive() || !keepSwitchOn({ via: "share" }, uid)) return clearIOSShare();
@@ -80,7 +94,8 @@ export async function acknowledgeIOSShare(uid: string, id: string): Promise<bool
  * cross a user, Kid Mode, share-switch or erasure boundary. */
 export async function syncIOSShare(uid: string | null): Promise<boolean> {
   const channel = bridge();
-  if (!channel) return true;
+  if (typeof window !== "undefined" && purgePending.has(window)) return clearIOSShare();
+  if (!channel) return typeof window === "undefined" || !capable.has(window);
   if (!uid || !eligible(uid)) return clearIOSShare();
   const request = ++generation;
   try {
