@@ -43,19 +43,20 @@ export default function SavedComicReader({
   useEffect(() => { headingRef.current?.focus(); }, [pageIndex, finished]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if ((event.target as HTMLElement | null)?.closest?.("input, textarea, select, button, [contenteditable='true']")) return;
-      if (event.key === "ArrowRight") { event.preventDefault(); go(rtl ? -1 : 1); }
-      if (event.key === "ArrowLeft") { event.preventDefault(); go(rtl ? 1 : -1); }
+      if (event.defaultPrevented || event.metaKey || event.altKey || event.ctrlKey || (finished && event.key !== "Escape")) return;
+      if ((event.target as HTMLElement | null)?.closest?.("dialog, input, textarea, select, button, [contenteditable='true']")) return;
+      if (event.key === "ArrowRight") { event.preventDefault(); rtl ? go(-1) : advance(); }
+      if (event.key === "ArrowLeft") { event.preventDefault(); rtl ? advance() : go(-1); }
       if (event.key === "Escape") { event.preventDefault(); onBack(); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, onBack, rtl]);
+  }, [advance, finished, go, onBack, rtl]);
   useEffect(() => {
     if (!complete) onUnavailable();
   }, [complete, onUnavailable]);
 
-  const dragStart = useRef<{ x: number; y: number } | null>(null);
+  const dragStart = useRef<{ id: number; x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
   if (!complete || !current) return null;
   if (finished) {
@@ -69,7 +70,7 @@ export default function SavedComicReader({
     );
   }
   return (
-    <section role="region" aria-roledescription="comic book" aria-label={title} dir={rtl ? "rtl" : "ltr"} className="space-y-4">
+    <section role="region" lang={lang} aria-roledescription={rtl ? "ספר קומיקס" : "comic book"} aria-label={title} dir={rtl ? "rtl" : "ltr"} className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <PlayButton variant="ghost" tone="clay" size="md" onClick={onBack}>
           {rtl ? <Icon name="chevron_right" size={16} /> : <Icon name="chevron_left" size={16} />} {kidsStoriesText("reader.back", lang)}
@@ -80,13 +81,19 @@ export default function SavedComicReader({
       <h3 ref={headingRef} tabIndex={-1} className="text-center text-base font-extrabold outline-none" style={{ color: "var(--arbor-ink)" }}>{current.title}</h3>
       <div
         className="relative select-none"
-        onPointerDown={(event) => { dragStart.current = { x: event.clientX, y: event.clientY }; }}
+        style={{ touchAction: "pan-y pinch-zoom" }}
+        onPointerDown={(event) => {
+          suppressClick.current = false;
+          if (!event.isPrimary || event.button !== 0) { dragStart.current = null; return; }
+          dragStart.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        }}
+        onPointerCancel={() => { dragStart.current = null; }}
         onPointerUp={(event) => {
-           const start = dragStart.current; dragStart.current = null; if (!start) return;
+           const start = dragStart.current; dragStart.current = null; if (!start || start.id !== event.pointerId) return;
            const delta = swipeToDelta(event.clientX - start.x, event.clientY - start.y, rtl);
-           if (delta !== 0) {
+           if (delta !== 0 || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 12) {
              suppressClick.current = true;
-             window.setTimeout(() => { suppressClick.current = false; }, 0);
+             // A tap resets this on pointer-down, even on devices with delayed clicks.
            }
            if (delta === 1) advance(); else if (delta === -1) go(-1);
          }}

@@ -29,7 +29,7 @@ import { StudioCreationTiles } from './StudioCreationResult';
 import { useStudioCreations } from './studioCreations';
 import { kidSessionCopy } from '../kidSessionCopy';
 
-import type { Studio3RoomId } from "../../../lib/studio3Art";
+import { STUDIO3_CAST_CARDS, type Studio3RoomId } from "../../../lib/studio3Art";
 import { roomAllowsActivity } from "./studio3/studioAccess";
 
 /** A story always keeps its title, even when its picture cannot load. */
@@ -113,11 +113,15 @@ export function StudioCollection({ returnStoryId, onActivity, onOpenBook, onOpen
   const read = onBooks && <button type="button" className="studio-v2__glass-button studio-keepsakes__start"
     data-studio-keepsakes-make={allEmpty && !firstMaker ? "books" : undefined} data-studio-keepsakes-read=""
     onClick={() => { if (ledger.isCurrent()) onBooks(); }}>
-    <BookOpen size={26} aria-hidden="true" />
+    <span className="studio-keepsakes__story-choice" aria-hidden="true">
+      <BookOpen size={26} />
+      <img src={STUDIO3_CAST_CARDS.story.src480} alt="" draggable={false} decoding="async"
+        style={{ objectPosition: STUDIO3_CAST_CARDS.story.position }} onError={event => { event.currentTarget.hidden = true; }} />
+    </span>
     <span>{lang === "he" ? "לבחור סיפור" : "Pick a story"}</span>
   </button>;
   const made = <section className="studio-keepsakes__shelf" data-studio-shelf="made" data-empty={madeEmpty} aria-labelledby="studio-shelf-made">
-    <h2 id="studio-shelf-made">{shelves.made}</h2>
+    <h2 id="studio-shelf-made"><Paintbrush size={22} aria-hidden="true" />{shelves.made}</h2>
     {!creations.loaded ? <p role="status">{copy.loading}</p> : madeEmpty
       ? <><p className="studio-keepsakes__shelf-empty">{shelves.madeEmpty}</p>{make}</>
       : <ul className="studio-keepsakes__collection"><StudioCreationTiles childId={childProfile.id} onActivity={onActivity} canPlay={canPlay} /></ul>}
@@ -132,7 +136,7 @@ export function StudioCollection({ returnStoryId, onActivity, onOpenBook, onOpen
     {!allEmpty && <>
       {!madeEmpty && made}
       <section className="studio-keepsakes__shelf" data-studio-shelf="found" data-empty={foundEmpty} aria-labelledby="studio-shelf-found">
-        <h2 id="studio-shelf-found">{shelves.found}</h2>
+        <h2 id="studio-shelf-found"><Sticker size={22} aria-hidden="true" />{shelves.found}</h2>
         {!ledger.loaded ? <p role="status">{copy.loading}</p> : foundEmpty
           ? <><p className="studio-keepsakes__shelf-empty">{read
             ? (lang === "he" ? "בסוף הסיפור מחכה כאן מזכרת." : "Finish a story to find its cover here.")

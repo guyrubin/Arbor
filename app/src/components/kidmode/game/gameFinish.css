@@ -29,3 +29,36 @@
 .arbor-play [data-game-finish] [data-kid-sticker-new] {
   color: var(--studio-teal-ink) !important;
 }
+
+/* The progress row can wrap even on the longest puzzle. Shape separates
+   the next move from the completed ones without relying on colour. */
+.game-trail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: fit-content;
+  max-inline-size: 100%;
+  margin: 12px auto 0;
+  padding: 7px 12px;
+  border-radius: var(--k-r-pill);
+  background: var(--studio-frost);
+  box-shadow: var(--k-d1);
+}
+.game-trail span {
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: var(--k-r-pill);
+  background: var(--studio-line);
+}
+.game-trail [data-step=now] { inline-size: 24px; background: var(--studio-graphite); }
+.game-trail [data-step=done] {
+  background: var(--studio-teal-ink);
+  border-start-end-radius: 2px;
+  border-end-start-radius: 2px;
+}
+.game-trail span { transition: inline-size .25s ease, border-radius .25s ease, background-color .25s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .game-trail span { transition: none; }
+}

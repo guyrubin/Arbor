@@ -12,7 +12,7 @@ vi.mock("../../../../context/LanguageContext", () => ({ useLanguage: () => ({ ui
 vi.mock("../../audio/kidAudio", () => ({ kidSfx: () => undefined, kidSay: () => 0, useKidReadAloudMuted: () => false, onKidHush: () => () => {}, kidHush: () => undefined }));
 vi.mock("../../audio/kidMusic", () => ({ kidMusicPlay: () => undefined, kidMusicStop: () => undefined }));
 
-import StoryStage, { STORY_STAGE_BOAT, STORY_STAGE_WATCH } from "./StoryStage";
+import StoryStage, { showReduce, STORY_STAGE_BOAT, STORY_STAGE_WATCH } from "./StoryStage";
 import { STAGE_START, encodeStageDraft, stageReadingOrder, stageReduce, stageWithBook, stageWithMoment, stageWithScene, storyStageCopy, type StageState } from "./storyStageModel";
 import { FOREST_STORIES } from "../games/adventures/forestStories";
 import { STUDIO3_CAST, STUDIO3_STAGE, studio3Host } from "../../../../lib/studio3Art";
@@ -30,6 +30,18 @@ const render = (initial: StageState | null = STAGE_START, { books = true, fromBo
 beforeEach(() => { h.lang = "en"; h.age = 4; });
 
 describe("StoryStage render", () => {
+  it("lets a child revisit the last line without undoing their set or replaying the curtain", () => {
+    const state = stageReduce(stageWithScene(STAGE_START, { story: "picnic", action: "help" }), { type: "act" });
+    const opening = { state, beat: 0, shows: 1, cue: 1 };
+    expect(showReduce(opening, { type: "previous" })).toBe(opening);
+    const next = showReduce(opening, { type: "next", lang: "en" });
+    expect(next.beat).toBe(1);
+    expect(showReduce(next, { type: "previous" })).toEqual({ ...opening, cue: 3 });
+    expect(render(state)).toContain("Previous line");
+    h.lang = "he";
+    expect(render(state)).toContain("לשורה הקודמת");
+  });
+
   it("empty: three spots, six props in the tray, Undo and Act it out off, Make a puppet on", () => {
     const html = render();
     expect(html).toContain('data-studio3-stage="empty"');

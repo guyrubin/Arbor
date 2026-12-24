@@ -165,3 +165,20 @@
 @media(prefers-reduced-motion:reduce){
   .vg *, .vg *::before{animation:none!important;transition:none!important}
 }
+
+/* Same chapter language as the maker stage. The field stays fixed while
+   the guide and the controls acknowledge a solved round. */
+.vg[data-complete=true] .vg-guide {
+  box-shadow: inset 0 0 0 2px var(--studio-done), var(--k-d2);
+  background: var(--studio-surface);
+}
+.vg[data-complete=true] .vg-guide img { box-shadow: 0 0 0 3px var(--studio-teal-ink); }
+.vg-steps i[data-lit=true] { border-start-end-radius: 2px; border-end-start-radius: 2px; }
+.vg-tools .vg-tool:disabled, .vg-tools button:disabled, .vg-guide button:disabled { opacity: .64; cursor: default; }
+.vg-tools button:active:not(:disabled) { box-shadow: inset 0 3px 4px var(--studio-shade); }
+.vg[dir=rtl] .vg-tools .lucide-arrow-right { transform: scaleX(-1); }
+.vg-tools { max-width: 100%; flex-wrap: wrap; }
+@media (prefers-reduced-motion: no-preference) {
+  .vg-steps i { transition: width .2s ease, background .2s ease; }
+  .vg-tools [data-vg-next] { animation: vg-pop .3s var(--studio-ease-spring); }
+}

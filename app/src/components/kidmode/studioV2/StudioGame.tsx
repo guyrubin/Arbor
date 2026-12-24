@@ -310,7 +310,7 @@ export function StudioGameSession({ activityId, onBack, origin, stageProps, stag
         </div>
       </div> : <div className="studio-game-card__body">
         <p className="studio-game-card__kicker">{copy.title}</p>
-        <h2 className="studio-game-card__title">{voice.finish}</h2>
+        <h2 className="studio-game-card__title" aria-live="polite">{voice.finish}</h2>
         {/* KS3-I B8: one position on both homes: the two choices sit under the title, so the
             way back is above the fold at 390x844 (primary first on a phone, studioGame.css). */}
         {resultActions}

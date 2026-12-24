@@ -1,7 +1,10 @@
-import { ArrowUp } from "lucide-react";
+import { Armchair, ArrowUp, Blocks, BookOpen, Music2, Search } from "lucide-react";
 import { STUDIO3_CAST_CARDS, type Studio3RoomId } from "../../../../lib/studio3Art";
 import { studio3Copy } from "./studio3Copy";
 import "./gameRoomIndex.css";
+
+// One visual vocabulary from the valley to the room picker and back.
+export const ROOM_MARK = { toybox: Blocks, story: BookOpen, sound: Music2, trail: Search, cozy: Armchair } satisfies Record<Studio3RoomId, typeof BookOpen>;
 
 type Language = "en" | "he";
 
@@ -18,6 +21,16 @@ export function moveWithinPicker(button: HTMLButtonElement, targetId: string) {
   destination.scrollIntoView({ block: "start", inline: "nearest" });
 }
 
+/** The picture order follows the locale. Keep native Tab behavior and support
+ * spatial keys without moving focus to a different sheet or leaving the app. */
+export function roomKeyIndex(key: string, current: number, count: number, lang: Language) {
+  if (key === "Home") return 0;
+  if (key === "End") return count - 1;
+  if (key !== "ArrowRight" && key !== "ArrowLeft") return null;
+  const step = (key === "ArrowRight") === (lang === "en") ? 1 : -1;
+  return (current + count + step) % count;
+}
+
 export function GameRoomIndex({ sections, lang, make = false }: {
   make?: boolean;
   sections: readonly { room: Studio3RoomId }[];
@@ -26,12 +39,20 @@ export function GameRoomIndex({ sections, lang, make = false }: {
   if (sections.length < 2) return null;
   const { rooms } = studio3Copy(lang);
   return <nav className="s3-game-index" aria-label={make ? (lang === "he" ? "יצירה לפי חדר" : "Make by room") : (lang === "he" ? "משחקים לפי חדר" : "Games by room")}>
-    {sections.map(({ room }) => {
+    {sections.map(({ room }, index) => {
       const portal = STUDIO3_CAST_CARDS[room];
+      const Mark = ROOM_MARK[room];
       const target = `s3-games-${room}`;
       return <button key={room} type="button" id={`s3-jump-${room}`} aria-controls={target} aria-label={`${shortName[lang][room]} · ${rooms[room].title}`}
+        onKeyDown={event => {
+          if (event.altKey || event.metaKey || event.ctrlKey) return;
+          const next = roomKeyIndex(event.key, index, sections.length, lang);
+          if (next === null) return;
+          event.preventDefault();
+          event.currentTarget.parentElement?.querySelectorAll("button")[next]?.focus();
+        }}
         onClick={event => moveWithinPicker(event.currentTarget, target)}>
-        <img src={portal.src480} style={{ objectPosition: portal.position }} alt="" draggable={false} decoding="async" />
+        <span className="s3-game-index__scene" aria-hidden="true"><Mark size={20} /><img src={portal.src480} style={{ objectPosition: portal.position }} alt="" draggable={false} decoding="async" onError={event => { event.currentTarget.hidden = true; }} /></span>
         <span>{shortName[lang][room]}</span>
       </button>;
     })}

@@ -76,3 +76,71 @@
 @media (prefers-reduced-motion: reduce) {
   .hunt-spot .hunt-friend, .hunt-spot img { animation: none !important; transition: none; }
 }
+
+/* A five-frame trail doubles as a wordless reminder of the rooms explored. */
+.hunt-route {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(7px, 2vw, 14px);
+  margin: 14px 0 2px;
+  padding: 0;
+  list-style: none;
+}
+.hunt-route li {
+  position: relative;
+  width: min(16%, 68px);
+  aspect-ratio: 1.55;
+  overflow: hidden;
+  border-radius: 9px;
+  box-shadow: var(--k-d1);
+  background: var(--studio-mist);
+}
+.hunt-route img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hunt-route li:not([aria-current]):not([data-done=true]) img { opacity: .55; filter: grayscale(.75); }
+.hunt-route [aria-current] { outline: 3px solid var(--studio-teal-ink); outline-offset: 2px; }
+.hunt-route li svg {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  padding: 2px;
+  width: 22px;
+  height: 22px;
+  background: var(--studio-teal-ink);
+  color: var(--studio-surface);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--studio-surface);
+}
+.hunt-dock[data-found=true] [role=status] { color: var(--studio-teal-ink); }
+.hunt-sample {
+  background: radial-gradient(ellipse at 50% 100%, var(--studio-teal-soft), transparent 80%);
+  border-radius: 50%;
+  overflow: hidden;
+}
+.hunt-sample img { min-block-size: 0; min-inline-size: 0; }
+.hunt-spot[data-found=true]::before {
+  inset: -10%;
+  background: radial-gradient(ellipse, var(--studio-surface), transparent 68%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hunt-route li svg { animation: hunt-stamp .32s var(--studio-ease-spring); }
+  .hunt-spot[data-checked=true] > img { animation: hunt-search .35s ease-out; }
+  @keyframes hunt-stamp { from { scale: 1.6; opacity: 0; rotate: -18deg; } }
+  @keyframes hunt-search { 33% { rotate: -14deg; } 66% { rotate: 9deg; } }
+}
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 620px) {
+  .studio-game.adventure:has(.hunt-scene) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(160px, 27%);
+    gap: 10px;
+    align-items: center;
+    padding: 8px;
+  }
+  .hunt-scene { grid-row: 1 / 3; width: 100%; min-block-size: 190px; }
+  .hunt-dock { flex-direction: column; margin: 0; align-self: end; text-align: center; }
+  .hunt-dock [role=status] { flex: auto; }
+  .hunt-dock .studio-game-button { margin-inline: auto; }
+  .hunt-route { align-self: start; gap: 5px; margin: 0; }
+  .hunt-route li { aspect-ratio: 1; }
+  .hunt-route li svg { width: 16px; height: 16px; }
+}

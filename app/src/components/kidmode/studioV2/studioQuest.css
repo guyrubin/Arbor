@@ -61,3 +61,28 @@
 @media (max-width: 360px) {
   [data-studio-quest] [data-result=true] li { font-size: 14px; }
 }
+
+/* The three positions line up with the pictured room in both languages. */
+[data-studio-quest] [data-choice-step] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+[data-studio-quest] [data-choice-step=spot] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+[data-studio-quest] [data-choice-step] button {
+  flex-direction: column;
+  justify-content: center;
+  min-inline-size: 0;
+  padding: 10px 4px;
+  gap: 6px;
+  line-height: 1.2;
+  white-space: normal;
+  text-wrap: balance;
+}
+[data-studio-quest] [data-choice-step] button img { inline-size: 64px; block-size: 46px; object-fit: contain; }
+[data-studio-quest] [data-choice-step] button:focus-visible { outline: 3px solid var(--studio-teal-ink); outline-offset: 2px; }
+@media (max-width: 700px) {
+  [data-studio-quest] [data-result=false] { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+  [data-studio-quest] [data-result=false] li { font-size: 14px; gap: 8px; }
+  [data-studio-quest] [data-result=false] li > span { inline-size: 30px; block-size: 30px; }
+}

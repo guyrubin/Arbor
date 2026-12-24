@@ -77,6 +77,10 @@ describe("Studio3Room is heard (KS3-I B3)", () => {
     (find(tree, (n) => n.props["data-studio3-spot"] === "bush")!.props.onClick as () => void)();
     tree = draw(); vi.advanceTimersByTime(200);
     expect(said(tree)).toBe(games.memory.description);
+    // The guide still speaks, while its duplicate caption only appears on the action.
+    expect(find(tree, n => n.props.className === "s3-say")?.props["data-quiet"]).toBe("");
+    expect(find(tree, n => n.props["data-studio3-spot"] === "bush")?.props["aria-controls"])
+      .toBe(find(tree, n => n.props["data-studio3-open"] === "bush")?.props.id);
     expect(said(tree)).not.toBe(copy.playThis(games.memory.title));
     expect(h.say).toHaveBeenCalledTimes(2);
     expect(h.say).toHaveBeenLastCalledWith("kid", games.memory.description, lang);

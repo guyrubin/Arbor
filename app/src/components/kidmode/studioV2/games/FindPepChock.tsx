@@ -74,7 +74,7 @@ function DogHunt() {
   }
   return <GameShell worldId="find-pep-chock" title={words.title} instruction={finished ? undefined : instruction}
     hearIt={finished ? words.finish : `${instruction} ${status}`}
-    progress={{ index: round + Number(found), total: rooms.length }}>
+    >
     <section className="studio-game adventure adventure--bop" data-kit-shell="" dir={lang === "he" ? "rtl" : "ltr"}>
       {finished ? <GameFinish title={words.finish} onPlayAgain={() => setGame(hide(0))}
         playAgainLabel={GAME_COPY[lang].again} homeLabel={GAME_COPY[lang].home} /> : <>
@@ -92,7 +92,7 @@ function DogHunt() {
             </button>;
           })}
         </div>
-        <div className="hunt-dock">
+        <div className="hunt-dock" data-found={found}>
           <span className="hunt-sample">{hint && !found ? <img alt="" src={STUDIO3_TOYS[toy]} /> : <img alt="" src={STUDIO3_CAST[dog].src360} />}</span>
           <span role="status">{status}</span>
           {found ? <button type="button" key="next" className="studio-game-button studio-game-button--go" autoFocus
@@ -103,6 +103,15 @@ function DogHunt() {
             <Search size={20} aria-hidden="true" />{hint ? words.show : words.clue}
           </button>}
         </div>
+        <ol className="hunt-route" aria-label={words.title}>
+          {rooms.map(({ place: room }, index) => {
+            const done = index < round || (index === round && found);
+            return <li key={room} aria-current={index === round ? "step" : undefined} data-done={done}>
+              <img src={STUDIO3_ROOM_PLATES[room].src800} alt={words.places[room]} draggable={false} />
+              {done && <Check size={18} strokeWidth={3} aria-hidden="true" />}
+            </li>;
+          })}
+        </ol>
       </>}
     </section>
   </GameShell>;

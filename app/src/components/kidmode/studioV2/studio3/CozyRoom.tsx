@@ -1,3 +1,4 @@
+import { LampDesk, Moon, Sparkles, Sun } from "lucide-react";
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { COZY_START, cozyLine, cozyRoomCopy, cozyTimeLabel, readCozyRoom, toggleCozy, writeCozyRoom, type CozyChange, type CozyRoomState } from "./cozyRoomModel";
 import { STUDIO3_COZY } from "../../../../lib/studio3Art";
@@ -78,10 +79,11 @@ export function CozyRoomTray({ lang, room, onChange }: { lang: "en" | "he"; room
     ro?.observe(el);
     return () => { ro?.disconnect(); host.style.removeProperty("--s3-cozy-h"); };
   }, []);
+  const TimeIcon = room.evening ? Sun : Moon;
   return <div className="s3-tray s3-cozy" ref={tray} dir={lang === "he" ? "rtl" : "ltr"} role="group" aria-label={copy.tray} data-cozy-tray="">
-    <button type="button" className="s3-cozy__chip" data-cozy-chip="lamp" data-on={room.lamp || undefined} aria-pressed={room.lamp} onClick={() => onChange("lamp")}>{copy.lamp}</button>
-    <button type="button" className="s3-cozy__chip" data-cozy-chip="lights" data-on={room.lights || undefined} aria-pressed={room.lights} onClick={() => onChange("lights")}>{copy.lights}</button>
+    <button type="button" className="s3-cozy__chip" data-cozy-chip="lamp" data-on={room.lamp || undefined} aria-pressed={room.lamp} onClick={() => onChange("lamp")}>{copy.lamp}<LampDesk size={20} aria-hidden="true" /></button>
+    <button type="button" className="s3-cozy__chip" data-cozy-chip="lights" data-on={room.lights || undefined} aria-pressed={room.lights} onClick={() => onChange("lights")}>{copy.lights}<Sparkles size={20} aria-hidden="true" /></button>
     {/* The board's time chip names where it goes; it reads as chosen while the room is in the evening. */}
-    <button type="button" className="s3-cozy__chip" data-cozy-chip="time" data-on={room.evening || undefined} onClick={() => onChange("evening")}>{cozyTimeLabel(copy, room)}</button>
+    <button type="button" className="s3-cozy__chip" data-cozy-chip="time" data-on={room.evening || undefined} onClick={() => onChange("evening")}>{cozyTimeLabel(copy, room)}<TimeIcon size={20} aria-hidden="true" /></button>
   </div>;
 }

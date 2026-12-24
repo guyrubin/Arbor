@@ -42,3 +42,12 @@
 
 @media (max-height:520px){.s3-cozy{gap:6px;padding-block:8px}.s3-cozy__chip{min-block-size:44px;padding:0 14px}}
 @media (prefers-reduced-motion:reduce){.s3-cozy__lights>i,.s3-cozy__lamp img{transition:none}}
+
+/* The control mirrors the object, including the next time of day. */
+.s3-cozy__chip svg { order: -1; flex: none; color: var(--studio-teal-ink); }
+.s3-cozy__chip[aria-pressed=true] svg { stroke-width: 2.8; }
+@media (max-width: 540px) {
+  .s3-room .s3-cozy { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding-inline: 8px; }
+  .s3-cozy .s3-cozy__chip { flex-direction: column; justify-content: center; block-size: 100%; padding: 6px 2px; gap: 3px; border-radius: 16px; font-size: 14px; line-height: 1.18; }
+  .s3-cozy .s3-cozy__chip svg { block-size: 18px; }
+}

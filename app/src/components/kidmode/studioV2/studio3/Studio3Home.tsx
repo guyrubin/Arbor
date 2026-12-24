@@ -1,14 +1,14 @@
-import { GameRoomIndex, ReturnToIndex } from "./GameRoomIndex";
+import { GameRoomIndex, ReturnToIndex, ROOM_MARK } from "./GameRoomIndex";
 import { isHorizon } from "../games/horizon/catalogue";
 import { HorizonTile } from "../games/horizon/HorizonShelf";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Blocks, Armchair, ArrowRight, BookOpen, Check, Gamepad2, Palette, RefreshCw, Sparkles, Sticker, X, Footprints, Music2, Lightbulb, Flower2, Mail, Search } from "lucide-react";
+import { ArrowRight, BookOpen, Check, Gamepad2, Palette, RefreshCw, Sparkles, Sticker, X, Footprints, Music2, Lightbulb, Flower2, Mail, Search } from "lucide-react";
 import { isYoungBand, openRooms } from "../../kidSession";
 import { kidSessionCopy } from "../../kidSessionCopy";
 import { useArbor } from "../../../../context/ArborContext";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { HERO_NAME_FALLBACK } from "../../../../lib/heroNameFallback";
-import { STUDIO3_CAST_CARDS, STUDIO3_GARAGE, STUDIO3_PORTALS, STUDIO3_VALLEY, type Studio3RoomId } from "../../../../lib/studio3Art";
+import { STUDIO3_CAST_CARDS, STUDIO3_GARAGE, STUDIO3_VALLEY, type Studio3RoomId } from "../../../../lib/studio3Art";
 import { HoldExitButton } from "../../HoldExitButton";
 import { HeroFigure } from "../../hero/HeroFigure";
 import { ArborMascot } from "../../../ui/ArborMascot";
@@ -45,6 +45,7 @@ const FROM_MAKE: StudioOrigin = { kind: "make" };
 type Picker = "games" | "make";
 
 export interface Studio3HomeProps {
+  returnTile?: string | null;
   games?: ValleyGame[];
   onValleyGame?: (game: ValleyGame, from?: StudioOrigin) => void;
   onRoom: (room: Studio3RoomId) => void;
@@ -90,8 +91,6 @@ const MISSION_ACTION = {
   "bottle-post": { en: "Send it", he: "לשלוח", icon: Mail },
 } satisfies Record<ValleyMissionId, { en: string; he: string; icon: typeof Mail }>;
 
-const ROOM_MARK = { toybox: Blocks, story: BookOpen, sound: Music2, trail: Search, cozy: Armchair } satisfies Record<Studio3RoomId, typeof BookOpen>;
-
 const HOME_NAV = {
   en: { games: "Games", make: "Make", mine: "Mine", another: "Another idea" },
   he: { games: "משחקים", make: "ליצור", mine: "שלי", another: "עוד רעיון" },
@@ -99,7 +98,7 @@ const HOME_NAV = {
 
 /** The guide offers one invitation. The fixed dock is the only index, so its targets never
  * move when a plan, creation or different suggestion arrives. */
-export default function Studio3Home({ games = [], onValleyGame, onRoom, onGarage, onWorld, onCollection, onBooks, onExit, onQuest, onOpenBook, onActivity, initialSheetOpen = false, initialMakeOpen = false, visitGreeted, handedOver = false, rooms: roomsProp, hud }: Studio3HomeProps) {
+export default function Studio3Home({ returnTile, games = [], onValleyGame, onRoom, onGarage, onWorld, onCollection, onBooks, onExit, onQuest, onOpenBook, onActivity, initialSheetOpen = false, initialMakeOpen = false, visitGreeted, handedOver = false, rooms: roomsProp, hud }: Studio3HomeProps) {
   useEffect(() => prefetchKidSurfaces(), []);
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -183,11 +182,25 @@ export default function Studio3Home({ games = [], onValleyGame, onRoom, onGarage
   const gamesButton = useRef<HTMLButtonElement>(null);
   const makeButton = useRef<HTMLButtonElement>(null);
   const lastPicker = useRef<Picker | null>(null);
+  const initialTile = useRef(initialSheetOpen || initialMakeOpen ? returnTile : null);
   useEffect(() => {
     if (pickerOpen) {
+      if (lastPicker.current && lastPicker.current !== picker) initialTile.current = null;
       lastPicker.current = picker;
-      sheetClose.current?.focus({ preventScroll: true });
+      const close = sheetClose.current;
+      const sheet = close?.closest<HTMLElement>(".s3-sheet");
+      const id = initialTile.current;
+      const button = id && sheet && Array.from(sheet.querySelectorAll<HTMLButtonElement>("button.s3-tile"))
+        .find(({ dataset }) => (dataset.studio3SheetTile ?? dataset.horizonGame ?? dataset.valleyGame) === id);
+      if (button && sheet) {
+        button.focus({ preventScroll: true });
+        // Keep the outer Studio and its parent exit fixed, even during the sheet entrance.
+        const top = button.getBoundingClientRect().top - sheet.getBoundingClientRect().top;
+        const headerHeight = sheet.querySelector<HTMLElement>(".s3-sheet__head")?.offsetHeight ?? 0;
+        sheet.scrollTop += top - (sheet.clientHeight + headerHeight - button.offsetHeight) / 2;
+      } else close?.focus({ preventScroll: true });
     } else if (lastPicker.current) {
+      initialTile.current = null;
       const button = lastPicker.current === "make" ? makeButton : gamesButton;
       button.current?.focus({ preventScroll: true });
       lastPicker.current = null;
@@ -319,15 +332,15 @@ export default function Studio3Home({ games = [], onValleyGame, onRoom, onGarage
     </nav>}
     {pickerOpen && <div key={picker} className="s3-sheet" id={makeOpen ? "s3-make" : "s3-all-games"} role="region" aria-label={makeOpen ? session.dock.make : copy.dock.all}>
       <div className="s3-sheet__head">
-        <h2>{makeOpen ? session.dock.make : copy.dock.all}</h2>
+        <h2>{makeOpen ? <Palette aria-hidden="true" /> : <Gamepad2 aria-hidden="true" />}{makeOpen ? session.dock.make : copy.dock.all}</h2>
         <button type="button" className="s3-sheet__close" ref={sheetClose} onClick={() => setPicker(null)}><X size={22} aria-hidden="true" /><span>{copy.dock.close}</span></button>
       </div>
       <GameRoomIndex sections={sections} lang={lang} make={makeOpen} />
       {sections.map(({ room, tiles, shortGames }) => {
-        const portal = STUDIO3_PORTALS[room];
+        const Mark = ROOM_MARK[room];
         return <section key={room} className="s3-sheet__room" data-studio3-sheet-room={room} aria-label={copy.rooms[room].title}>
           <div className="s3-game-heading">
-            <h3 id={`s3-games-${room}`} tabIndex={sections.length > 1 ? -1 : undefined}><span className="s3-sheet__badge" aria-hidden="true"><img src={portal.src} alt="" draggable={false} decoding="async" loading="lazy" style={{ objectPosition: portal.position }} /></span><span>{copy.rooms[room].title}</span></h3>
+            <h3 id={`s3-games-${room}`} tabIndex={sections.length > 1 ? -1 : undefined}><span className="s3-sheet__badge" aria-hidden="true"><Mark size={22} /></span><span>{copy.rooms[room].title}</span></h3>
             {sections.length > 1 && <ReturnToIndex room={room} lang={lang} />}
           </div>
           <div className="s3-sheet__tiles">

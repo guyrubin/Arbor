@@ -1,0 +1,24 @@
+.arbor-play .book-enlarge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 48px;
+  block-size: 48px;
+  margin-inline: auto;
+  border-radius: 50%;
+  border: 1px solid var(--studio-line);
+  color: var(--studio-teal-ink);
+  background: var(--studio-surface);
+  cursor: pointer;
+}
+.arbor-play .bk-bar-fill:has(.book-enlarge) { min-inline-size: 48px; }
+.arbor-play [data-kid-book-page] .book-enlarge { margin-block-start: 8px; }
+.arbor-play .book-enlarge:focus-visible { outline: 3px solid var(--studio-teal-ink); outline-offset: 3px; }
+.arbor-play .bk-words[data-large-print],
+.arbor-play [data-kid-book-text][data-large-print] {
+  overflow-wrap: anywhere;
+  line-height: 1.55 !important;
+}
+.arbor-play [data-kid-book-text][data-large-print] {
+  font-size: max(30px, calc(var(--kid-t-book, 22px) * 1.3)) !important;
+}

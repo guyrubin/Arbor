@@ -48,7 +48,10 @@ export function StageProp({ prop, rider }: { prop: StagePieceId; rider?: StageRi
 }
 
 interface Show { state: StageState; cue: number; shows: number; beat: number }
-function showReduce(s: Show, a: StageAction | { type: "next"; lang: "en" | "he" }): Show {
+export function showReduce(s: Show, a: StageAction | { type: "previous" } | { type: "next"; lang: "en" | "he" }): Show {
+  if (a.type === "previous") {
+    return s.state.acting && s.beat > 0 ? { ...s, beat: s.beat - 1, cue: s.cue + 1 } : s;
+  }
   if (a.type === "next") {
     if (!s.state.acting || s.beat + 1 >= stageBeats(s.state, a.lang).length) return s;
     return { ...s, beat: s.beat + 1, cue: s.cue + 1 };
@@ -169,7 +172,15 @@ export default function StoryStage({ onActivity, onBooks, fromBooks = false, onB
     <div className="s3-tray s3-stage__tray">
       <div className="s3-stage__guide">
         <span className="s3-stage__host" data-speaking={speaking} data-studio3-host={host.crew}><img src={state.acting ? host.cheer : host.src480} alt="" draggable={false} decoding="async" /></span>
-        <p className="s3-say" aria-live="polite" aria-atomic="true" data-stage-say="">{line}</p>
+        {beats.length > 1 && <button type="button" className="s3-stage__previous" disabled={beat === 0}
+          aria-label={lang === "he" ? "לשורה הקודמת" : "Previous line"} onClick={() => dispatch({ type: "previous" })}>
+          {lang === "he" ? <ArrowRight size={22} aria-hidden="true" /> : <ArrowLeft size={22} aria-hidden="true" />}
+        </button>}
+        <p className="s3-say" aria-live="polite" aria-atomic="true" data-stage-say="">{line}
+          {beats.length > 1 && <span className="s3-stage__beats" aria-hidden="true">
+            {beats.map((_, i) => <i key={i} data-current={beat === i || undefined} />)}
+          </span>}
+        </p>
       </div>
       {isOnStage(state, "boat") && <div className="s3-stage__passengers" role="group" aria-label={copy.who}>
         <span>{copy.who}</span>
@@ -198,7 +209,7 @@ export default function StoryStage({ onActivity, onBooks, fromBooks = false, onB
             playSound(next ? "page-1" : "curtain");
             dispatch(next ? { type: "next", lang } : { type: "act" });
           }}>
-          {next ? <>{copy.next}<ArrowRight size={20} aria-hidden="true" /></> : <><Drama size={20} aria-hidden="true" />{state.acting ? copy.replay : copy.act}</>}
+          {next ? <>{copy.next}{lang === "he" ? <ArrowLeft size={20} aria-hidden="true" /> : <ArrowRight size={20} aria-hidden="true" />}</> : <><Drama size={20} aria-hidden="true" />{state.acting ? copy.replay : copy.act}</>}
         </button>
       </div>
       {/* A single secondary row below the tools keeps all three painted marks clear. */}

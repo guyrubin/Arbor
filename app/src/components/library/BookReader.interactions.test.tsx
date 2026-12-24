@@ -45,6 +45,13 @@ describe.each(["en", "he"] as const)("reader controls in %s", (lang) => {
     />);
     expect(scene).toContain('src="blob:own-idle"');
   });
+  it("offers inline large print only on story pages", () => {
+    const label = lang === "he" ? "הגדלת הטקסט" : "Larger text";
+    expect(read(lang, page.id)).toContain(`aria-label="${label}"`);
+    expect(read(lang, page.id)).not.toContain("<dialog");
+    for (const at of ["cover", END]) expect(read(lang, at)).not.toContain("book-enlarge");
+  });
+
   it("keeps local credits one gesture from the cover, separate from the page", () => {
     const cover = read(lang, "cover");
     expect(cover).toContain(credits.logo);

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { Flag, Sparkle, Undo2 } from "lucide-react";
+import { Check, Flag, Sparkle, Undo2 } from "lucide-react";
 import { useArbor } from "../../../../context/ArborContext";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { knownAgeMonthsOf } from "../../../../lib/age/forChild";
@@ -21,6 +21,7 @@ import { garageDriveOffered, garageDriveOlder } from "../missions/garage/garageD
 import { garageDriveCopy } from "../missions/garage/garageDriveCopy";
 import "../studioBase.css";
 import "./studio3.css";
+import "./garageControls.css";
 import { trials, trialMet, trialRepair, trialWords, type GarageTrial } from "./garageTrials";
 import { GarageTrace, TrialCar } from "./GarageTrace";
 
@@ -312,14 +313,16 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
     <div className="s3-tray">
       <div className="s3-tray__row" role="group" aria-label={copy.wheels}>
         <span className="s3-tray__cap">{copy.wheels}</span>
-        {GARAGE_WHEELS.map((w) => <button key={w} type="button" className="s3-part" aria-pressed={build.wheels === w} aria-label={copy.wheelNames[w]} data-studio3-wheels={w} onClick={() => change({ ...build, wheels: w })}><img src={STUDIO3_GARAGE.wheels[w]} alt="" draggable={false} /></button>)}
-        <button type="button" className="s3-wind" data-kid-material-sound="" aria-label={copy.wind} data-studio3-wind={build.winds} onClick={() => change({ ...build, winds: nextWinds(build.winds) })}>
+        {GARAGE_WHEELS.map((w) => <button key={w} type="button" className="s3-part" aria-pressed={build.wheels === w} aria-label={copy.wheelNames[w]} data-studio3-wheels={w} onClick={() => change({ ...build, wheels: w })}><img src={STUDIO3_GARAGE.wheels[w]} alt="" draggable={false} />{build.wheels === w && <Check size={17} strokeWidth={3} aria-hidden="true" />}</button>)}
+        <button type="button" className="s3-wind" data-kid-material-sound="" aria-label={copy.wind}
+          aria-description={lang === "he" ? ["מתח קל", "מתח בינוני", "מתח מלא"][build.winds - 1] : ["Low tension", "Medium tension", "Fully wound"][build.winds - 1]}
+          data-studio3-wind={build.winds} onClick={() => change({ ...build, winds: nextWinds(build.winds) })}>
           <span style={{ display: "inline-flex", gap: 4 }} aria-hidden="true">{[1, 2, 3].map((n) => <i key={n} data-on={n <= build.winds} />)}</span>{copy.wind}
         </button>
       </div>
       <div className="s3-tray__row" role="group" aria-label={copy.addon}>
         <span className="s3-tray__cap">{copy.addon}</span>
-        {addons.map((a) => <button key={a} type="button" className="s3-part" aria-pressed={build.addon === a} aria-label={copy.addonNames[a]} data-studio3-addon={a} onClick={() => change({ ...build, addon: a })}><img src={STUDIO3_GARAGE.addons[a]} alt="" draggable={false} /></button>)}
+        {addons.map((a) => <button key={a} type="button" className="s3-part" aria-pressed={build.addon === a} aria-label={copy.addonNames[a]} data-studio3-addon={a} onClick={() => change({ ...build, addon: a })}><img src={STUDIO3_GARAGE.addons[a]} alt="" draggable={false} />{build.addon === a && <Check size={17} strokeWidth={3} aria-hidden="true" />}</button>)}
       </div>
       <div className="s3-tray__go">
         <button type="button" className="s3-tray__undo" disabled={!history.length} onClick={undo}><Undo2 size={20} aria-hidden="true" />{copy.undo}</button>

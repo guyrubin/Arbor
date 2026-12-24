@@ -84,18 +84,9 @@ function useKidModeOn(): boolean {
 
 export function GameProgressDots({ index, total }: { index: number; total: number }) {
   return (
-    <div aria-hidden="true" data-game-progress="" className="flex items-center justify-center gap-2 pt-4">
+    <div aria-hidden="true" data-game-progress="" className="game-trail">
       {Array.from({ length: Math.max(0, total) }).map((_, i) => (
-        <span
-          key={i}
-          style={{
-            inlineSize: i === index ? 14 : 10,
-            blockSize: i === index ? 14 : 10,
-            borderRadius: 999,
-            background: i < index ? "var(--studio-teal-ink)" : i === index ? "var(--studio-graphite)" : "var(--studio-line)",
-            transition: "inline-size 160ms, block-size 160ms",
-          }}
-        />
+        <span key={i} data-step={i < index ? "done" : i === index ? "now" : "next"} />
       ))}
     </div>
   );

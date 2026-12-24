@@ -275,3 +275,23 @@ button.play-coach__portrait:focus-visible, .play-button:focus-visible, .play-chi
 @media (min-width: 700px) and (max-width: 1199.98px) and (min-height: 700px) {
   .play-button { --kid-touch: 48px; min-block-size: 48px; min-inline-size: 48px; }
 }
+
+/* The dock stays transparent to the playfield between actions. The bottom
+   lip recedes on contact without shifting the button's touch target. */
+.play-dock .play-button[data-tone=go] {
+  box-shadow: inset 0 1px 0 var(--studio-graphite-soft), 0 4px 0 var(--k-lip), var(--k-d2);
+}
+.play-dock .play-button[data-tone=paper] { box-shadow: 0 4px 0 var(--k-lip-alt), var(--k-d2); }
+.play-dock .play-button:active:not(:disabled) {
+  scale: 1;
+  box-shadow: inset 0 4px 6px var(--studio-shade), 0 1px 0 var(--k-lip-alt);
+}
+.play-dock .play-button:disabled { opacity: .65; box-shadow: none; }
+.play-quest:has(.play-quest__step):not(:has([data-state=next], [data-state=now])) {
+  background: var(--studio-teal-soft);
+  box-shadow: inset 0 0 0 2px var(--studio-done), var(--k-d1);
+}
+.play-coach__bubble, .play-toast__body { text-wrap: pretty; overflow-wrap: anywhere; }
+.play-stage :is(.play-button, .play-chip, button.play-coach__portrait):focus-visible {
+  box-shadow: 0 0 0 6px var(--studio-surface);
+}

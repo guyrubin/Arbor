@@ -1,9 +1,18 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { GameRoomIndex, moveWithinPicker, ReturnToIndex } from "./GameRoomIndex";
+import { GameRoomIndex, moveWithinPicker, ReturnToIndex, roomKeyIndex } from "./GameRoomIndex";
 import { studio3Copy } from "./studio3Copy";
 
 describe("All games room shortcuts", () => {
+  it("moves in visual order in both directions and leaves Tab alone", () => {
+    expect(roomKeyIndex("ArrowLeft", 0, 3, "en")).toBe(2);
+    expect(roomKeyIndex("ArrowLeft", 0, 3, "he")).toBe(1);
+    expect(roomKeyIndex("ArrowRight", 2, 3, "he")).toBe(1);
+    expect(roomKeyIndex("ArrowRight", 2, 3, "en")).toBe(0);
+    expect(roomKeyIndex("Home", 2, 3, "he")).toBe(0);
+    expect(roomKeyIndex("End", 1, 3, "en")).toBe(2);
+    expect(roomKeyIndex("Tab", 2, 3, "en")).toBeNull();
+  });
   it("omits navigation for an empty or single-room selection", () => {
     expect(renderToStaticMarkup(<GameRoomIndex lang="en" sections={[]} />)).toBe("");
     expect(renderToStaticMarkup(<GameRoomIndex lang="he" sections={[{ room: "story" }]} />)).toBe("");

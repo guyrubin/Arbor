@@ -325,6 +325,8 @@ export default function KidModeOverlay() {
   // The Story Theater scene the child last played from the stage: Back puts it on the stage.
   const theatreScene = useRef<StageScene | null>(null);
   useEffect(() => { theatreScene.current = null; }, [view, arcadeWorldId]);
+  // Restore the tile only on the return trip. Nothing is written to the family profile.
+  const [returnTile, setReturnTile] = useState<string | null>(null);
   const studioBack = () => {
     if (bookBack) { bookBack(); return; }
     const target = originTarget(backOrigin);
@@ -338,6 +340,8 @@ export default function KidModeOverlay() {
     setStageFromBooks(view === "journeys" && target.view === "studio-stage");
     // Back onto the stage from a game played from it: the stage keeps its own origin.
     setOrigin(target.view === "studio-stage" && view === "studio-game" ? stageFrom.current : null);
+    setReturnTile(target.view === "home" && (target.id === ALL_GAMES_SHEET || target.id === MAKE_SHEET)
+      ? (view === "studio-garage" ? "chaos-garage" : arcadeWorldId) : null);
     setArcadeWorldId(target.id);
     setView(target.view);
   };
@@ -353,6 +357,7 @@ export default function KidModeOverlay() {
     if (priorScope.current === scopeKey) return;
     priorScope.current = scopeKey;
     setReturnStoryId(undefined);
+    setReturnTile(null);
     setOpenBookId(null); setArcadeWorldId(null); setOrigin(null); setView("home");
     homeScrollRef.current = 0; homeGreetedRef.current = false; setHandedOver(false); kidHush();
   }, [scopeKey]);
@@ -364,6 +369,7 @@ export default function KidModeOverlay() {
   useEffect(() => {
     if (isKidModeOpen && !wasOpenRef.current) {
       homeScrollRef.current = 0; homeGreetedRef.current = false;
+      setReturnTile(null);
       // KS-Studio: the sitting the parent planned in the sheet (or an open-ended one from any other door).
       // Sprout's hand-over says hello, so the valley does not say it again this visit.
       const handover = beginKidSession(childProfile.id).handover;
@@ -803,7 +809,7 @@ export default function KidModeOverlay() {
                 >
                   {!viewAllowed ? null : view === "home" ? (
                     studio3On ? (
-                      <Suspense fallback={<KidStageFallback studio />}><Studio3Home games={offeredGames} onValleyGame={(game, from) => {
+                      <Suspense fallback={<KidStageFallback studio />}><Studio3Home returnTile={returnTile} games={offeredGames} onValleyGame={(game, from) => {
                         if (offeredGames.includes(game)) openStudio("studio-game", game.id, from ?? here());
                       }} rooms={rooms} hud={timeLeftNow !== null ? <KidSessionSun left={timeLeftNow} lang={kidLang} /> : null} initialSheetOpen={arcadeWorldId === ALL_GAMES_SHEET} initialMakeOpen={arcadeWorldId === MAKE_SHEET} visitGreeted={homeGreetedRef} handedOver={handedOver} onRoom={(room) => openStudio("studio-room", room)} onGarage={(from) => openGarage(false, from)} onWorld={(id) => openStudio("studio-world", id)} onCollection={() => openStudio("studio-collection")} onBooks={openBooks} onExit={closeKidMode} onQuest={() => openStudio("studio-quest", undefined, here())} onOpenBook={setOpenBookId} onActivity={openActivity} /></Suspense>
                     ) : (

@@ -3,7 +3,7 @@ import { HorizonBadge } from "../games/horizon/HorizonBadge";
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AudioLines, BookOpen, Boxes, CarFront, Check, ChevronLeft, ChevronRight, CloudSun, Cog, Drum,
   FlaskConical, Flower2, Footprints, Gem, LampDesk, Leaf, Music, Origami, Palette, PawPrint, Plane, Play, Puzzle,
-  Shapes, Snowflake, Sofa, Soup, Sparkle, Theater, UtensilsCrossed, Waves, Wind, type LucideIcon } from "lucide-react";
+  Search, Shapes, Snowflake, Sofa, Soup, Sparkle, Theater, UtensilsCrossed, Waves, Wind, type LucideIcon } from "lucide-react";
 import { useArbor } from "../../../../context/ArborContext";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { STUDIO3_CAST, STUDIO3_GLASS_SHELF, STUDIO3_ROOM_CAST, STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, studio3Host, type Studio3CastPlace, type Studio3RoomId } from "../../../../lib/studio3Art";
@@ -57,7 +57,7 @@ const ROOM_MARK: Record<string, LucideIcon> = {
   blocks: Boxes, mouse: Wind, jack: LampDesk, crank: Cog, glassShelf: FlaskConical, tiptoe: Footprints, chaosGarage: CarFront,
   stage: Theater, clay: Palette, boat: Origami, books: BookOpen,
   drum: Drum, speakerBox: AudioLines,
-  bush: Leaf, crate: Puzzle, barrel: Shapes, canal: Waves, bridge: Footprints, path: PawPrint, dome: Snowflake,
+  magnifier: Search, bush: Leaf, crate: Puzzle, barrel: Shapes, canal: Waves, bridge: Footprints, path: PawPrint, dome: Snowflake,
   window: CloudSun, throw: Flower2, shelf: Soup, calm: Sofa,
 };
 const ARCADE_MARK: Record<HorizonId, LucideIcon> = { skyshift: Plane, "flip-fever": UtensilsCrossed, "echo-heist": Gem };
@@ -442,6 +442,9 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
   const view = useRef<{ start: number; width: number } | null>(null);
   const [pillAt, setPillAt] = useState<{ key: string; left: number; top: number; at: "above" | "below" } | null>(null);
   const [tightKey, setTightKey] = useState<string | null>(null);
+  // The activity description is spoken once and printed on its Play
+  // button. Keep the bubble for a different clue or a character's reply.
+  const lineOnButton = chosenSpot?.target.kind === "activity" && line === titles[chosenSpot.target.id]?.description;
   const tight = !!chosenSpot && tightKey === chosenSpot.key;
   // W9 gap 2: after a turn the chosen spot comes back into view (the window it lands on is the
   // pill's), the arrows are read again and the pill is measured afresh (it may no longer need, or
@@ -563,6 +566,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
             data-kid-material-sound={studio3SpotSfx(room, s.key) ? "" : undefined}
             data-clue={!missionUp && !quiet && hint === s.key ? "" : undefined}
             data-react={react?.key === s.key ? s.reaction : undefined} aria-expanded={s.target.kind === "toy" ? undefined : chosen === s.key}
+            aria-controls={chosen === s.key ? "s3-room-action" : undefined}
             aria-label={title ? [title, s.target.kind === "activity" ? copy.spotNames[s.key] : undefined, kept ? copy.kept : undefined].filter(Boolean).join(", ") : copy.spotNames[s.key] ?? copy.rooms[room].title} onClick={() => touch(s, i)}
             style={{ left: `${s.x}%`, top: `${s.y}%`, height: `${s.h}%`, width: zone ? `${s.w}%` : undefined, ...tablet, ...shelf, ...phone, ...desk }}>
             {pad && <span className="s3-pad-mark" aria-hidden="true"><BeatInstrument row={pad} lit={react?.key === s.key} /></span>}
@@ -605,7 +609,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
           const below = placed ? placed.at === "below" : chosenSpot.y - chosenSpot.h < 28 && chosenSpot.y <= 60;
           const left = placed ? `${placed.left}px` : `${Math.min(84, Math.max(16, chosenSpot.x))}%`;
           const top = placed ? `${placed.top}px` : `${below ? chosenSpot.y : Math.max(chosenSpot.y - chosenSpot.h, 26)}%`;
-          return <button type="button" ref={pill} className="s3-play" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-open={chosenSpot.key} data-at={below ? "below" : "above"} data-tight={tight ? "" : undefined}
+          return <button type="button" ref={pill} id="s3-room-action" className="s3-play" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-open={chosenSpot.key} data-at={below ? "below" : "above"} data-tight={tight ? "" : undefined}
           style={{ left, top, ...(placed ? { transform: "translateX(-50%)" } : null), ...(tight ? { paddingInline: 12, gap: 6, whiteSpace: "normal" as const, maxInlineSize: `calc(100cqw - ${2 * STUDIO3_PLAY_EDGE}px)` } : null) }} onClick={() => open(chosenSpot)}>
           <Play size={20} aria-hidden="true" />
           {/* Checklist #20: one line under the title for the reading parent (the shelf's description). */}
@@ -641,7 +645,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
         }}>
         {react?.key === "room-cue" ? <AudioLines key={react.n} size={23} aria-hidden="true" /> : <Music size={21} aria-hidden="true" />}
       </button>}
-      <p className="s3-say" aria-live="polite" key={line} data-quiet={quiet || missionUp ? "" : undefined} data-studio3-stepped-back={missionUp ? "" : undefined}>{line}</p>
+      <p className="s3-say" aria-live="polite" key={line} data-quiet={quiet || missionUp || lineOnButton ? "" : undefined} data-studio3-stepped-back={missionUp ? "" : undefined}>{line}</p>
     </div>
     {beatRoom && !bandUp && <SoundWorkshop lang={lang} childId={childProfile.id} tempoOffered={beatTempoOffered(knownAgeMonthsOf(childProfile))} bank={bank} spotHit={beatSpot}
       onPlaying={(playing, stepMs) => setBeat((b) => b.playing === playing && b.stepMs === stepMs ? b : { playing, stepMs })} />}

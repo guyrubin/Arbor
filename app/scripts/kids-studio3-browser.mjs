@@ -416,6 +416,7 @@ async function part1Valley(cell, record) {
         img.getBoundingClientRect().top < innerHeight).map(img => img.decode())));
     }
     if (name === 'mine') {
+      await page.locator('[data-studio-collection] [data-studio-keepsakes-first], [data-studio-collection] [data-studio-shelf]').first().waitFor();
       const roomForLabel = await page.locator('.studio-v2-bar [data-kid-exit-caption]').evaluate(el =>
         el.closest('header').getBoundingClientRect().bottom - el.getBoundingClientRect().bottom);
       assert.ok(roomForLabel >= -0.5, 'My creations must leave the exit instruction above the artwork');
@@ -480,6 +481,11 @@ async function soundWorkshopBeat(cell) {
     assert.ok(cells[16].y < cells[4].y, 'Second half follows the first three instruments');
   }
   const pad = page.locator('[data-beat-pad="star:1"]');
+  await pad.focus();
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.beatPad), 'chimes:1');
+  await page.keyboard.press(cell.viewport.lang === 'he' ? 'ArrowLeft' : 'ArrowRight');
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.beatPad), 'chimes:2');
   assert.equal(await pad.getAttribute('aria-pressed'), 'false', 'Sound Workshop: star harp step 2 starts off');
   await cell.press(pad);
   assert.equal(await pad.getAttribute('aria-pressed'), 'true', 'Sound Workshop: a tap turns a pad on');
@@ -2259,6 +2265,12 @@ async function findPepChockRound(cell) {
   await page.locator('[data-studio-phase="result"]').waitFor();
   await barBack(cell);
   await tile.waitFor();
+  await page.waitForFunction(() => document.activeElement?.dataset.studio3SheetTile === 'find-pep-chock');
+  assert.ok(await tile.evaluate(el => {
+    const r = el.getBoundingClientRect(), sheet = el.closest('.s3-sheet');
+    return r.top >= sheet.querySelector('.s3-sheet__head').getBoundingClientRect().bottom - 1
+      && r.bottom <= sheet.getBoundingClientRect().bottom + 1;
+  }), 'Back restores the selected tile within the visible grid');
 }
 
 // ── Matrix ──────────────────────────────────────────────────────────────────────────────

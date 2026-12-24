@@ -667,7 +667,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
               {l("Beat", "שיא לשבירה")} {session.mark}
             </strong>
           )}
-          <div className="hzn__row">
+          <div className="hzn__row" role="group" aria-label={copy.title}>
             {id === "echo-heist" ? (
               <>
                 <button type="button" className="hzn__primary" data-echo-collect="" disabled={ui.echoBag === 5}
@@ -724,6 +724,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
                 type="button"
                 data-horizon-dash=""
                 disabled={!!ui.dashWait}
+                aria-label={ui.dashWait ? l("Dash ready in ", "זינוק בעוד ") + ui.dashWait + l(" seconds", " שניות") : l("Dash", "זינוק")}
                 onClick={() => {
                   controls.current?.dash();
                   canvas.current?.focus({ preventScroll: true });
@@ -734,7 +735,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
               </button>
             )}
             {phase === "play" && (
-              <button aria-label={l("Pause", "הפסקה")} onClick={() => controls.current?.pause()}>
+              <button type="button" aria-label={l("Pause", "הפסקה")} onClick={() => controls.current?.pause()}>
                 <Pause />
               </button>
             )}
@@ -770,7 +771,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
                 </p>
               )}
               <div className="hzn__row">
-                <button className="hzn__primary" data-horizon-replay="" onClick={() => restart(session.mark)}>
+                <button autoFocus className="hzn__primary" data-horizon-replay="" onClick={() => restart(session.mark)}>
                   <RotateCcw />
                   {l("Again", "שוב")}
                 </button>
