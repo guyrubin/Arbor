@@ -2094,7 +2094,7 @@ async function part21ValleyGames(cell, record) {
   await cell.go();
   await atValley(page);
   await press(page.locator(ALL_GAMES));
-  const games = ['hoop-hop', 'bloom-brook', 'star-stitch'];
+  const games = ['hoop-hop', 'bloom-brook', 'star-stitch', 'wool-run'];
   if (cell.months < 60) {
     await page.locator('#s3-all-games').waitFor();
     assert.equal(await page.locator('[data-valley-game]').count(), 0);
@@ -2115,6 +2115,11 @@ async function part21ValleyGames(cell, record) {
       await press(game.locator('[data-vg-bounce]'));
     } else if (id === 'bloom-brook') {
       await press(game.locator('[data-vg-turn="4"]'));
+    } else if (id === 'wool-run') {
+      // The first Hint shows the way in dots, the second lays the yarn.
+      await press(game.locator('[data-vg-hint]'));
+      await game.locator('[data-wool-knob="0-1"]').waitFor();
+      await press(game.locator('[data-wool-go]'));
     } else {
       for (const star of [1, 2, 3, 4, 1]) await press(game.locator('[data-vg-star="' + star + '"]'));
     }

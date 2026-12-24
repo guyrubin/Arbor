@@ -26,6 +26,7 @@
 .vg-steps i[data-current=true]{width:26px;background:var(--studio-signal)}
 .vg-steps i[data-lit=true]{background:var(--studio-done)}
 .vg-read,.vg-tool{background:var(--studio-surface);border-radius:var(--k-r-pill);box-shadow:var(--k-d1);display:flex;align-items:center;justify-content:center;gap:6px}
+.vg .vg-read{min-width:48px;min-height:48px}
 .vg-tools{grid-area:tools;display:flex;gap:10px;justify-content:center;align-items:center}
 .vg-tools button{min-width:52px;min-height:52px;padding:0 16px}
 .vg-tool{box-shadow:0 4px var(--k-lip-alt),var(--k-d2)}
@@ -97,7 +98,7 @@
   .vg-guide img{width:42px}
   .vg-guide>div{flex-basis:100%;order:1;text-align:center}.vg-steps{display:none}
   .vg-tools{gap:6px;flex-wrap:wrap}
-  .vg-tools button,.vg-tools .studio-v2__action-button{font-size:14px;padding:0 9px;min-width:44px;min-height:44px;gap:4px}
+  .vg-tools button,.vg-tools .studio-v2__action-button{font-size:14px;padding:0 9px;min-width:48px;min-height:48px;gap:4px}
   .vg-tools button svg{width:18px}
   .vg-garden{width:min(86cqw,68cqh);min-width:176px}
 }

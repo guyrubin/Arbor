@@ -1,0 +1,199 @@
+{
+  "pack": "kids-studio-felt wool v1",
+  "created": "2026-12-24",
+  "rule": "Places and props for Wool Run. The friends are shipped cut-outs, not part of this pack.",
+  "content": "No person, no character, no text, no logo, no likeness.",
+  "review": {
+    "status": "pending (Guy)",
+    "owner": "Kids design"
+  },
+  "files": [
+    {
+      "path": "/visuals/studio-v2/felt/wool-ball.webp",
+      "sha256": "86366ae976c625406bd16600d94edcfd58535c057a3321ee290dacf848e16751",
+      "what": "Red ball of wool",
+      "source": {
+        "tool": "Higgsfield",
+        "model": "gpt_image_2_6",
+        "job": "3e5880c0-01b2-4eff-906b-3a742ad69b38",
+        "style_reference": "b98e4a0d-cef0-445b-8363-c1acb94ffc71 (felt trail)"
+      }
+    },
+    {
+      "path": "/visuals/studio-v2/felt/wool-basket.webp",
+      "sha256": "b668920283571c8edb6aed744c76b3097f9ea540ea93a849fc9f0a912fbed0f1",
+      "what": "Wicker basket with a knitted rim",
+      "source": {
+        "tool": "Higgsfield",
+        "model": "gpt_image_2_6",
+        "job": "3e5880c0-01b2-4eff-906b-3a742ad69b38",
+        "style_reference": "b98e4a0d-cef0-445b-8363-c1acb94ffc71 (felt trail)"
+      }
+    },
+    {
+      "path": "/visuals/studio-v2/felt/wool-buttons.webp",
+      "sha256": "5cdd1e45f37b2633d413763b2cba2a059fb5b39e04a200abdc938760626bace2",
+      "what": "Sprite of the sew-on buttons",
+      "source": {
+        "tool": "Higgsfield",
+        "model": "gpt_image_2_6",
+        "job": "c9cf8792-9527-4db1-a07c-8d700dc8fe3e",
+        "style_reference": "b98e4a0d-cef0-445b-8363-c1acb94ffc71 (felt trail)"
+      }
+    },
+    {
+      "path": "/visuals/studio-v2/felt/wool-card.webp",
+      "sha256": "f18366bb470270df3f081ce34eab478dc79e6a411affaf9e4709f78cb1def9b7",
+      "what": "Card picture: the ball on its yarn, composed from the files above and the game's own drawn yarn",
+      "source": {
+        "tool": "Higgsfield",
+        "model": "gpt_image_2_6",
+        "job": "19bf0085-ad63-45e5-9664-c7d151f0942f, 3e5880c0-01b2-4eff-906b-3a742ad69b38, 6917e84f-8b5c-42d2-b174-cb5dd9f5ed9c, c9cf8792-9527-4db1-a07c-8d700dc8fe3e, 64747480-1a48-49f7-9a6d-ef98938ebf7d",
+        "style_reference": "b98e4a0d-cef0-445b-8363-c1acb94ffc71 (felt trail)"
+      }
+    },
+    {
+      "path": "/visuals/studio-v2/felt/wool-cloud.webp",
+      "sha256": "9fc1f7ec508f162e1ee342648450b7eaadf3380344ad402ff064206ec1b40394",
+      "what": "Soft wool cloud to land on",
+      "source": {
+        "tool": "Higgsfield",
+        "model": "gpt_image_2_6",
+        "job": "3e5880c0-01b2-4eff-906b-3a742ad69b38",
+        "style_reference": "b98e4a0d-cef0-445b-8363-c1acb94ffc71 (felt trail)"
+      }
+    },
+    {
+      "path": "/visuals/studio-v2/felt/wool-day-800.webp",
+      "sha256": "5c5aba622060a8f69fd1d2402a4a16c034d358a16839c3b07c4cb94fa8dd03dd",
+      "what": "Felt valley, daytime sky plate (small)",
+      "source": {
+        "tool": "Higgsfield",
+        "model": "gpt_image_2_6",
+        "job": "19bf0085-ad63-45e5-9664-c7d151f0942f",
+        "style_reference": "b98e4a0d-cef0-445b-8363-c1acb94ffc71 (felt trail)"
+      }
+    },
+    {
+      "path": "/visuals/studio-v2/felt/wool-day.webp",
+      "sha256": "61417ac3e890733a3b8d2cc255a4d0cbe36e4922e6038aba3b86c37035f9e0e8",
+      "what": "Felt valley, daytime sky plate",
+      "source": {
+        "tool": "Higgsfield",
+        "model": "gpt_image_2_6",
+        "job": "19bf0085-ad63-45e5-9664-c7d151f0942f",
+        "style_reference": "b98e4a0d-cef0-445b-8363-c1acb94ffc71 (felt trail)"
+      }
+    },
+    {
+      "path": "/visuals/studio-v2/felt/wool-eve-800.webp",
+      "sha256": "4278162df67ec0a739f79f597839d750795591160d216411a5b51016f33c06b1",
+      "what": "Felt valley, evening sky plate (small)",
+      "source": {
+        "tool": "Higgsfield",
+        "model": "gpt_image_2_6",
+        "job": "e98d2a61-8279-4a65-bb2e-3cd4dba6f92e",
+        "style_reference": "b98e4a0d-cef0-445b-8363-c1acb94ffc71 (felt trail)"
+      }
+    },
+    {
+      "path": "/visuals/studio-v2/felt/wool-eve.webp",
+      "sha256": "d099d061949a61207ee167b4ff4fc8cea1e57e4079f6cafba6719d758af157b4",
+      "what": "Felt valley, evening sky plate",
+      "source": {
+        "tool": "Higgsfield",
+        "model": "gpt_image_2_6",
+        "job": "e98d2a61-8279-4a65-bb2e-3cd4dba6f92e",
+        "style_reference": "b98e4a0d-cef0-445b-8363-c1acb94ffc71 (felt trail)"
+      }
+    },
+    {
+      "path": "/visuals/studio-v2/felt/wool-hill-green.webp",
+      "sha256": "9bad1c55c4cab6dcc87f82e5691e54543901445763e3b657f452c7e326be4795",
+      "what": "Tall green felt hill the ball starts on, extended downwards",
+      "source": {
+        "tool": "Higgsfield",
+        "model": "gpt_image_2_6",
+        "job": "6917e84f-8b5c-42d2-b174-cb5dd9f5ed9c",
+        "style_reference": "b98e4a0d-cef0-445b-8363-c1acb94ffc71 (felt trail)"
+      }
+    },
+    {
+      "path": "/visuals/studio-v2/felt/wool-hill-sage.webp",
+      "sha256": "39f61ea253c8e3288e2218acdc5586578be06a18470089db34278f94c2ded82a",
+      "what": "Sage felt hill with knitted bands, extended downwards",
+      "source": {
+        "tool": "Higgsfield",
+        "model": "gpt_image_2_6",
+        "job": "6917e84f-8b5c-42d2-b174-cb5dd9f5ed9c",
+        "style_reference": "b98e4a0d-cef0-445b-8363-c1acb94ffc71 (felt trail)"
+      }
+    },
+    {
+      "path": "/visuals/studio-v2/felt/wool-meadow.webp",
+      "sha256": "ebafff6cb348b89cefbe50c08245e5b1307213e21469f6ca1a18bd0b9b330abd",
+      "what": "Tiling felt ground with flowers and a stitched edge",
+      "source": {
+        "tool": "Higgsfield",
+        "model": "gpt_image_2_6",
+        "job": "64747480-1a48-49f7-9a6d-ef98938ebf7d",
+        "style_reference": "b98e4a0d-cef0-445b-8363-c1acb94ffc71 (felt trail)"
+      }
+    },
+    {
+      "path": "/visuals/studio-v2/felt/wool-mushroom.webp",
+      "sha256": "09b80468c28a8c3d908ec79b2fecbb8f8709bb408795f4f5dcebab81ce5860f0",
+      "what": "Bouncy felt mushroom",
+      "source": {
+        "tool": "Higgsfield",
+        "model": "gpt_image_2_6",
+        "job": "3e5880c0-01b2-4eff-906b-3a742ad69b38",
+        "style_reference": "b98e4a0d-cef0-445b-8363-c1acb94ffc71 (felt trail)"
+      }
+    },
+    {
+      "path": "/visuals/studio-v2/felt/wool-post.webp",
+      "sha256": "0aa6d4b46d5db0f3da527e01919ca9a28b5a51023bb13ee0a6fc40ecbb0861dc",
+      "what": "Wooden post the swing hangs from",
+      "source": {
+        "tool": "Higgsfield",
+        "model": "gpt_image_2_6",
+        "job": "c9cf8792-9527-4db1-a07c-8d700dc8fe3e",
+        "style_reference": "b98e4a0d-cef0-445b-8363-c1acb94ffc71 (felt trail)"
+      }
+    },
+    {
+      "path": "/visuals/studio-v2/felt/wool-sail.webp",
+      "sha256": "3d5bb49812a6f90877deb4ee05fad5863a1d7c5d88e95cdbecbaed8c9cbece57",
+      "what": "Pinwheel sails, cut from the prop sheet",
+      "source": {
+        "tool": "Higgsfield",
+        "model": "gpt_image_2_6",
+        "job": "3e5880c0-01b2-4eff-906b-3a742ad69b38",
+        "style_reference": "b98e4a0d-cef0-445b-8363-c1acb94ffc71 (felt trail)"
+      }
+    },
+    {
+      "path": "/visuals/studio-v2/felt/wool-spool.webp",
+      "sha256": "4955e08de49ff126cc865ff065918cf319cde6f4a4dae3e2452396162c12db7a",
+      "what": "Empty wooden spool; the yarn on it is drawn",
+      "source": {
+        "tool": "Higgsfield",
+        "model": "gpt_image_2_6",
+        "job": "3e5880c0-01b2-4eff-906b-3a742ad69b38",
+        "style_reference": "b98e4a0d-cef0-445b-8363-c1acb94ffc71 (felt trail)"
+      }
+    },
+    {
+      "path": "/visuals/studio-v2/felt/wool-stick.webp",
+      "sha256": "2da0b4c5617c83711c0eac015242a0e1c340c142e458338c99e29ee10c7fab99",
+      "what": "Pinwheel stick, cut from the prop sheet",
+      "source": {
+        "tool": "Higgsfield",
+        "model": "gpt_image_2_6",
+        "job": "3e5880c0-01b2-4eff-906b-3a742ad69b38",
+        "style_reference": "b98e4a0d-cef0-445b-8363-c1acb94ffc71 (felt trail)"
+      }
+    }
+  ]
+}
