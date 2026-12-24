@@ -14,7 +14,8 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
-import { practiceClockScript, practiceLayout, practiceOutcome } from './capture/practice-states.mjs';
+import { checkClosedAndReplay } from './v16-practice-replay.mjs';
+import { practiceLayout, practiceOutcome } from './capture/practice-states.mjs';
 import { atlasOpening, atlasOpeningFailures } from './capture/atlas-opening.mjs';
 
 const base = (process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
@@ -48,7 +49,7 @@ try {
       await context.routeWebSocket(() => true, () => {});
       await context.route('**/*', route =>
         new URL(route.request().url()).origin === base ? route.continue() : route.abort());
-      await context.addInitScript({ content: practiceClockScript(bundle) });
+      await checkClosedAndReplay(context, base, lang, bundle);
       await context.addInitScript(({ locale, child }) => {
         localStorage.setItem('arbor.uiLang', locale);
         localStorage.setItem('arbor.aiLang', locale);

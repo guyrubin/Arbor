@@ -16,6 +16,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isChildScopedKey } from "./childLocalState";
+// Collect the erase graph before timed tests. A late import after timeout can
+// otherwise resume the first wipe against the next test's fresh storage.
+import { deleteChildData, eraseEverything } from "./childData";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const read = (rel: string) => readFileSync(path.join(here, "..", rel), "utf8");
@@ -73,21 +76,18 @@ describe("LC-18 · negative control", () => {
 
 describe("LC-18 · every arbor.*.<childId> key goes", () => {
   it("eraseEverything removes the stray keys and leaves the others", async () => {
-    const { eraseEverything } = await import("./childData");
     await eraseEverything(undefined, CHILD);
     for (const k of STRAY) expect(store.getItem(k), `${k} survived the delete`).toBeNull();
     for (const k of KEEP) expect(store.getItem(k), `${k} was swept but is not this child's`).toBe("1");
   });
 
   it("the receipt counts what the device sweep removed", async () => {
-    const { eraseEverything } = await import("./childData");
     const receipt = await eraseEverything(undefined, CHILD);
     expect(receipt.counts.clientDocs).toBe(STRAY.length);
     expect(receipt.childId).toBe(CHILD);
   });
 
   it("deleteChildData sweeps the same way (one wipe, two callers)", async () => {
-    const { deleteChildData } = await import("./childData");
     await deleteChildData(undefined, CHILD);
     for (const k of STRAY) expect(store.getItem(k)).toBeNull();
   });
@@ -110,7 +110,6 @@ describe("KIDS-07 · the Kids Studio drafts in this tab go with the child", () =
     expect(readStageDraft(CHILD)).not.toBeNull();
     expect(readGarageDraft(CHILD)).not.toBeNull();
     expect(session.length).toBe(4);
-    const { eraseEverything } = await import("./childData");
     const receipt = await eraseEverything(undefined, CHILD);
     expect(readStageDraft(CHILD), "the Story Stage draft survived the erase").toBeNull();
     expect(readGarageDraft(CHILD), "the Chaos Garage draft survived the erase").toBeNull();
