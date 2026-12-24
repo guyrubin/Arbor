@@ -1,7 +1,7 @@
 import { LampDesk, Moon, Sparkles, Sun } from "lucide-react";
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { COZY_START, cozyLine, cozyRoomCopy, cozyTimeLabel, readCozyRoom, toggleCozy, writeCozyRoom, type CozyChange, type CozyRoomState } from "./cozyRoomModel";
-import { STUDIO3_COZY, STUDIO3_FELT } from "../../../../lib/studio3Art";
+import { STUDIO3_COZY, STUDIO3_ROOM_FELT } from "../../../../lib/studio3Art";
 import { studio3DesktopVars, studio3PhoneVars, studio3TabletVars } from "./studio3Rooms";
 import "./cozyRoom.css";
 
@@ -50,9 +50,9 @@ export function CozyRoomPlate({ childId, lang, room, onChange }: { childId: stri
   return <>
     {/* A2-11: the wall shelf is Mend the Bowl's door (studio3Rooms "shelf"), so it is always there;
         a kept bowl sits on it (CozyKept). */}
-    <span className="s3-cozy__shelf" aria-hidden="true" data-cozy-shelf="" style={{ backgroundImage: `url(${STUDIO3_FELT.shelf})` }} />
+    <span className="s3-cozy__shelf" aria-hidden="true" data-cozy-shelf="" style={{ backgroundImage: `url(${STUDIO3_ROOM_FELT.shelf})` }} />
     <Suspense fallback={null}><CozyKept childId={childId} lang={lang} /></Suspense>
-    <span className="s3-cozy__lights" aria-hidden="true" data-cozy-lights={room.lights ? "on" : "off"} style={{ ["--s3-bulb" as string]: `url(${STUDIO3_FELT.bulb})` }}>
+    <span className="s3-cozy__lights" aria-hidden="true" data-cozy-lights={room.lights ? "on" : "off"} style={{ ["--s3-bulb" as string]: `url(${STUDIO3_ROOM_FELT.bulb})` }}>
       {COZY_LIGHT_SPOTS.map((p, i) => <i key={i} style={{ left: `${p.x}%`, top: `${p.y}%` }} />)}
     </span>
     <button type="button" className="s3-cozy__lamp" data-cozy-lamp={room.lamp ? "on" : "off"} aria-pressed={room.lamp} aria-label={copy.lamp} data-s3-tablet={lampTablet ? "" : undefined} data-s3-phone={lampPhone ? "" : undefined} data-s3-desktop={lampDesk ? "" : undefined}
@@ -80,7 +80,7 @@ export function CozyRoomTray({ lang, room, onChange }: { lang: "en" | "he"; room
     return () => { ro?.disconnect(); host.style.removeProperty("--s3-cozy-h"); };
   }, []);
   const TimeIcon = room.evening ? Sun : Moon;
-  return <div className="s3-tray s3-cozy" ref={tray} dir={lang === "he" ? "rtl" : "ltr"} role="group" aria-label={copy.tray} data-cozy-tray="" style={{ ["--s3-oak" as string]: `url(${STUDIO3_FELT.bench})` }}>
+  return <div className="s3-tray s3-cozy" ref={tray} dir={lang === "he" ? "rtl" : "ltr"} role="group" aria-label={copy.tray} data-cozy-tray="" style={{ ["--s3-oak" as string]: `url(${STUDIO3_ROOM_FELT.bench})` }}>
     <button type="button" className="s3-cozy__chip" data-cozy-chip="lamp" data-on={room.lamp || undefined} aria-pressed={room.lamp} onClick={() => onChange("lamp")}>{copy.lamp}<LampDesk size={20} aria-hidden="true" /></button>
     <button type="button" className="s3-cozy__chip" data-cozy-chip="lights" data-on={room.lights || undefined} aria-pressed={room.lights} onClick={() => onChange("lights")}>{copy.lights}<Sparkles size={20} aria-hidden="true" /></button>
     {/* The board's time chip names where it goes; it reads as chosen while the room is in the evening. */}

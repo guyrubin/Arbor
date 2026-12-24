@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { STUDIO3_FELT, type Studio3RoomId } from "../../../../lib/studio3Art";
+import { STUDIO3_ROOM_FELT, type Studio3RoomId } from "../../../../lib/studio3Art";
 
 /** One opening the sky shows through, on the plate (%). `r` rounds it (a round window); `mask`
  *  hides the posts between panes; each cloud is [top %, width %, seconds, head start 0-1]. */
@@ -24,7 +24,7 @@ export function RoomLife({ room }: { room: Studio3RoomId }) {
   return <span className="s3-life" aria-hidden="true" data-room-life={room}>
     {sky && <span className="s3-life__sky" style={{ left: `${sky.x}%`, top: `${sky.y}%`, width: `${sky.w}%`, height: `${sky.h}%`, borderRadius: sky.r, maskImage: sky.mask, WebkitMaskImage: sky.mask }}>
       {sky.clouds.map(([top, width, secs, at], i) => <span key={i} className="s3-life__lane" style={{ top: `${top}%`, "--s3-secs": `${secs}s`, "--s3-at": `${-secs * at}s`, "--s3-still": `${at * 100}%` } as CSSProperties}>
-        <img src={STUDIO3_FELT.cloud} alt="" draggable={false} decoding="async" style={{ width: `${width}%` }} />
+        <img src={STUDIO3_ROOM_FELT.cloud} alt="" draggable={false} decoding="async" style={{ width: `${width}%` }} />
       </span>)}
     </span>}
     {water && <span className="s3-life__water" style={{ left: `${water.x}%`, top: `${water.y}%`, width: `${water.w}%`, height: `${water.h}%` }}>

@@ -15,7 +15,7 @@ const K3V2 = "/visuals/studio-v2/kids3/rooms-v2";
 
 /** The felt pack (rooms): places and props rebuilt in needle felt and painted wood. No person, no
  *  character. Provenance: docs/design/kids-studio-felt-art-rooms.json. */
-const FELT = "/visuals/studio-v2/felt";
+const FELT_DIR = "/visuals/studio-v2/felt";
 
 /** Original coastal environments commissioned for the arcade (December 2026).
  * Generated without characters or text. Only the selected stage loads in full.
@@ -45,7 +45,7 @@ export interface Studio3Plate { src800: string; srcLarge: string; largeWidth: nu
 
 /** Each room's plate. Coordinates in studio3Rooms are percentages of this picture. */
 export const STUDIO3_ROOM_PLATES: Record<Studio3RoomId, Studio3Plate> = {
-  toybox: { src800: `${FELT}/toybox-room-800.webp`, srcLarge: `${FELT}/toybox-room.webp`, largeWidth: 1600, aspect: 1600 / 905 },
+  toybox: { src800: `${FELT_DIR}/toybox-room-800.webp`, srcLarge: `${FELT_DIR}/toybox-room.webp`, largeWidth: 1600, aspect: 1600 / 905 },
   story: { src800: `${K3V2}/story-room-800.webp`, srcLarge: `${K3V2}/story-room.webp`, largeWidth: 1600, aspect: 1600 / 893 },
   sound: { src800: `${K3V2}/sound-room-800.webp`, srcLarge: `${K3V2}/sound-room.webp`, largeWidth: 1600, aspect: 1600 / 893 },
   trail: { src800: `${K3V2}/trail-room-800.webp`, srcLarge: `${K3V2}/trail-room.webp`, largeWidth: 1600, aspect: 1600 / 893 },
@@ -134,7 +134,7 @@ export type Studio3SpriteId = keyof typeof STUDIO3_SPRITES;
 
 /** Chaos Garage: the shipped Wind-up Racer rover, drawn side-on without wheels, and its parts. */
 export const STUDIO3_GARAGE = {
-  plate: { src800: `${FELT}/garage-turntable-800.webp`, srcLarge: `${FELT}/garage-turntable.webp`, largeWidth: 1600 },
+  plate: { src800: `${FELT_DIR}/garage-turntable-800.webp`, srcLarge: `${FELT_DIR}/garage-turntable.webp`, largeWidth: 1600 },
   course: { src: `${K3}/chaos-run-course.webp`, src1000: `${K3}/chaos-run-course-1000.webp`, aspect: 2000 / 857 },
   rover: `${K3}/rover-side.webp`,
   wheels: { big: `${K3}/toy-wheel-big.webp`, small: `${K3}/toy-wheel-small.webp`, bouncy: `${K3}/toy-wheel-bouncy.webp` },
@@ -160,12 +160,29 @@ export const STUDIO3_COZY = {
 
 /** The rooms' handmade parts: the oak bench under the beat pads and the cozy controls, the stitched
  *  felt pads, Cozy World's wall shelf and little lights, and the cloud behind the windows. */
-export const STUDIO3_FELT = {
-  bench: `${FELT}/oak-bench.webp`,
-  pads: { rest: `${FELT}/beat-pad-cream.webp`, star: `${FELT}/beat-pad-amber.webp`, chimes: `${FELT}/beat-pad-violet.webp`, drum: `${FELT}/beat-pad-blue.webp` },
-  shelf: `${FELT}/cozy-shelf.webp`,
-  bulb: `${FELT}/string-bulb.webp`,
-  cloud: `${FELT}/cloud.webp`,
+export const STUDIO3_ROOM_FELT = {
+  bench: `${FELT_DIR}/oak-bench.webp`,
+  pads: { rest: `${FELT_DIR}/beat-pad-cream.webp`, star: `${FELT_DIR}/beat-pad-amber.webp`, chimes: `${FELT_DIR}/beat-pad-violet.webp`, drum: `${FELT_DIR}/beat-pad-blue.webp` },
+  shelf: `${FELT_DIR}/cozy-shelf.webp`,
+  bulb: `${FELT_DIR}/string-bulb.webp`,
+  cloud: `${FELT_DIR}/room-cloud.webp`,
+} as const;
+
+/** Wool Run (games/valley): two felt skies and the toys its ball of wool rolls past. Places and props
+ *  only. Provenance: docs/design/kids-studio-felt-art-wool.json. */
+export const STUDIO3_WOOL = {
+  sky: {
+    day: { src: `${FELT_DIR}/wool-day.webp`, src800: `${FELT_DIR}/wool-day-800.webp` },
+    evening: { src: `${FELT_DIR}/wool-eve.webp`, src800: `${FELT_DIR}/wool-eve-800.webp` },
+  },
+  card: `${FELT_DIR}/wool-card.webp`,
+  ball: `${FELT_DIR}/wool-ball.webp`, basket: `${FELT_DIR}/wool-basket.webp`, spool: `${FELT_DIR}/wool-spool.webp`,
+  hills: { green: `${FELT_DIR}/wool-hill-green.webp`, sage: `${FELT_DIR}/wool-hill-sage.webp` },
+  mushroom: `${FELT_DIR}/wool-mushroom.webp`, cloud: `${FELT_DIR}/wool-cloud.webp`, post: `${FELT_DIR}/wool-post.webp`,
+  sail: `${FELT_DIR}/wool-sail.webp`, stick: `${FELT_DIR}/wool-stick.webp`,
+  /** Six sewing buttons in a row. */
+  buttons: `${FELT_DIR}/wool-buttons.webp`,
+  meadow: `${FELT_DIR}/wool-meadow.webp`,
 } as const;
 
 /** A2-11 (Guy, 7 Dec 2026): Bottle Lab's glass shelf in the Toybox. Bottle Lab's own shipped
@@ -175,24 +192,6 @@ export const STUDIO3_GLASS_SHELF = {
   discs: (["clear", "sea", "amber", "rose"] as const).map((tint) => ({ tint, src: `/visuals/studio-v2/makers/bottle-lab-disc-${tint}-480.webp` })),
   /** width / height of each disc picture */
   aspect: 295 / 141,
-} as const;
-
-/** Wool Run (games/valley): two felt skies and the toys its ball of wool rolls past. Places and props
- *  only. Provenance: docs/design/kids-studio-felt-art-wool.json. */
-const FELT = "/visuals/studio-v2/felt";
-export const STUDIO3_WOOL = {
-  sky: {
-    day: { src: `${FELT}/wool-day.webp`, src800: `${FELT}/wool-day-800.webp` },
-    evening: { src: `${FELT}/wool-eve.webp`, src800: `${FELT}/wool-eve-800.webp` },
-  },
-  card: `${FELT}/wool-card.webp`,
-  ball: `${FELT}/wool-ball.webp`, basket: `${FELT}/wool-basket.webp`, spool: `${FELT}/wool-spool.webp`,
-  hills: { green: `${FELT}/wool-hill-green.webp`, sage: `${FELT}/wool-hill-sage.webp` },
-  mushroom: `${FELT}/wool-mushroom.webp`, cloud: `${FELT}/wool-cloud.webp`, post: `${FELT}/wool-post.webp`,
-  sail: `${FELT}/wool-sail.webp`, stick: `${FELT}/wool-stick.webp`,
-  /** Six sewing buttons in a row. */
-  buttons: `${FELT}/wool-buttons.webp`,
-  meadow: `${FELT}/wool-meadow.webp`,
 } as const;
 
 /** The valley the home stands in: the shipped v30 plate (tall crop on phones). */

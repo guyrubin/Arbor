@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { STUDIO3_FELT, STUDIO3_GARAGE, STUDIO3_GLASS_SHELF, STUDIO3_PORTALS, STUDIO3_ROOM_CAST, STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, STUDIO3_VALLEY, studio3Host } from "../../../../lib/studio3Art";
+import { STUDIO3_GARAGE, STUDIO3_GLASS_SHELF, STUDIO3_PORTALS, STUDIO3_ROOM_CAST, STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, STUDIO3_VALLEY, studio3Host } from "../../../../lib/studio3Art";
 import { STUDIO_GAME_SELECTION, STUDIO_MAKER_IDS, STUDIO_V2_WORLDS, studioActivity, studioActivityFits, studioMenuActivities } from "../studioCatalog";
 import { studioCopy } from "../studioCopy";
 import { studio3CastCopy } from "./studio3CastCopy";
@@ -14,6 +14,7 @@ import { studio3SpotSfx } from "./studio3Sfx";
 import { kidHebrewGendersChild } from "../../../../lib/kidHebrewGenderFree";
 import { STUDIO3_FLAG_KEY, resetStudio3FlagForTests, studio3FlagOn } from "./studio3Flag";
 import { restoredKidView, kidViewKey } from "../../KidModeOverlay";
+import { STUDIO3_ROOM_FELT } from "../../../../lib/studio3Art";
 
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -214,7 +215,7 @@ describe("Kids Studio 3.0 art: shipped files first, every path exists", () => {
     const record = JSON.parse(readFileSync(path.join(PUBLIC, "..", "..", "docs", "design", "kids-studio-felt-art-rooms.json"), "utf8"));
     expect(record.review.status).toBe("pending (Guy)");
     const used = [STUDIO3_ROOM_PLATES.toybox.src800, STUDIO3_ROOM_PLATES.toybox.srcLarge, STUDIO3_GARAGE.plate.src800, STUDIO3_GARAGE.plate.srcLarge,
-      STUDIO3_FELT.bench, STUDIO3_FELT.shelf, STUDIO3_FELT.bulb, STUDIO3_FELT.cloud, ...Object.values(STUDIO3_FELT.pads)];
+      STUDIO3_ROOM_FELT.bench, STUDIO3_ROOM_FELT.shelf, STUDIO3_ROOM_FELT.bulb, STUDIO3_ROOM_FELT.cloud, ...Object.values(STUDIO3_ROOM_FELT.pads)];
     expect(record.files.map((f: { path: string }) => f.path).sort()).toEqual([...used].sort());
     for (const f of record.files) {
       const bytes = readFileSync(path.join(PUBLIC, f.path));

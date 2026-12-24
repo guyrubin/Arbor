@@ -1,6 +1,6 @@
 /* KS-06 Sound Workshop (KS-05-Worlds, KS-Prototype): the beat tray under the room and the crew
    instruments hanging over it. The tray is the room's own oak bench, wall to wall, and the pads are
-   stitched felt squares (studio3Art STUDIO3_FELT, handed in as custom properties): cream at rest,
+   stitched felt squares (studio3Art STUDIO3_ROOM_FELT, handed in as custom properties): cream at rest,
    their instrument's own colour when on. Tokens for everything else (DESIGN.md §Kid register); the
    playhead is a graphite ring (the board's).
    The room above keeps its own layout; it only stops where the tray begins (--s3-beat-h). */

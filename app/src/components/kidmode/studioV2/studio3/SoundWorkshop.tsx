@@ -9,13 +9,13 @@ import {
   BEAT_ROWS, BEAT_START, BEAT_STEPS, BEAT_STEP_MS, BEAT_STOPPED, BEAT_TEMPOS, beatHits, beatStepMs, remixBeat, soundWorkshopCopy, toggleBeat,
   type BeatGrid, type BeatRow, type BeatTempo,
 } from "./soundWorkshopModel";
-import { STUDIO3_FELT } from "../../../../lib/studio3Art";
+import { STUDIO3_ROOM_FELT } from "../../../../lib/studio3Art";
 import "./soundWorkshop.css";
 
 /** The bench and its stitched pads (studio3Art), carried to soundWorkshop.css as custom properties. */
 const FELT = {
-  "--s3-oak": `url(${STUDIO3_FELT.bench})`, "--s3-pad": `url(${STUDIO3_FELT.pads.rest})`,
-  "--s3-pad-star": `url(${STUDIO3_FELT.pads.star})`, "--s3-pad-chimes": `url(${STUDIO3_FELT.pads.chimes})`, "--s3-pad-drum": `url(${STUDIO3_FELT.pads.drum})`,
+  "--s3-oak": `url(${STUDIO3_ROOM_FELT.bench})`, "--s3-pad": `url(${STUDIO3_ROOM_FELT.pads.rest})`,
+  "--s3-pad-star": `url(${STUDIO3_ROOM_FELT.pads.star})`, "--s3-pad-chimes": `url(${STUDIO3_ROOM_FELT.pads.chimes})`, "--s3-pad-drum": `url(${STUDIO3_ROOM_FELT.pads.drum})`,
 } as Record<string, string>;
 
 /** One crew instrument, cut from the shipped orbit-instruments-v2 sheet (top row at rest, bottom
