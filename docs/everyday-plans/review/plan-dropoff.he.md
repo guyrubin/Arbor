@@ -1,6 +1,6 @@
 # Review packet — `plan-dropoff` (HE)
 
-Generated from `app/src/lib/library/plans/patterns/` by `npm run plans:packet`. **Packet hash: `34a90beae7004259`** — the reviewer signs this hash for this language; the signature is recorded server-side (`PLANS_REVIEWED`), never here. Hebrew is AI-written: native review owed.
+Generated from `app/src/lib/library/plans/patterns/` by `npm run plans:packet`. **Packet hash: `060aaea012fa94d7`** — the reviewer signs this hash for this language; the signature is recorded server-side (`PLANS_REVIEWED`), never here. Hebrew is AI-written: native review owed.
 
 - Parent words (the door): בוכה בדלת של הגן או של בית הספר
 - The win the child says: הדלת נפתחת שוב
@@ -43,9 +43,9 @@ Generated from `app/src/lib/library/plans/patterns/` by `npm run plans:packet`. 
 | 29 | red line · fear-of-place | הילד או הילדה אומרים שמשהו בגן מפחיד או מכאיב להם. | `2e18f0de0e7c` |
 | 30 | parent panel · knows | ילד או ילדה שבוכים בדלת לא נצמדים סתם: פרידה ארוכה ולא ברורה משאירה את הגוף דרוך, ופרידה קצרה, קבועה, ואחריה האיסוף שהבטיחו מלמדת את הגוף שהדלת נפתחת שוב. התוכנית היא הפרידה, החפץ והחזרה, בסדר הזה. אם הילד או הילדה אומרים שמשהו בגן מפחיד או מכאיב להם, זו שאלה לצוות ולרופא שלכם קודם. | `fd6d64ed85a6` |
 | 31 | parent panel · why now | בין גיל שנתיים לשבע, רוב הילדים לומדים פרידה חדשה בתוך שבועיים כשהטקס לא משתנה והחזרה נשמרת. פרידה קצרה וצפויה היא תרגול הורי מבוסס התפתחות; להתעכב, לחמוק החוצה ולחזור לעוד חיבוק מקשים על הבוקר הבא. | `82046d7ea3c8` |
-| 32 | parent panel · tomorrow | בחרו הערב את מילות הפרידה ואמרו אותן לילד או לילדה לפני השינה. מחר בדלת: החיבוק, הכיף, המילים, וללכת. | `75fb2e997259` |
+| 32 | parent panel · tomorrow | הערב עברו יחד על הפרידה שבחרתם. מחר בדלת פעלו לפי השלב הראשון בתוכנית שלכם. | `7c1c0a4fc285` |
 | 33 | parent panel · ask after (m) | מה אנחנו עושים בדלת? | `874f3d0d2932` |
-| 34 | parent panel · together | קראו בערב שלפני, ותנו לילד או לילדה לעשות את הכיף על הדף. | `75d7ba09bc16` |
+| 34 | parent panel · together | קראו יחד את השלב הראשון והזמינו את הילד או הילדה להראות איך תיפרדו. | `686da405c64c` |
 | 35 | parent panel · source note | השלבים עוקבים אחרי עמוד AAP HealthyChildren על פרידה ואחרי גישת הצעדים המדורגים וההורה כמאמן מספרות תוכניות ההורים הציבורית (Rapee ואחרים). צורת הסיפור הולכת בעקבות מסורת הסיפור החברתי. זהו תרגול הורי מבוסס התפתחות; ילד שבמצוקה רוב היום, פוגע בעצמו או מדבר על כך שלא רוצה לחיות צריך את הרופא שלכם, לא תוכנית. | `84452877872c` |
 | 36 | parent panel · first week | הבקרים הראשונים לרוב רועשים יותר: הדמעות עלולות לבוא מהר יותר כשהפרידה קצרה. זה צפוי. שמרו על טקס זהה, לכו אחרי המילים, והיו בדלת בשעה שאמרתם. ספרו פרידות, לא דמעות. | `b586c82a101f` |
 | 37 | source · aap-separation | AAP HealthyChildren.org: הרגעת חרדת הפרידה של הילד — טקס פרידה קצר וקבוע, חפץ מעבר, כנות לגבי החזרה. | `e7e325a61f1b` |
@@ -101,6 +101,6 @@ Generated from `app/src/lib/library/plans/patterns/` by `npm run plans:packet`. 
 |---|---|
 | Pattern | `plan-dropoff` |
 | Language | HE |
-| Packet hash | `34a90beae7004259` |
+| Packet hash | `060aaea012fa94d7` |
 | Reviewer | _(name, licence, date — recorded server-side)_ |
 | Native editor (HE) | _(owed)_ |
