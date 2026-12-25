@@ -1,3 +1,4 @@
+import { reportSyncError } from "../lib/syncStore";
 import { acceptTodayAction as persistAcceptedTodayAction } from "../actionLoop/accept";
 import { ACTION_LOOP_WINDOW, commitLearnStep, learnWindowReady, type LearnActionRequest } from "../actionLoop/learnAction";
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo } from "react";
@@ -60,7 +61,7 @@ import { ageWindowMilestones, comparisonAgeMonths } from "../lib/milestoneData";
 import { observeMilestoneDoc, type ObserveOptions, type ObserveStatus } from "../lib/milestones/observe";
 import type { ShelfId } from "../lib/shelves/registry";
 import { hydrateMilestones } from "./milestoneHydration";
-import { completeObservation, isObservationAction, isUrgentOnboardingAction, activeActionFor, sortActionLoop, todayActionId, type ChildResponse, type HeldAnswer, type PlanStepRef } from "../actionLoop/model";
+import { withoutInferredOutcome, completeObservation, isObservationAction, isUrgentOnboardingAction, activeActionFor, sortActionLoop, todayActionId, type ChildResponse, type HeldAnswer, type PlanStepRef } from "../actionLoop/model";
 import { planStepStatusAfter } from "../lib/plans";
 import { withFocusGoal } from "../practice/goalBuilder";
 import { applyRoutineStep, foldRoutineOfflineTicks, routineIdOfPlan, type RoutineStepRef, type RoutineStepResult } from "../lib/routineTemplates";
@@ -505,7 +506,7 @@ function useArborState() {
     [playLogCol.items]
   );
   const donePlayIds = useMemo(() => playLogs.map((p) => p.activityId), [playLogs]);
-  const actionLoop = useMemo(() => sortActionLoop(actionLoopCol.items.filter((entry) => !isUrgentOnboardingAction(entry))), [actionLoopCol.items]);
+  const actionLoop = useMemo(() => sortActionLoop(actionLoopCol.items.filter((entry) => !isUrgentOnboardingAction(entry)).map(withoutInferredOutcome)), [actionLoopCol.items]);
   const activeTodayAction = useMemo(
     () => activeActionFor(actionLoop, todayActionId(childProfile.id)),
     [actionLoop, childProfile.id]
@@ -566,11 +567,42 @@ function useArborState() {
   // B-TODAY-15: `via` = where the outcome was rated (the step card or the
   // carry-over ask); the event carries via + daysLate (ids/enums/counts only).
   // B-ASKJB-33: a hard-moment row also stores `held` (the two-tap ask).
-  const saveTodayOutcome = async (id: string, outcome: ActionOutcome, via: TodayOutcomeVia = "card", held?: HeldAnswer, options?: Pick<ChildWriteOptions, "awaitServer" | "offline">) => {
+  const saveTodayOutcome = async (id: string, outcome: ActionOutcome | "did" | undefined, via: TodayOutcomeVia = "card", held?: HeldAnswer, options?: Pick<ChildWriteOptions, "awaitServer" | "offline">) => {
     const item = actionLoop.find((entry) => entry.id === id);
     if (!item) throw new Error("The selected action is no longer available");
     if (isObservationAction(item)) throw new Error("Observations record a moment, not an efficacy outcome");
-    await actionLoopCol.upsert({ ...item, status: "completed", outcome, outcomeAt: new Date().toISOString(), ...(held ? { held } : {}) }, options);
+    if (held || outcome === "did") {
+      if (held && item.source !== "hard-moment") throw new Error("Not a hard moment");
+      const { outcome: _old, ...facts } = item;
+      const { planId, phaseIdx, stepIdx } = item;
+      const linked = outcome === "did" && item.source === "plan" && planId && phaseIdx !== undefined && stepIdx !== undefined;
+      const original = linked ? actionPlans.find(p => p.id === planId)?.phases[phaseIdx]?.steps[stepIdx] : undefined;
+      // A queued action may be rejected. Update only the same, still-current step
+      // after acknowledgement. A stale or missing plan leaves the action standalone.
+      const advance = async () => {
+        if (!original || !planId || phaseIdx === undefined || stepIdx === undefined || (plansCol.remote && typeof navigator !== "undefined" && navigator.onLine === false)) return;
+        await plansCol.transact(planId, stored => {
+          const step = stored?.phases[phaseIdx]?.steps[stepIdx];
+          if (!stored || !step || routineIdOfPlan(stored) !== null || step.text !== original.text ||
+              step.completed || step.status !== original.status) return { result: false };
+          const phases = stored.phases.map((ph, i) => i !== phaseIdx ? ph : { ...ph,
+            steps: ph.steps.map((st, j) => j === stepIdx ? { ...st, completed: true, status: "done" as const } : st) });
+          return { write: { ...stored, phases }, result: true };
+        });
+      };
+      let queued = false;
+      const callbacks = options?.offline;
+      const offline = callbacks && original ? { ...callbacks,
+        onQueued: () => { queued = true; callbacks.onQueued(); },
+        onSynced: () => { callbacks.onSynced?.(); void advance().catch(() => reportSyncError("actionPlans:write", childProfile.id)); },
+      } : callbacks;
+      await actionLoopCol.upsert({ ...facts, status: "completed", outcomeAt: new Date().toISOString(),
+        adultAction: held === "no" ? "unknown" : "followed", ...(held ? { held } : {}) }, original ? { awaitServer: true, offline } : options);
+      if (!queued && original) await advance().catch(() => reportSyncError("actionPlans:write", childProfile.id));
+      return;
+    }
+    if (!outcome) throw new Error("Missing answer");
+    await actionLoopCol.upsert({ ...item, status: "completed", outcome, outcomeAt: new Date().toISOString() }, options);
     // B-ASKJB-26: a plan step's outcome moves the step — helped → done (the
     // next step becomes today's), somewhat → in progress (kept, next offered),
     // not_today → unchanged (tomorrow's step).

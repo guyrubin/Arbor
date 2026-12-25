@@ -263,7 +263,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
     scrollQuestionIntoMain(stepTitle.current);
   }, [requestedOpen, observeId]);
   const talk = (prompt?: string) => onTalkOpen ? onTalkOpen(prompt) : seedCoach({ prompt: prompt ?? "", source: "companion-now" });
-  const saveOutcome = async (outcome: "helped" | "not_today" | { whatHappened: string }) => {
+  const saveOutcome = async (outcome: "did" | "helped" | "not_today" | { whatHappened: string }) => {
     const target = retryAction?.scope === scopeLease ? retryAction.action : action;
     if (!target || savingAction.current.has(target.id) || completedAction.current.has(target.id) || currentOutcomeScope.current !== scopeLease || !outcomeMounted.current) return;
     const isObservation = isObservationAction(target);
@@ -668,7 +668,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
           </form>)}
           {!observation && !receipt && <div className="now-lead-actions now-followup" role="group" aria-labelledby={`${id}-followup`}>
             <p id={`${id}-followup`} className="now-followup-q"><Icon name="nightlight" size={18} />{copy.outcomes}</p>
-            <PrimaryMove type="button" className="companion-primary" disabled={saving} onClick={() => void saveOutcome("helped")}><Icon name="check" size={19} />{saving ? copy.saving : copy.done}</PrimaryMove>
+            <PrimaryMove type="button" className="companion-primary" disabled={saving} onClick={() => void saveOutcome("did")}><Icon name="check" size={19} />{saving ? copy.saving : copy.done}</PrimaryMove>
             <button type="button" className="companion-secondary" disabled={saving} aria-pressed={notYetFor === chosen.id} onClick={() => setNotYetFor(chosen.id)}>{copy.haventTried}</button>
           </div>}
           {!observation && !receipt && <button type="button" className="companion-text-button" disabled={saving} onClick={() => void saveOutcome("not_today")}>{copy.notToday}</button>}

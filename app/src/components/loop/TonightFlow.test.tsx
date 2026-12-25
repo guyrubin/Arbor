@@ -191,7 +191,8 @@ describe("the evening after 'Did it' asks the LIVE question (P5-LOOP critic c2 r
   it("the outcome chips are the answer row: min-h-12, clay-dim fill, clay-deep ink — heavier than 'Next'", () => {
     const did = render(1, "en", { doseAnswer: "did" });
     const chips = did.match(/<button[^>]*data-outcome="[^"]+"[^>]*>/g) ?? [];
-    expect(chips).toHaveLength(2);
+    expect(chips).toHaveLength(4);
+    for (const impact of ["easier", "same", "harder", "unsure"]) expect(did).toContain(`data-outcome="${impact}"`);
     for (const c of chips) {
       expect(c).toContain("min-h-12");
       expect(c).toContain("background:var(--arbor-clay-dim)");

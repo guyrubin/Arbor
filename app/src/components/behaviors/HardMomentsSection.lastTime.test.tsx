@@ -62,9 +62,9 @@ describe("B-ASKJB-33 — which answer feeds 'last time'", () => {
     expect(rowIsCard(row({ recommendation: "something else" }), tantrum)).toBe(false);
   });
 
-  it("held → the ledger outcome every reader already knows", () => {
-    expect(heldOutcome("yes")).toBe("helped");
-    expect(heldOutcome("no")).toBe("not_today");
+  it("holding a plan never implies efficacy or a skip", () => {
+    expect(heldOutcome("yes")).toBeUndefined();
+    expect(heldOutcome("no")).toBeUndefined();
   });
 });
 
@@ -136,8 +136,8 @@ describe("B-ASKJB-33 — the two-tap ask", () => {
     const [yes, no] = walk(el).filter((e) => e.type === "button");
     (yes.props.onClick as () => void)();
     (no.props.onClick as () => void)();
-    expect(harness.recordTodayOutcome).toHaveBeenNthCalledWith(1, "today.c1.2026-10-01", "helped", "card", "yes");
-    expect(harness.recordTodayOutcome).toHaveBeenNthCalledWith(2, "today.c1.2026-10-01", "not_today", "card", "no");
+    expect(harness.recordTodayOutcome).toHaveBeenNthCalledWith(1, "today.c1.2026-10-01", undefined, "card", "yes");
+    expect(harness.recordTodayOutcome).toHaveBeenNthCalledWith(2, "today.c1.2026-10-01", undefined, "card", "no");
   });
 
   it("Today's step card and the carry-over line use the two-tap ask for hard-moment steps (source pin)", () => {

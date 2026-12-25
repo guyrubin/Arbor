@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Icon from "../ui/Icon";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
+import { readAttempt } from "../../actionLoop/model";
 import { useArbor } from "../../context/ArborContext";
 import { useProfileOptional } from "../../context/ProfileContext";
 import { goToRoute } from "../../hooks/useHashQuery";
@@ -86,7 +87,15 @@ function WeekPage({ fw, phone, range, setRange }: { fw: FamilyWeek; phone: boole
   const lang: Lang = uiLang === "he" ? "he" : "en";
   const c = WEEK_COPY[lang];
   const { model, children, meUid, now } = fw;
-  const { childProfile } = useArbor();
+  const { childProfile, actionLoop, actionLoopConfirmed } = useArbor();
+  const from = new Date(model.weekStartMs);
+  if (range === "month") from.setDate(from.getDate() - 21);
+  // Only the current child's confirmed ledger. No sibling rollup or inferred benefit.
+  const reports = actionLoopConfirmed ? (actionLoop ?? []).filter(row => {
+    const time = Date.parse(row.outcomeAt ?? row.acceptedAt);
+    return row.status === "completed" && (row.held || row.adultAction || row.familyImpact || row.childResponse || row.triedIt)
+      && time >= from.getTime() && time <= now.getTime();
+  }) : [];
   const profileCtx = useProfileOptional();
   const { user } = useAuth();
   const page = useRef<HTMLDivElement>(null);
@@ -351,6 +360,23 @@ function WeekPage({ fw, phone, range, setRange }: { fw: FamilyWeek; phone: boole
         <span className="wk14-brief-label">{c.briefLabel}</span>
       </p>
 
+      {reports.length > 0 && <details className="wk14-card" data-testid="week-attempts">
+        <summary>{lang === "he" ? "מה ניסיתם ומה קרה" : "What you tried and what happened"} · <bdi>{childProfile.name}</bdi></summary>
+        {reports.map(row => {
+          const { adult, child, impact } = readAttempt(row);
+          const he = lang === "he";
+          return <div key={row.id} className="mt-3">
+            <b>{shortDay(Date.parse(row.outcomeAt ?? row.acceptedAt), lang)}</b> · <bdi>{row.recommendation}</bdi>
+            {adult === "unknown" && row.triedIt === "did" && <p>{he ? "ניסיתם את הפעילות." : "You tried the activity."}</p>}
+            {adult !== "unknown" && <p>{(he ? { followed: "פעלתם לפי התוכנית", adapted: "שיניתם את הצעד", skipped: "דילגתם" } :
+              { followed: "You followed the plan.", adapted: "You adapted it.", skipped: "You skipped it." })[adult]}</p>}
+            {child !== "unknown" && <p>{(he ? { calmer: "התגובה הייתה רגועה יותר", same: "התגובה לא השתנתה", harder: "היה קשה יותר לילד או לילדה" } :
+              { calmer: "Your child seemed calmer.", same: "Your child responded the same way.", harder: "It seemed harder for your child." })[child]}</p>}
+            {impact && <p>{(he ? { easier: "למשפחה היה קל יותר", same: "למשפחה לא היה שינוי", harder: "למשפחה היה קשה יותר", unsure: "לא בטוחים איך היה למשפחה" } :
+              { easier: "Easier for your family.", same: "No change for your family.", harder: "Harder for your family.", unsure: "Unsure how it went for your family." })[impact]}</p>}
+          </div>;
+        })}
+      </details>}
       <section className="wk14-places" aria-labelledby="week-places-title" data-testid="week-places">
         <div className="wk14-placeshead">
           <h2 id="week-places-title" className="kicker wk14-hd wk14-hd-plain"><i aria-hidden="true" />{c.placesTitle(c.placesWhen[range])}</h2>

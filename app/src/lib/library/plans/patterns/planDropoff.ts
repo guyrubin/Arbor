@@ -93,6 +93,10 @@ export const PLAN_DROPOFF: PatternDef = {
         "שלב ראשון: כל {time}, בדלת, אנחנו עושים את הפרידה שלנו: חיבוק, כיף, ואותן מילים. הפרידה שלנו קצרה ואותו דבר, ואז המבוגר שלי הולך.",
       ),
       parentLine: L("The same short goodbye every {time}: a hug, a high five, the same sentence; then leave, without coming back for one more.", "אותה פרידה קצרה כל {time}: חיבוק, כיף, אותו משפט; ואז ללכת, בלי לחזור לעוד אחד."),
+      firstStepGuidance: {
+        tomorrow: L("Choose the goodbye words tonight and say them to your child before bed. Tomorrow at the door: the hug, the high five, the words, and go.", "בחרו הערב את מילות הפרידה ואמרו אותן לילד או לילדה לפני השינה. מחר בדלת: החיבוק, הכיף, המילים, וללכת."),
+        together: L("Read it the evening before, and let your child do the high five on the page.", "קראו בערב שלפני, ותנו לילד או לילדה לעשות את הכיף על הדף."),
+      },
       defaultTime: "morning",
       pose: "hold-hand",
       art: { plateId: "PD5", slot: atDoor, phoneCrop: 0.5 },
@@ -106,6 +110,10 @@ export const PLAN_DROPOFF: PatternDef = {
         "שלב ראשון: כל {time}, בדלת, המבוגר שלי שם נשיקה בכף היד שלי ואני סוגר או סוגרת עליה את האצבעות. אותה נשיקה, אותן מילים, ואז המבוגר שלי הולך.",
       ),
       parentLine: L("A kiss pressed into the palm, the same sentence, then leave. The hand keeps the kiss all morning.", "נשיקה בכף היד, אותו משפט, ואז ללכת. היד שומרת את הנשיקה כל הבוקר."),
+      firstStepGuidance: {
+        tomorrow: L("Tonight, choose your goodbye words together. Tomorrow at the door, give your child a kiss in the palm, say those words and go.", "הערב בחרו יחד את מילות הפרידה. מחר בדלת תנו לילד או לילדה נשיקה בכף היד, אמרו את המילים שבחרתם ולכו."),
+        together: L("As you read step one, invite your child to show how their fingers close around the kiss in their palm.", "כשאתם קוראים את השלב הראשון, הזמינו את הילד או הילדה להראות איך סוגרים את האצבעות סביב הנשיקה בכף היד."),
+      },
       defaultTime: "morning",
       pose: "hold-hand",
       art: { plateId: "PD5", slot: atDoor, phoneCrop: 0.5 },
@@ -165,9 +173,9 @@ export const PLAN_DROPOFF: PatternDef = {
       "Between two and seven, most children learn a new goodbye within two weeks when the ritual does not change and the return is kept. A short, predictable goodbye is a developmentally informed parent practice; lingering, sneaking out and coming back for one more hug all make the next morning harder.",
       "בין גיל שנתיים לשבע, רוב הילדים לומדים פרידה חדשה בתוך שבועיים כשהטקס לא משתנה והחזרה נשמרת. פרידה קצרה וצפויה היא תרגול הורי מבוסס התפתחות; להתעכב, לחמוק החוצה ולחזור לעוד חיבוק מקשים על הבוקר הבא.",
     ),
-    tomorrow: L("Choose the goodbye words tonight and say them to your child before bed. Tomorrow at the door: the hug, the high five, the words, and go.", "בחרו הערב את מילות הפרידה ואמרו אותן לילד או לילדה לפני השינה. מחר בדלת: החיבוק, הכיף, המילים, וללכת."),
+    tomorrow: L("Tonight, go over the goodbye you chose. Tomorrow at the door, follow step one of your plan.", "הערב עברו יחד על הפרידה שבחרתם. מחר בדלת פעלו לפי השלב הראשון בתוכנית שלכם."),
     askAfter: mf("What do we do at the door?", "מה אנחנו עושים בדלת?", "מה אנחנו עושים בדלת?"),
-    together: L("Read it the evening before, and let your child do the high five on the page.", "קראו בערב שלפני, ותנו לילד או לילדה לעשות את הכיף על הדף."),
+    together: L("Read the first step together and invite your child to show you how you will say goodbye.", "קראו יחד את השלב הראשון והזמינו את הילד או הילדה להראות איך תיפרדו."),
     sourceNote: L(
       "The steps follow the AAP HealthyChildren page on separation and the graded-steps, parent-as-coach approach of the public parent programme literature (Rapee et al.). The story form follows the social-story tradition. It is a developmentally informed parent practice; a child who is distressed most of the day, hurts themself or speaks of not wanting to live needs your doctor, not a plan.",
       "השלבים עוקבים אחרי עמוד AAP HealthyChildren על פרידה ואחרי גישת הצעדים המדורגים וההורה כמאמן מספרות תוכניות ההורים הציבורית (Rapee ואחרים). צורת הסיפור הולכת בעקבות מסורת הסיפור החברתי. זהו תרגול הורי מבוסס התפתחות; ילד שבמצוקה רוב היום, פוגע בעצמו או מדבר על כך שלא רוצה לחיות צריך את הרופא שלכם, לא תוכנית.",

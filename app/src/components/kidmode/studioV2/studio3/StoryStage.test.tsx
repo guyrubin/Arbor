@@ -6,14 +6,14 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const h = vi.hoisted(() => ({ lang: "en" as "en" | "he", age: 4 }));
+const h = vi.hoisted(() => ({ lang: "en" as "en" | "he", age: 4, owner: "local-sandbox" as string | null }));
 vi.mock("../../../../context/ArborContext", () => ({ useArbor: () => ({ childProfile: { id: "kid", name: "Dylan Example", gender: "boy", age: h.age, birthDate: new Date(Date.UTC(2026 - h.age, 0, 1)).toISOString().slice(0, 10), languages: ["English"] } }) }));
 vi.mock("../../../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: h.lang, t: (k: string) => k }) }));
 vi.mock("../../audio/kidAudio", () => ({ kidSfx: () => undefined, kidSay: () => 0, useKidReadAloudMuted: () => false, onKidHush: () => () => {}, kidHush: () => undefined }));
 vi.mock("../../audio/kidMusic", () => ({ kidMusicPlay: () => undefined, kidMusicStop: () => undefined }));
 
 import StoryStage, { showReduce, STORY_STAGE_BOAT, STORY_STAGE_WATCH } from "./StoryStage";
-import { STAGE_START, encodeStageDraft, stageReadingOrder, stageReduce, stageWithBook, stageWithMoment, stageWithScene, storyStageCopy, type StageState } from "./storyStageModel";
+import { STAGE_START, encodeStageDraft, writeStageDraft, stageReadingOrder, stageReduce, stageWithBook, stageWithMoment, stageWithScene, storyStageCopy, type StageState } from "./storyStageModel";
 import { FOREST_STORIES } from "../games/adventures/forestStories";
 import { STUDIO3_CAST, STUDIO3_STAGE, studio3Host } from "../../../../lib/studio3Art";
 import { originWords } from "./studio3Origin";
@@ -25,9 +25,9 @@ const noop = () => {};
 /** `null`: no initial stage (the child's saved one, or empty); `books: false`: no books door;
  *  `fromBooks`: the child arrived from My books; `back`: the real origin's Back words. */
 const render = (initial: StageState | null = STAGE_START, { books = true, fromBooks = true, back = undefined as string | undefined, book = false, bookTitle = undefined as string | undefined } = {}) =>
-  renderToStaticMarkup(<StoryStage onActivity={noop} onBooks={books ? noop : undefined} fromBooks={fromBooks} onBook={book ? noop : undefined} bookTitle={bookTitle} back={back ? { label: back, onBack: noop } : undefined} initial={initial ?? undefined} />);
+  renderToStaticMarkup(<StoryStage ownerUid={h.owner} onActivity={noop} onBooks={books ? noop : undefined} fromBooks={fromBooks} onBook={book ? noop : undefined} bookTitle={bookTitle} back={back ? { label: back, onBack: noop } : undefined} initial={initial ?? undefined} />);
 
-beforeEach(() => { h.lang = "en"; h.age = 4; });
+beforeEach(() => { h.lang = "en"; h.age = 4; h.owner = "local-sandbox"; });
 
 describe("StoryStage render", () => {
   it("lets a child revisit the last line without undoing their set or replaying the curtain", () => {
@@ -147,6 +147,29 @@ describe("StoryStage render", () => {
       expect(html).toContain(storyStageCopy(lang).say.again);
       expect(html).not.toContain(storyStageCopy(lang).say.place);
     }
+  });
+  it.each(["en", "he"] as const)("isolates an acted scene across accounts in %s", (lang) => {
+    h.lang = lang;
+    const store = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => { store.set(k, v); },
+    });
+    try {
+      h.owner = "family.a";
+      const left = stageWithScene(STAGE_START, { story: "new-path", action: "help" });
+      writeStageDraft("kid", left, h.owner);
+      expect(render(null)).toContain('data-stage-prop="map"');
+      h.owner = "family.b";
+      expect(render(null)).toContain('data-studio3-stage="empty"');
+      writeStageDraft("kid", stageWithMoment(STAGE_START, "boat"), h.owner);
+      expect(render(null)).toContain('data-stage-prop="boat"');
+      h.owner = null;
+      expect(render(null)).toContain('data-studio3-stage="empty"');
+      h.owner = "family.a";
+      expect(render(null)).toContain('data-stage-prop="map"');
+      expect(render(null)).not.toContain('data-stage-prop="boat"');
+    } finally { vi.unstubAllGlobals(); }
   });
   it("comes back to the stage the child left (this tab's draft), saying so", () => {
     const left = [{ type: "pick", prop: "map" }, { type: "place", spot: 2 }].reduce((a, x) => stageReduce(a, x as never), STAGE_START);

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isChildScopedKey } from "../../../../lib/childLocalState";
 import { findBannedKidCopy } from "../../../../lib/comicCopyFirewall";
 import {
   STAGE_PROPS, STAGE_PROP_CELL, STAGE_SPOTS, STAGE_START, canUndo, decodeStageDraft, encodeStageDraft, isOnStage, readStageDraft, stageFull, stageLines, stagePhase,
@@ -198,6 +199,29 @@ describe("Story Stage: the stage the child left is the stage they come back to",
   it("ignores an old or broken value", () => {
     for (const raw of [null, "", "{", "[]", JSON.stringify({ placed: ["plant"] }), JSON.stringify({ placed: ["plant", "plant", null] }), JSON.stringify({ placed: ["moon", null, null] })]) expect(decodeStageDraft(raw), String(raw)).toBeNull();
     expect(decodeStageDraft(JSON.stringify({ placed: [null, "map", null], history: [{ spot: 9, prev: null }, "x", { spot: 1, prev: null }] }))!.history).toEqual([{ spot: 1, prev: null }]);
+  });
+  it("keeps the account boundary through pick, place, undo, interrupted auth and child erasure", () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => { store.set(k, v); },
+    });
+    try {
+      const played = stageReduce(stageReduce(STAGE_START, { type: "pick", prop: "map" }), { type: "place", spot: 1 });
+      writeStageDraft("kid", played); // previous unscoped sandbox data
+      expect(readStageDraft("kid", "owner.a")).toBeNull();
+      writeStageDraft("kid", played, "owner.a");
+      expect(readStageDraft("kid", "owner%2Ea")).toBeNull();
+      expect(readStageDraft("kid-other", "owner.a")).toBeNull();
+      expect(readStageDraft("kid", null)).toBeNull();
+      writeStageDraft("kid", STAGE_START, null);
+      expect(store.size).toBe(2);
+      const restored = readStageDraft("kid", "owner.a")!;
+      expect(restored.placed[1]).toBe("map");
+      expect(stageReduce(restored, { type: "undo" }).placed[1]).toBeNull();
+      expect([...store.keys()].every(k => isChildScopedKey(k, "kid"))).toBe(true);
+      expect([...store.keys()].some(k => isChildScopedKey(k, "a"))).toBe(false);
+    } finally { vi.unstubAllGlobals(); }
   });
   it("round-trips through this tab's storage, per child", () => {
     const store = new Map<string, string>();

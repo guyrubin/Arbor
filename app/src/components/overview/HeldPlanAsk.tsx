@@ -10,7 +10,7 @@ export const CHILD_RESPONSES: readonly ChildResponse[] = ["calmer", "same", "har
 
 /** Which question a hard-moment row is on: the adult's, the child's, or done. */
 export function heldStage(row: Pick<ActionLoopEntry, "status" | "outcome" | "held" | "childResponse">): "held" | "child" | "done" {
-  if (row.status !== "completed" || !row.outcome) return "held";
+  if (row.status !== "completed" || (!row.outcome && !row.held)) return "held";
   if (row.held && !row.childResponse) return "child";
   return "done";
 }
@@ -20,9 +20,7 @@ export function heldStage(row: Pick<ActionLoopEntry, "status" | "outcome" | "hel
  * asked (Today's step card and the carry-over line): two taps instead of
  * "Did it help?".
  *   1. "Did you manage to hold the plan calmly?  Yes · Not this time" —
- *      the adult's part; ONLY this answer feeds "Last time, this helped".
- *      It writes the ledger outcome (yes → helped, not this time → not today)
- *      so plans, What changed and the focus loop read it as before.
+ *      the adult's part only. Neither answer establishes family benefit.
  *   2. "And {name}?  Calmer · Same · Harder" — stored for the visit packet.
  * One neutral treatment for every answer (colour-coding would grade the day).
  * Clinical review line: the wording of both questions.

@@ -375,14 +375,22 @@ export const stageKitProps = (s: StageState): StagePropId[] => s.placed.filter(i
 
 /* ── the stage the child left (device-local, this tab only) ─────────────────────────────────
  * "Make a puppet", "Watch a story" and "Back to the books" leave the stage; coming back finds it
- * as it was. Like the garage's draft: sessionStorage, keyed by the child, never synced and never
+ * as it was. Like the garage's draft: sessionStorage, keyed by owner and child, never synced and never
  * a creation (nothing to export). It is still about one child, so the key carries the child id as
  * its own dot segment and erasing that child removes it (lib/childLocalState sweeps both storages;
  * childLocalState.test.ts pins this key and the garage's). Only the placed props and their Undo
  * history are kept, with the book moment on the stage and the Story Theater scene (which story and
  * which kind way, to replay it: never a count); a show or a lifted prop is not. The same key
  * carries a moment or a scene into the stage (A2-09 joins), so no new store is added. */
-const draftKey = (childId: string) => `arbor.kids.stageDraft.${childId}`;
+// Keep the child as a whole dot segment so the existing erasure sweep still works.
+// Only synthetic sandbox fixtures use the original key. A signed-in owner must
+// never adopt a legacy draft whose originating account cannot be established.
+function draftKey(childId: string, ownerUid: string | null): string | null {
+  if (!childId || !ownerUid) return null;
+  if (ownerUid === "local-sandbox") return `arbor.kids.stageDraft.${childId}`;
+  const owner = encodeURIComponent(ownerUid).replace(/\./g, "%2E");
+  return `arbor.kids.stageDraftV2.owner-${owner}.${childId}`;
+}
 const isProp = (p: unknown): p is StagePropId => typeof p === "string" && (STAGE_PROPS as readonly string[]).includes(p);
 const isMoment = (p: unknown): p is StageMomentProp => typeof p === "string" && (STAGE_MOMENTS as readonly string[]).includes(p);
 
@@ -411,12 +419,18 @@ export function encodeStageDraft(s: StageState): string {
   const arrive = s.last === "moment" || s.last === "scene" || s.last === "book" ? s.last : undefined;
   return JSON.stringify({ placed: s.placed, history: s.history, ...(s.moment ? { moment: s.moment } : {}), ...(s.rider && s.moment === "boat" ? { rider: s.rider } : {}), ...(s.scene ? { scene: s.scene } : {}), ...(arrive ? { arrive } : {}) });
 }
-export function readStageDraft(childId: string): StageState | null {
-  try { return decodeStageDraft(typeof sessionStorage === "undefined" ? null : sessionStorage.getItem(draftKey(childId))); } catch { return null; }
+export function readStageDraft(childId: string, ownerUid: string | null = "local-sandbox"): StageState | null {
+  try {
+    const key = draftKey(childId, ownerUid);
+    return key && typeof sessionStorage !== "undefined" ? decodeStageDraft(sessionStorage.getItem(key)) : null;
+  } catch { return null; }
 }
 /** The stage as it is left: an arrival's greeting is said once, so coming back again finds the
  *  stage "as you left it" (the plain back line), not the arrival line a second time. */
 export const settledStage = (s: StageState): StageState => (s.last === "moment" || s.last === "scene" || s.last === "book" ? { ...s, last: "back" } : s);
-export function writeStageDraft(childId: string, s: StageState): void {
-  try { if (typeof sessionStorage !== "undefined") sessionStorage.setItem(draftKey(childId), encodeStageDraft(s)); } catch { /* storage unavailable: the stage lives for this view */ }
+export function writeStageDraft(childId: string, s: StageState, ownerUid: string | null = "local-sandbox"): void {
+  try {
+    const key = draftKey(childId, ownerUid);
+    if (key && typeof sessionStorage !== "undefined") sessionStorage.setItem(key, encodeStageDraft(s));
+  } catch { /* storage unavailable: the stage lives for this view */ }
 }

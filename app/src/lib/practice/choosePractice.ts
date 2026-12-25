@@ -332,6 +332,7 @@ export function practiceDoseEntry(
     ...(pick.milestone ? { milestoneId: pick.milestone.id } : {}),
     shelf: pick.shelf,
     ...(pick.programId ? { programId: pick.programId } : {}),
+    adultAction: answer === "not_today" ? "skipped" : "followed",
     ...(answer === "not_today" ? { outcome: "not_today" as const, outcomeAt: iso } : {}),
   };
 }

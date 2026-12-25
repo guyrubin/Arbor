@@ -18,6 +18,7 @@
  * reads and to Ask Arbor with the date prefilled (never sent).
  */
 import React from "react";
+import { DepartureCheck } from "./DepartureCheck";
 import type { FamilyPlanApi } from "../../hooks/useFamilyPlan";
 import { routeHash } from "../../lib/routes";
 import { boardColumns, boardCounts, boardScope, boardSelection, commitmentSteps, BOARD_STATUSES, type BoardCard, type BoardColumn, type BoardGrouping, type BoardStatus } from "../../lib/familyPlan/board";
@@ -351,9 +352,10 @@ function Inspector({ item, plan, lang, c, kids, identity, stamp, isPrimary, clas
       )}
 
 
+      {open && !item.pendingChange && <DepartureCheck key={JSON.stringify([plan.me.uid, item.id, item.version, lang])} lang={lang} ask={onAskArbor} />}
       <section className="fb-sec fb-conn" aria-labelledby="fb-conn-h">
         <h3 className="fw-hd" id="fb-conn-h">{b.connectedTitle}</h3>
-        <button type="button" className="fb-ask" onClick={() => onAskArbor(b.askPrompt(item.title, whenLabel(item, lang), standLine))} data-testid="family-board-ask">
+        <button type="button" className="fb-ask" onClick={() => onAskArbor(item.pendingChange ? (lang === "he" ? "יש שינוי שעדיין לא אושר. מה צריך לברר לפני שמחליטים על שעה ומי אחראי?" : "A change is awaiting review. What should we check before confirming the time and who is responsible?") : b.askPrompt(item.title, whenLabel(item, lang), standLine))} data-testid="family-board-ask">
           <Icon name="auto_awesome" size={18} />
           <span><b>{b.askArbor}</b><small>{b.askArborHint}</small></span>
         </button>

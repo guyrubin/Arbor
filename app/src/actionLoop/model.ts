@@ -82,8 +82,10 @@ export interface ActionLoopEntry {
    *  never a count or a rating of the child; `reflection` stays unset. */
   sayBack?: "yes" | "not_today";
   /** B-ASKJB-33: a `hard-moment` row's two-tap ask — did the adult hold the
-   *  plan calmly (feeds "Last time, this helped"), and how the child was
+   *  plan calmly, and how the child was
    *  (kept for the visit packet). The parent's own read, never a score. */
+  adultAction?: AdultAction;
+  familyImpact?: FamilyImpact;
   held?: HeldAnswer;
   childResponse?: ChildResponse;
   /** B-LOOP-09: a `practice` row (one per day, id `practice.<child>.<day>`)
@@ -156,10 +158,35 @@ export function completeObservation(entry: ActionLoopEntry, words: string, at = 
 
 export type HeldAnswer = "yes" | "no";
 export type ChildResponse = "calmer" | "same" | "harder";
-/** "Held the plan" → the ledger's outcome enum, so every existing reader
- *  (plan steps, What changed, the focus loop) keeps working. */
-export function heldOutcome(held: HeldAnswer): ActionOutcome {
-  return held === "yes" ? "helped" : "not_today";
+export type AdultAction = "followed" | "adapted" | "skipped" | "unknown";
+export const FAMILY_IMPACTS = ["easier", "same", "harder", "unsure"] as const;
+export type FamilyImpact = typeof FAMILY_IMPACTS[number];
+
+/** A2-15. Neither answer to “did you keep calm?” establishes efficacy or a skipped attempt. */
+export function heldOutcome(_held: HeldAnswer): undefined {
+  return undefined;
+}
+
+/** Preserve the source record. Suppress legacy synthetic outcomes at the read boundary. */
+export function readAttempt(row: ActionLoopEntry) {
+  const adult: AdultAction = row.adultAction ?? (row.held === "yes" ? "followed" :
+    row.held === "no" ? "unknown" : row.outcome === "not_today" ? "skipped" : "unknown");
+  const child = row.childResponse ?? "unknown";
+  const impact = row.familyImpact ?? (row.triedIt && row.triedIt !== "did" ? row.triedIt : undefined);
+  return { adult, child, impact } as const;
+}
+
+export function withoutInferredOutcome(row: ActionLoopEntry): ActionLoopEntry {
+  if (!row.outcome || (!row.held && !row.familyImpact)) return row;
+  const { outcome: _obsolete, ...facts } = row;
+  return facts;
+}
+
+export function recordFamilyImpact(row: ActionLoopEntry, impact: FamilyImpact, at = new Date()): ActionLoopEntry {
+  if (row.source !== "practice" || row.status !== "completed" || row.outcome === "not_today" ||
+      !FAMILY_IMPACTS.includes(impact)) throw new Error("A completed practice is required");
+  const { outcome: _previous, ...facts } = row;
+  return { ...facts, familyImpact: impact, outcomeAt: at.toISOString() };
 }
 
 /** B-ASKJB-26: the plan step an accept came from. */

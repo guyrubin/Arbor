@@ -62,6 +62,8 @@ export function showReduce(s: Show, a: StageAction | { type: "previous" } | { ty
 }
 
 export interface StoryStageProps {
+  /** The overlay remounts this stage on owner or child changes. */
+  ownerUid: string | null;
   /** "Make a puppet" (Clay Theatre, with the placed props on its set) and "Watch a story" (Story
    *  Theater). Back from either returns to this stage, as the child left it. */
   onActivity: (id: StudioActivityId) => void;
@@ -88,7 +90,7 @@ export interface StoryStageProps {
  *  register with authored lines only; nothing is scored, timed or locked; the microphone is never
  *  used (D7). The picture never mirrors; the tray and buttons follow the child's language.
  *  Reduced motion: no pulse, curtain or wobble (storyStage.css). */
-export default function StoryStage({ onActivity, onBooks, fromBooks = false, onBook, bookTitle, back, initial }: StoryStageProps) {
+export default function StoryStage({ ownerUid, onActivity, onBooks, fromBooks = false, onBook, bookTitle, back, initial }: StoryStageProps) {
   const { childProfile } = useArbor();
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -98,11 +100,11 @@ export default function StoryStage({ onActivity, onBooks, fromBooks = false, onB
   // KS3-I A10: the same under-five cut the kid bar uses (KidModeOverlay) for the 72 px targets.
   const young = months !== null && months < 60;
   const [{ state, cue, shows, beat }, dispatch] = useReducer(showReduce, null, (): Show => {
-    const start = initial ?? readStageDraft(childProfile.id) ?? STAGE_START;
+    const start = initial ?? readStageDraft(childProfile.id, ownerUid) ?? STAGE_START;
     return { state: start, cue: 0, beat: 0, shows: start.acting ? 1 : 0 };
   });
   // The stage the child leaves (for a puppet, a story or the books) is the stage they come back to.
-  useEffect(() => { writeStageDraft(childProfile.id, settledStage(state)); }, [childProfile.id, state]);
+  useEffect(() => { writeStageDraft(childProfile.id, settledStage(state), ownerUid); }, [childProfile.id, state, ownerUid]);
   const phase = stagePhase(state);
   // Each turn waits for the child's next tap. The curtain is visible, and the same
   // short opening cue leads the first spoken line. No speech timer drives the captions.

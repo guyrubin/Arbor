@@ -3,7 +3,7 @@ import { Icon } from "../ui/Icon";
 import { FreeText } from "../ui/FreeText";
 import { useLanguage } from "../../context/LanguageContext";
 import type { Milestone } from "../../types";
-import type { ActionOutcome } from "../../actionLoop/model";
+import { FAMILY_IMPACTS, type FamilyImpact } from "../../actionLoop/model";
 import { resolveHebrewSlash } from "../../lib/hebrewSlashGender";
 import { shelfLabel, type ShelfId } from "../../lib/shelves/registry";
 import type { PracticeAnswer, PracticePick } from "../../lib/practice/choosePractice";
@@ -41,7 +41,8 @@ export interface TonightFlowProps {
   /** Step 1: "Did it" / "Not today" (writes the day's dose row). */
   onPracticeAnswer: (answer: PracticeAnswer) => void | Promise<boolean | void>;
   /** Step 1: how it went — the parent's choice, never inferred. */
-  onOutcome: (outcome: Exclude<ActionOutcome, "not_today">) => void | Promise<void>;
+  familyImpact?: FamilyImpact;
+  onOutcome: (outcome: FamilyImpact) => void | Promise<void>;
   /** B-PROG-03: on a program day (the practice came from the active program's
    *  week) step 1 asks the program's parent proxy after "Did it" — one tap,
    *  the parent's count of their OWN behaviour, never a score; absent otherwise. */
@@ -101,7 +102,7 @@ function TonightFlowBody(props: TonightFlowProps) {
   // (the morning card) is confirmed by a muted receipt under the say; a tap
   // in this step needs none (the heading already moved on).
   const [answeredHere, setAnsweredHere] = useState(false);
-  const [outcome, setOutcome] = useState<ActionOutcome | null>(null);
+  const [outcome, setOutcome] = useState<FamilyImpact | null>(props.familyImpact ?? null);
   const [line, setLine] = useState("");
   const [quote, setQuote] = useState("");
   const [kept, setKept] = useState(false);
@@ -279,7 +280,7 @@ function TonightFlowBody(props: TonightFlowProps) {
                 outcome chips are the answer row — min-h-12, clay-dim fill,
                 clay-deep ink: visibly heavier than "Next". */}
             <div role="group" aria-labelledby="tonight-step-1-q" data-testid="tonight-how-answers" {...stamp} className="flex flex-wrap gap-2.5">
-              {(["helped", "somewhat"] as const).map((o) => (
+              {FAMILY_IMPACTS.map((o) => (
                 <button
                   key={o}
                   type="button"
@@ -296,7 +297,7 @@ function TonightFlowBody(props: TonightFlowProps) {
                   }}
                 >
                   {outcome === o && <Icon name="check" size={18} />}
-                  {t(`elev.loop.tonight.practice.${o}`)}
+                  {(lang === "he" ? { easier: "קל יותר", same: "ללא שינוי", harder: "קשה יותר", unsure: "לא בטוחים" } : { easier: "Easier", same: "Same", harder: "Harder", unsure: "Unsure" })[o]}
                 </button>
               ))}
             </div>

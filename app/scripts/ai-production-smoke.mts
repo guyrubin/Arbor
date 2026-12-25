@@ -1,5 +1,6 @@
 /** Explicit release verification against a disposable synthetic account; no real family data. */
 import { randomBytes, randomUUID } from "node:crypto";
+import { councilEvidence } from "./councilEvidence.mts";
 import fs from "node:fs";
 import { GoogleGenAI, Modality } from "@google/genai";
 import { ARBOR_VOICE_NAME } from "../src/lib/livePersona.js";
@@ -44,6 +45,18 @@ try {
   if (!rows.at(-1)?.ok) throw new Error("Synthetic onboarding failed.");
   const coach = await call("chat", { childProfile, language: "en", message: "What is one small way to make tomorrow morning less rushed?" });
   check("Parent coaching", coach.status === 200 && !!coach.data.contract && !coach.data.outputBlocked, { status: coach.status, ms: coach.ms });
+  // Exercise the existing multi-agent route on a correction. Do not log generated prose.
+  try {
+    const response = await call("council", { childProfile, contextChildId: childId, language: "en",
+      recentTurns: [{ role: "parent", text: "We find it hard to stop building before school." },
+        { role: "coach", text: "Would a countdown help?" }],
+      message: "It is not a timing problem. We need to protect the unfinished tower from a sibling. What could we try together?" });
+    const evidence = councilEvidence(response.data);
+    check("Council synthesis and source integrity", response.status === 200 && evidence.usable && evidence.grounded,
+      { status: response.status, ms: response.ms, ...evidence });
+  } catch {
+    check("Council synthesis and source integrity", false);
+  }
   const voice = await call("voice", { childProfile, contextChildId: childId, language: "en", message: "What were we going to try?", recentTurns: [{ role: "coach", text: "You could choose tomorrow's shoes together before bedtime." }, { role: "parent", text: "Yes, we'll choose the shoes tonight." }] }, true);
   check("Screened voice continuity", voice.status === 200 && /event: done/.test(voice.data) && /shoes/i.test(voice.data) && !/event: error/.test(voice.data), { status: voice.status, ms: voice.ms });
   const probe = await call("tts");

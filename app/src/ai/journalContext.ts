@@ -35,7 +35,8 @@ export type JournalCandidate = { id: string; shelf: ShelfId; say: string; milest
 /** Today's practice — from today's dose row, else the parent's day pin. */
 export type JournalPractice = { id: string; shelf: ShelfId; say: string; state: JournalPracticeState; date: string };
 /** A night answer: the evening outcome and the parent's one line. Never a quote. */
-export type JournalNightAnswer = { date: string; /** The practice's catalogue say-line (EN). */ practice?: string; practiceOutcome?: JournalOutcome; whatHappened?: string; quote?: never };
+export type ReportedImpact = "easier" | "same" | "harder" | "unsure";
+export type JournalNightAnswer = { familyImpact?: ReportedImpact; date: string; /** The practice's catalogue say-line (EN). */ practice?: string; practiceOutcome?: JournalOutcome; whatHappened?: string; quote?: never };
 
 export type CompanionJournal = {
   /** Entries per shelf over 30 days — a COUNT used only to choose, never rendered to the parent. */
@@ -65,7 +66,7 @@ const OUTCOMES: ReadonlySet<string> = new Set(["helped", "somewhat", "not_today"
 const SHELVES: ReadonlySet<string> = new Set(SHELF_IDS);
 
 /** One practice dose row as the client holds it (actionLoops, source "practice"). */
-export type JournalDoseRow = { id: string; practiceId: string; outcome?: JournalOutcome; whatHappened?: string };
+export type JournalDoseRow = { familyImpact?: ReportedImpact; id: string; practiceId: string; outcome?: JournalOutcome; whatHappened?: string };
 
 /** The wire shape (client → server). Every field optional; absent ⇒ no journal input. */
 export type JournalRequest = {
@@ -110,7 +111,8 @@ export const sanitizeDoseRow = (raw: unknown): JournalDoseRow | null => {
   const practiceId = cleanId(r.practiceId);
   if (!id.startsWith("practice.") || !practiceId) return null;
   const row: JournalDoseRow = { id, practiceId };
-  if (typeof r.outcome === "string" && OUTCOMES.has(r.outcome)) row.outcome = r.outcome as JournalOutcome;
+  if (r.familyImpact === "easier" || r.familyImpact === "same" || r.familyImpact === "harder" || r.familyImpact === "unsure") row.familyImpact = r.familyImpact;
+  else if (typeof r.outcome === "string" && OUTCOMES.has(r.outcome)) row.outcome = r.outcome as JournalOutcome;
   const what = cleanText(r.whatHappened, WHAT_HAPPENED_CAP);
   if (what) row.whatHappened = what;
   return row;
@@ -201,7 +203,7 @@ export const renderTodayPracticeLine = (practice?: Pick<JournalPractice, "say" |
 
 /** One night answer as a prompt line (todays_focus 1.3.1 · voice_reply 1.8.1). */
 const nightAnswerLine = (a: JournalNightAnswer): string =>
-  `- ${a.date}${a.practice ? ` · practice ${quote(a.practice)}` : ""}: ${a.practiceOutcome ? a.practiceOutcome.replace("_", " ") : "no outcome"}${a.whatHappened ? ` · ${JSON.stringify(a.whatHappened)}` : ""}`;
+  `- ${a.date}${a.practice ? ` · practice ${quote(a.practice)}` : ""}: ${a.familyImpact ? "parent-reported family impact: " + a.familyImpact : a.practiceOutcome ? a.practiceOutcome.replace("_", " ") : "no outcome"}${a.whatHappened ? ` · ${JSON.stringify(a.whatHappened)}` : ""}`;
 
 /**
  * todays_focus 1.3.1: the journal block. "" when there is no journal.
@@ -265,7 +267,7 @@ const SPOKEN_OUTCOME: Record<JournalOutcome, string> = { helped: "it helped", so
 
 /** voice_reply 1.8.2: one night answer as a plain sentence the spoken coach can build on. */
 const spokenAnswerLine = (a: JournalNightAnswer): string =>
-  `- Recorded date: ${a.date}.${a.practice ? ` Arbor catalogue guidance for the linked activity (suggested wording, NOT a record of anyone's speech): ${JSON.stringify(a.practice)}.` : ""} Parent-reported outcome: ${a.practiceOutcome ? SPOKEN_OUTCOME[a.practiceOutcome] : "no outcome given"}.${a.whatHappened ? ` Parent's own description: ${JSON.stringify(a.whatHappened)}.` : ""}`;
+  `- Recorded date: ${a.date}.${a.practice ? ` Arbor catalogue guidance for the linked activity (suggested wording, NOT a record of anyone's speech): ${JSON.stringify(a.practice)}.` : ""} Parent-reported outcome: ${a.familyImpact ? "family impact " + a.familyImpact : a.practiceOutcome ? SPOKEN_OUTCOME[a.practiceOutcome] : "no outcome given"}.${a.whatHappened ? ` Parent's own description: ${JSON.stringify(a.whatHappened)}.` : ""}`;
 
 /* ── Output guards and server-rendered lines ───────────────────────────── */
 
