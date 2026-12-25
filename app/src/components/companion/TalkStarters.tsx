@@ -41,6 +41,7 @@ export default function TalkStarters({ starters, lang, disabled, onPick, onElse 
               <bdi dir="auto" className="talk-starter-words">{s.words}</bdi>
               <small>{kindLabel[s.kind]} · {fmtDayV10(s.at, lang)}</small>
             </span>
+            <Icon name="chevron_right" size={18} className="talk-starter-go rtl:-scale-x-100" />
           </button>
         ))}
         <button type="button" className="talk-starter touch-target k-else" data-testid="talk-starter-else" disabled={disabled} onClick={(event) => onElse(event.currentTarget)}>
@@ -49,6 +50,7 @@ export default function TalkStarters({ starters, lang, disabled, onPick, onElse 
             <span className="talk-starter-words">{copy.starterElse}</span>
             <small>{copy.starterElseSub}</small>
           </span>
+          <Icon name="chevron_right" size={18} className="talk-starter-go rtl:-scale-x-100" />
         </button>
       </div>
     </div>

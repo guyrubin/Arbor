@@ -2,7 +2,7 @@
 .atl{display:flex;flex-direction:column;gap:16px;color:var(--ink);min-width:0;container-type:inline-size;container-name:atl}
 .atl .tone-self{--tw:var(--sky-wash);--ti:var(--sky-ink)}
 .atl .tone-family{--tw:var(--green-wash);--ti:var(--green-ink)}
-.atl .tone-child{--tw:var(--lav-wash);--ti:var(--lav-ink)}
+.atl .tone-child{--tw:var(--tint);--ti:var(--sapphire-deep)}
 .atl-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .atl a{color:inherit;text-decoration:none}
 .atl{overflow-wrap:anywhere}
@@ -68,7 +68,7 @@
 .atl-lens{display:grid;grid-template-columns:1fr 1.05fr 1.42fr;gap:5px;width:100%}
 .atl-lens a{display:flex;align-items:center;justify-content:center;min-height:44px;min-width:0;padding:6px;border-radius:var(--r-pill);background:var(--well);color:var(--ink-soft);font:600 var(--fs-sm)/1.2 var(--font-sans);text-align:center;overflow-wrap:anywhere}
 .atl-lens a:hover{background:var(--tint);color:var(--sapphire-deep)}
-.atl-lens a.on{background:var(--sapphire);color:var(--arbor-on-accent)}
+.atl-lens a.on{background:var(--tint);color:var(--sapphire-deep);box-shadow:inset 0 0 0 2px var(--sapphire)}
 .atl-bar .atl-lens{width:min(100%,455px)}
 .atl-find{display:flex;align-items:center;gap:8px;min-height:48px;padding-inline:12px 3px;border-radius:var(--r-pill);box-shadow:inset 0 0 0 1px var(--muted);background:var(--card);color:var(--muted)}
 .atl-find input{flex:1;min-width:0;min-height:44px;padding:0;border:0;background:transparent;font:500 var(--fs-body)/1.25 var(--font-sans);color:var(--ink)}
@@ -103,10 +103,11 @@
 /* The indicators mirror in Hebrew without reversing their numerals. */
 .atl-fig{display:grid;grid-template-columns:minmax(200px,43%) minmax(0,1fr);align-items:center;justify-content:center;gap:var(--space-4)}
 .atl-fig-list{grid-template-columns:minmax(0,1fr)}
-.atl-fig-svg{width:min(100%,305px);display:block;height:auto;justify-self:center;pointer-events:none}
+.atl-fig-ring{width:min(100%,305px);position:relative;justify-self:center;pointer-events:none}
+.atl-fig-svg{display:block;width:100%;height:auto}
+.atl-fig-art{position:absolute;inset-block-start:46.5%;inset-inline:27%;width:46%;aspect-ratio:1.04;object-fit:cover;object-position:97% 50%;transform:translateY(-50%)}
 .atl-fig-svg .ring-out{fill:var(--tint);stroke:var(--pencil);stroke-opacity:.75}
-.atl-fig-svg .ring-in{fill:var(--arc-sky-b);stroke:var(--pencil)}
-.atl-fig-svg .ground{fill:var(--pencil);opacity:.4}
+.atl-fig-svg .ring-in{fill:var(--card);stroke:var(--pencil)}
 .atl-fig-svg .dot{fill:var(--sapphire);stroke:var(--card);stroke-width:3;transition:fill var(--t-tap) var(--ease-out)}
 .atl-fig-svg .dot-n{font:700 var(--fs-body) var(--font-sans);fill:var(--arbor-on-accent)}
 .atl-fig-svg .hot .dot{fill:var(--ink-deep);stroke:var(--pencil);stroke-width:4}
@@ -149,12 +150,11 @@
 
 .atl-insp{display:flex;flex-direction:column;gap:8px;padding:16px 18px;border-radius:22px;background:var(--card);box-shadow:var(--shadow-tile)}
 .atl-insp .atl-hd:not(:first-child){margin-top:6px}
-.atl-record{background:color-mix(in srgb,var(--lav-wash) 40%,var(--card))}
+.atl-record{background:var(--well)}
 .atl-record.wide{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:8px 18px;align-items:start;box-shadow:none;border-radius:20px}
 .atl-record.wide .atl-record-side{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .atl-record.wide .atl-subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
-.atl-record.wide .atl-subs li{display:flex;align-items:center;min-height:40px;padding:6px 12px;border-radius:12px;font-size:var(--fs-sm);box-shadow:inset 3px 0 0 var(--lav-ink)}
-.atl[dir="rtl"] .atl-record.wide .atl-subs li{box-shadow:inset -3px 0 0 var(--lav-ink)}
+.atl-record.wide .atl-subs li{display:flex;align-items:center;min-height:40px;padding:6px 12px;border-radius:12px;font-size:var(--fs-sm)}
 .atl-record-n{margin:0;font-family:var(--font-display);font-size:var(--fs-lede)}
 .atl-subs{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px}
 .atl-subs li{font-size:var(--fs-cap);padding:3px 8px;border-radius:999px;background:var(--card);color:var(--ink-soft)}
@@ -188,7 +188,7 @@
 .atl-node:hover{box-shadow:var(--shadow-tile),inset 0 0 0 1.5px var(--ti)}
 .atl-node b{font-size:var(--fs-sm);line-height:1.3}
 .atl-node-k{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-cap);font-weight:700;color:var(--ti);letter-spacing:.02em}
-.atl-node.center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(36%,230px);background:var(--k-date);color:var(--card);text-align:center;align-items:center;padding:14px}
+.atl-node.center{position:absolute;inset-inline:27%;top:50%;transform:translate(-50%,-50%);width:min(36%,230px);background:var(--k-date);color:var(--card);text-align:center;align-items:center;padding:14px}
 .atl-node.center .atl-node-k{color:var(--k-step-w)}
 .atl-node.center b{font-size:var(--fs-sm)}
 .atl-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
@@ -229,7 +229,7 @@
 }
 @container atl (max-width: 760px){
   .atl-fig{grid-template-columns:minmax(0,1fr)}
-  .atl-fig-svg{width:min(100%,210px)}
+  .atl-fig-ring{width:min(100%,210px)}
   .atl-fig-list{grid-template-columns:repeat(2,minmax(0,1fr))}
   .atl-r1{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;gap:12px;padding:var(--space-4);border-radius:var(--r-focus);box-shadow:var(--e3);background:var(--card)}
   .atl-r1::before,.atl-r1::after{display:none}
@@ -273,7 +273,7 @@
   .atl-bar{padding:12px;gap:6px}
   .atl-bar-top .atl-level{position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%);white-space:nowrap;overflow:hidden}
   .atl-crumbs li:last-child{display:none}
-  .atl-fig-svg{width:min(100%,176px)}
+  .atl-fig-ring{width:min(100%,176px)}
   .atl-fig-list,.atl-tiles{gap:6px}
   .atl-fig-link,.atl-tile{padding:8px;gap:6px;font-size:var(--fs-sm)}
   .atl-fig-n{width:22px;height:22px}
@@ -287,7 +287,7 @@
     .atl-r1{gap:6px;padding:12px}
     .atl-intro{gap:8px}
     .atl-fig{gap:4px}
-    .atl-fig-svg{width:min(100%,160px)}
+    .atl-fig-ring{width:min(100%,160px)}
     .atl-fig-link{min-height:44px;padding-block:5px}
   }
 }
@@ -299,3 +299,31 @@
 
 /* touch: a field under 16px makes iOS zoom on focus — the scale's next step up */
 @media (pointer:coarse){.atl-find input{font-size:var(--fs-lede)}}
+
+/* ══ One coral sun (25 Dec 2026): each topic is found by its picture ═══════════ */
+.atl-tiles.has-art{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-3)}
+.atl-tiles.has-art .atl-tile{flex-direction:column;align-items:stretch;gap:0;padding:0;border-radius:var(--r-tile);background:var(--card);box-shadow:var(--e1);overflow:hidden}
+.atl-tile-art{display:grid;place-items:center;padding-block:6px 4px;background:var(--atl-ground,var(--well))}
+.atl-tiles.has-art .atl-tile>.atl-col{padding:10px 14px 14px;gap:2px}
+.atl-tile .lform{transition:transform var(--t-keep) var(--ease-out)}
+.atl-tile:is(:hover,:focus-visible) .lform{transform:translateY(-3px) scale(1.04)}
+.atl-together{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);align-items:center;gap:var(--space-5)}
+.atl-together-art{display:grid;place-items:center;height:100%;border-radius:var(--r-tile);background:var(--tw)}
+.atl-together .atl-tiles{grid-template-columns:minmax(0,1fr)}
+.atl-together .atl-tile{min-height:60px}
+/* the topic's own head: words at the start, its picture on its soft ground at the end */
+.atl-ws-head.has-art{position:relative;min-height:176px;justify-content:center;padding:20px 24px;padding-inline-end:236px;border:0;border-radius:var(--r-tile);background:var(--atl-ground,var(--tw))}
+.atl-ws-art{position:absolute;inset-block:0;inset-inline-end:28px;display:grid;place-items:center}
+.atl-ws-head.has-art .atl-eyebrow{color:var(--ink-soft)}
+.atl-ws-head.has-art .atl-h1-ic{display:none}
+.atl-ws-head.has-art .atl-question{color:var(--ink)}
+@container atl (max-width:760px){
+  .atl-tiles.has-art{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .atl-tiles.has-art .atl-tile>.atl-col{padding:8px 12px 12px}
+  .atl-together{grid-template-columns:minmax(0,1fr);gap:10px}
+  .atl-together .atl-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .atl-ws-head.has-art{min-height:0;padding:16px}
+  .atl-ws-art{position:static;justify-self:start;order:-1}
+}
+/* a topic's heading takes focus when it opens (for screen readers); it is not a control, so no ring */
+.ds.fyw .atl [tabindex="-1"]:focus-visible{outline:none;box-shadow:none}

@@ -489,7 +489,7 @@ export default function LearnLibrary() {
       </button>
       {LEARN_CATEGORIES.map((c) => (
         <button key={c.id} type="button" data-shelf={c.id} aria-pressed={filter === c.id} className={`topic min-h-11${filter === c.id ? " on" : ""}`} onClick={() => setFilter(filter === c.id ? "all" : c.id)}>
-          <AreaForm art={DOMAIN_ART[readArea(c.id)]} width={desk ? 64 : 76} ratio={0.62} zoom={1.15} />
+          <AreaForm art={DOMAIN_ART[readArea(c.id)]} width={desk ? 92 : 84} ratio={0.72} zoom={1} />
           <span dir="auto">{pick(he, c.label)}</span>
         </button>
       ))}
