@@ -25,7 +25,7 @@
         },
         {
           "path": "public/visuals/parent/scenes/scene-now-morning-phone.webp",
-          "bytes": 9820,
+          "bytes": 8426,
           "width": 1080,
           "height": 372
         }
@@ -46,7 +46,7 @@
         },
         {
           "path": "public/visuals/parent/scenes/scene-now-midday-phone.webp",
-          "bytes": 10406,
+          "bytes": 9358,
           "width": 1080,
           "height": 372
         }
@@ -67,7 +67,7 @@
         },
         {
           "path": "public/visuals/parent/scenes/scene-now-afternoon-phone.webp",
-          "bytes": 10928,
+          "bytes": 9792,
           "width": 1080,
           "height": 372
         }
@@ -88,7 +88,7 @@
         },
         {
           "path": "public/visuals/parent/scenes/scene-now-evening-phone.webp",
-          "bytes": 10892,
+          "bytes": 9368,
           "width": 1080,
           "height": 372
         }
@@ -109,7 +109,7 @@
         },
         {
           "path": "public/visuals/parent/scenes/scene-together-phone.webp",
-          "bytes": 10420,
+          "bytes": 8968,
           "width": 1080,
           "height": 372
         }
@@ -214,7 +214,7 @@
         },
         {
           "path": "public/visuals/parent/scenes/scene-week-phone.webp",
-          "bytes": 10038,
+          "bytes": 9072,
           "width": 1080,
           "height": 372
         }
