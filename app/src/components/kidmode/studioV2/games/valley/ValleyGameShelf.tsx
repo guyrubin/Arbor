@@ -13,7 +13,7 @@ const covers = {
 
 export function ValleyGameTile({ game, lang, open }: { game: ValleyGame; lang: GameLanguage; open: (game: ValleyGame) => void }) {
   const [plate, toy, guide] = covers[game.id];
-  return <button type="button" className="s3-tile" data-valley-game={game.id} onClick={() => open(game)}>
+  return <button type="button" className="s3-tile" data-valley-game={game.id} aria-label={game.title[lang]} aria-description={game.invite[lang]} onClick={() => open(game)}>
     <span className="s3-tile__art vg-cover" aria-hidden="true">
       <img src={plate} alt="" draggable={false} />
       {guide && <img src={guide} alt="" draggable={false} />}
@@ -24,5 +24,6 @@ export function ValleyGameTile({ game, lang, open }: { game: ValleyGame; lang: G
       </svg>}
     </span>
     <span className="s3-tile__title">{game.title[lang]}</span>
+    <span className="s3-tile__hint">{game.invite[lang]}</span>
   </button>;
 }

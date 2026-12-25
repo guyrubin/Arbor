@@ -1,3 +1,5 @@
+import { useMissionEscape } from "../missions/useStepFocus";
+import { moveAmongTiles } from "./tileNavigation";
 import { GameRoomIndex, ReturnToIndex, ROOM_MARK } from "./GameRoomIndex";
 import { isHorizon } from "../games/horizon/catalogue";
 import { HorizonTile } from "../games/horizon/HorizonShelf";
@@ -114,6 +116,7 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
   const copy = studio3Copy(lang);
   const home = studioHomeCopy(lang);
   const nav = HOME_NAV[lang];
+  const garageHint = lang === "he" ? "בונים מכונית ויוצאים לנסיעה." : "Build a car and take it for a spin.";
   const names = studioCopy(lang);
   const hero = useStudioHero();
   const { childProfile } = useArbor();
@@ -187,6 +190,10 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
   const pickerOpen = makeOpen || allOpen;
   const sections = makeOpen ? makers : roomSections;
   const origin = makeOpen ? FROM_MAKE : FROM_SHEET;
+  // Kid Mode captures Escape before React bubbling. Only dismiss the open
+  // picker when focus is inside it. The parent hold gate stays in charge.
+  const sheetRoot = useRef<HTMLDivElement>(null);
+  useMissionEscape(sheetRoot, () => setPicker(null));
   const sheetClose = useRef<HTMLButtonElement>(null);
   const gamesButton = useRef<HTMLButtonElement>(null);
   const makeButton = useRef<HTMLButtonElement>(null);
@@ -305,7 +312,7 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
     onKidPiecePointerDown(e);
   };
   const slots = SLOTS[Math.min(rooms.length, 5)];
-  return <section className="studio-v2 s3-home" dir={lang === "he" ? "rtl" : "ltr"} data-studio-home="" data-studio3-home="" data-s3-rail={railKind} data-s3-avatar={avatar} data-s3-evening={evening ? "" : undefined} data-s3-sheet={pickerOpen ? "open" : undefined} data-s3-entering={door?.room} onKeyDown={(event) => { if (pickerOpen && event.key === "Escape") { event.stopPropagation(); setPicker(null); } }} data-s3-young={young ? "" : undefined} data-s3-places={rooms.length} onPointerDownCapture={onHomePiecePointerDown}
+  return <section className="studio-v2 s3-home" dir={lang === "he" ? "rtl" : "ltr"} data-studio-home="" data-studio3-home="" data-s3-rail={railKind} data-s3-avatar={avatar} data-s3-evening={evening ? "" : undefined} data-s3-sheet={pickerOpen ? "open" : undefined} data-s3-entering={door?.room} data-s3-young={young ? "" : undefined} data-s3-places={rooms.length} onPointerDownCapture={onHomePiecePointerDown}
     style={door ? { ...FELT_VARS, "--door": `${Math.round(door.x)}px ${Math.round(door.y)}px` } as CSSProperties : FELT_VARS}>
     <ValleyLand evening={evening} />
     <header className="s3-home__header">
@@ -352,7 +359,7 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
       })}
     </nav>}
     <ValleyFriends childId={childProfile.id} lang={lang} />
-    {pickerOpen && <div key={picker} className="s3-sheet" id={makeOpen ? "s3-make" : "s3-all-games"} role="region" aria-label={makeOpen ? session.dock.make : copy.dock.all}>
+    {pickerOpen && <div key={picker} ref={sheetRoot} className="s3-sheet" id={makeOpen ? "s3-make" : "s3-all-games"} role="region" aria-label={makeOpen ? session.dock.make : copy.dock.all}>
       <div className="s3-sheet__head">
         <h2><DockPicture src={makeOpen ? STUDIO3_FELT.dock.make : STUDIO3_FELT.dock.games} />{makeOpen ? session.dock.make : copy.dock.all}</h2>
         <button type="button" className="s3-sheet__close" ref={sheetClose} onClick={() => setPicker(null)}><X size={22} aria-hidden="true" /><span>{copy.dock.close}</span></button>
@@ -365,19 +372,21 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
             <h3 id={`s3-games-${room}`} tabIndex={sections.length > 1 ? -1 : undefined}><span className="s3-sheet__badge" aria-hidden="true"><Mark size={22} /><img src={STUDIO3_HOUSES[room].src} alt="" draggable={false} decoding="async" loading="lazy" /></span><span>{copy.rooms[room].title}</span></h3>
             {sections.length > 1 && <ReturnToIndex room={room} lang={lang} />}
           </div>
-          <div className="s3-sheet__tiles">
+          <div className="s3-sheet__tiles" onKeyDown={moveAmongTiles}>
             {onValleyGame && shortGames.map(game =>
               <ValleyGameTile key={game.id} game={game} lang={lang} open={choice => onValleyGame(choice, FROM_SHEET)} />)}
             {tiles.map((tile) => tile.kind === "chaosGarage"
-              ? <button key="chaos-garage" type="button" className="s3-tile" data-studio3-sheet-tile="chaos-garage" onClick={() => onGarage(origin)}>
+              ? <button key="chaos-garage" type="button" className="s3-tile" data-studio3-sheet-tile="chaos-garage" aria-label={copy.garage.title} aria-description={garageHint} onClick={() => onGarage(origin)}>
                   <span className="s3-tile__art" aria-hidden="true"><img src={STUDIO3_GARAGE.plate.src800} alt="" draggable={false} decoding="async" loading="lazy" /></span>
                   <span className="s3-tile__title">{copy.garage.title}</span>
+                  <span className="s3-tile__hint">{garageHint}</span>
                 </button>
               : isHorizon(tile.id)
               ? <HorizonTile key={tile.id} id={tile.id} lang={lang} open={id => onActivity ? onActivity(id, origin) : onCollection()} />
-              : <button key={tile.id} type="button" className="s3-tile" data-studio3-sheet-tile={tile.id} onClick={() => onActivity ? onActivity(tile.id, origin) : onCollection()}>
+              : <button key={tile.id} type="button" className="s3-tile" data-studio3-sheet-tile={tile.id} aria-label={names.activities[tile.id].title} aria-description={names.activities[tile.id].description} onClick={() => onActivity ? onActivity(tile.id, origin) : onCollection()}>
                   <span className="s3-tile__art" aria-hidden="true"><StudioActivityArt id={tile.id} /></span>
                   <span className="s3-tile__title">{names.activities[tile.id].title}</span>
+                  <span className="s3-tile__hint">{names.activities[tile.id].description}</span>
                 </button>)}
           </div>
         </section>;

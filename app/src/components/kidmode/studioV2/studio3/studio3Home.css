@@ -169,7 +169,11 @@
 .s3-tile__art{position:relative;display:block;aspect-ratio:4/3;overflow:hidden;border-radius:24px;background:var(--studio-mist);box-shadow:0 0 0 4px var(--studio-surface),0 10px 16px -4px color-mix(in srgb,var(--studio-graphite) 42%,transparent)}
 .s3-tile__art>img,.s3-tile__art>*{position:absolute;inset:0;inline-size:100%;block-size:100%}
 .s3-tile__art img{display:block;object-fit:cover}
-.s3-tile__title{display:grid;place-items:center;flex:1;padding:10px 4px 4px;font-size:clamp(16px,1.35vw,19px);line-height:1.2;text-wrap:balance;overflow-wrap:anywhere}
+.s3-sheet__tiles{position:relative}
+.s3-home .s3-sheet .s3-tile{background:var(--studio-surface);box-shadow:var(--k-d1);scroll-margin-block:8px}
+.s3-home .s3-tile:focus-visible{outline-offset:5px}
+.s3-tile__hint{padding:0 clamp(8px,1vw,16px) 14px;color:var(--studio-teal-ink);font-size:clamp(14px,1.1vw,16px);line-height:1.3;font-weight:600;text-wrap:balance;overflow-wrap:anywhere}
+.s3-tile__title{display:grid;place-items:center;padding:14px 6px 4px;font-size:clamp(16px,1.35vw,19px);line-height:1.2;text-wrap:balance;overflow-wrap:anywhere}
 .s3-tile:active .s3-tile__art{transform:scale(1.02,.95)}
 /* The picture and the title identify each tile without a second symbol; each maker draws its scene in a
    lazy chunk, and its symbol stands in until then. */

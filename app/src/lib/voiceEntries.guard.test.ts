@@ -89,6 +89,16 @@ describe("B-VOICE-04 · no voice-originated write before the parent's Confirm", 
     expect(onResult).not.toMatch(/addMoment\(|addLog\(|\.upsert\(|saveMoment\(|confirm\(/);
   });
 
+  it("family inbox dictation can only edit the note before review", () => {
+    const mic = code(read("components/familyPlan/NoteDictation.tsx"));
+    expect(mic).not.toMatch(/api\.|\b(?:read|add|save|fetch|upsert)\(/);
+    const sheet = code(read("components/familyPlan/ReviewSheet.tsx"));
+    const append = sheet.slice(sheet.indexOf("const appendNote ="), sheet.indexOf("const body =", sheet.indexOf("const appendNote =")));
+    expect(append).toContain("setText((cur) => withReadText(cur, words))");
+    expect(append).not.toMatch(/api\.|\b(?:read|add|save|fetch|upsert)\(/);
+    expect(sheet).toContain("onText={(words) => { setDictated(true); return appendNote(words); }}");
+  });
+
   it("the composer: dictation only changes the draft", () => {
     const src = code(read("components/companion/CompanionComposer.tsx"));
     const dictate = src.slice(src.indexOf("const dictate = () =>"), src.indexOf("const send = async"));

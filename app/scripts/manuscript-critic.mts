@@ -13,7 +13,7 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { getLibraryBook, DEFAULT_REVIEW_BOOK } from "../src/lib/library/books/index.ts";
+import { getReviewBook, DEFAULT_REVIEW_BOOK } from "../src/lib/library/books/index.ts";
 import { bookPictureBriefs, lintManuscript } from "../src/lib/library/manuscriptLint.ts";
 import { parsePlaceholderCaptions } from "../src/lib/library/manuscriptReport.ts";
 import { criticPrompt, criticVerdict, manuscriptPaths, type CriticReport } from "../src/lib/library/manuscriptCritic.ts";
@@ -24,7 +24,7 @@ const flag = (name: string) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 const bookId = args[0] && !args[0].startsWith("--") ? args[0] : DEFAULT_REVIEW_BOOK;
-const book = getLibraryBook(bookId);
+const book = getReviewBook(bookId);
 if (!book) throw new Error(`no book ${bookId}`);
 
 let failed = false;

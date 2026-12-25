@@ -73,8 +73,13 @@ export function isStockLibraryBook(book: Book): boolean {
   return pages.every((p) => !p.hero && !p.repair?.heroAfter && !Object.keys(p.heroAlt ?? {}).length);
 }
 
-/** A real book, else a fixture book, else undefined. */
+/** Runtime lookup respects withdrawal and excludes unpublished fixtures. */
 export function getLibraryBook(id: string): Book | undefined {
+  return publishedBook(id);
+}
+
+/** Development review and editorial scripts only, including canonical fixtures. */
+export function getReviewBook(id: string): Book | undefined {
   if (own(LIBRARY_BOOKS, id)) return LIBRARY_BOOKS[id];
   return own(FIXTURE_BOOKS, id) ? FIXTURE_BOOKS[id] : undefined;
 }
@@ -94,7 +99,7 @@ export function allBooks(): Book[] {
  *  Production plan books are per-child documents (lib/library/plans/planBookDoc),
  *  never looked up here. */
 export function getAnyBook(id: string): AnyBook | undefined {
-  return getLibraryBook(id) ?? getPlanFixtureBook(id);
+  return getReviewBook(id) ?? getPlanFixtureBook(id);
 }
 
 /** The plate table a book reads from: its own (canonical) or its pattern's

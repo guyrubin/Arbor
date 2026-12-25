@@ -122,7 +122,7 @@ describe("H06 / H08 — Next two weeks", () => {
     expect(t).toContain(c.coverOf(1, 5));
     expect(html).toMatch(/class="fw-stchip none" data-state="none">.*?1 need someone/);
     expect(html).toMatch(/class="fw-stchip asked" data-state="asked">.*?1 asked, waiting/);
-    expect(html).toMatch(/class="fw-stchip clash" data-state="clash">.*?2 clashes/);
+    expect(html).toMatch(/class="fw-stchip clash" data-state="clash">.*?2 possible clashes/);
     // The selected date in the page rail is the first that needs a decision (the clash): it names the other date,
     // and Arbor suggests from usual weeks a parent entered — none here, so it suggests no one and offers the ask.
     expect(t).toContain(c.clashWith("Call with the dentist", "Parent.two"));

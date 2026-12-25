@@ -15,7 +15,7 @@
  * tap. Echo pages: one file per path (the page text + that path's echo [+ the
  * closing frame line]).
  */
-import { getLibraryBook, DEFAULT_REVIEW_BOOK } from "../src/lib/library/books/index.ts";
+import { getReviewBook, DEFAULT_REVIEW_BOOK } from "../src/lib/library/books/index.ts";
 import { DEV_NARRATION_ROOT, NARRATION_ROOT } from "../src/lib/library/narration.ts";
 import { bookNarrationFiles, type VoiceFolder } from "../src/lib/library/narrationFiles.ts";
 import { narrationJson } from "../src/lib/library/narrationTts.ts";
@@ -24,7 +24,7 @@ const json = process.argv.includes("--json");
 const args = process.argv.slice(2).filter((a) => a !== "--json");
 const bookId = args[0] ?? DEFAULT_REVIEW_BOOK;
 const voiceKey = args[1] ?? "dylan-v2";
-const book = getLibraryBook(bookId);
+const book = getReviewBook(bookId);
 if (!book) throw new Error(`no book ${bookId}`);
 if (json) {
   process.stdout.write(JSON.stringify(narrationJson(book), null, 1) + "\n");
