@@ -288,6 +288,16 @@ async function minTarget(locator, where) {
   for (const box of boxes) assert.ok(box.w >= 44 && box.h >= 44, `${where}: "${box.name}" is at least 44 px (${Math.round(box.w)}x${Math.round(box.h)})`);
 }
 async function shot(cell, name) {
+  const pictures = name === 'valley' || name === 'home-continue'
+    ? '.s3-land picture img, .s3-place__art > img, .s3-friend img'
+    : name === 'dock-play' ? '[data-lantern-stage] .lantern-scene img, .s3-room__plate > img'
+    : ROOMS.some(room => name === 'room-' + room)
+      ? '.s3-room__plate > img' : null;
+  if (pictures) {
+    const images = cell.page.locator(pictures);
+    await images.first().waitFor();
+    await images.evaluateAll(nodes => Promise.all(nodes.map(img => img.decode())));
+  }
   await cell.page.screenshot({ path: path.join(output, `${cell.viewport.id}-${name}.png`), animations: 'disabled' });
 }
 async function portal(cell, room) {

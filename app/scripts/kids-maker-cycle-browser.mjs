@@ -211,13 +211,16 @@ export function iceAgeCycleSteps(loopSteps, trace) {
   return [...steps];
 }
 
+// The previous chapter can leave the bed soaked or the sky completely clear.
+// Seven gathers cover even a fully blown-out sky. For autumn, clear it first,
+// then gather three times to get soft light. Never reset the simulated weather.
 const SEASONS = {
-  springShower: { season: 0, taps: 2, rain: 5000, blows: 0, wait: 3000 },
-  summerSun: { season: 1, taps: 3, rain: 3000, blows: 3, wait: 15000 },
-  mildDay: { season: 2, taps: 0, rain: 0, blows: 0, wait: 3000 },
-  winterRest: { season: 3, taps: 0, rain: 0, blows: 0, wait: 3000 },
-  warmDrink: { season: 1, taps: 3, rain: 4000, blows: 0, wait: 3000 },
-  dryBask: { season: 1, taps: 0, rain: 0, blows: 0, wait: 3000 },
+  springShower: { season: 0, taps: 7 },
+  summerSun: { season: 1, taps: 7, sunshine: true },
+  mildDay: { season: 2, clear: true, taps: 3 },
+  winterRest: { season: 3, taps: 0 },
+  warmDrink: { season: 1, taps: 7 },
+  dryBask: { season: 1, clear: true, taps: 0 },
 };
 
 /** The authored real-input finish of one maker or curated activity (exported for the
@@ -483,7 +486,13 @@ async function playOtherMaker(h, game) {
 
   if (game.id === 'season-dial') {
     const dial = page.locator('[data-sd-dial]');
-    const season = async index => { await key(dial, 'Home'); await advance(700); for (let i = 0; i < index; i++) { await key(dial, 'PageUp'); await advance(700); } };
+    const season = async index => {
+      await key(dial, index === 3 ? 'End' : 'Home');
+      await advance(700);
+      if (index !== 3) for (let i = 0; i < index; i++) {
+        await key(dial, 'PageUp'); await advance(700);
+      }
+    };
     const castSeen = new Set(), castChecks = [];
     const inspectCast = async gesture => {
       const pictures = await page.locator('[data-sd-friend] img').evaluateAll(nodes => nodes.map(node => {
@@ -513,18 +522,28 @@ async function playOtherMaker(h, game) {
     await until(async () => (await attrs()).phase === 'grow', 10000, 'Four seasons met');
     await snapshot('seasons');
     const asks = [];
-    for (let round = 0; round < 9 && (await attrs()).phase === 'grow'; round++) {
+    for (let round = 0; round < 3 && (await attrs()).phase === 'grow'; round++) {
       // Between requests (and after the last, before the conductor) the lab briefly names none: wait in game time.
       await until(async () => (await attrs()).phase !== 'grow' || await page.locator('[data-sd-lab]').getAttribute('data-ask') !== null, 4000, 'The next seedling request');
       if ((await attrs()).phase !== 'grow') break;
       const ask = await page.locator('[data-sd-lab]').getAttribute('data-ask'), recipe = SEASONS[ask];
       assert.ok(recipe, `The named visible seedling request ${ask} has a real-input recipe`);
       if (!asks.includes(ask)) asks.push(ask);
+      const changed = async () => (await attrs()).phase !== 'grow'
+        || await page.locator('[data-sd-lab]').getAttribute('data-ask') !== ask;
+      const makeSky = async (control, count) => {
+        for (let i = 0; i < count && !await changed(); i++) await key(page.locator('.sd-key').nth(control), 'Enter');
+      };
       await season(recipe.season);
-      for (let i = 0; i < recipe.taps; i++) await key(page.locator('.sd-key').nth(0), 'Enter');
-      await advance(recipe.rain);
-      for (let i = 0; i < recipe.blows; i++) await key(page.locator('.sd-key').nth(3), 'Enter');
-      await advance(recipe.wait);
+      if (recipe.clear) await makeSky(3, 5);
+      await makeSky(0, recipe.taps);
+      if (recipe.sunshine && !await changed()) {
+        await advance(3000);
+        await makeSky(3, 3);
+      }
+      // Keep the correct dial position while the soil changes. Repeated trips
+      // through spring used to wet it again before the seedling could respond.
+      await until(changed, 12000, 'Seedling answered ' + ask);
     }
     await until(async () => (await attrs()).phase === 'conduct', 12000, 'Seedling grew through three requests');
     assert.equal(asks.length, 3);

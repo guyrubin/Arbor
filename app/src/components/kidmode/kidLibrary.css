@@ -124,3 +124,18 @@
 @media (max-width: 319px) {
   .arbor-play [data-kid-comic-grid] { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* A stitched edge distinguishes an unfinished story without covering its art. */
+.arbor-play [data-kid-library-grid] > li > button:has([data-kid-book-return="continue"]) {
+  outline: 2px dashed var(--studio-teal-ink);
+  outline-offset: -4px;
+  background-color: var(--studio-teal-soft);
+}
+.arbor-play [data-kid-library-grid] > li > button:has([data-kid-book-return="continue"]):focus-visible {
+  outline: 3px solid var(--studio-teal-ink);
+  outline-offset: 3px;
+}
+.arbor-play [data-kid-library-grid] > li > button:has([data-kid-book-return="continue"]) .kid-book-cover__object::after {
+  background: linear-gradient(to bottom, var(--studio-teal-ink) 70%,
+    var(--studio-surface) 70% 73%, var(--studio-signal) 73%);
+}

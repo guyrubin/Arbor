@@ -1,3 +1,4 @@
+import { moveAmongPlaces } from './studio3/workshopNav';
 import React from "react";
 import { studio3Copy } from "./studio3/studio3Copy";
 import { BookOpen, DoorOpen, Paintbrush, Sticker } from "lucide-react";
@@ -124,7 +125,7 @@ export function StudioCollection({ returnStoryId, onActivity, onOpenBook, onOpen
     <h2 id="studio-shelf-made"><Paintbrush size={22} aria-hidden="true" />{shelves.made}</h2>
     {!creations.loaded ? <p role="status">{copy.loading}</p> : madeEmpty
       ? <><p className="studio-keepsakes__shelf-empty">{shelves.madeEmpty}</p>{make}</>
-      : <ul className="studio-keepsakes__collection"><StudioCreationTiles childId={childProfile.id} onActivity={onActivity} canPlay={canPlay} /></ul>}
+      : <ul className="studio-keepsakes__collection" onKeyDown={moveAmongPlaces}><StudioCreationTiles childId={childProfile.id} onActivity={onActivity} canPlay={canPlay} /></ul>}
   </section>;
   return <section className="studio-v2 studio-keepsakes studio-keepsakes--collection" data-studio-collection="" dir={lang === "he" ? "rtl" : "ltr"} onPointerDownCapture={onKidPiecePointerDown}>
     <StudioSky />
@@ -141,7 +142,7 @@ export function StudioCollection({ returnStoryId, onActivity, onOpenBook, onOpen
           ? <><p className="studio-keepsakes__shelf-empty">{read
             ? (lang === "he" ? "בסוף הסיפור מחכה כאן מזכרת." : "Finish a story to find its cover here.")
             : shelves.foundEmpty}</p>{read}</>
-          : <BookReturns childId={childProfile.id}><ul className="studio-keepsakes__collection">
+          : <BookReturns childId={childProfile.id}><ul className="studio-keepsakes__collection" onKeyDown={moveAmongPlaces}>
             {items.map(({ item, book }) => {
               const isQuest = item.kind === "world" && item.refId === QUEST_SOUVENIR_REF;
               const activity = item.kind === "world" ? studioActivityFromLegacy(item.refId) : undefined;

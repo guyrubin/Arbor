@@ -30,7 +30,7 @@ export const SEASON_DIAL_COPY = {
     /** KS3-I D2: said with the step's own line when the idle hint's hand first shows. */
     seeHand: 'See the hand?',
     metAll: 'You met the whole year!',
-    seedling: 'My seedling needs help. Watch LeafLab.',
+    seedling: 'Tap the gauges for a growing tip.',
     asks: { springShower: 'It asks for a mild rain shower.', summerSun: 'It asks for summer sun on damp soil.', mildDay: 'It asks for a mild, soft day.', winterRest: 'It asks for a cold, dim rest.', warmDrink: 'It asks for a long, warm drink.', dryBask: 'It asks for hot sun and dry soil.' },
     nudges: {
       moistureUp: 'More water. Tap a cloud for rain.', moistureDown: 'Too wet. Swipe the clouds off and wait.', lightUp: 'More light. Swipe the clouds away.',
@@ -69,7 +69,7 @@ export const SEASON_DIAL_COPY = {
     keepTurning: 'מסובבים את החוגה ופוגשים כל עונה.',
     seeHand: 'רואים את היד?',
     metAll: 'פגשנו את כל השנה!',
-    seedling: 'השתיל שלי צריך עזרה. מסתכלים במעבדת העלים.',
+    seedling: 'נוגעים במדדים כדי לקבל רמז לשתיל.',
     asks: { springShower: 'השתיל מבקש גשם ביום נעים.', summerSun: 'השתיל מבקש שמש של קיץ ואדמה לחה.', mildDay: 'השתיל מבקש יום נעים ואור רך.', winterRest: 'השתיל מבקש מנוחה קרה ועמומה.', warmDrink: 'השתיל מבקש שתייה ארוכה ביום חם.', dryBask: 'השתיל מבקש שמש חמה ואדמה יבשה.' },
     nudges: {
       moistureUp: 'עוד מים. נוגעים בענן ויורד גשם.', moistureDown: 'רטוב מדי. מעיפים עננים ומחכים לשמש.', lightUp: 'עוד אור. מחליקים ומעיפים עננים.',
