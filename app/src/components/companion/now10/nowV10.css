@@ -344,3 +344,31 @@ html[lang="he"] .ds .nw-face .now-plan-say { font-style: normal; }
 .ds-phone .nw-week-phone > .rhead { display: flex; align-items: baseline; gap: 8px; flex-wrap: nowrap; min-width: 0; }
 .ds-phone .nw-week-phone > .rhead > .small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ds-phone .nw-week-phone > .rhead > .ds-link { margin-inline-start: auto; white-space: nowrap; flex: none; }
+
+/* ═══ 25 Dec · Now opens on its scene: one sun, one edge ═══
+   The hour view has no numbered stops, so it has no gutter: the scene and every card share the page's one inset. */
+.ds.now-v10.nh-desk, .ds.now-v10.nh-phone { gap: 0; }
+.ds.now-v10.ds-phone.nh-phone { padding-inline-start: 0; }
+.ds .nh-desk-grid.place-scene-lap { margin-inline: 0; }
+.ds .nw-plain-head { margin-block-end: 16px; }
+.ds .place-scene .nh-hello, .ds.nh-desk .place-scene .nh-hello { font-size: var(--display-title-size-desk); line-height: var(--display-title-leading); }
+.ds.nh-phone .place-scene .nh-hello { font-size: var(--display-title-size); line-height: var(--display-title-leading); }
+.ds .place-scene .nh-hello i { display: block; color: var(--ink); }
+.ds .nw-day { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-block-start: 14px; font-size: var(--fs-body); line-height: 1.35; }
+.ds .nw-day b { font-weight: 700 !important; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
+.ds .nw-day.rest { margin: 0; padding-inline: 4px; color: var(--ink-soft); }
+.ds.nh-phone .nw-day { gap: 2px 14px; margin-block-start: 6px; font-size: var(--fs-sm); }
+.ds.nh-phone .nw-day.rest { margin-block-start: 0; }
+.ds.nh-phone .place-scene-words { max-inline-size: 78%; }
+@media (min-width: 600px) { .ds.now-v10.nh-phone .nh-sheet .ans3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ds.nh-phone .nh { margin-block-start: 0; }
+/* The children's title is words on the page, so it clears the scene; the rail is a card and rests on it. */
+.ds .nh-desk-children { margin-block-start: 0; }
+.ds .place-scene-lap > .nh-desk-children:not(:has(> .nw-rail)) { margin-block-start: 62px; }
+/* On the sheet the face, its tag and its reasons share the text's one start edge. */
+.ds.nh-phone .nh-sheet .nw-face-tag { align-self: flex-start; }
+.ds .nh-sheet .now-plan-foot { padding-inline: 0; }
+@container (max-width: 880px) {
+  .ds .place-scene-lap > .nh-desk-children:not(:has(> .nw-rail)) { margin-block-start: 0; }
+  .ds.nh-desk .place-scene .nh-hello { font-size: var(--fs-h2); }
+}

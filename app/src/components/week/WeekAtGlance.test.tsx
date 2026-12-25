@@ -172,3 +172,23 @@ describe("V16 · the first decision", () => {
     });
   }
 });
+
+describe("25 Dec · the week as a picture of seven days", () => {
+  for (const lang of ["en", "he"] as const) {
+    it(`${lang}: seven days from today, each date on its own day, named for a screen reader; no control and no count of a child`, () => {
+      const html = render(lang);
+      const seven = html.slice(html.indexOf('data-testid="week-seven"'), html.indexOf('data-testid="week-needs"'));
+      expect([...seven.matchAll(/data-testid="week-day" data-count="(\d)"/g)].map((m) => Number(m[1]))).toEqual([0, 2, 0, 0, 0, 0, 1]);
+      expect(seven).toContain(WEEK_COPY[lang].today);
+      expect(seven).not.toContain("<button");
+      expect(seven.match(/class="wk14-d-mark open"/g)).toHaveLength(1);
+      expect(text(seven)).toMatch(/Trip form[\s\S]*Group visit/);
+    });
+  }
+  it("while the dates are being read, a day never says nothing is planned", () => {
+    state.lang = "en";
+    state.fw = { ...fw([kid({ id: "c1", name: "Dylan", active: true })]), planLoaded: false };
+    expect(renderToStaticMarkup(<WeekAtGlance />)).not.toContain("nothing planned");
+    expect(render("en", [kid({ id: "c1", name: "Dylan", active: true })])).toContain("nothing planned");
+  });
+});

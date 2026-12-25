@@ -8,7 +8,7 @@
   /* polish 2 Dec (AB-Week-D render): the board's surface colours, scoped here (the palette
      stream owns the global tokens). Decision orange, the brief's quiet ink, the place inks. */
   --wk14-dec: #9a3412; --wk14-dec-bar: var(--arbor-k-hard, #c2410c); --wk14-dec-wash: #fdeee6; --wk14-dec-line: #f2c9b4;
-  --wk14-do: var(--arbor-a-do, #6d28d9);
+  --wk14-do: var(--sapphire);
   --wk14-brief-spark: var(--wk14-do); --wk14-brief-note: var(--wk14-muted);
   --wk14-muted: #4a5878; --wk14-soft: #2d3a66;
   --wk14-p-child: #1558c0; --wk14-p-child-w: #eef3fb;
@@ -20,15 +20,14 @@
   display: flex; flex-direction: column; gap: 18px; min-width: 0;
 }
 
-.ds .wk14-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
 .ds .wk14-headtext { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1 1 320px; }
 .ds .wk14-headrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
-.ds .wk14-title { margin: 0; font-size: var(--fs-h2, 32px); line-height: 1.02; letter-spacing: -.02em; font-variation-settings: "opsz" 144; }
+.ds .wk14-title { margin: 0; font-size: var(--display-title-size); line-height: var(--display-title-leading); letter-spacing: -.02em; font-variation-settings: "opsz" 144; }
 .ds .wk14-eyebrow { font-size: var(--fs-cap, 12px); font-weight: 700 !important; letter-spacing: .09em; color: var(--wk14-muted); }
 .ds .wk14-title i { font-family: var(--font-display) !important; font-style: italic; font-weight: 400 !important; }
-@media (min-width: 900px) { .ds .wk14-title { font-size: var(--fs-h1, 52px); } }
+@media (min-width: 1024px) { .ds .wk14-title { font-size: var(--display-title-size-desk); } }
 
-.ds .wk14-range { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--card) 85%, transparent); box-shadow: var(--shadow-tile); margin-inline-start: auto; }
+.ds .wk14-range { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--card) 85%, transparent); box-shadow: var(--shadow-tile); }
 .ds .wk14-range button { min-block-size: 44px; min-inline-size: 44px; padding-inline: 14px; border: 0; border-radius: 999px; background: transparent; color: var(--wk14-soft); font: 600 var(--fs-sm, 13px)/1 var(--font-sans) !important; cursor: pointer; white-space: normal; overflow-wrap: anywhere; }
 .ds .wk14-range button.on { background: var(--arbor-subtab-active, var(--ink)); color: var(--arbor-subtab-on-ink, #fff); }
 .ds .wk14-range button:focus-visible, .ds .wk14-act:focus-visible, .ds .wk14-line-open:focus-visible, .ds .wk14-tile:focus-visible, .ds .wk14-link:focus-visible { outline: 3px solid var(--focus, var(--sapphire)); outline-offset: 2px; }
@@ -65,19 +64,18 @@
 .ds .wk14-qt { font-size: var(--fs-body, 15px); line-height: 1.35; font-weight: 600 !important; color: var(--ink); overflow-wrap: anywhere; }
 .ds .wk14-qs { font-size: var(--fs-sm, 13px); line-height: 1.35; color: var(--wk14-muted); overflow-wrap: anywhere; }
 .ds .wk14 .wk14-act { min-block-size: 44px; min-inline-size: 44px; max-inline-size: 100%; block-size: auto; line-height: 1.3; padding-inline: 14px; border-radius: 999px; font-size: var(--fs-sm, 13px) !important; white-space: normal; overflow-wrap: anywhere; }
-/* polish 2 Dec: the board fills every queue button violet; one filled button per card keeps the
-   first filled and draws the rest as the same violet pill in outline. */
-.ds .wk14-act.primary { background: var(--wk14-do); color: #fff; }
-.ds .wk14-act.ghost { background: transparent; color: var(--wk14-do); box-shadow: inset 0 0 0 1.5px var(--wk14-do); }
-.ds .wk14-act.primary:hover:not(:disabled) { background: var(--arbor-k-step-i, #4c1d95); }
+/* 25 Dec: the screen's one filled button is sapphire (the queue's first row); the rest are quiet outlines. */
+.ds .wk14-act.primary { background: var(--wk14-do); color: var(--arbor-on-accent); }
+.ds .wk14-act.ghost { background: transparent; color: var(--sapphire-deep); box-shadow: inset 0 0 0 1.5px var(--rule-strong); }
+.ds .wk14-act.primary:hover:not(:disabled) { background: var(--sapphire-deep); }
 .ds .wk14-day { font-size: var(--fs-sm, 13px); font-weight: 700 !important; color: var(--wk14-muted); font-variant-numeric: tabular-nums lining-nums; }
 .ds .wk14-who { display: inline-flex; align-items: center; min-block-size: 24px; padding-inline: 9px; border-radius: 999px; background: #eef0fb; color: var(--ink); font-size: var(--fs-cap, 12px); font-weight: 600 !important; white-space: normal; overflow-wrap: anywhere; }
 .ds .wk14-who.nobody { background: var(--card); color: var(--peach-ink); box-shadow: inset 0 0 0 1.5px var(--peach-ink); }
 .ds .wk14-receipt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 6px 12px; border-radius: 14px; background: var(--well); color: var(--ink); font-size: var(--fs-sm, 13px); }
 .ds .wk14-receipt-text { flex: 1; min-width: 0; }
 .ds .wk14-undo { min-block-size: 44px; font-weight: 600 !important; color: var(--sapphire-deep); }
-.ds .wk14-cover { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 12px; border-radius: 14px; background: #e9f7f1; color: var(--ink); font-size: var(--fs-sm, 13px); line-height: 1.4; }
-.ds .wk14-cover-n { flex: none; font-family: var(--font-display) !important; font-weight: 500 !important; font-size: var(--fs-h3, 22px); line-height: .9; color: #0a7a55; font-variant-numeric: lining-nums; }
+.ds .wk14-cover { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 12px; border-radius: 14px; background: var(--well); color: var(--ink); font-size: var(--fs-sm, 13px); line-height: 1.4; }
+.ds .wk14-cover-n { flex: none; font-family: var(--font-display) !important; font-weight: 500 !important; font-size: var(--fs-h3, 22px); line-height: .9; color: var(--ink); font-variant-numeric: lining-nums; }
 
 /* Plain section headings. */
 .ds .wk14-hd-plain { color: var(--wk14-soft); }
@@ -110,7 +108,6 @@
   .ds .wk14-brief { flex-wrap: wrap; align-items: flex-start; padding: 14px 16px; }
   .ds .wk14-brief-text { flex-basis: calc(100% - 34px); font-size: var(--fs-lede, 17px); }
   .ds .wk14-brief-label { max-inline-size: none; text-align: start; padding-inline-start: 34px; }
-  .ds .wk14-range { margin-inline-start: 0; }
   .ds .wk14-card { padding: 16px; }
 }
 @container (max-width: 27rem) {
@@ -144,7 +141,7 @@
 .ds .wk14-status:empty { display: none; }
 .ds .wk14-pair[data-stacked="false"] .wk14-card > .wk14-cardhead { min-block-size: 44px; }
 .ds .wk14-q[data-selected="true"] { border-block-start-color: var(--wk14-do); }
-.ds .wk14-q[data-selected="true"] .wk14-ic { color: var(--wk14-do); background: var(--wk14-p-foryou-w); }
+.ds .wk14-q[data-selected="true"] .wk14-ic { color: var(--wk14-do); background: var(--tint-2); }
 .ds .wk14-q > .wk14-act, .ds .wk14-who { max-inline-size: min(100%, 13rem); }
 .ds .wk14-q > .wk14-act { padding-block: 9px; }
 .ds .wk14-who { padding-block: 3px; justify-self: start; }
@@ -160,7 +157,7 @@
 .ds .wk14-change h2 { margin: 0; font-family: var(--font-display) !important; font-size: var(--fs-h3, 22px); line-height: 1.22; }
 .ds .wk14-change dl { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
 .ds .wk14-change dl > div { flex: 1 1 8rem; min-inline-size: 0; padding: 12px; border-radius: 14px; background: var(--tint-2); }
-.ds .wk14-change dl > div:last-child { background: var(--wk14-p-foryou-w); color: var(--wk14-do); }
+.ds .wk14-change dl > div:last-child { background: var(--tint-2); color: var(--sapphire-deep); }
 .ds .wk14-change dt { font-size: var(--fs-sm, 13px); font-weight: 600; }
 .ds .wk14-change dd { margin: 6px 0 0; font-size: var(--fs-lede, 17px); line-height: 1.3; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ds .wk14-change p { color: var(--wk14-soft); margin: 0; font-size: var(--fs-body, 15px); line-height: 1.5; }
@@ -173,3 +170,36 @@
   .ds .wk14-change { animation: week-review-in 140ms ease-out both; }
   @keyframes week-review-in { from { opacity: 0; } to { opacity: 1; } }
 }
+
+/* ── 25 Dec · the week's scene and its seven days ── */
+.ds .wk14-head { margin-block-end: 0; gap: 12px; }
+.ds .wk14-head .wk14-range { background: var(--card); }
+.ds .wk14-seven.place-scene-lap { margin-inline: 0; }
+.ds .wk14-seven.place-scene-lap { margin-block-start: -46px; }
+.ds .wk14-seven { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px 20px 18px; border-radius: 22px; background: var(--card); box-shadow: var(--shadow-card); }
+.ds .wk14-days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.ds .wk14-d { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; min-block-size: 108px; padding: 12px; border-radius: 16px; background: var(--well); }
+.ds .wk14-d.today { background: var(--ink); color: var(--arbor-on-accent); }
+.ds .wk14-d-name { font-size: var(--fs-cap); font-weight: 600 !important; line-height: 1.2; color: var(--ink-soft); }
+.ds .wk14-d-n { font-family: var(--font-display) !important; font-weight: 500 !important; font-size: var(--fs-h3); line-height: 1; color: var(--ink); font-variant-numeric: lining-nums; }
+.ds .wk14-d.today :is(.wk14-d-name, .wk14-d-n, .wk14-d-mark) { color: var(--arbor-on-accent); }
+.ds .wk14-d-marks { display: flex; flex-direction: column; gap: 4px; min-width: 0; inline-size: 100%; margin-block-start: 2px; }
+.ds .wk14-d-mark { display: flex; align-items: baseline; gap: 6px; min-width: 0; font-size: var(--fs-cap); line-height: 1.3; color: var(--ink); }
+.ds .wk14-d-mark i { flex: none; box-sizing: border-box; inline-size: 9px; block-size: 9px; border-radius: 50%; background: var(--sapphire); }
+.ds .wk14-d-mark.visit i { border-radius: 3px; }
+.ds .wk14-d-mark.open i { background: transparent; border: 2px solid var(--peach-ink); }
+.ds .wk14-d.today .wk14-d-mark i { background: var(--arbor-on-accent); }
+.ds .wk14-d.today .wk14-d-mark.open i { background: transparent; border-color: var(--arbor-on-accent); }
+.ds .wk14-d-mark bdi { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 767.98px) {
+  .ds .wk14-seven.place-scene-lap { margin-block-start: -46px; }
+  .ds .wk14-seven { padding: 14px 12px; gap: 10px; }
+  .ds .wk14-days { gap: 4px; }
+  .ds .wk14-d { align-items: center; gap: 4px; min-block-size: 74px; padding: 8px 2px; border-radius: 14px; }
+  .ds .wk14-d-n { font-size: var(--fs-lede); }
+  .ds .wk14-d-marks { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 3px; }
+  .ds .wk14-d-mark bdi { display: none; }
+}
+/* A place with nothing in six weeks shows its empty baseline, not a hole; the fifth tile closes the phone's grid. */
+.ds .wk14-bars { border-block-end: 1px solid var(--rule); }
+@media (max-width: 699px) { .ds .wk14-tile:last-child:nth-child(odd) { grid-column: 1 / -1; } }

@@ -16,6 +16,8 @@ export const NOW_V10_COPY = {
     quietHours: "quiet hours",
     quietUntil: (time: string) => `quiet until ${time}`,
     quietFrom: (time: string) => `Quiet hours from ${time}`,
+    /** The scene's day line: the soonest family date or visit that is not already drawn below. */
+    nextUp: (when: string, what: string) => `Next, ${when}: ${what}`,
     eveningLabel: (from: string, to: string) => `Evening, ${from} to ${to}:`,
     eveningCount: (n: number, total: number) => `${n} of your ${total} moments in the last four weeks`,
     whenNow: "Now",
@@ -91,6 +93,7 @@ export const NOW_V10_COPY = {
     quietHours: "שעות שקטות",
     quietUntil: (time: string) => `שקט עד ${time}`,
     quietFrom: (time: string) => `שעות שקטות מ-${time}`,
+    nextUp: (when: string, what: string) => `הבא בתור, ${when}: ${what}`,
     eveningLabel: (from: string, to: string) => `ערב, ${from} עד ${to}:`,
     eveningCount: (n: number, total: number) => `${n} מתוך ${total} הרגעים ששמרתם בארבעת השבועות האחרונים`,
     whenNow: "עכשיו",

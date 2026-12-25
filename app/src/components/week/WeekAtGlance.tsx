@@ -18,6 +18,8 @@ import type { ComingItem, NeedItem, PlaceId, PlaceTile, WeekRange } from "../../
 import type { ActiveTab } from "../../lib/routes";
 import { useFamilyWeek, type FamilyWeek } from "./useFamilyWeek";
 import { WEEK_COPY, type WeekCopy } from "./weekCopy";
+import PlaceScene from "../scene/PlaceScene";
+import WeekSevenDays from "./WeekSevenDays";
 import "./week.css";
 
 /**
@@ -239,7 +241,15 @@ function WeekPage({ fw, phone, range, setRange }: { fw: FamilyWeek; phone: boole
   return (
     <div ref={page} className="wk14" data-testid="week-glance" data-composition={phone ? "phone" : "desk"}
       onKeyDown={e => { if (selected && e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeReview(); } }}>
-      <header className="wk14-head">
+      <PlaceScene scene="week" lap className="wk14-head" aside={
+        <div className="wk14-range" role="group" aria-label={c.rangeAria}>
+          {(["week", "month"] as const).map((r) => (
+            <button key={r} type="button" aria-pressed={range === r} className={range === r ? "on" : undefined} data-testid={`week-range-${r}`} onClick={() => setRange(r)}>
+              {c.range[r]}
+            </button>
+          ))}
+        </div>
+      }>
         <div className="wk14-headtext">
           <span className="wk14-headrow">
             {/* NOW-05 / A2-03: the shell's scope chip is the screen's one marker (the child in view on
@@ -248,16 +258,12 @@ function WeekPage({ fw, phone, range, setRange }: { fw: FamilyWeek; phone: boole
                 only the span. */}
             <span className="kicker wk14-eyebrow" data-testid="week-eyebrow">{phone ? span : c.eyebrow(span)}</span>
           </span>
-          <h1 tabIndex={-1} id="week-title" className="hero wk14-title" data-testid="week-title">{c.title[range][0]} <i>{c.title[range][1]}</i></h1>
+          <h1 tabIndex={-1} id="week-title" className="hero wk14-title display-title" data-testid="week-title">{c.title[range][0]} <i>{c.title[range][1]}</i></h1>
         </div>
-        <div className="wk14-range" role="group" aria-label={c.rangeAria}>
-          {(["week", "month"] as const).map((r) => (
-            <button key={r} type="button" aria-pressed={range === r} className={range === r ? "on" : undefined} data-testid={`week-range-${r}`} onClick={() => setRange(r)}>
-              {c.range[r]}
-            </button>
-          ))}
-        </div>
-      </header>
+      </PlaceScene>
+
+      {/* The week as a picture: seven days, today first, each with what the family has on it. */}
+      <WeekSevenDays coming={model.coming} now={now} lang={lang} c={c} titleOf={comingTitle} pending={!!pending} />
 
       <div ref={pair} className="wk14-pair" data-stacked={stacked}>
         <section className="wk14-card" aria-labelledby="week-needs-title" data-testid="week-needs">

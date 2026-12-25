@@ -73,6 +73,9 @@ import { DsRoot, Guide, LivingForm, MoreLink, Route, RouteSection, Row12, Scene,
 import { useComposition } from "../../design/useComposition";
 import { NOW_V10_COPY } from "./now10/nowV10Copy";
 import NowDayArc from "./now10/NowDayArc";
+import NowDayLine from "./now10/NowDayLine";
+import PlaceScene from "../scene/PlaceScene";
+import { sceneForHour } from "../../lib/placeScenes";
 import { eveningMoments, clock24 } from "./now10/dayArcModel";
 import { NowStageContext, type NowStage } from "./now10/nowStage";
 import NowWaiting, { NowChallengePlan, NowNotebookBadge, type WaitingStep } from "./now10/NowWaiting";
@@ -873,7 +876,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
     {thingsWaiting > 0 && <span className="small">{v10.things(thingsWaiting)}</span>}
   </div>;
 
-  // The desktop practice uses the day arc and a rail of real waiting items.
+  // The desktop practice stands beside a rail of real waiting items.
   // Keep the focus sheet in the same tree through resize, including while saving.
   if (hour) {
     const practiceRail = desk && hourPractice ? waiting.filter(step =>
@@ -890,18 +893,29 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
     // NOW-01 (AB-Now-D, AB-Phone): Today ends at its end line. The children's rail stands beside it on
     // desktop (under it on the phone); the week's waiting, counts and dates live on Now › Week, the
     // action plan on Plans and Worth knowing in For you, each in its own home.
+    // One coral sun: the scene's sun is the real time of day (sceneForHour); its line says the clock, the
+    // quiet hours and the soonest date that is not already drawn below. The help lines stand without a picture.
+    const greeting = <h1 className="nh-hello display-title" data-testid="now-kicker" data-hour={hour}>{hc.hello[hour][0].replace("{name}", isolate(name, lang))} <i>{hc.hello[hour][1].replace("{name}", isolate(name, lang))}</i></h1>;
+    const firstDate = familyLines[0];
+    const visitFirst = !!visitDay && (!firstDate?.date || new Date(`${firstDate.date}T${firstDate.time ?? "23:59"}:00`).getTime() >= visitDay.getTime());
+    const nextUp = arborPause.paused || firstEveningLead ? null
+      : visitFirst && visitDay ? (lead === "visit" || items.includes("visit") ? null
+        : v10.nextUp(`${visitDay.toLocaleDateString(he ? "he-IL" : "en-GB", { weekday: "short" })} ${visitDay.getDate()}`, copy.visit))
+        : firstDate && !shownInHour.has(firstDate.id) ? v10.nextUp(`${firstDate.weekday} ${firstDate.day}`, firstDate.title) : null;
     return <DsRoot composition={composition} className={`companion-page now-page now-v10 ${desk ? "nh-desk" : "nh-phone"}`} dir={he ? "rtl" : "ltr"}>
-      <div className="nh-desk-grid" data-practice-layout={desk && hourPractice ? (practiceRail.length ? "paired" : "wide") : undefined}>
+      {lead === "urgent" ? <div className="nh-head nw-plain-head">{greeting}</div>
+        : <PlaceScene scene={sceneForHour(now.getHours())} lap className="nw-scene" data-testid="now-scene"
+          aside={phoneStrip && phoneStrip.stops.length > 1 ? <EveningChips strip={phoneStrip} copy={hc} name={isolate(name, lang)} /> : undefined}>
+          {greeting}
+          <NowDayLine now={now} quietStart={nudgePrefs.quietStart} quietEnd={nudgePrefs.quietEnd} next={nextUp} copy={v10} part={desk ? "all" : "clock"} />
+        </PlaceScene>}
+      <div className={lead === "urgent" ? "nh-desk-grid" : "nh-desk-grid place-scene-lap"} data-practice-layout={desk && hourPractice ? (practiceRail.length ? "paired" : "wide") : undefined}>
         <div className="nh-desk-main">
-          <div className="nh-head">
-            {desk && hourPractice && <NowDayArc composition="phone" now={now} quietStart={nudgePrefs.quietStart} quietEnd={nudgePrefs.quietEnd} evening={evening.inBand > 0} copy={v10} />}
-            <h1 className="nh-hello" data-testid="now-kicker" data-hour={hour}>{hc.hello[hour][0].replace("{name}", isolate(name, lang))} <i>{hc.hello[hour][1].replace("{name}", isolate(name, lang))}</i></h1>
-          </div>
-          {phoneStrip && phoneStrip.stops.length > 1 && <EveningChips strip={phoneStrip} copy={hc} name={isolate(name, lang)} />}
           <section className={hourBook ? "nh-sheet nh-sheet-book" : hourRoutine ? "nh-sheet nh-sheet-routine" : "nh-sheet"} id="now-tonight" aria-label={hc.why[hour]}>
             <NowStageContext.Provider value={plainStage}>{leadChain}</NowStageContext.Provider>
           </section>
           {coParentCard}
+          {!desk && lead !== "urgent" && <NowDayLine now={now} quietStart={nudgePrefs.quietStart} quietEnd={nudgePrefs.quietEnd} next={nextUp} copy={v10} part="rest" />}
           <NowByHour hour={hour} focus={lead as HourFocus} items={hourSpecs} copy={hc} now={now} showChildren={!desk && lead !== "urgent"} />
         </div>
         {desk && lead !== "urgent" && <div className="nh-desk-children">
