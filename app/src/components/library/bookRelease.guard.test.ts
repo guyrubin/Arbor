@@ -109,7 +109,11 @@ describe("R2: a child without complete private files sees no change", () => {
   it("the hook is cloud-only and empty until loaded; the kid home shows library books only with the opener", () => {
     // K2: the device copy only in a build WITHOUT Firebase (the local sandbox)
     // B-BOOK-75: the composed plan books ride the same gate (loaded, cloud or the device copy)
-    expect(read("components/kidmode/useChildLibraryBooks.ts")).toContain("col.loaded && !col.error && (col.remote || bookDocsOnDevice()) ? libraryBookEntries(col.items, plans.loaded && !plans.error ? plans.items : [], new Date()) : []");
+    const shelf = read("components/kidmode/useChildLibraryBooks.ts");
+    expect(shelf).toContain('!rows.loaded || !rows.confirmed || rows.error || owner === "signed-out"');
+    expect(shelf).toContain('rows.remote ? rows.ownerUid === owner : owner === "local-sandbox" && bookDocsOnDevice()');
+    expect(shelf).toContain("if (!assetsReady) return []");
+    expect(shelf).toContain("const approved = plansReady ? plans.items.filter");
     expect(read("lib/bookAssets.ts")).toContain("export const bookDocsOnDevice = (): boolean => !firebaseEnabled;");
     // KS3-I A8: the kid home's library rows retired with the kid dashboard; books open through the overlay's reader.
     expect(read("components/kidmode/KidModeOverlay.tsx")).toContain("onOpenBook={setOpenBookId}");

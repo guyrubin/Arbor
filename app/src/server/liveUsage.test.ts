@@ -21,6 +21,28 @@ describe("Live observed duration", () => {
     const closed = advanceLiveUsage(session(), "closed", 3_000).session;
     expect(advanceLiveUsage(closed, "opened", 4_000).session.openedAt).toBeUndefined();
   });
+  it("marks a heartbeat without an open incomplete instead of inventing a start", () => {
+    const heartbeat = advanceLiveUsage(session(), "heartbeat", 2_000);
+    expect(heartbeat.session).toMatchObject({ incomplete: true, observedMs: 0, closed: false });
+    expect(heartbeat.session.openedAt).toBeUndefined();
+    const lateOpen = advanceLiveUsage(heartbeat.session, "opened", 3_000);
+    const close = advanceLiveUsage(lateOpen.session, "closed", 4_000);
+    expect(close.session).toMatchObject({ incomplete: true, observedMs: 1_000, closed: true });
+  });
+
+  it("only a clean explicit close confirms a complete session at expiry", () => {
+    const opened = advanceLiveUsage(session(), "opened", 171_000).session;
+    const clean = advanceLiveUsage(opened, "closed", opened.expiresAt);
+    expect(clean.session).toMatchObject({ closed: true, incomplete: false, observedMs: 10_000 });
+    for (const event of ["heartbeat", "opened", "failed"] as const) {
+      const ended = advanceLiveUsage(opened, event, opened.expiresAt);
+      expect(ended.session).toMatchObject({ closed: true, incomplete: true, observedMs: 10_000 });
+      expect(advanceLiveUsage(ended.session, "closed", opened.expiresAt + 1).session).toEqual(ended.session);
+    }
+    const failed = advanceLiveUsage(opened, "failed", 172_000);
+    expect(failed.session).toMatchObject({ closed: true, incomplete: true, observedMs: 1_000 });
+  });
+
   it("marks gaps incomplete and never invents hours of audio", () => {
     const s = advanceLiveUsage(session(), "opened", 5_000).session;
     const r = advanceLiveUsage(s, "closed", 300_000);
