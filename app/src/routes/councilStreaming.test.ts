@@ -241,7 +241,8 @@ describe("/api/council real streaming (AI-07)", () => {
   ])("holds a corrected %s turn until the screened replacement is ready", async (language, message, stale, fresh, promise) => {
     providerDocument = JSON.stringify(contractFor(stale + " " + fresh, {
       todayPlan:[stale, fresh], parentScript:promise,
-      nonDiagnosticHypotheses:[{label:"Anxiety", rationale:"No evidence", confidence:"low"}],
+      nonDiagnosticHypotheses:[{label:"Anxiety", rationale:"No evidence", confidence:"low"},
+        {label:language === "he" ? "זיכרון עבודה" : "Working memory", rationale:"No evidence", confidence:"low"}],
       escalateIf:["The difficulty persists."],
     }));
     const {events} = await postCouncilStreamed({message,language,childProfile:CHILD});
