@@ -191,7 +191,8 @@ describe("B-TODAY-11 — focus refresh", () => {
     expect(model).toContain("const moments = input.behaviorLogs.filter((row) => inWindow(row.timestamp));");
     expect(model).toContain("count: moments.length + input.playLogs.filter((row) => inWindow(row.timestamp)).length + input.milestones.filter((row) => row.checked && inWindow(row.observationUpdatedAt)).length,");
     expect(model).toContain("...(stamps.length ? { latestAt: Math.max(...stamps) } : {}),");
-    expect(model).toContain("...input.actionLoop.filter((row) => inWindow(row.outcomeAt)).map((row) => row.outcomeAt),");
+    expect(model).toContain("...input.actionLoop.map(row => row.outcomeAt ??");
+    expect(model).toContain("? row.acceptedAt : undefined)).filter(inWindow),");
     expect(todayLiveSource().match(/focusSignalsForNow\(/g)).toHaveLength(2);
   });
 });

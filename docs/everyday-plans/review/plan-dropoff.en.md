@@ -1,6 +1,6 @@
 # Review packet — `plan-dropoff` (EN)
 
-Generated from `app/src/lib/library/plans/patterns/` by `npm run plans:packet`. **Packet hash: `7b2fd29d4ec4f045`** — the reviewer signs this hash for this language; the signature is recorded server-side (`PLANS_REVIEWED`), never here. Hebrew is AI-written: native review owed.
+Generated from `app/src/lib/library/plans/patterns/` by `npm run plans:packet`. **Packet hash: `a7c734e5da746e80`** — the reviewer signs this hash for this language; the signature is recorded server-side (`PLANS_REVIEWED`), never here. Hebrew is AI-written: native review owed.
 
 - Parent words (the door): Cries at the kindergarten or school door
 - The win the child says: The door opens again
@@ -42,9 +42,9 @@ Generated from `app/src/lib/library/plans/patterns/` by `npm run plans:packet`. 
 | 28 | red line · fear-of-place | Your child says something at the kindergarten frightens or hurts them. | `dd7ff1841afa` |
 | 29 | parent panel · knows | A child who cries at the door is not being clingy for its own sake: a long, uncertain goodbye keeps the body on alert, and a goodbye that is short, the same every day and followed by the pick-up the child was told about teaches the body that the door opens again. The plan is the goodbye, the object and the return, in that order. If your child says something at the kindergarten frightens or hurts them, that is a question for the staff and your doctor first. | `1b7a07e017b5` |
 | 30 | parent panel · why now | Between two and seven, most children learn a new goodbye within two weeks when the ritual does not change and the return is kept. A short, predictable goodbye is a developmentally informed parent practice; lingering, sneaking out and coming back for one more hug all make the next morning harder. | `ccc1087e55f7` |
-| 31 | parent panel · tomorrow | Choose the goodbye words tonight and say them to your child before bed. Tomorrow at the door: the hug, the high five, the words, and go. | `e9de10c7a21a` |
+| 31 | parent panel · tomorrow | Tonight, go over the goodbye you chose. Tomorrow at the door, follow step one of your plan. | `aad72e947362` |
 | 32 | parent panel · ask after | What do we do at the door? | `089d260b276e` |
-| 33 | parent panel · together | Read it the evening before, and let your child do the high five on the page. | `7f49a25b261b` |
+| 33 | parent panel · together | Read the first step together and invite your child to show you how you will say goodbye. | `4836f0ddadbc` |
 | 34 | parent panel · source note | The steps follow the AAP HealthyChildren page on separation and the graded-steps, parent-as-coach approach of the public parent programme literature (Rapee et al.). The story form follows the social-story tradition. It is a developmentally informed parent practice; a child who is distressed most of the day, hurts themself or speaks of not wanting to live needs your doctor, not a plan. | `6c747e8a64e9` |
 | 35 | parent panel · first week | The first mornings are often louder: the tears may come faster once the goodbye is short. That is expected. Keep the ritual identical, leave after the words, and be at the door at the time you named. Count goodbyes, not tears. | `4399c9114405` |
 | 36 | source · aap-separation | AAP HealthyChildren.org: soothing your child's separation anxiety — a brief, consistent goodbye ritual, a transitional object, honesty about the return. | `58054680d723` |
@@ -100,6 +100,6 @@ Generated from `app/src/lib/library/plans/patterns/` by `npm run plans:packet`. 
 |---|---|
 | Pattern | `plan-dropoff` |
 | Language | EN |
-| Packet hash | `7b2fd29d4ec4f045` |
+| Packet hash | `a7c734e5da746e80` |
 | Reviewer | _(name, licence, date — recorded server-side)_ |
 | Native editor (HE) | _(owed)_ |

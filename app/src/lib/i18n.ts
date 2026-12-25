@@ -778,6 +778,7 @@ export const en: Dict = {
   // B-ASKJB-31 — the "Hard moment now" sheet (neutral words, never "SOS").
   "hm.now.title": "Hard moment now",
   // B-ASKJB-33 — the two-tap ask, "last time" and the text-only send.
+  "week.activityTried": "You tried the activity.",
   "hm.held.ask": "Did you manage to hold the plan calmly?",
   "hm.held.yes": "Yes",
   "hm.held.no": "Not this time",
@@ -3581,6 +3582,7 @@ export const he: Dict = {
   "hm.coach.heading": "מדריכים בפיילוט — לדבר על אחד מהם",
   "hm.now.title": "רגע קשה עכשיו",
   // B-ASKJB-33
+  "week.activityTried": "ניסיתם את הפעילות.",
   "hm.held.ask": "הצלחתם להחזיק את התוכנית ברוגע?",
   "hm.held.yes": "כן",
   "hm.held.no": "לא הפעם",
