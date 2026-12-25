@@ -235,6 +235,26 @@ const PROSE =
   "You're not alone — mornings are a very common battleground. Try laying out two choices tonight. A small sense of control often melts the standoff. It usually eases within a week or two.";
 
 describe("/api/council real streaming (AI-07)", () => {
+  it.each([
+    ["en", "It is not a timing problem. The tower should stay intact.", "Use a timer.", "Could you save the base together?", "It will be completely safe, [Sister]."],
+    ["he", "הפרידה דווקא קלה. לא מצאנו את המתלה.", "ננסה טקס פרידה.", "נחפש יחד את המתלה.", "שום דבר לא יקרה."],
+  ])("holds a corrected %s turn until the screened replacement is ready", async (language, message, stale, fresh, promise) => {
+    providerDocument = JSON.stringify(contractFor(stale + " " + fresh, {
+      todayPlan:[stale, fresh], parentScript:promise,
+      nonDiagnosticHypotheses:[{label:"Anxiety", rationale:"No evidence", confidence:"low"}],
+      escalateIf:["The difficulty persists."],
+    }));
+    const {events} = await postCouncilStreamed({message,language,childProfile:CHILD});
+    const result = doneOf(events);
+    expect(deltaText(events)).toBe("");
+    expect(result.contract.todayPlan).toContain(fresh);
+    expect(result.contract.text).toBe(fresh);
+    expect(result.contract.escalateIf).toEqual(["The difficulty persists."]);
+    expect(result.contract.nonDiagnosticHypotheses).toEqual([]);
+    expect(result.text).not.toContain(stale);
+    expect(result.text).not.toContain(promise);
+  });
+
   it("gives each perspective and synthesis the selected, bounded conversation with unavailable-file policy", async () => {
     providerDocument = JSON.stringify(contractFor("You can build on the earlier suggestion."));
     const { events } = await postCouncilStreamed({

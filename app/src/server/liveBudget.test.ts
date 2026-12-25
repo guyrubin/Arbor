@@ -4,6 +4,7 @@
  * at full slice, renewal only while allowance remains, reconciliation can
  * never credit more than the unconsumed part of an expired reservation and
  * never on a client report alone, and an unminted token releases its slice. */
+import { MemoryLiveUsageStore } from "./liveUsage.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   MemoryLiveBudgetStore, LIVE_RESTING, LIVE_SLICE_MAX_MS, LIVE_RENEWAL_MAX_MS, LIVE_MIN_SLICE_MS, liveAllowanceMs, liveSliceMs,
@@ -429,5 +430,39 @@ describe("round 4 — renewals GROW 1 → 2 → 4 → 8 minutes, chained, so a s
     await refused(renewFrom(store, "plus", "a", turn.reservation.id)); // a fallback turn is not a slice
     const live = Object.values([...store.days.values()][0].reservations).filter((r) => r.kind !== "turn");
     expect(live).toHaveLength(2);
+  });
+});
+
+describe("B-AIOPS-02: Live reconciliation across the UTC year boundary", () => {
+  it("keeps a missing close on the original day at full charge, even with observed credit enabled", async () => {
+    process.env.LIVE_RECONCILE_CREDIT = "observed";
+    process.env.LIVE_RESERVATION_MINUTES = "1";
+    const midnight = Date.parse("2027-01-01T00:00:00Z");
+    vi.setSystemTime(midnight - 15_000);
+    const budget = new MemoryLiveBudgetStore();
+    const usage = new MemoryLiveUsageStore();
+    const input = { familyId: "fam", plan: "free", uid: "parent-a" } as const;
+    const first = await budget.reserve(input);
+    if (!first.ok) throw new Error("expected reservation");
+    const { day, id, expiresAt } = first.reservation;
+    expect(day).toBe("2026-12-31");
+    const sessionId = await usage.create({
+      ...input, model: "test-model", expiresAt, budget: { day, reservationId: id },
+    });
+    // The setup used 20 seconds. The session opens in the new year.
+    vi.setSystemTime(midnight + 5_000);
+    await usage.report(input.uid, sessionId, "opened");
+    const today = await budget.reserve(input);
+    if (!today.ok) throw new Error("expected new-day reservation");
+    expect(today.reservation.day).toBe("2027-01-01");
+    vi.setSystemTime(expiresAt);
+    for (const event of ["heartbeat", "closed"] as const) {
+      const report = await usage.report(input.uid, sessionId, event);
+      if (!report?.budget) throw new Error("missing original reservation");
+      expect(report.observedMs).toBe(40_000);
+      await budget.observe(report.familyId, report.budget.day, report.budget.reservationId, report);
+      expect(budget.days.get("fam_2026-12-31")?.consumedMs).toBe(MIN);
+      expect((await budget.peek(input.familyId, input.plan)).committedMs).toBe(MIN);
+    }
   });
 });

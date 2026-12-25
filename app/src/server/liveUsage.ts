@@ -85,6 +85,13 @@ export function advanceLiveUsage(session: LiveUsageSession, event: LiveUsageEven
     next.observedMs += deltaMs;
     next.lastSeenAt = Math.max(next.lastSeenAt, time);
   }
+  // B-AIOPS-02: reaching expiry stops collection but does not prove a clean
+  // close. A missing open or a broken connection also leaves an unknown gap.
+  // Keep the flag sticky so a delayed callback cannot restore credit. A
+  // deliberate close before setup still records zero, with no invented time.
+  if ((event === "heartbeat" && next.openedAt === undefined)
+    || (event === "failed" && next.openedAt !== undefined)
+    || (now >= next.expiresAt && event !== "closed")) next.incomplete = true;
   if (event === "closed" || event === "failed" || now >= next.expiresAt) next.closed = true;
   return { session: next, deltaMs, opened };
 }

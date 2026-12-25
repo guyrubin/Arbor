@@ -31,6 +31,7 @@ import { withParentWishes } from "../ai/prompts.js";
 import { applyPromptCandidates } from "../ai/prompts.js";
 // B-ASKJB-44: handoff notes and the School Brief restate only what the family reported
 // (prompt rules HANDOFF_NOTES_RULE / HANDOFF_BRIEF_RULE plus this deterministic floor).
+import { parentCorrection } from "../contracts/parentCorrection.js";
 import { scrubHandoffNotes } from "../contracts/coach.js";
 import { HANDOFF_BRIEF_RULE } from "../ai/prompts.js";
 import { scrubHandoffBriefFindings } from "../lib/clinicalScan.js";
@@ -1340,9 +1341,10 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       // B-AI-14 (stream): on a SEEDED turn the done payload is scrubbed of
       // professional-help sentences (below), so the streamed deltas are too —
       // per sentence at the relay's boundary, before any byte leaves.
-      // Non-seeded turns pass no filter: byte-identical frames.
+      // Corrections wait for the full screened answer. A later clause may retract an earlier suggestion.
       const seededLanguage = language === "he" ? "he" : "en";
-      const seededFilter = seededEscalation ? (sentence: string) => seededDeltaAllowed(sentence, seededLanguage) : undefined;
+      const correction = parentCorrection(seededEscalation || attachments.length ? "" : message, language);
+      const seededFilter = correction.active ? () => false : seededEscalation ? (sentence: string) => seededDeltaAllowed(sentence, seededLanguage) : undefined;
       const relay = createScreenedProseRelay(res, privacy.createStreamRestorer(), streamResponse, seededFilter);
 
       let rawResponse = "";
@@ -1505,7 +1507,8 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       // dropped clause can never hide a crisis signal), then re-renders. A
       // finding the parent wrote (this message or their earlier turns) is theirs.
       const parentText = [message, ...sanitizeRecentTurns(recentTurns).filter((turn) => turn.role === "parent").map((turn) => turn.text)].join("\n");
-      if (scrubHandoffNotes(structured, { parentText }) > 0) {
+      const corrected = correction.review(structured);
+      if (scrubHandoffNotes(structured, { parentText }) > 0 || corrected) {
         renderedText = seededFollowUp ? renderCoachFollowUpResponse(structured, renderLanguage)
           : structured.fileDeclined ? renderFileDeclinedResponse(structured)
           : renderCoachResponse(structured, renderLanguage);
@@ -1603,6 +1606,7 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
     }
     // H12 · D3: after the trial the gate deferred its 402 here — after the crisis screen, before any model call.
     if (sendDeferredTrialEnded(req, res)) return;
+    const correction = parentCorrection(message, language);
     const councilTurns = privateMode === true ? [] : sanitizeRecentTurns(recentTurns);
     if (councilTurns.length && (typeof childProfile?.id !== "string" || contextChildId !== childProfile.id)) {
       res.status(400).json({ error: "Conversation context does not match this child." });
@@ -1683,7 +1687,11 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       // final-answer screen through a perspective card.
       const takes = (await raceWithAbort(Promise.all(draftTakes.map(async (take) => {
         const verdict = await screenModelOutput(modelProvider, privacy.restoreDeep(`${take.takeaway}\n${take.suggestion}`));
-        return verdict.flagged ? null : take;
+        if (verdict.flagged) return null;
+        const visible = privacy.restoreDeep(take);
+        const takeaway = correction.rejects(visible.takeaway) ? "" : take.takeaway;
+        const suggestion = correction.rejects(visible.suggestion) ? "" : take.suggestion;
+        return takeaway || suggestion ? { ...take, takeaway, suggestion } : null;
       })), budget.signal)).filter((take): take is NonNullable<typeof take> => take !== null);
       // AI-07: the parent may have left (or the deadline fired) during the
       // parallel takes — stop here rather than paying for the synthesis call.
@@ -1755,7 +1763,7 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       // done-time flag makes the client retract the streamed bubble.
       // On the non-SSE path the relay is constructed with enabled=false and
       // releases nothing; the done-time screen is unchanged.
-      const relay = createScreenedProseRelay(res, privacy.createStreamRestorer(), streamResponse);
+      const relay = createScreenedProseRelay(res, privacy.createStreamRestorer(), streamResponse, correction.active ? () => false : undefined);
       if (streamResponse) writeSse(res, "status", { stage: "plan" });
 
       let rawResponse = "";
@@ -1826,7 +1834,8 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       // DROPS any fact that cannot be stated plainly (server/parentWordsScrub).
       // B-ASKJB-44: the handoff-note floor, after the screen saw the model's words.
       const parentText = [message, ...councilTurns.filter((turn) => turn.role === "parent").map((turn) => turn.text)].join("\n");
-      if (scrubHandoffNotes(structured, { parentText }) > 0) renderedText = renderCoachResponse(structured, renderLanguage);
+      const corrected = correction.review(structured);
+      if (scrubHandoffNotes(structured, { parentText }) > 0 || corrected) renderedText = renderCoachResponse(structured, renderLanguage);
       const memoryReviewItems: [] = [];
       budget.settle();
       // B-AIOPS-07: honest coverage — how many lenses were convened, how many
