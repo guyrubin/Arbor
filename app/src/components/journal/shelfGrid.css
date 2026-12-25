@@ -1,13 +1,13 @@
 /* 25 Dec · Moments by shelf: the family's newest words lap over the scene, then nine
    illustrated shelves. The form names the shelf, never what it holds. Tokens only. */
-.jg-latest { display: flex; align-items: center; gap: 14px; inline-size: calc(100% - 20px); padding: 14px 16px; border-radius: var(--r-tile, 22px); background: var(--arbor-paper-elevated); box-shadow: var(--arbor-shadow-card); }
+.jg-latest { display: flex; align-items: center; gap: 14px; inline-size: 100%; padding: 14px 16px; border-radius: var(--r-tile, 22px); background: var(--arbor-paper-elevated); box-shadow: var(--arbor-shadow-card); }
 .jg-latest-b { display: flex; flex: 1; flex-direction: column; gap: 6px; min-inline-size: 0; }
 .jg-latest-art { flex: none; inline-size: 64px; block-size: 64px; object-fit: contain; }
 /* The master has clear air around the form, so the picture may reach past its cell. */
 .jg-tile-art { flex: none; inline-size: 56px; block-size: 56px; max-inline-size: none; object-fit: contain; transform: scale(1.18); }
 @media (min-width: 640px) {
   .jg-tile-art { inline-size: 88px; block-size: 88px; }
-  .jg-latest { inline-size: calc(100% - 48px); padding: 14px 24px; gap: 20px; }
+  .jg-latest { padding: 14px 24px; gap: 20px; }
   .jg-latest-art { inline-size: 80px; block-size: 80px; }
 }
 .jg-shelves-head { display: grid; gap: 2px; margin-block-end: 12px; }

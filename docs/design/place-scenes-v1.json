@@ -124,13 +124,13 @@
       "exports": [
         {
           "path": "public/visuals/parent/scenes/scene-child-wide.webp",
-          "bytes": 16694,
+          "bytes": 18622,
           "width": 2400,
           "height": 480
         },
         {
           "path": "public/visuals/parent/scenes/scene-child-phone.webp",
-          "bytes": 10206,
+          "bytes": 10752,
           "width": 1080,
           "height": 372
         }
@@ -145,13 +145,13 @@
       "exports": [
         {
           "path": "public/visuals/parent/scenes/scene-family-wide.webp",
-          "bytes": 18578,
+          "bytes": 20226,
           "width": 2400,
           "height": 480
         },
         {
           "path": "public/visuals/parent/scenes/scene-family-phone.webp",
-          "bytes": 10930,
+          "bytes": 11166,
           "width": 1080,
           "height": 372
         }
@@ -166,13 +166,13 @@
       "exports": [
         {
           "path": "public/visuals/parent/scenes/scene-foryou-wide.webp",
-          "bytes": 20784,
+          "bytes": 21874,
           "width": 2400,
           "height": 480
         },
         {
           "path": "public/visuals/parent/scenes/scene-foryou-phone.webp",
-          "bytes": 12042,
+          "bytes": 12086,
           "width": 1080,
           "height": 372
         }
@@ -187,13 +187,13 @@
       "exports": [
         {
           "path": "public/visuals/parent/scenes/scene-care-wide.webp",
-          "bytes": 18292,
+          "bytes": 20104,
           "width": 2400,
           "height": 480
         },
         {
           "path": "public/visuals/parent/scenes/scene-care-phone.webp",
-          "bytes": 10886,
+          "bytes": 11212,
           "width": 1080,
           "height": 372
         }

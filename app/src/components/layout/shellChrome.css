@@ -73,7 +73,14 @@
 /* NOW-10: the day and time is the DS .eyebrow (index.css): 12/700 tracked capitals, muted. */
 /* The day and time gives way first on a narrow desk; a page's own link or action never does. */
 @media (max-width: 1279.98px) { .shell-band-when .eyebrow { display: none !important; } }
-.shell-band-when .ds-shellrow-when { white-space: nowrap; display: inline-flex; align-items: center; min-height: 44px; }
+/* The day line is what gives up width: a long one (About, Milestones) reads on two lines, so the
+   views stay on one row and Kids Studio stays on the screen. */
+.shell-band-pills .ds-pillrow { flex-wrap: nowrap; }
+.shell-band-pills .pill { white-space: nowrap; flex: none; }
+.shell-band-pills { flex: none; }
+.shell-band-when { min-inline-size: 0; flex: 0 1 auto; }
+.shell-band-when .ds-shellrow-end { flex: 0 1 auto !important; min-inline-size: 0; }
+.shell-band-when .ds-shellrow-when { display: inline-flex; align-items: center; min-height: 44px; text-align: end; text-wrap: balance; }
 
 /* ── SHELL-09 · the Arbor line set in the chrome (components/ui/PlaceIcon) ── */
 .rail-place .place-icon, .phone-tab .place-icon { color: currentColor; }

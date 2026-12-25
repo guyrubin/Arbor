@@ -40,7 +40,7 @@ export default function Topbar({ pills = null, scope = null, when = null }: { pi
     >
       {/* Polish 2 Dec (AB-Now-D): the home's pills at the inline start (the white pill group);
           25 Dec: the scope chip is back in the band, before them. */}
-      <div className="flex min-w-0 items-center gap-4" style={{ flex: "0 1 auto" }}>
+      <div className="flex min-w-0 items-center gap-4" style={{ flex: "none" }}>
         {/* 25 Dec: whose screen this is, then its views: one row, nothing above the page's title. */}
         {scope}
         {pills}

@@ -125,7 +125,7 @@ export default function ShelfGrid({ childName, counts, onOpenShelf, onOpenPro, o
   const { t, uiLang } = useLanguage();
   const ordered = [...SHELVES].sort((a, b) => a.order - b.order);
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-[1080px] flex-col gap-4">
+    <div className="mx-auto flex w-full min-w-0 flex-col gap-4">
       <header data-module="journal-shelves-header" className="min-w-0">
         <PlaceScene scene="child" lap={!!latest} className="jg-scene">
           <h1 className="display-title">{t("elev.shelfJournal.h1", { name: childName })}</h1>

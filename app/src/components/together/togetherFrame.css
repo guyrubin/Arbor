@@ -40,7 +40,7 @@
 .ds .tgf-body{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
 /* The page's first row rests over the scene's lower edge: the lead card and the rail together. */
 .ds .tgf .place-scene.has-lap{margin-block-end:-62px;padding-block-end:76px;justify-content:center}
-.ds .tgf-body{position:relative;z-index:1;margin-inline:20px}
+.ds .tgf-body{position:relative;z-index:1}
 /* On the phone the title takes two lines as it reads: the place, then the invitation. */
 .ds .tgf.m .tgf-scene .display-title i{display:block}
 .ds .tgf-scene .tgf-lede{margin-block-start:8px;max-inline-size:46ch}
@@ -153,7 +153,7 @@
 .ds .tgf-kids-note{font-size:var(--fs-cap, 12px);color:var(--muted)}
 
 /* The other three views, as pictures. */
-.ds .tgf-ways{display:flex;flex-direction:column;gap:12px;margin-inline:20px}
+.ds .tgf-ways{display:flex;flex-direction:column;gap:12px}
 .ds .tgf-ways ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .ds .tgf-way{display:flex;align-items:center;gap:14px;inline-size:100%;min-height:88px;padding:0;padding-inline-end:16px;border:0;border-radius:var(--r-tile, 22px);overflow:hidden;background:var(--card);box-shadow:var(--shadow-tile);color:var(--ink);cursor:pointer;text-align:start;font:inherit}
 .ds .tgf-way:hover{background:var(--tint)}
@@ -181,8 +181,7 @@
 }
 .ds .tgf.m{gap:14px}
 .ds .tgf.m .place-scene.has-lap{margin-block-end:-38px;padding-block-end:38px}
-.ds .tgf.m .tgf-body{grid-template-columns:minmax(0,1fr);gap:14px;margin-inline:10px}
-.ds .tgf.m .tgf-ways{margin-inline:10px}
+.ds .tgf.m .tgf-body{grid-template-columns:minmax(0,1fr);gap:14px}
 .ds .tgf.m .tgf-cards{gap:12px}
 .ds .tgf.m .tgf-card.is-lead{display:flex;border-radius:var(--r-glass, 24px)}
 .ds .tgf.m .is-lead .tgf-card-art{height:124px;min-height:0}
@@ -220,8 +219,7 @@
 
 
 /* H19: Routines' one disclosure under the frame — "Start a ready-made routine" (the catalog by time of day). */
-.ds .tgf-more-of{display:flex;flex-direction:column;gap:14px;margin-inline:20px}
-.ds .tgf.m .tgf-more-of{margin-inline:10px}
+.ds .tgf-more-of{display:flex;flex-direction:column;gap:14px}
 .ds .tg-catalog{border-radius:22px;background:var(--card);box-shadow:var(--shadow-tile)}
 .ds .tg-catalog-sum{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 20px;cursor:pointer;list-style:none}
 .ds .tg-catalog-sum::-webkit-details-marker{display:none}
