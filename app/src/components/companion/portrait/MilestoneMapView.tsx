@@ -9,6 +9,8 @@ import { milestoneBandLabel, milestoneText } from "../../../lib/milestoneData";
 import { milestoneAgeLine } from "../../../lib/milestoneAgeLine";
 import type { ObserveStatus } from "../../../lib/milestones/observe";
 import type { Milestone } from "../../../types";
+import { DOMAIN_ART } from "../../../lib/parentArt";
+import { Icon } from "../../ui/Icon";
 import { Receipt, undoThen } from "../../ui/Receipt";
 import { SegmentedAnswers } from "../../ui/SegmentedAnswers";
 import AreaHelp from "./AreaHelp";
@@ -37,9 +39,9 @@ export interface MilestoneMapViewProps {
  * Polish 2 Dec: the board's map is a table, not separate wedges — one row per
  * area that has an age line, one column per age band: the band before the
  * child's (folded, for context), the child's band and the next, with the
- * today line dashed between them. Each CDC 2022 row is a cell: filled when
- * seen (with its date), ringed when it is the one to notice next, dashed when
- * not noticed yet. The picked row opens beside the table (what it looks like,
+ * today line dashed between them. Each CDC 2022 row is a light cell with a
+ * mark: a check when seen (with its date), a plus on the one to notice next, an
+ * empty ring when not noticed yet. A phone opens one area at a time. The picked row opens beside the table (what it looks like,
  * Seen it / Not yet / Not sure with Undo, help in the area, the source, and
  * the fixed "Worried?" line to Care). No score, no totals, no comparison.
  */
@@ -94,15 +96,17 @@ export default function MilestoneMapView({ model, open, selected, name, ageWords
     const on = current?.milestone.id === r.milestone.id;
     const sub = cellSub(r);
     const ink = areaInk(r.domain);
-    const style: React.CSSProperties = r.state === "seen" ? { background: ink, color: "var(--arbor-on-accent)" }
-      : r.state === "next" ? { background: areaWash(r.domain), boxShadow: `inset 0 0 0 1.5px ${ink}` }
-      : {};
+    const style: React.CSSProperties = r.state === "next" ? { background: areaWash(r.domain) } : {};
     return (
       <button key={r.milestone.id} type="button" className={`pr-cell ${r.state}${on ? " on" : ""}`} style={style}
         data-testid="map-row" data-n={r.domain === open && r.n !== null ? r.n : undefined} data-state={r.state} data-band={r.band} aria-pressed={on}
         aria-label={`${domainShortName(r.domain, t)}: ${title(r.milestone)}, ${stateLine(r)}`} onClick={() => pick(r)}>
-        <span className="pr-cell-t" dir="auto">{title(r.milestone)}</span>
-        {sub && <span className="pr-cell-s" style={r.state === "next" ? { color: ink } : undefined}>{sub}</span>}
+        {/* The mark says what the row holds in shape, not in a colour: a check once seen, a plus to add it, an empty ring. */}
+        <span className={`pr-mark ${r.state}`} aria-hidden="true" style={{ color: ink }}>{r.state !== "open" && <Icon name={r.state === "seen" ? "check" : "add"} size={16} />}</span>
+        <span className="pr-cell-b">
+          <span className="pr-cell-t" dir="auto">{title(r.milestone)}</span>
+          {sub && <span className="pr-cell-s" style={r.state === "next" ? { color: ink } : undefined}>{sub}</span>}
+        </span>
       </button>
     );
   };
@@ -132,14 +136,22 @@ export default function MilestoneMapView({ model, open, selected, name, ageWords
             const now = list.filter((r) => r.band === "now");
             const next = list.filter((r) => r.band === "next");
             const on = d === open;
+            // On a phone one area is open at a time; the others stay one tap away, each with what to notice next.
+            const nextUp = compact && !on ? list.find((r) => r.state === "next") ?? null : null;
+            const folded = compact && !on;
             return (
-              <div key={d} className={`pr-tr${on ? " on" : ""}`} role="row" data-domain={d}>
+              <div key={d} className={`pr-tr${on ? " on" : ""}${folded ? " folded" : ""}`} role="row" data-domain={d}>
                 <span className="pr-td pr-td-area" role="rowheader">
-                  <button type="button" className="pr-area-btn" data-testid="map-area" data-domain={d} aria-pressed={on} style={{ color: areaInk(d) }} onClick={() => onArea(d)}>
-                    <i aria-hidden="true" style={{ background: areaInk(d) }} />{domainShortName(d, t)}
+                  <button type="button" className="pr-area-btn" data-testid="map-area" data-domain={d} aria-pressed={on} aria-expanded={compact ? on : undefined} style={{ color: areaInk(d) }} onClick={() => onArea(d)}>
+                    <img className="pr-area-art" src={DOMAIN_ART[d].src} srcSet={DOMAIN_ART[d].srcSet} width={DOMAIN_ART[d].width} height={DOMAIN_ART[d].height} alt="" loading="lazy" decoding="async" />
+                    <span className="pr-area-b">
+                      <span>{domainShortName(d, t)}</span>
+                      {nextUp && <span className="pr-area-next" dir="auto">{copy.stateNext}: {title(nextUp.milestone)}</span>}
+                    </span>
+                    {folded && <Icon name="expand_more" size={20} className="pr-area-chev" />}
                   </button>
                 </span>
-                {hasContext && (
+                {!folded && hasContext && (
                   <span className="pr-td pr-td-ctx" role="cell" data-band="context">
                     <span className="pr-band-k">{fill(copy.colContext, { age: bandAge("context") })}</span>
                     {ctx.length === 0 ? <span className="pr-empty">{fill(copy.nothingListed, { age: bandAge("context") })}</span>
@@ -151,12 +163,12 @@ export default function MilestoneMapView({ model, open, selected, name, ageWords
                       ) : <button type="button" className="pr-ctx-btn" data-testid="map-context" aria-expanded={false} onClick={() => setCtxOpen(true)}>{fill(copy.ctxEarlier, { n: ctx.length })}</button>}
                   </span>
                 )}
-                <span className="pr-td" role="cell" data-band="now">
+                {!folded && <span className="pr-td" role="cell" data-band="now">
                   <span className="pr-band-k">{fill(copy.colNow, { age: bandAge("now") })}</span>
                   {now.map(cell)}
                   {now.length === 0 && <span className="pr-empty">{fill(copy.nothingListed, { age: bandAge("now") })}</span>}
-                </span>
-                {hasNext && (
+                </span>}
+                {!folded && hasNext && (
                   <span className="pr-td pr-next-col" role="cell" data-band="next">
                     <span className="pr-band-k">{fill(copy.colNext, { age: bandAge("next") })}</span>
                     {next.map(cell)}
@@ -169,9 +181,9 @@ export default function MilestoneMapView({ model, open, selected, name, ageWords
           {model.noAgeLine.includes("body") && model.noAgeLine.includes("family") && <p className="pr-table-foot" data-testid="map-no-age-line">{copy.noAgeLine}</p>}
         </div>
         <div className="pr-map-key" aria-hidden="true">
-          <span><i className="k seen" />{copy.mapKeySeen}</span>
-          <span><i className="k next" />{copy.mapKeyNext}</span>
-          <span><i className="k open" />{copy.mapKeyOpen}</span>
+          <span><i className="pr-mark seen"><Icon name="check" size={14} /></i>{copy.mapKeySeen}</span>
+          <span><i className="pr-mark next"><Icon name="add" size={14} /></i>{copy.mapKeyNext}</span>
+          <span><i className="pr-mark open" />{copy.mapKeyOpen}</span>
           <span><i className="k ctx" />{copy.mapKeyCtx}</span>
           <span className="pr-map-src">{copy.mapSource}</span>
         </div>

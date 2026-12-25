@@ -392,3 +392,45 @@ html[lang="he"] .arbor-app .pr-page .pr-eyebrow, html[lang="he"] .arbor-app .pr-
 /* DS gaps · Profile (13 Dec, DS-Spec › System states): the record arriving or failing, said in words, one retry. */
 .pr-state { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; padding: 10px 14px; border-radius: var(--r-control, 14px); background: var(--arbor-paper-deep); font-size: var(--fs-body); line-height: 1.5; color: var(--arbor-ink-soft, var(--arbor-muted)); }
 .pr-state > .msr { flex: none; color: var(--arbor-muted); }
+
+/* ── 25 Dec · My child as a keepsake: the scene head, a white plate of eight petals, light rows ── */
+.pr-plate { fill: var(--arbor-paper-elevated); }
+.pr-rings .pr-svg { overflow: visible; }
+.pr-rings .pr-centre-pill { display: flex; flex-direction: column; align-items: center; max-inline-size: 25%; padding: 0; background: none; color: var(--arbor-ink); font: 500 var(--fs-h3)/1.2 var(--font-display); text-align: center; white-space: normal; }
+.pr-rings .pr-centre-pill > span + span + span { font: 600 var(--fs-sm)/1.3 var(--font-sans); color: var(--arbor-muted); }
+.pr-rings.compact .pr-centre-pill { font-size: var(--fs-body); }
+.pr-rings.compact .pr-centre-pill > span + span + span { font-size: var(--fs-cap); }
+.pr-centre-sep { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+.pr-rings .pr-wedge-none, .pr-rings .pr-tick { position: absolute; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap; font: 500 var(--fs-sm)/1.2 var(--font-sans); color: var(--arbor-muted); }
+.pr-rings.compact .pr-wedge-none { font-size: var(--fs-cap); max-inline-size: 60px; text-align: center; white-space: normal; }
+.pr-rings .pr-tick { padding: 1px 6px; border-radius: 999px; background: var(--arbor-paper-elevated); font-size: var(--fs-cap); font-weight: 600; color: var(--arbor-ink-soft); }
+.pr-rings .pr-tick.today { color: var(--arbor-ink); font-weight: 700; }
+
+/* Milestones: quiet rows with a mark, the area's own form as its heading. */
+.pr-today-chip { background: var(--arbor-ink); }
+.pr-next-col, .pr-phone-page .pr-next-col { border-color: var(--arbor-rule-strong); }
+.ds.pr-page .pr-cell { flex-direction: row; align-items: center; gap: 10px; padding: 8px; border: 0; border-radius: 12px; background: transparent; }
+.ds.pr-page .pr-cell:hover { background: var(--arbor-paper-deep); }
+.pr-cell-b { display: flex; flex-direction: column; gap: 1px; min-inline-size: 0; }
+.pr-cell .pr-cell-s { font-weight: 600; color: var(--arbor-muted); opacity: 1; }
+.pr-mark { flex: none; display: grid; place-items: center; inline-size: 26px; block-size: 26px; border-radius: 50%; background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1.5px var(--arbor-rule-strong); }
+.pr-mark.seen, .pr-mark.next { box-shadow: inset 0 0 0 1.5px currentColor; }
+.ds.pr-page .pr-cell.on { box-shadow: inset 0 0 0 2px var(--arbor-ink) !important; }
+.ds.pr-page .pr-cell.ctx { padding: 8px 10px; }
+.pr-area-art { flex: none; inline-size: 56px; block-size: 56px; max-inline-size: none; object-fit: contain; }
+.pr-area-b { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; flex: 1; }
+.pr-td-area .pr-area-btn { flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px; inline-size: 100%; }
+.pr-phone-page .pr-table { gap: 10px; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+.pr-phone-page .pr-tr { border: 0; border-radius: var(--r-tile, 22px); background: var(--arbor-paper-elevated); box-shadow: var(--arbor-shadow-card); }
+.pr-phone-page .pr-td-area { padding: 0; }
+.pr-phone-page .pr-td-area .pr-area-btn { flex-direction: row; align-items: center; gap: 12px; padding: 4px 8px; background: none; font-size: var(--fs-lede) !important; }
+.pr-area-next { font: 500 var(--fs-sm)/1.35 var(--font-sans); color: var(--arbor-ink-soft); }
+.pr-area-chev { flex: none; color: var(--arbor-muted); }
+.pr-map-key .pr-mark { inline-size: 20px; block-size: 20px; color: var(--arbor-ink-soft); }
+.pr-page .pr-scene { margin-block-end: 0; }
+.pr-page .pr-scene .place-scene-aside { margin-block-start: 8px; }
+.pr-phone-page .vseg { align-self: flex-start; }
+.pr-rings .pr-tick { transform: translate(0, -50%); }
+.pr-rings .pr-tick.before { transform: translate(-100%, -50%); }
+.pr-newest { padding: 12px 16px; border-radius: var(--r-tile, 22px); box-shadow: var(--arbor-shadow-card); }
+.pr-newest-art { flex: none; inline-size: 56px; block-size: 56px; object-fit: contain; }

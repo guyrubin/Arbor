@@ -33,6 +33,7 @@ import { quotesFromDocs } from "../../lib/loop/tonight";
 import { milestoneText } from "../../lib/milestoneData";
 import type { BehaviorLog } from "../../types";
 import { SHELVES, type ShelfId } from "../../lib/shelves/registry";
+import { SHELF_ART } from "../../lib/parentArt";
 import { translate } from "../../lib/i18n";
 import { loopFirewallHits } from "../../lib/loop/firewall";
 
@@ -460,12 +461,13 @@ describe("B-DESIGN-04 · the shelf tiles", () => {
     return h.slice(i, h.indexOf("</button>", i));
   };
   for (const lang of ["en", "he"] as const) {
-    it(`${lang}: every tile = its shelf's wash + the duotone glyph on the white chip + the display-face name; the old flat glyph is gone`, () => {
+    it(`${lang}: every tile = its shelf's wash + the shelf's own Living Form + the display-face name; the old flat glyph is gone`, () => {
       const h = html(lang, { words: 8, food: 3 });
       for (const id of REGISTRY_ORDER) {
         const tile = tileOf(h, id);
-        expect(tile, id).toMatch(new RegExp(`data-testid="shelf-glyph-duotone" data-shelf="${id}"`));
-        expect(tile, id).toContain("background:var(--arbor-paper-elevated)"); // the white chip on the wash
+        // 25 Dec: the shelf's own Living Form, one per tile, decorative (alt="") and read from the shelf id alone.
+        expect(tile.match(/<img /g), id).toHaveLength(1);
+        expect(tile, id).toMatch(new RegExp(`<img data-testid="shelf-tile-art"[^>]*src="${SHELF_ART[id].src}"[^>]*alt=""`));
         expect(tile, id).toMatch(/data-testid="shelf-tile-name"[^>]*font-family:var\(--font-display\)/);
       }
       expect(h).not.toContain('data-testid="shelf-glyph"');
