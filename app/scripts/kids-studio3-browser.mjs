@@ -227,7 +227,7 @@ async function openCell(browser, viewport, { months = 74, motion = 'reduce', pla
     if (plan && !localStorage.getItem('arbor.v2-design-preview.studio-v2-synthetic-review.books')) {
       // The same synthetic Everyday Plan row kids-plan-save-browser uses.
       localStorage.setItem('arbor.v2-design-preview.studio-v2-synthetic-review.bookAssets', JSON.stringify([sheet]));
-      localStorage.setItem('arbor.v2-design-preview.studio-v2-synthetic-review.books', JSON.stringify([{ id: 'plan-poo-sit.synthetic', bookId: 'plan-poo-sit.synthetic', kind: 'plan', pattern: 'plan-poo-sit', lang: 'en', stepMenuIds: ['sit-after-meal', 'the-box', 'just-try'], minutes: 5, time: 'evening', boxItemIds: ['song'], durationDays: 14, approvedAt: new Date().toISOString(), approvedBy: 'synthetic', createdAt: 't', updatedAt: 't', status: 'active' }]));
+      localStorage.setItem('arbor.v2-design-preview.studio-v2-synthetic-review.books', JSON.stringify([{ id: 'plan-poo-sit.studio-v2-synthetic-review', bookId: 'plan-poo-sit.studio-v2-synthetic-review', kind: 'plan', pattern: 'plan-poo-sit', lang: 'en', stepMenuIds: ['sit-after-meal', 'the-box', 'just-try'], minutes: 5, time: 'evening', boxItemIds: ['song'], durationDays: 14, approvedAt: new Date().toISOString(), approvedBy: 'synthetic', createdAt: 't', updatedAt: 't', status: 'active' }]));
     }
     if (made === true && !localStorage.getItem('arbor.v2-design-preview.studio-v2-synthetic-review.studioCreations')) {
       // Stream G: one synthetic cloth (Stitch Garden, which reopens it; the shape studioCreations
@@ -1014,7 +1014,7 @@ async function openPlanBookToEnd(cell) {
   const rail = page.locator('[data-studio3-home] [data-kid-plan-rail]');
   await rail.waitFor({ timeout: 10_000 });
   await cell.press(page.locator('[data-studio3-home] [data-kid-plan-open]'));
-  const book = page.locator('[data-kid-library-book="plan-poo-sit.synthetic"]');
+  const book = page.locator('[data-kid-library-book="plan-poo-sit.studio-v2-synthetic-review"]');
   await book.waitFor({ timeout: 10_000 });
   await readToEnd(cell);
   return book;
@@ -1081,7 +1081,7 @@ async function part17ReaderStage(cell, record) {
   await shot(cell, 'book-story-stage-second-loop');
   await barBack(cell);
   await atValley(page);
-  record.part17 = { book: 'plan-poo-sit.synthetic', playMoment: true, namesBook: true, stageProp: placed, backToBook: true, secondLoop: true, back: 'valley' };
+  record.part17 = { book: 'plan-poo-sit.studio-v2-synthetic-review', playMoment: true, namesBook: true, stageProp: placed, backToBook: true, secondLoop: true, back: 'valley' };
 }
 
 /** A2-09 follow-up, Read → Play → Make → Play: a book's Play this moment opens a stage that holds
@@ -1125,7 +1125,7 @@ async function part17BookStageBoat(cell, record) {
   assert.equal(await view(page), 'studio-stage', 'Closing the book returns to the stage');
   await barBack(cell);
   await atValley(page);
-  record.part17 = { book: 'plan-poo-sit.synthetic', makeBoat: true, boatMoment: true, backToBook: true, back: 'valley' };
+  record.part17 = { book: 'plan-poo-sit.studio-v2-synthetic-review', makeBoat: true, boatMoment: true, backToBook: true, back: 'valley' };
 }
 
 /** KS-07 Mystery Trail: the Valley Missions "Missing Sign" entry (missions on by default) opens in
@@ -1505,9 +1505,9 @@ async function part7Plan(cell, record) {
   await cell.press(tried);
   await page.waitForFunction(() => document.querySelector('[data-kid-plan-tried]')?.getAttribute('aria-pressed') === 'true');
   const rows = await page.evaluate(() => JSON.parse(localStorage.getItem('arbor.v2-design-preview.studio-v2-synthetic-review.books') || '[]'));
-  const tries = rows.find(row => row.id === 'plan-poo-sit.synthetic')?.tries;
+  const tries = rows.find(row => row.id === 'plan-poo-sit.studio-v2-synthetic-review')?.tries;
   assert.ok(Array.isArray(tries) && tries.length === 1 && /^\d{4}-\d{2}-\d{2}$/.test(tries[0]), `"I tried tonight!" writes one day key on the plan row, the legacy shape (saw ${JSON.stringify(tries)})`);
-  assert.equal(rows.find(row => row.id === 'plan-poo-sit.synthetic')?.pattern, 'plan-poo-sit', 'The try merges into the plan row; the plan itself is kept');
+  assert.equal(rows.find(row => row.id === 'plan-poo-sit.studio-v2-synthetic-review')?.pattern, 'plan-poo-sit', 'The try merges into the plan row; the plan itself is kept');
   await noOverflow(page, 'valley with plan card');
   await shot(cell, 'plan-rail');
   // PLAN A: the plan book opens in KidBookReaderView in one tap (not the Hero Stories fallback).
@@ -1518,9 +1518,9 @@ async function part7Plan(cell, record) {
   await cell.press(open);
   await page.locator('[data-kid-library-book]').waitFor({ timeout: 10_000 })
     .catch(async () => assert.fail(`The plan book opens in the book reader in one tap, saw ${await page.locator('.studio-v2--world[data-world="stories"]').count() ? 'the Hero Stories world' : `view ${await view(page).catch(() => 'none')}`}`));
-  assert.equal(await page.locator('[data-kid-library-book]').getAttribute('data-kid-library-book'), 'plan-poo-sit.synthetic', 'The reader opens the plan\'s own book');
+  assert.equal(await page.locator('[data-kid-library-book]').getAttribute('data-kid-library-book'), 'plan-poo-sit.studio-v2-synthetic-review', 'The reader opens the plan\'s own book');
   await shot(cell, 'plan-book');
-  record.part7 = { tries, bookOpened: 'plan-poo-sit.synthetic' };
+  record.part7 = { tries, bookOpened: 'plan-poo-sit.studio-v2-synthetic-review' };
 }
 
 /** Quest entry on the 3.0 home for a child without a plan (no quest keepsake yet). Required. */
