@@ -547,6 +547,28 @@ async function checkGames(cell, record) {
   const { page } = cell;
   const tablet = !cell.phone;
   await cell.go();
+  // The same gated tiles in Games and Make have an invitation and can be
+  // explored physically left/right. Escape closes the sheet, never Kid Mode.
+  for (const kind of ['all', 'make']) {
+    const trigger = `[data-studio3-${kind}]`;
+    await cell.press(trigger);
+    const tiles = page.locator('.s3-sheet button.s3-tile');
+    await tiles.first().waitFor();
+    const valid = await tiles.evaluateAll(list => list.every(tile =>
+      tile.getAttribute('aria-label')?.trim() && tile.getAttribute('aria-description')?.trim()
+      && tile.querySelector('.s3-tile__hint')?.textContent?.trim()
+      && tile.scrollWidth <= tile.clientWidth + 2));
+    assert.ok(valid, `${cell.tag} ${kind}: every card has a title and invitation that fit`);
+    const row = page.locator('.s3-sheet__tiles:has(button.s3-tile:nth-child(2))').first();
+    await row.locator('button.s3-tile').first().focus();
+    await page.keyboard.press(cell.viewport.lang === 'he' ? 'ArrowLeft' : 'ArrowRight');
+    assert.ok(await row.locator('button.s3-tile').nth(1).evaluate(tile => tile === document.activeElement),
+      `${cell.tag} ${kind}: focus follows the visual row`);
+    await page.keyboard.press('Escape');
+    await tiles.first().waitFor({ state: 'detached' });
+    assert.ok(await page.locator(LAYER).isVisible(), `${cell.tag}: parent gate stays locked`);
+    await page.locator(`${trigger}:focus`).waitFor();
+  }
   await cell.press('[data-studio3-all][aria-controls="s3-all-games"]');
   await cell.press('#s3-all-games [data-studio3-sheet-tile="rhythm-garden"]');
   await page.locator('[data-studio-start]').waitFor();
