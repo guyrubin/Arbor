@@ -575,6 +575,10 @@ function useArborState() {
       const { outcome: _old, ...facts } = item;
       await actionLoopCol.upsert({ ...facts, status: "completed", outcomeAt: new Date().toISOString(),
         adultAction: held === "no" ? "unknown" : "followed", ...(held ? { held } : {}) }, options);
+      // Completing the step still advances the plan, without claiming it helped.
+      if (outcome === "did" && item.source === "plan" && item.planId && item.phaseIdx !== undefined && item.stepIdx !== undefined) {
+        setPlanStepStatus(item.planId, item.phaseIdx, item.stepIdx, "done");
+      }
       return;
     }
     if (!outcome) throw new Error("Missing answer");
