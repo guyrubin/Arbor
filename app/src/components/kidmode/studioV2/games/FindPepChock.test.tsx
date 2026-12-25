@@ -17,7 +17,7 @@ vi.mock("../../audio/kidAudio", () => ({ kidSfx: vi.fn() }));
 vi.mock("../../game/GameShell", () => ({ GameShell: () => null, GameFinish: () => null }));
 
 type Props = {
-  children?: unknown; className?: string; disabled?: boolean; "aria-label"?: string;
+  role?: string; children?: unknown; className?: string; disabled?: boolean; "aria-label"?: string;
   "data-hint"?: boolean; onClick?: () => void; onPlayAgain?: () => void;
 };
 function nodes(value: unknown): ReactElement<Props>[] {
@@ -30,7 +30,7 @@ function draw() {
   const tree = nodes(hunt());
   const spots = tree.filter(n => n.props.className === "hunt-spot");
   const control = tree.find(n => n.type === "button" && n.props.className?.startsWith("studio-game-button"));
-  return { spots, control, finish: tree.find(n => n.type === GameFinish) };
+  return { status: tree.find(n => n.props.role === "status")?.props.children, spots, control, finish: tree.find(n => n.type === GameFinish) };
 }
 
 describe.each(['en','he'] as const)("Find Pep & Chock %s", lang => {
@@ -46,6 +46,7 @@ describe.each(['en','he'] as const)("Find Pep & Chock %s", lang => {
       const miss = (target + 1) % count;
       spots[miss].props.onClick!();
       expect(draw().spots[miss].props.disabled).toBe(true);
+      if (count === 3) expect(draw().status).toContain(lang === "he" ? "צ'וק" : "Chock");
       draw().control!.props.onClick!();
       expect(draw().spots.every(s => !s.props["data-hint"])).toBe(true);
       draw().control!.props.onClick!();

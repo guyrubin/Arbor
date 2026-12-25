@@ -30,6 +30,7 @@ import { roomAllowsActivity } from "./studioAccess";
 import { studio3Copy } from "./studio3Copy";
 import { valleyRoom, type ValleyGame } from "../games/valley/valleyGames";
 import { ValleyGameTile } from "../games/valley/ValleyGameShelf";
+import { moveAmongPlaces } from "./workshopNav";
 import { ValleyFriends, ValleyLand } from "./ValleyLand";
 import type { StudioOrigin } from "./studio3Origin";
 import { launchValleyMission, valleyFinished, valleyInvite, valleyMissionsFor, valleyTurn, VALLEY_MISSION_ROOM, type ValleyMissionId } from "../missions/discover/valleyMissions";
@@ -330,7 +331,7 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
       </button>
       </div>
     </div>
-    {rooms.length > 0 && <nav className="s3-home__places" aria-label={copy.whereTo}>
+    {rooms.length > 0 && <nav className="s3-home__places" aria-label={copy.whereTo} onKeyDown={moveAmongPlaces}>
       {/* One house per open room (P0, 6 Dec): a room whose only offer is a door (the bookshelf, the
           garage) keeps its house; openRooms already hid any room with nothing to open. */}
       {rooms.map((room, i) => {
@@ -340,7 +341,7 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
           aria-describedby={suggested === room ? "s3-guide-line" : undefined} style={{ "--ar": house.aspect, "--i": i } as CSSProperties} onClick={event => enter(room, event?.currentTarget)}>
           <span className="s3-place__art" aria-hidden="true">
             <Mark className="s3-place__fallback" aria-hidden="true" />
-            <img onError={event => { event.currentTarget.hidden = true; }} onLoad={event => { event.currentTarget.hidden = false; }} src={house.src} alt="" draggable={false} decoding="async" />
+            <img onError={event => { event.currentTarget.hidden = true; }} onLoad={event => { event.currentTarget.hidden = false; }} src={house.src} alt="" draggable={false} decoding="async" fetchPriority="high" />
             {evening && house.lights.map(([x, y, w]) => <i key={`${x}-${y}`} className="s3-place__light" style={{ left: `${x}%`, top: `${y}%`, width: `${w}%` }} />)}
           </span>
           <span className="s3-place__text"><strong>{copy.rooms[room].title}</strong></span>

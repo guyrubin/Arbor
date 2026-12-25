@@ -588,6 +588,13 @@ export default function SeasonDial() {
   const resting = phase === 'meet' && awake && !held && !isLit(lit, season) ? season : null;
   const ask = phase === 'grow' ? plan.asks[grown] ?? null : null;
   const labWords = `${w.lab}: ${w.labMoisture[labLevel(lab.moisture)]}, ${w.labLight[labLevel(lab.light)]}, ${w.labWarmth[labLevel(lab.warmth)]}.`;
+  const helpSeedling = () => {
+    if (!ask) return;
+    const hint = askNudge(ask, labRead(wrapYear(turnsRef.current), live.current.sky));
+    const key = hint && (`${hint.gauge}${hint.way > 0 ? 'Up' : 'Down'}` as keyof typeof w.nudges);
+    say(key ? w.nudges[key] : w.hold, key ? 'curious' : 'happy');
+    nudgeAt.current = performance.now() + 4200;
+  };
   const friends = friendsAt(year), crew = crewAt(year);
   const shows: Record<CastId, number> = { ...friends, ...crew };
   if (chapter === 1) { shows.ayaSpring = 1; shows.ayaWinter = 0; }
@@ -637,10 +644,10 @@ export default function SeasonDial() {
             </div>}
           </div>}>
           {phase === 'actOpen' && <PlayOpening title={w.title} place={w.place} onDone={begin} />}
-          <HudCoach who="aya" mood={coach.mood} line={nudgeLine ?? coach.line} onPoke={() => { wake(); sound.current?.tap(); setCoach(c => ({ ...c, mood: c.mood === 'happy' ? 'wow' : 'happy' })); }} pokeLabel={w.aya} />
+          <HudCoach who="aya" mood={coach.mood} line={nudgeLine ?? coach.line} onPoke={() => { wake(); sound.current?.tap(); if (ask) { helpSeedling(); return; } setCoach(c => ({ ...c, mood: c.mood === 'happy' ? 'wow' : 'happy' })); }} pokeLabel={w.aya} />
           <HudQuest steps={steps} current={current} label={w.chapters[chapter]} />
           <button type="button" className="sd-lab" data-sd-lab="" data-ask={ask?.id} aria-label={ask ? `${w.asks[ask.id as keyof typeof w.asks]} ${labWords}` : labWords}
-            onClick={() => { wake(); void selectionHaptic(); audio.current?.lab(lab.moisture, lab.light, lab.warmth); }}>
+            onClick={() => { wake(); void selectionHaptic(); audio.current?.lab(lab.moisture, lab.light, lab.warmth); helpSeedling(); }}>
             <LeafLabGauges lab={lab} ask={ask} />
           </button>
           {/* The dial is an object, not text: it keeps its turn and its corner in Hebrew too. */}

@@ -5,6 +5,7 @@ import { useArborOptional } from "../../../../context/ArborContext";
 import { STUDIO3_CAST, STUDIO3_ROOM_PLATES, STUDIO3_TOYS, type Studio3ToyId, type Studio3RoomId } from "../../../../lib/studio3Art";
 import { GameFinish, GameShell } from "../../game/GameShell";
 import { kidSfx } from "../../audio/kidAudio";
+import { moveAmongPlaces } from "../studio3/workshopNav";
 import { GAME_COPY } from "./gameCopy";
 import "./adventures/adventures.css";
 import "./adventures/bopStage.css";
@@ -28,7 +29,7 @@ const copy = {
     toys: { ball: "Ball", blocks: "Blocks", mouse: "Wind-up mouse", maracas: "Maracas", jack: "Music box", teacup: "Teacup", feltCrown: "Crown", crank: "Gears", magnifier: "Magnifier" },
     clue: "Clue", show: "Show me", found: "Found", miss: "Keep looking for",
     next: "Next room", done: "All together!", finish: "Pep and Chock are home for a nap!",
-    near: "Look here",
+    near: "Look here", warmer: "Getting closer!", colder: "Try the other way.", other: "You found",
   },
   he: {
     title: "איפה פפ וצ'וק?",
@@ -37,7 +38,7 @@ const copy = {
     toys: { ball: "כדור", blocks: "קוביות", mouse: "עכבר צעצוע", maracas: "רעשנים", jack: "תיבת נגינה", teacup: "ספל", feltCrown: "כתר", crank: "גלגלי שיניים", magnifier: "זכוכית מגדלת" },
     clue: "רמז", show: "איפה?", found: "הנה", miss: "ממשיכים לחפש את",
     next: "לחדר הבא", done: "כולם יחד!", finish: "פפ וצ'וק חזרו הביתה לנמנם!",
-    near: "מחפשים כאן",
+    near: "מחפשים כאן", warmer: "מתקרבים!", colder: "ננסה בכיוון אחר.", other: "הנה",
   },
 };
 
@@ -60,8 +61,14 @@ function DogHunt() {
   const dog = round % 2 === 0 ? "pep" : "chock";
   const other = dog === "pep" ? "chock" : "pep";
   const instruction = words.instruction[dog];
+  const companion = (target + round + 1) % spots.length;
+  const distance = (i: number) => Math.hypot(spots[i][1] - spots[target][1], spots[i][2] - spots[target][2]);
+  const lastTry = checked[checked.length - 1];
+  const trail = lastTry === companion ? `${words.other} ${words[other]}! ${words.miss} ${words[dog]}.`
+    : checked.length > 1 ? (distance(lastTry) < distance(checked[checked.length - 2]) ? words.warmer : words.colder)
+    : `${words.miss} ${words[dog]}`;
   const status = found ? `${words.found} ${words[dog]}!` : hint ? `${words.near} · ${words.toys[toy]}`
-    : checked.length ? `${words.miss} ${words[dog]}` : words.places[place];
+    : checked.length ? trail : words.places[place];
   function choose(i: number) {
     if (found || checked.includes(i)) return;
     if (i === target) {
@@ -78,15 +85,25 @@ function DogHunt() {
     <section className="studio-game adventure adventure--bop" data-kit-shell="" dir={lang === "he" ? "rtl" : "ltr"}>
       {finished ? <GameFinish title={words.finish} onPlayAgain={() => setGame(hide(0))}
         playAgainLabel={GAME_COPY[lang].again} homeLabel={GAME_COPY[lang].home} /> : <>
-        <div className="bop-stage hunt-scene" role="group" aria-label={words.places[place]} key={place}>
+        <div className="bop-stage hunt-scene" role="group" onKeyDown={moveAmongPlaces} aria-label={words.places[place]} key={place}>
           <img className="bop-scene" src={scene.src800} srcSet={`${scene.src800} 800w, ${scene.srcLarge} ${scene.largeWidth}w`} sizes="(max-width: 900px) 100vw, 860px" alt="" draggable={false} />
           {spots.map(([item, x, y], i) => {
             const correct = i === target;
-            const friend = correct ? dog : i === (target + round + 1) % spots.length ? other : null;
+            const friend = correct ? dog : i === companion ? other : null;
             return <button type="button" key={item} className="hunt-spot" autoFocus={i === 0 && round > 0} style={{ left: `${x}%`, top: `${y}%` }}
               aria-label={friend ? `${words.toys[item]} · ${words[friend]}` : words.toys[item]}
               data-checked={checked.includes(i)} data-found={found && correct} data-hint={hint === 2 && correct && !found}
-              disabled={found || checked.includes(i)} onClick={() => choose(i)}>
+              disabled={found || checked.includes(i)} onClick={event => {
+                if (!correct && event?.detail === 0) {
+                  const active = event.currentTarget;
+                  const buttons = Array.from(active.parentElement!.querySelectorAll<HTMLButtonElement>("button"));
+                  for (let step = 1; step < buttons.length; step++) {
+                    const next = buttons[(i + step) % buttons.length];
+                    if (!next.disabled) { next.focus(); break; }
+                  }
+                }
+                choose(i);
+              }}>
               {friend && <span className="hunt-friend" data-dog={friend}><img alt="" draggable={false} src={STUDIO3_CAST[friend].src360} /></span>}
               <img alt="" draggable={false} src={STUDIO3_TOYS[item]} />
             </button>;
@@ -99,7 +116,12 @@ function DogHunt() {
             onClick={() => setGame(last ? { ...game, finished: true } : hide(round + 1, target))}>
             {last ? words.done : words.next}{last ? <Check aria-hidden="true" /> : <ArrowRight aria-hidden="true" />}
           </button> : <button type="button" className="studio-game-button" disabled={hint === 2}
-            onClick={() => setGame({ ...game, hint: hint + 1 })}>
+            onClick={event => {
+              if (hint === 1 && event?.detail === 0) {
+                event.currentTarget.closest("section")?.querySelectorAll<HTMLButtonElement>(".hunt-spot")[target]?.focus();
+              }
+              setGame({ ...game, hint: hint + 1 });
+            }}>
             <Search size={20} aria-hidden="true" />{hint ? words.show : words.clue}
           </button>}
         </div>

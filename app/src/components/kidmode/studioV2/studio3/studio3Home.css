@@ -371,3 +371,17 @@
   .s3-tile:hover:not(:active) .s3-tile__art{transform:translateY(-3px) rotate(-.6deg)}
   .s3-dock__mini:hover:not(:active) .s3-dock__picture{transform:translateY(-3px) rotate(-5deg)}
 }
+
+/* Keep the paths and the light sky visible while the felt plate decodes. */
+.s3-home .s3-land {
+  background:
+    radial-gradient(ellipse 52% 59% at 50% 108%, var(--felt-paper) 19%, transparent 20%),
+    radial-gradient(ellipse 95% 65% at 10% 100%, var(--studio-teal-soft) 85%, transparent 86%),
+    linear-gradient(var(--studio-mist), var(--felt-paper) 46%, var(--studio-teal-soft));
+}
+.s3-home .s3-land picture { display: block; block-size: 100%; }
+.s3-home .s3-place:focus-visible .s3-place__text strong {
+  outline: 3px solid var(--studio-teal-ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 7px var(--felt-paper);
+}

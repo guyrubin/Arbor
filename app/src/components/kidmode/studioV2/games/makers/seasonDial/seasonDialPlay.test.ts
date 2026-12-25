@@ -248,3 +248,26 @@ describe('replay variety', () => {
     for (let i = 0; i < 20; i++) { const v = a(); expect(v).toBe(b()); expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThan(1); }
   });
 });
+
+describe("Weather Maker with weather carried over from the previous request", () => {
+  it("can finish each request from either extreme without leaving its season", () => {
+    for (const ask of ASKS) for (const clouds of [-1, 0, 1]) for (const wet of [0, .5, 1]) {
+      const y = SEASON_CENTERS[RECIPES[ask.id].season];
+      let sky = { clouds, wet, mist: 0 };
+      if (ask.id === "mildDay" || ask.id === "dryBask") {
+        for (let i = 0; i < 5; i++) sky = skyBlow(sky);
+      }
+      const taps = RAIN_ASKS.includes(ask.id) ? 7 : ask.id === "mildDay" ? 3 : 0;
+      for (let i = 0; i < taps; i++) sky = skyTap(sky);
+      let held = 0;
+      for (let tick = 0; tick < 120 && held < ASK_HOLD_MS; tick++) {
+        if (ask.id === "summerSun" && tick === 30) {
+          for (let i = 0; i < 3; i++) sky = skyBlow(sky);
+        }
+        sky = skyStep(sky, y, .1);
+        held = askMet(ask, labRead(y, sky)).all ? held + 100 : 0;
+      }
+      expect(held, [ask.id, clouds, wet].join("/")).toBeGreaterThanOrEqual(ASK_HOLD_MS);
+    }
+  });
+});
