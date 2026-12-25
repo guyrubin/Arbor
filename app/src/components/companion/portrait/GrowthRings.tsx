@@ -9,7 +9,7 @@ import { fmtDayMonth } from "../../../lib/formatDate";
 
 /**
  * H15 (Arbor 2.0) — the growth rings (B-Portrait-D). Eight wedges, the same
- * size and the same ink whatever they hold, clockwise from the top in both
+ * size and the same strength whatever they hold, clockwise from the top in both
  * languages (the rings never mirror). Each leaf is one thing recorded, placed
  * inside out by date; a hard moment is a rose heart. An area with nothing in
  * it says so in words on its label. The labels on the ring are the way in:
@@ -42,7 +42,12 @@ export default function GrowthRings({ leaves, open, leafId, name, copy, t, onAre
   const drawn = DOMAIN_IDS.map((d) => ({ d, ...leafSlots(d, leaves[d]) }));
   // Polish 2 Dec (B-Portrait-D): the open wedge carries its dates along its
   // clockwise edge — the oldest leaf of each row, inside out — and "today" at the rim.
+  // 25 Dec: a date is written only where it stands clear of the next area's leaves, and a phone
+  // writes none (the area's sheet lists every date): the rings stay legible in both languages.
+  const tickDeg = areaAngle(open) + 25;
+  const tickBefore = Math.cos((tickDeg * Math.PI) / 180) < -0.2;
   const ticks = ((): { r: number; text: string; today?: boolean }[] => {
+    if (compact) return [];
     const open_ = drawn.find((x) => x.d === open);
     if (!open_ || open_.drawn.length === 0) return [];
     const seen = new Map<number, string>();
@@ -52,62 +57,46 @@ export default function GrowthRings({ leaves, open, leafId, name, copy, t, onAre
       if (!seen.has(r)) seen.set(r, leaf.at);
     });
     const rows = [...seen.entries()].sort((a, b) => a[0] - b[0]).map(([r, at]) => ({ r, text: fmtDayMonth(at, lang) as string }));
-    return [...rows, { r: RING.outer + 12, text: copy.todayTick, today: true }];
+    const others = drawn.filter((x) => x.d !== open).flatMap((x) => x.slots);
+    const clear = rows.filter(({ r }) => { const [x, y] = ringPoint(r, tickDeg); return others.every((o) => Math.abs(o.x - (x + (tickBefore ? -30 : 30))) > 46 || Math.abs(o.y - y) > 22); });
+    return [...clear, { r: RING.outer - 14, text: copy.todayTick, today: true }];
   })();
-  const tickDeg = areaAngle(open) + 24;
+  const dir = lang === "he" ? "rtl" as const : "ltr" as const;
+  const at = (spot: { left: number; top: number }): React.CSSProperties => ({ left: `${spot.left}%`, top: `${spot.top}%` });
 
   return (
     <figure className={`pr-rings${compact ? " compact" : ""}`} data-testid="growth-rings" dir="ltr" aria-label={label} style={{ aspectRatio: `${FRAME.w} / ${FRAME.h}` }}>
       <svg viewBox={`${FRAME.x} ${FRAME.y} ${FRAME.w} ${FRAME.h}`} aria-hidden="true" focusable="false" className="pr-svg">
-        <defs>
-          <radialGradient id="pr-field" cx="50%" cy="50%" r="50%">
-            <stop offset="35%" style={{ stopColor: "var(--arbor-paper-elevated)" }} />
-            <stop offset="100%" style={{ stopColor: "var(--arbor-lav-soft)" }} />
-          </radialGradient>
-          <radialGradient id="pr-hub" cx="45%" cy="40%" r="60%">
-            <stop offset="0%" style={{ stopColor: "var(--arbor-paper-elevated)" }} />
-            <stop offset="100%" style={{ stopColor: "var(--arbor-clay-soft)" }} />
-          </radialGradient>
-        </defs>
-        {/* B-Portrait-D: one field, the eight areas divided by quiet dashed spokes; only the open area is drawn. */}
-        <circle cx={RING.cx} cy={RING.cy} r={RING.outer} fill="url(#pr-field)" stroke="var(--arbor-ink)" strokeWidth={2} />
-        {DOMAIN_IDS.map((d) => {
-          const [x0, y0] = ringPoint(RING.inner + 6, areaAngle(d) + 22.5);
-          const [x1, y1] = ringPoint(RING.outer - 2, areaAngle(d) + 22.5);
-          return <line key={`s:${d}`} x1={x0} y1={y0} x2={x1} y2={y1} stroke="var(--pr-wedge-ink)" strokeOpacity={0.55} strokeWidth={1.2} strokeDasharray="4 4" />;
-        })}
+        {/* 25 Dec: a white plate of eight petals. Every petal wears its area's own soft tint at one
+            strength, whatever it holds (identity, never a measure); the open one is outlined. */}
+        <circle cx={RING.cx} cy={RING.cy} r={RING.outer + 10} className="pr-plate" />
         {DOMAIN_IDS.map((d) => (
-          <path key={`w:${d}`} d={wedgePath(d)} data-wedge={d} fill={d === open ? areaWash(d) : "none"} stroke={d === open ? "var(--arbor-ink)" : "none"} strokeWidth={2} />
+          <path key={`w:${d}`} d={wedgePath(d)} data-wedge={d} fill={areaWash(d)} stroke={d === open ? areaInk(d) : areaWash(d)} strokeWidth={d === open ? 3 : 6} strokeLinejoin="round" />
         ))}
-        {DOMAIN_IDS.filter((d) => leaves[d].length === 0).map((d) => {
-          const [x, y] = ringPoint((RING.inner + RING.outer) / 2 + 10, areaAngle(d));
-          return <text key={`n:${d}`} x={x} y={y} textAnchor="middle" className="pr-wedge-none" data-testid="dev-map-none" direction={/[\u0590-\u05FF]/.test(copy.nothingYet) ? "rtl" : "ltr"}>{copy.nothingYet}</text>;
-        })}
-        {ticks.map((tk) => {
-          const [x, y] = ringPoint(tk.r, tickDeg + (tk.today ? 2 : 0));
-          return (
-            <text key={`t:${tk.r}`} x={x} y={y + 4} className={`pr-tick${tk.today ? " today" : ""}`} data-testid="ring-date-tick"
-              direction={lang === "he" ? "rtl" : "ltr"} textAnchor={(Math.cos((tickDeg * Math.PI) / 180) < -0.2) !== (lang === "he") ? "end" : "start"}>{tk.text}</text>
-          );
-        })}
-        <circle cx={RING.cx} cy={RING.cy} r={RING.inner - 4} fill="var(--arbor-paper-elevated)" stroke="var(--pr-wedge-ink)" strokeOpacity={0.3} strokeWidth={1} />
-        <circle cx={RING.cx} cy={RING.cy} r={RING.inner - 22} fill="url(#pr-hub)" />
+        <circle cx={RING.cx} cy={RING.cy} r={RING.inner - 8} fill="var(--arbor-paper-elevated)" />
         {drawn.map(({ d, drawn: list, slots }) => list.map((leaf, k) => {
           const s = slots[k];
           const on = leaf.id === leafId;
           const hard = leaf.kind === "hard";
           return (
-            <g key={`${d}:${leaf.id}`} transform={`translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) rotate(${(hard ? 0 : s.rotate).toFixed(1)}) scale(${on ? 1.75 : 1.4})`} data-leaf={leaf.id} data-kind={leaf.kind}>
+            <g key={`${d}:${leaf.id}`} transform={`translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) rotate(${(hard ? 0 : s.rotate).toFixed(1)}) scale(${on ? 2 : compact ? 1.75 : 1.6})`} data-leaf={leaf.id} data-kind={leaf.kind}>
               <path d={hard ? HEART_PATH : LEAF_PATH} fill={hard ? HARD_MARK : areaHue(d)} stroke={on ? "var(--arbor-ink)" : "var(--arbor-paper-elevated)"} strokeWidth={on ? 2 : 1} />
               {!hard && <path d="M0,-8 L0,8" stroke="var(--arbor-paper-elevated)" strokeWidth={0.9} strokeLinecap="round" opacity={0.7} />}
             </g>
           );
         }))}
       </svg>
-      {(() => {
-        const spot = frameSpot(RING.cx, RING.cy + RING.inner * 0.55);
-        return <span className="pr-centre-pill" data-testid="rings-centre" style={{ left: `${spot.left}%`, top: `${spot.top}%` }}>{centre}</span>;
-      })()}
+      {/* Words over the drawing are HTML, not SVG text: they keep their size when the rings shrink
+          to a phone, and each carries the page's own reading direction inside the unmirrored figure. */}
+      <span className="pr-centre-pill" data-testid="rings-centre" dir={dir} style={at(frameSpot(RING.cx, RING.cy))}>
+        {centre.split(" · ").map((part, i) => <React.Fragment key={part}>{i > 0 && <span className="pr-centre-sep"> · </span>}<span>{part}</span></React.Fragment>)}
+      </span>
+      {DOMAIN_IDS.filter((d) => leaves[d].length === 0).map((d) => (
+        <span key={`n:${d}`} className="pr-wedge-none" data-testid="dev-map-none" dir={dir} aria-hidden="true" style={at(frameSpot(...ringPoint((RING.inner + RING.outer) / 2, areaAngle(d))))}>{copy.nothingYet}</span>
+      ))}
+      {ticks.map((tk) => (
+        <span key={`t:${tk.r}`} className={`pr-tick${tk.today ? " today" : ""}${tickBefore ? " before" : ""}`} data-testid="ring-date-tick" dir={dir} aria-hidden="true" style={at(frameSpot(...ringPoint(tk.r, tickDeg)))}>{tk.text}</span>
+      ))}
       {drawn.map(({ d, drawn: list, slots }) => list.map((leaf, k) => {
         const spot = frameSpot(slots[k].x, slots[k].y);
         return (
@@ -120,15 +109,14 @@ export default function GrowthRings({ leaves, open, leafId, name, copy, t, onAre
         const n = leaves[d].length;
         const quiet = n === 0;
         const on = d === open;
-        const spot = labelSpot(d, compact ? 292 : 298);
+        const spot = labelSpot(d, Math.abs(Math.sin((areaAngle(d) * Math.PI) / 180)) > 0.9 ? 312 : compact ? 298 : 304);
         return (
           <button key={`l:${d}`} type="button" className={`pr-label${on ? " on" : ""}${quiet ? " quiet" : ""}`}
-            data-testid="dev-map-tile" data-domain={d} data-tone={quiet ? "quiet" : "recorded"} aria-pressed={on}
+            dir={dir} data-testid="dev-map-tile" data-domain={d} data-tone={quiet ? "quiet" : "recorded"} aria-pressed={on}
             aria-label={quiet ? `${domainShortName(d, t)}, ${copy.nothingYet}` : undefined}
             style={{ left: `${spot.left}%`, top: `${spot.top}%`, ...(on ? { background: areaInk(d) } : quiet ? {} : { color: areaInk(d) }) }}
             onClick={() => onArea(d)}>
             <span className="pr-label-t">{quiet ? domainShortName(d, t) : fill(copy.labelCount, { area: domainShortName(d, t), n })}</span>
-            
           </button>
         );
       })}

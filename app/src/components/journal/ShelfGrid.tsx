@@ -2,7 +2,10 @@ import React from "react";
 import { Icon } from "../ui/Icon";
 import { useLanguage } from "../../context/LanguageContext";
 import { SHELVES, shelfLabel, type ShelfId } from "../../lib/shelves/registry";
-import { ShelfGlyph, shelfTone } from "../ui/ShelfGlyph";
+import { shelfTone } from "../ui/ShelfGlyph";
+import { SHELF_ART } from "../../lib/parentArt";
+import PlaceScene from "../scene/PlaceScene";
+import "./shelfGrid.css";
 
 /** The tile's count line: "{n} noticed", or the one-thing-to-try line for 0 — never "0", never "empty". */
 export function shelfCountKey(n: number): { key: string; vars?: Record<string, number> } {
@@ -107,8 +110,8 @@ export function shelfTileStyle(shelf: ShelfId): React.CSSProperties {
  * newest line as the screen's ONE warm accent — editorial --t-say on the 2 px
  * ink rule — and the flip to the professional view as an underlined sapphire
  * text control) and the grid: equal tiles in registry order (two columns at
- * 375, three at lg), each on its shelf's fixed wash with the 44 px duotone
- * glyph on a white chip, the shelf name in the display face, ONE count line
+ * 375, three at lg), each on its shelf's fixed wash with the shelf's own
+ * Living Form (lib/parentArt SHELF_ART), the shelf name in the display face, ONE count line
  * and ONE verb-led detail line on the shelf's hairline; Family is a wide row
  * below lg; "Everything by date" is the dashed door to the full day-grouped
  * thread.
@@ -124,20 +127,18 @@ export default function ShelfGrid({ childName, counts, onOpenShelf, onOpenPro, o
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-[1080px] flex-col gap-4">
       <header data-module="journal-shelves-header" className="min-w-0">
-        <p className="t-sm font-semibold" style={{ color: "var(--arbor-muted)" }}>{t("elev.shelfJournal.eyebrow")}</p>
-        {/* P7-DESIGN fix r1 (framer ruling R3, journal design P1-2): the grid H1
-            on the hero step (34 px; 44 px at 1280), clearly above the 24 px words. */}
-        <h1 className="mt-1 arbor-type-hero" style={{ color: "var(--arbor-ink)" }}>
-          {t("elev.shelfJournal.h1", { name: childName })}
-        </h1>
-        <p className="mt-1 t-base leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{t("elev.shelfJournal.lede")}</p>
+        <PlaceScene scene="child" lap={!!latest} className="jg-scene">
+          <h1 className="display-title">{t("elev.shelfJournal.h1", { name: childName })}</h1>
+        </PlaceScene>
         {latest && (
           <button
             type="button"
             data-testid="journal-latest-words"
             onClick={() => onOpenShelf(latest.shelf)}
-            className="mt-3 flex min-h-11 w-full flex-col items-start gap-1 py-1 text-start focus:outline-none focus-visible:ring-2"
+            className="jg-latest place-scene-lap min-h-11 text-start focus:outline-none focus-visible:ring-2"
           >
+            <img className="jg-latest-art" src={SHELF_ART[latest.shelf].src} srcSet={SHELF_ART[latest.shelf].srcSet} width={SHELF_ART[latest.shelf].width} height={SHELF_ART[latest.shelf].height} alt="" decoding="async" />
+            <span className="jg-latest-b">
             {/* The screen's ONE warm accent (B-DESIGN-04): the family's words,
                 editorial, on the 2 px ink rule; shelf + day on their own line. */}
             {/* P7-DESIGN fix r1: no `block` beside a clamp — the built CSS orders
@@ -148,21 +149,16 @@ export default function ShelfGrid({ childName, counts, onOpenShelf, onOpenPro, o
             <span className="block ps-4 t-sm" style={{ color: "var(--arbor-muted)" }}>
               <bdi>{shelfLabel(latest.shelf, t)}</bdi> · <bdi>{latest.day}</bdi>
             </span>
+            </span>
           </button>
         )}
-        <button
-          type="button"
-          data-testid="journal-flip-pro"
-          onClick={onOpenPro}
-          className="mt-1 inline-flex min-h-11 items-center gap-1.5 t-sm font-bold underline underline-offset-4 focus:outline-none focus-visible:ring-2"
-          style={{ color: "var(--arbor-clay)" }}
-        >
-          <Icon name="swap_horiz" size={16} aria-hidden />
-          {t("elev.shelfJournal.flip")}
-        </button>
       </header>
 
       <section data-module="journal-shelves" aria-label={t("elev.shelfJournal.gridAria", { name: childName })} className="min-w-0">
+        <div className="jg-shelves-head">
+          <p className="t-base font-semibold" style={{ color: "var(--arbor-ink)" }}>{t("elev.shelfJournal.eyebrow")}</p>
+          <p className="t-sm" style={{ color: "var(--arbor-muted)" }}>{t("elev.shelfJournal.lede")}</p>
+        </div>
         <div data-testid="shelf-grid" className="grid grid-cols-2 gap-3 lg:grid-cols-3">
           {ordered.map((def, i) => {
             const n = counts[def.id] ?? 0;
@@ -181,8 +177,8 @@ export default function ShelfGrid({ childName, counts, onOpenShelf, onOpenPro, o
                 className={`${TILE}${family ? " col-span-2 lg:col-span-1" : ""}`}
                 style={shelfTileStyle(def.id)}
               >
-                <span className="flex w-full min-w-0 items-center gap-2.5">
-                  <ShelfGlyph shelf={def.id} onWash />
+                <span className="flex w-full min-w-0 items-center gap-1.5 sm:gap-3">
+                  <img data-testid="shelf-tile-art" className="jg-tile-art" src={SHELF_ART[def.id].src} srcSet={SHELF_ART[def.id].srcSet} width={SHELF_ART[def.id].width} height={SHELF_ART[def.id].height} alt="" loading="lazy" decoding="async" />
                   <span className="min-w-0 flex-1">
                     <span data-testid="shelf-tile-name" className="t-tile-name font-semibold leading-tight line-clamp-2" style={{ color: "var(--arbor-ink)", fontFamily: "var(--font-display)" }}>{shelfLabel(def.id, t)}</span>
                     <span data-testid="shelf-tile-count" className={`arbor-num mt-0.5 t-sm leading-snug ${family ? "line-clamp-2" : "block truncate"}`} style={{ color: "var(--arbor-muted)" }}>
@@ -235,6 +231,16 @@ export default function ShelfGrid({ childName, counts, onOpenShelf, onOpenPro, o
             <Icon name="chevron_right" size={18} aria-hidden className="rtl:-scale-x-100" style={{ color: "var(--arbor-muted)" }} />
           </button>
         </div>
+        <button
+          type="button"
+          data-testid="journal-flip-pro"
+          onClick={onOpenPro}
+          className="mt-1 inline-flex min-h-11 items-center gap-1.5 t-sm font-bold underline underline-offset-4 focus:outline-none focus-visible:ring-2"
+          style={{ color: "var(--arbor-clay)" }}
+        >
+          <Icon name="swap_horiz" size={16} aria-hidden />
+          {t("elev.shelfJournal.flip")}
+        </button>
       </section>
       {captureDock && (
         <section data-module="journal-capture" aria-label={t("elev.shelfJournal.captureAria", { name: childName })} className="min-w-0">

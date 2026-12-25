@@ -31,6 +31,7 @@ import TellArborMore from "../describe/TellArborMore";
 import KeptDescription from "../describe/KeptDescription";
 import CoachDataContract from "../coach/CoachDataContract";
 import { Icon } from "../ui/Icon";
+import PlaceScene from "../scene/PlaceScene";
 import { DsRoot, Fig, Guide, Route, Scene, Snap, StartHere, Token, TokenLegend, type GuideStop } from "../../design/primitives";
 import { useComposition } from "../../design/useComposition";
 import { aboutCopy } from "../about/aboutViewCopy";
@@ -193,12 +194,9 @@ export default function ChildProfile() {
         <div className={desk ? "mch" : "mch m"}>
           <div className="mcl">
             <span className="line about-kick">
-              <span className="kicker">{t("nav.child")} · {t("nav.pill.profile.named", { name: first })}</span>
               <StartHere>{copy.startHere}</StartHere>
             </span>
-            {/* No dir on the h1: it keeps text-align:start in the PAGE direction; t() isolates the name. */}
-            <h1 id="about-title" className="hero">{t("companion.about.memory.title", { name: first })}</h1>
-            <p>{t("companion.about.memory.sub")}</p>
+            {!desk && <p>{t("companion.about.memory.sub")}</p>}
           </div>
           <div className="mcr">
             <div className="mcf">
@@ -219,6 +217,17 @@ export default function ChildProfile() {
       </Scene>
       {!desk && <span className="small about-told-line" data-testid="about-told-line">{toldLine}</span>}
     </section>
+  );
+
+  /** The page's head: My child's scene with the route's one h1, above the stops. */
+  const head = (
+    <PlaceScene scene="child" className="about-scene">
+      {/* The phone header's eyebrow already reads "About {name}"; the desk's scene names the place. */}
+      {desk && <p className="eyebrow">{t("nav.child")} · {t("nav.pill.profile.named", { name: first })}</p>}
+      {/* No dir on the h1: it keeps text-align:start in the PAGE direction; t() isolates the name. */}
+      <h1 id="about-title" className="display-title">{t("companion.about.memory.title", { name: first })}</h1>
+      {desk && <p>{t("companion.about.memory.sub")}</p>}
+    </PlaceScene>
   );
 
   /* ── stop 2: the selected area — what waits, what you told ─────────────── */
@@ -351,6 +360,7 @@ export default function ChildProfile() {
 
   return (
     <DsRoot composition={composition} className="ds-about" data-testid="profile-about" aria-labelledby="about-title">
+      {head}
       <Guide stops={stops} mini={!desk} label={copy.onThisPage} />
       <Route composition={composition}>
         {band}
