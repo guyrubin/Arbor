@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { speechSupported, startDictation, type DictationPhase } from "../../lib/speech";
+import { RecordingLine } from "../ui/RecordingIndicator";
 import { Icon } from "../ui/Icon";
 
 const copy = {
@@ -79,6 +80,7 @@ export function NoteDictation({ lang, disabled, onBusy, onText }: {
   };
   return (
     <div className="fp-col" style={{ gap: 6 }} data-testid="note-dictation">
+      {phase === "recording" && <RecordingLine label={lang === "he" ? "מקליט" : "Recording"} testId="note-recording" />}
       <button type="button" className="btn ghost" style={{ alignSelf: "flex-start", minHeight: 44 }}
         aria-describedby={id} disabled={phase ? phase === "finishing" : disabled} onClick={toggle}>
         <Icon name="mic" size={18} /> {phase === "finishing" ? c.finishing : phase ? c.stop : c.start}

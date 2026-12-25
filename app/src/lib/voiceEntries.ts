@@ -42,6 +42,14 @@ export interface VoiceEntry {
 
 /** Every source file (relative to src/) that opens the microphone. */
 export const VOICE_ENTRIES: Readonly<Record<string, VoiceEntry>> = {
+  "components/familyPlan/NoteDictation.tsx": {
+    review: "draft-field",
+    evidence: {
+      "components/familyPlan/NoteDictation.tsx": ["<RecordingLine", "onText(words)"],
+      "components/familyPlan/ReviewSheet.tsx": ["return appendNote(words)", "void read()", "setChoices(drafts)", "void add()", "c.reviewKeepN"],
+    },
+    why: "Inbox dictation appends to editable text. Reading dates and keeping reviewed suggestions each require a parent action.",
+  },
   "components/care/r2/speech/ClipCoach.tsx": {
     review: "clip-notes",
     evidence: {
