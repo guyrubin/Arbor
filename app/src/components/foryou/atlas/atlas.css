@@ -188,7 +188,7 @@
 .atl-node:hover{box-shadow:var(--shadow-tile),inset 0 0 0 1.5px var(--ti)}
 .atl-node b{font-size:var(--fs-sm);line-height:1.3}
 .atl-node-k{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-cap);font-weight:700;color:var(--ti);letter-spacing:.02em}
-.atl-node.center{position:absolute;inset-inline:27%;top:50%;transform:translate(-50%,-50%);width:min(36%,230px);background:var(--k-date);color:var(--card);text-align:center;align-items:center;padding:14px}
+.atl-node.center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(36%,230px);background:var(--k-date);color:var(--card);text-align:center;align-items:center;padding:14px}
 .atl-node.center .atl-node-k{color:var(--k-step-w)}
 .atl-node.center b{font-size:var(--fs-sm)}
 .atl-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}

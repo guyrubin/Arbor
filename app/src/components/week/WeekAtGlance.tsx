@@ -263,7 +263,7 @@ function WeekPage({ fw, phone, range, setRange }: { fw: FamilyWeek; phone: boole
       </PlaceScene>
 
       {/* The week as a picture: seven days, today first, each with what the family has on it. */}
-      <WeekSevenDays coming={model.coming} now={now} lang={lang} c={c} titleOf={comingTitle} pending={!!pending} />
+      <WeekSevenDays coming={model.seven} now={now} lang={lang} c={c} titleOf={comingTitle} pending={!!pending} />
 
       <div ref={pair} className="wk14-pair" data-stacked={stacked}>
         <section className="wk14-card" aria-labelledby="week-needs-title" data-testid="week-needs">

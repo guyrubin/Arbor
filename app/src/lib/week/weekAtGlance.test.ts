@@ -86,6 +86,16 @@ describe("H14 · coming up and coverage", () => {
     expect(m.fortnight).toMatchObject({ dates: 3, covered: 1, nobody: 2 });
   });
 
+  it("25 Dec: the seven-day picture holds every date, past the list's five and today's started one, so no planned day reads as empty", () => {
+    const days = ["19", "20", "21", "22", "23", "24"].map((d) => date(`On ${d}`, `2026-11-${d}`, "09:00"));
+    const started = date("This morning", "2026-11-18", "08:00");
+    const beyond = date("Eighth day", "2026-11-25", "09:00");
+    const m = familyWeek({ children: [child({ id: "c1", name: "Dylan", plan: [...days, started, beyond] })], now: NOW, weekStartMs: WEEK_START, meUid: "me" });
+    expect(m.seven.map((x) => x.title)).toEqual(["This morning", "On 19", "On 20", "On 21", "On 22", "On 23", "On 24"]);
+    // The list below stays forward-looking and short.
+    expect(m.coming.map((x) => x.title)).toEqual(["On 19", "On 20", "On 21", "On 22", "On 23"]);
+  });
+
   it("missed counts this week's started dates nobody had and nobody ticked; a covered or ticked one is not missed", () => {
     const missed = date("Missed", "2026-11-16", "08:00");
     const covered = takeIt(date("Covered", "2026-11-17", "08:00"), CO, ISO);

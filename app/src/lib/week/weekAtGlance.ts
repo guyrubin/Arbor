@@ -152,6 +152,8 @@ export interface FamilyWeekModel {
   weekStartMs: number;
   needs: NeedItem[];
   coming: ComingItem[];
+  /** Every date and visit of the next seven days, today's started ones too, uncapped: a day drawn empty is empty. */
+  seven: ComingItem[];
   coverage: Coverage;
   lines: ChildWeekLine[];
   places: PlaceTile[];
@@ -295,8 +297,8 @@ export function familyWeek(input: { children: readonly WeekChildInput[]; now: Da
 
   /* Coming up: the next seven days, dates and visits, with who takes each. */
   const comingLast = addDays(today, COMING_DAYS - 1);
-  const coming: ComingItem[] = merged
-    .filter((m) => m.item.date >= today && m.item.date <= comingLast && (m.item.date > today || !m.item.time || startMs(m.item) > nowMs))
+  const seven: ComingItem[] = merged
+    .filter((m) => m.item.date >= today && m.item.date <= comingLast)
     .map((m): ComingItem => {
       const d = m.item;
       const state = stateOf(d);
@@ -305,15 +307,19 @@ export function familyWeek(input: { children: readonly WeekChildInput[]; now: Da
         : { kind: "nobody" };
       return { key: `date:${m.key}`, title: d.title, at: startMs(d), timed: !!d.time, childIds: m.childIds, ...familyOnly(d), who, done: d.status === "done" };
     });
+  const todayMs = parseDay(today).getTime();
   const comingEnd = parseDay(addDays(comingLast, 1)).getTime();
   for (const c of children) {
     for (const a of c.appointments) {
       const at = appointmentStartMs(a);
-      if (at === null || at < nowMs || at >= comingEnd || appointmentStatus(a) === "done") continue;
-      coming.push({ key: `visit:${a.id}`, title: "", at, timed: true, childIds: [c.id], who: { kind: "visit" }, done: false, appointment: a });
+      if (at === null || at < todayMs || at >= comingEnd || appointmentStatus(a) === "done") continue;
+      seven.push({ key: `visit:${a.id}`, title: "", at, timed: true, childIds: [c.id], who: { kind: "visit" }, done: false, appointment: a });
     }
   }
-  coming.sort((a, b) => a.at - b.at);
+  seven.sort((a, b) => a.at - b.at);
+  // The list looks forward: what already started today has left it.
+  const tomorrowMs = parseDay(addDays(today, 1)).getTime();
+  const coming = seven.filter((x) => x.at >= tomorrowMs || !x.timed || (x.who.kind === "visit" ? x.at >= nowMs : x.at > nowMs));
 
   /* Coverage: this week's dates that have started; missed = open with nobody, never ticked. */
   const started = merged.filter((m) => {
@@ -380,5 +386,5 @@ export function familyWeek(input: { children: readonly WeekChildInput[]; now: Da
     { id: "foryou", n: rangeSum(reads, range), bars: reads },
   ];
 
-  return { weekStartMs, needs, coming: coming.slice(0, COMING_MAX), coverage: { dates: started.length, missed }, lines, places, fortnight, visit };
+  return { weekStartMs, needs, coming: coming.slice(0, COMING_MAX), seven, coverage: { dates: started.length, missed }, lines, places, fortnight, visit };
 }

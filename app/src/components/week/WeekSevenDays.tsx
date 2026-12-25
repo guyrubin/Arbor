@@ -5,8 +5,8 @@ import type { WeekCopy } from "./weekCopy";
 /**
  * Now › Week: the next seven days as one picture. Seven columns, today first; each family date or
  * visit is one mark on its day (an open ring when no adult has it yet), named in words where the
- * column is wide enough. It draws the same `coming` items the card below lists with who has each,
- * so it adds no data and no control. An empty day is an empty day, never a gap to fill.
+ * column is wide enough. It draws the model's uncapped `seven` (Coming up below lists the first five),
+ * so it adds no data and no control, and never calls a planned day empty. An empty day is an empty day, never a gap to fill.
  */
 export function sevenDays(coming: readonly ComingItem[], now: Date): { ms: number; items: ComingItem[] }[] {
   return Array.from({ length: COMING_DAYS }, (_, i) => {

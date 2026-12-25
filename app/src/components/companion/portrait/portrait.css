@@ -434,3 +434,7 @@ html[lang="he"] .arbor-app .pr-page .pr-eyebrow, html[lang="he"] .arbor-app .pr-
 .pr-rings .pr-tick.before { transform: translate(-100%, -50%); }
 .pr-newest { padding: 12px 16px; border-radius: var(--r-tile, 22px); box-shadow: var(--arbor-shadow-card); }
 .pr-newest-art { flex: none; inline-size: 56px; block-size: 56px; object-fit: contain; }
+
+/* On a small desk the rings shrink but words do not: the dates leave the drawing (the area's list beside it has every one). */
+.pr-rings { container: rings / inline-size; }
+@container rings (max-width: 560px) { .pr-tick { display: none; } }

@@ -110,7 +110,6 @@ html[lang="he"] .ds .ar-kicker, .ds[dir="rtl"] .ar-kicker { letter-spacing: 0; t
 /* Controls: one filled button per card (the heard card's Keep here); the rest are outline. */
 .ds .ar-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; align-self: flex-start; min-block-size: 44px; padding: 0 16px; border: 1.5px solid var(--rule-strong); border-radius: 999px; background: var(--card); color: var(--ink); font-size: var(--fs-body); font-weight: 600 !important; }
 .ds .ar-btn.primary { border-color: transparent; background: var(--sapphire-deep); color: var(--arbor-on-accent, #fff); }
-.ds .ar-heard .ar-btn.primary { background: var(--arbor-lav-ink); }
 .ds .ar-heard .ar-btn:not(.primary) { border-color: var(--hair-seg); color: var(--arbor-lav-ink); }
 .ds .ar-heard .ar-link-btn { color: var(--ink-soft); }
 .ds .ar-link-sm { font-size: var(--fs-sm) !important; color: var(--lane-ink, var(--sapphire-deep)) !important; }

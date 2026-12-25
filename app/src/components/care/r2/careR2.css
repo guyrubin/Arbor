@@ -486,6 +486,7 @@
 /* The visit band */
 .c2 .c2-main > .c2-band { padding: 22px 24px; }
 .c2 .c2-main > .c2-band h2 { font-size: var(--fs-h2, 32px); white-space: normal; }
+@media (max-width: 1119.98px) { .c2 .c2-main > .c2-band h2 { font-size: var(--fs-h3, 22px); } }
 .c2 .c2-main > .c2-band .nx b { font-family: var(--font-display); font-size: var(--fs-h3, 22px); font-weight: 500 !important; }
 /* The visit screen: the choices, and what the other side sees, side by side */
 .c2 .c2-pv-who i { display: none; }

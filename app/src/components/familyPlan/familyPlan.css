@@ -610,6 +610,7 @@
 .ds .fw-sec { font-family: var(--font-sans) !important; }
 .ds-phone .fam-lap .fp-viewbar { flex: 1 1 100%; }
 .ds-phone .fam-lap .fp-views { display: flex; width: 100%; }
+@media (max-width: 359.98px) { .ds-phone .fam-lap .fp-views button { padding-inline: 6px; } }
 /* What to bring reads as one sentence after its label */
 .ds .fi-item.prep .m { display: block; }
 .ds .fi-item.prep .k { margin-inline-end: 8px; }

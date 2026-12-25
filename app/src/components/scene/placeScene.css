@@ -34,6 +34,12 @@ html[dir="rtl"] .place-scene-art, html[lang="he"] .place-scene-art { transform: 
   .place-scene.has-lap { padding-block-end: 64px; }
   .place-scene-lap { margin-block-start: -44px; }
 }
+/* The narrowest phones: a smaller title, and the picture slides outward to keep the sky open. */
+@media (max-width: 359.98px) {
+  .place-scene { padding-inline: 12px; }
+  .place-scene-art img { object-position: 0% center; }
+  .arbor-app .place-scene .display-title { font-size: var(--fs-h3, 22px) !important; }
+}
 /* A short window (a phone on its side) keeps the page's first action in view. */
 @media (max-height: 480px) {
   .place-scene { min-block-size: 96px; padding-block: 12px; }
