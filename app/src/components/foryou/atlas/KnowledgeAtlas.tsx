@@ -18,6 +18,9 @@ import { resolveHebrewSlash } from "../../../lib/hebrewSlashGender";
 import { isolate } from "../../../lib/bidi";
 import { track } from "../../../lib/analytics";
 import { useAskAbout } from "../../coach/objects/askAbout";
+import { DOMAIN_ART, GUIDANCE_ART, TOGETHER_ART, type ParentArt } from "../../../lib/parentArt";
+import { domainSoft } from "../../../lib/domains/visuals";
+import { AreaForm } from "../AreaForm";
 import { AtlasFigure } from "./AtlasFigure";
 import { atlasCopy, type AtlasCopy, type AtlasLens } from "./atlasCopy";
 import { ageSpan, buildAtlasIndex, connectionsFor, domainNeighbours, type AtlasConnection, type AtlasDomain, type AtlasFamily, type AtlasIndex } from "./atlasIndex";
@@ -114,6 +117,10 @@ export default function KnowledgeAtlas({ lang }: { lang: Lang }) {
     </div>
   );
 }
+
+/** A topic's picture: a child area has its own form, the other two views share their layer's. */
+const topicArt = (d: AtlasDomain): ParentArt => (d.area ? DOMAIN_ART[d.area] : d.layer === "family" ? TOGETHER_ART : GUIDANCE_ART);
+const topicGround = (d: AtlasDomain): React.CSSProperties => (d.area ? { "--atl-ground": domainSoft(d.area) } as React.CSSProperties : {});
 
 function LensPicker({ ctx }: { ctx: Ctx }) {
   const { s, c, go, slash } = ctx;
@@ -284,11 +291,15 @@ function Overview({ ctx, text, setText, resume }: {
               <AtlasFigure domains={domains} c={c} lang={lang} hrefOf={(id) => go({ d: id })} />
             </div>
           ) : (
-            <ul className="atl-tiles">
+            <div className={s.lens === "family" ? "atl-together" : undefined}>
+            {s.lens === "family" && <span className="atl-together-art"><AreaForm art={TOGETHER_ART} width={ctx.desk ? 250 : 190} ratio={0.62} zoom={1} /></span>}
+            <ul className={`atl-tiles${s.lens === "child" ? " has-art" : ""}`}>
               {domains.map((d) => (
                 <li key={d.id}>
-                  <a className="atl-tile" href={go({ d: d.id })} data-atlas-key={`d:${d.id}`} data-testid={`atlas-node-${d.id}`}>
-                    <span className="atl-tile-ic" aria-hidden="true"><Icon name={d.icon} size={20} /></span>
+                  <a className="atl-tile" style={topicGround(d)} href={go({ d: d.id })} data-atlas-key={`d:${d.id}`} data-testid={`atlas-node-${d.id}`}>
+                    {d.area
+                      ? <span className="atl-tile-art"><AreaForm art={topicArt(d)} width={ctx.desk ? 116 : 100} ratio={0.76} zoom={1} /></span>
+                      : <span className="atl-tile-ic" aria-hidden="true"><Icon name={d.icon} size={20} /></span>}
                     <span className="atl-col">
                       <b>{d.area ? shortArea(d.area, lang) : d.label[lang]}</b>
                       <span className="atl-small">{c.overview.reads(String(d.cardIds.length))}</span>
@@ -297,6 +308,7 @@ function Overview({ ctx, text, setText, resume }: {
                 </li>
               ))}
             </ul>
+            </div>
           )}
       </section>
       <aside className="atl-secondary" aria-label={c.overview.all}>
@@ -362,7 +374,8 @@ function DomainWorkspace({ ctx, domain, family }: { ctx: Ctx; domain: AtlasDomai
   return (
     <div className={`atl-ws tone-${domain.layer}`} data-testid="atlas-domain" data-domain={domain.id}>
       <div className="atl-ws-main">
-        <header className="atl-ws-head">
+        <header className="atl-ws-head has-art" style={topicGround(domain)}>
+          <span className="atl-ws-art"><AreaForm art={topicArt(domain)} width={ctx.desk ? 170 : 116} ratio={domain.area ? 0.76 : 0.6} zoom={1} /></span>
           <span className="atl-eyebrow">{slash(layer.label[lang])} · {c.levels[1]}</span>
           <h2 id={family ? "atl-domain-h" : "atl-level-h"} tabIndex={-1} className="atl-h1">
             <span className="atl-h1-ic" aria-hidden="true"><Icon name={domain.icon} size={24} /></span>{domain.label[lang]}

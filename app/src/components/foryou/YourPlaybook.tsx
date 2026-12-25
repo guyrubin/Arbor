@@ -11,6 +11,8 @@ import {
 import { TOPIC_COLORS, TOPIC_COLOR_VAR, topicOf, type PageTopic, type TopicColor } from "./weekFocus";
 import { ReceiptNoteLine, undoThen, useReceiptNote, type ShownReceiptNote } from "../ui/Receipt";
 import Icon from "../ui/Icon";
+import { EMPTY_ART } from "../../lib/parentArt";
+import { AreaForm } from "./AreaForm";
 import { SpeakButton } from "../ui/SpeakButton";
 import type { InsightRecord, PlaybookJourney, PlaybookReflection } from "../../types";
 import { FOR_YOU_WEEK_COPY, type ForYouWeekCopy } from "./forYouWeekCopy";
@@ -107,7 +109,10 @@ export default function YourPlaybook() {
         <div className="fyb-list">
           <p className="fyw-p">{c.bookLede}</p>
           {rows.length === 0 ? (
-            <p className="fy-playbook__empty" data-testid="your-playbook-empty">{t("answer.playbook.empty")}</p>
+            <div className="fyb-first">
+              <AreaForm art={EMPTY_ART.journal} width={168} ratio={0.62} zoom={1} />
+              <p className="fy-playbook__empty" data-testid="your-playbook-empty">{t("answer.playbook.empty")}</p>
+            </div>
           ) : (
             <ul className="fyb-sits">
               {rows.map((row) => {

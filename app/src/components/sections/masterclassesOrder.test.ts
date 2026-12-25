@@ -5,7 +5,9 @@
  * behind one disclosure). H22 replaced that composition: For you is a place
  * with two tabs and no generic library, so the order is now Arbor's read, the
  * brief, the drafted script beside your path, then the private aside (check-in,
- * next for you, the coach). One tree for both compositions (useComposition).
+ * next for you, the coach). 25 Dec 2026 ("One coral sun"): the lead piece opens the
+ * page with the private aside beside it (Arbor's read, check-in, next, coach), then the
+ * area shelf, then what was made for the parent (script, path). One tree for both compositions (useComposition).
  */
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
@@ -24,9 +26,9 @@ function hubTree(src: string): string {
 }
 
 describe("H22 · For you, this week: the board's order", () => {
-  it("read → brief → script → path → check-in → next → coach", () => {
+  it("brief → read → check-in → next → coach → areas → script → path", () => {
     const tree = hubTree(source);
-    const marks = ["<WeekRead ", "{pickScene}", "<ScriptCard ", "<YourPath ", "<CheckIn ", "<NextForYou ", "<CoachEntry "].map((m) => tree.indexOf(m));
+    const marks = ["{pickScene}", "<WeekRead ", "<CheckIn ", "<NextForYou ", "<CoachEntry ", "<ForYouShelf ", "<ScriptCard ", "<YourPath "].map((m) => tree.indexOf(m));
     expect(marks.every((m) => m > -1), JSON.stringify(marks)).toBe(true);
     expect([...marks].sort((a, b) => a - b)).toEqual(marks);
   });
