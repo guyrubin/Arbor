@@ -104,6 +104,9 @@ export type CompanionAction = {
   source: ActionSource;
   status: "accepted" | "completed";
   outcome?: "helped" | "somewhat" | "not_today";
+  adultAction?: "followed" | "adapted" | "skipped" | "unknown";
+  childResponse?: "calmer" | "same" | "harder";
+  familyImpact?: "easier" | "same" | "harder" | "unsure";
   acceptedAt: string;
 };
 
@@ -210,7 +213,13 @@ export const projectAcceptedActions = (rows: readonly unknown[]): CompanionActio
     if (r.source === "from-record" || isObservationAction(r) || isUrgentOnboardingAction(r)) continue;
     const source = typeof r.source === "string" && r.source in ACTION_SOURCE_SET ? (r.source as ActionSource) : "today-guidance";
     const action: CompanionAction = { recommendation, source, status: r.status, acceptedAt: r.acceptedAt };
-    if (r.status === "completed" && typeof r.outcome === "string" && OUTCOMES.has(r.outcome)) {
+    if (r.status === "completed") {
+      if (r.adultAction === "followed" || r.adultAction === "adapted" || r.adultAction === "skipped" || r.adultAction === "unknown") action.adultAction = r.adultAction;
+      else if (r.held === "yes" || r.held === "no") action.adultAction = r.held === "yes" ? "followed" : "unknown";
+      if (r.childResponse === "calmer" || r.childResponse === "same" || r.childResponse === "harder") action.childResponse = r.childResponse;
+      if (r.familyImpact === "easier" || r.familyImpact === "same" || r.familyImpact === "harder" || r.familyImpact === "unsure") action.familyImpact = r.familyImpact;
+    }
+    if (r.status === "completed" && !r.held && !r.familyImpact && typeof r.outcome === "string" && OUTCOMES.has(r.outcome)) {
       action.outcome = r.outcome as CompanionAction["outcome"];
     }
     out.push(action);
@@ -507,7 +516,14 @@ export const renderApprovedFactLines = (facts: readonly CompanionFact[]): string
 
 /** The most recent RATED step — what /todays-focus adapts to. */
 export const lastRatedAction = (actions: readonly CompanionAction[]): CompanionAction | null =>
-  actions.find((a) => a.status === "completed" && !!a.outcome) ?? null;
+{
+  for (const action of actions) {
+    if (action.status !== "completed") continue;
+    if (action.familyImpact || action.childResponse || action.adultAction) return null;
+    if (action.outcome) return action;
+  }
+  return null;
+};
 
 /* ── Ledger sources ─────────────────────────────────────────────────────────── */
 

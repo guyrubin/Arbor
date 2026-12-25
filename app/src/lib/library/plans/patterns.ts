@@ -58,6 +58,9 @@ export interface PlanMenuItem {
   text: BookLine;
   /** The step in the parent's words (the panel's planSteps line). */
   parentLine: BookLabel;
+  /** Slot 1 can change the action that the parent rehearses and uses tomorrow.
+   * Keep both labels together. Pattern-level copy must also suit custom steps. */
+  firstStepGuidance?: { tomorrow: BookLabel; together: BookLabel };
   /** Allows a parent-set duration (3–10 min); `defaultMinutes` when so. */
   defaultMinutes?: number;
   /** The default time of day, as the composer's key ("evening", "after-meal", "bedtime"). */

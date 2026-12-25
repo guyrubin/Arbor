@@ -22,7 +22,8 @@ import { programWeekDays } from "../../lib/programs/measures";
 import { activeGoals, scoreGoal, type FamilyGoal } from "../../lib/goals";
 import type { ObserveStatus, ObservedWhen } from "../../lib/milestones/observe";
 import { lastNightWords, shelfWordsThenNow } from "../../lib/today/shelfWords";
-import { quoteKeepsakeDoc, tonightDayQuestion, tonightLineEntry, tonightOutcomeEntry, tonightParentProxyKind, tonightSelfCountEntry } from "../../lib/loop/tonight";
+import { recordFamilyImpact, type FamilyImpact } from "../../actionLoop/model";
+import { quoteKeepsakeDoc, tonightDayQuestion, tonightLineEntry, tonightParentProxyKind, tonightSelfCountEntry } from "../../lib/loop/tonight";
 import { recordRoutineTap, type RoutineAnswer } from "../../lib/sleepDiary";
 import type { KeepsakeDoc } from "../../lib/firstsKeepsake";
 import { openNoticeDetail } from "../../lib/noticeNavigation";
@@ -344,10 +345,11 @@ export function useNowLoop({ aiPracticeId, now, questionShelves }: {
     doseAnswer,
     doseAt: dose?.acceptedAt ?? null,
     onPracticeAnswer: answerPractice,
-    onOutcome: (outcome: Parameters<typeof tonightOutcomeEntry>[1]) => {
+    familyImpact: dose?.familyImpact,
+    onOutcome: (outcome: FamilyImpact) => {
       if (!pick) return;
       const row = dose ?? practiceDoseEntry(pick, "did", childProfile.id, sayText);
-      return recordPracticeDose(tonightOutcomeEntry(row, outcome));
+      return recordPracticeDose(recordFamilyImpact(row, outcome));
     },
     parentProxy,
     onWhatHappened: async (text: string) => {

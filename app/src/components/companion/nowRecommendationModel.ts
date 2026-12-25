@@ -30,7 +30,7 @@ export function focusSignalsForNow(input: {
   }
   const topTrigger = [...patterns].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
   const completed = input.actionLoop
-    .filter((row) => row.status === "completed" && row.outcome && Date.parse(row.outcomeAt ?? row.acceptedAt) <= end)
+    .filter((row) => row.status === "completed" && (row.outcome || row.held || row.familyImpact || row.childResponse) && Date.parse(row.outcomeAt ?? row.acceptedAt) <= end)
     .sort((a, b) => (b.outcomeAt ?? b.acceptedAt).localeCompare(a.outcomeAt ?? a.acceptedAt))[0];
   const stamps = [
     ...moments.map((row) => row.timestamp),
@@ -41,7 +41,7 @@ export function focusSignalsForNow(input: {
   return {
     count: moments.length + input.playLogs.filter((row) => inWindow(row.timestamp)).length + input.milestones.filter((row) => row.checked && inWindow(row.observationUpdatedAt)).length,
     topTrigger,
-    ...(completed?.outcome ? { lastActionRecommendation: completed.recommendation, lastActionOutcome: completed.outcome } : {}),
+    ...(completed?.outcome && !completed.held && !completed.familyImpact && completed.childResponse !== "harder" ? { lastActionRecommendation: completed.recommendation, lastActionOutcome: completed.outcome } : {}),
     ...(stamps.length ? { latestAt: Math.max(...stamps) } : {}),
   };
 }

@@ -92,7 +92,8 @@ export function digestBodyViolations(email: DigestEmailRender): string[] {
 
 /** The parent's own words, carried forward: the last step they said helped. */
 export function keepGoingLine(actions: readonly CompanionAction[], language: DigestLanguage): string | null {
-  const helped = actions.find((a) => a.status === "completed" && a.outcome === "helped");
+  const barrier = actions.findIndex(a => a.status === "completed" && !!(a.adultAction || a.childResponse || a.familyImpact));
+  const helped = (barrier < 0 ? actions : actions.slice(0, barrier)).find((a) => a.status === "completed" && a.outcome === "helped");
   if (!helped) return null;
   const step = helped.recommendation.length > 120 ? `${helped.recommendation.slice(0, 119).trimEnd()}…` : helped.recommendation;
   return language === "he"

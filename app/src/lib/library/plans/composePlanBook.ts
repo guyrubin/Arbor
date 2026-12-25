@@ -203,6 +203,9 @@ export function composePlanBook(def: PatternDef, c: PlanComposition): PlanBook {
   const s1 = stepOf(def, c, 1);
   const s2 = stepOf(def, c, 2);
   const s3 = stepOf(def, c, 3);
+  // Resolve from the validated step on each read, including a changed choice.
+  // An approved own step uses the neutral pattern guidance, never a default ritual.
+  const guidance = def.menu.find((item) => item.id === s1.step.menuId)?.firstStepGuidance;
   const f = def.frames;
   const chosenBox = def.boxItems.filter((b) => c.boxItemIds.includes(b.id));
   const steps = [s1.step, s2.step, s3.step] as [PlanStep, PlanStep, PlanStep];
@@ -243,9 +246,9 @@ export function composePlanBook(def: PatternDef, c: PlanComposition): PlanBook {
     parent: {
       knows: def.parent.knows,
       whyNow: def.parent.whyNow,
-      tomorrow: def.parent.tomorrow,
+      tomorrow: guidance ? fillParentLine(guidance.tomorrow, c) : def.parent.tomorrow,
       askAfter: def.parent.askAfter,
-      together: def.parent.together,
+      together: guidance ? fillParentLine(guidance.together, c) : def.parent.together,
       sourceNote: def.parent.sourceNote,
       planSteps,
       watchFor: def.watchFor.map((w) => w.text),

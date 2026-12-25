@@ -60,7 +60,7 @@ import { ageWindowMilestones, comparisonAgeMonths } from "../lib/milestoneData";
 import { observeMilestoneDoc, type ObserveOptions, type ObserveStatus } from "../lib/milestones/observe";
 import type { ShelfId } from "../lib/shelves/registry";
 import { hydrateMilestones } from "./milestoneHydration";
-import { completeObservation, isObservationAction, isUrgentOnboardingAction, activeActionFor, sortActionLoop, todayActionId, type ChildResponse, type HeldAnswer, type PlanStepRef } from "../actionLoop/model";
+import { withoutInferredOutcome, completeObservation, isObservationAction, isUrgentOnboardingAction, activeActionFor, sortActionLoop, todayActionId, type ChildResponse, type HeldAnswer, type PlanStepRef } from "../actionLoop/model";
 import { planStepStatusAfter } from "../lib/plans";
 import { withFocusGoal } from "../practice/goalBuilder";
 import { applyRoutineStep, foldRoutineOfflineTicks, routineIdOfPlan, type RoutineStepRef, type RoutineStepResult } from "../lib/routineTemplates";
@@ -505,7 +505,7 @@ function useArborState() {
     [playLogCol.items]
   );
   const donePlayIds = useMemo(() => playLogs.map((p) => p.activityId), [playLogs]);
-  const actionLoop = useMemo(() => sortActionLoop(actionLoopCol.items.filter((entry) => !isUrgentOnboardingAction(entry))), [actionLoopCol.items]);
+  const actionLoop = useMemo(() => sortActionLoop(actionLoopCol.items.filter((entry) => !isUrgentOnboardingAction(entry)).map(withoutInferredOutcome)), [actionLoopCol.items]);
   const activeTodayAction = useMemo(
     () => activeActionFor(actionLoop, todayActionId(childProfile.id)),
     [actionLoop, childProfile.id]
@@ -566,11 +566,19 @@ function useArborState() {
   // B-TODAY-15: `via` = where the outcome was rated (the step card or the
   // carry-over ask); the event carries via + daysLate (ids/enums/counts only).
   // B-ASKJB-33: a hard-moment row also stores `held` (the two-tap ask).
-  const saveTodayOutcome = async (id: string, outcome: ActionOutcome, via: TodayOutcomeVia = "card", held?: HeldAnswer, options?: Pick<ChildWriteOptions, "awaitServer" | "offline">) => {
+  const saveTodayOutcome = async (id: string, outcome: ActionOutcome | "did" | undefined, via: TodayOutcomeVia = "card", held?: HeldAnswer, options?: Pick<ChildWriteOptions, "awaitServer" | "offline">) => {
     const item = actionLoop.find((entry) => entry.id === id);
     if (!item) throw new Error("The selected action is no longer available");
     if (isObservationAction(item)) throw new Error("Observations record a moment, not an efficacy outcome");
-    await actionLoopCol.upsert({ ...item, status: "completed", outcome, outcomeAt: new Date().toISOString(), ...(held ? { held } : {}) }, options);
+    if (held || outcome === "did") {
+      if (held && item.source !== "hard-moment") throw new Error("Not a hard moment");
+      const { outcome: _old, ...facts } = item;
+      await actionLoopCol.upsert({ ...facts, status: "completed", outcomeAt: new Date().toISOString(),
+        adultAction: held === "no" ? "unknown" : "followed", ...(held ? { held } : {}) }, options);
+      return;
+    }
+    if (!outcome) throw new Error("Missing answer");
+    await actionLoopCol.upsert({ ...item, status: "completed", outcome, outcomeAt: new Date().toISOString() }, options);
     // B-ASKJB-26: a plan step's outcome moves the step — helped → done (the
     // next step becomes today's), somewhat → in progress (kept, next offered),
     // not_today → unchanged (tomorrow's step).
