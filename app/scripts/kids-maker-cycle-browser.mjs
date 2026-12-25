@@ -525,6 +525,9 @@ async function playOtherMaker(h, game) {
       await advance(recipe.rain);
       for (let i = 0; i < recipe.blows; i++) await key(page.locator('.sd-key').nth(3), 'Enter');
       await advance(recipe.wait);
+      // Clouds left by earlier sky touches keep raining on a request for a mild or dry day. Stay in the
+      // season until they thin and the seedling grows; starting over each time could use up all nine tries.
+      for (let waited = 0; waited < 40000 && (await attrs()).phase === 'grow' && await page.locator('[data-sd-lab]').getAttribute('data-ask') === ask; waited += 1000) await advance(1000);
     }
     await until(async () => (await attrs()).phase === 'conduct', 12000, 'Seedling grew through three requests');
     assert.equal(asks.length, 3);
