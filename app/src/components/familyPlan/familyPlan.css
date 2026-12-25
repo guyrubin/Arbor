@@ -170,10 +170,7 @@
 .ds .fp-views button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: none; font: 600 var(--fs-sm)/1 var(--font-sans); color: var(--ink-soft); cursor: pointer; white-space: nowrap; }
 .ds .fp-views button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .ds .fp-views button:hover:not([aria-pressed="true"]) { background: var(--tint-2); }
-.ds .fp-viewbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-block-end: 16px; }
-.ds-phone .fp-viewbar { margin-inline-start: 22px; margin-block-end: 12px; }
 /* H06 desk: the fortnight grid — a lane per adult, fourteen day columns. */
-.ds .fw-grid { display: grid; grid-template-columns: 118px repeat(14, minmax(48px, 1fr)); overflow-x: auto; }
 .ds .fw-grid > .fw-h { padding: 8px 4px; text-align: center; font-size: var(--fs-cap); font-weight: 600 !important; color: var(--ink-soft); border-block-end: 1px solid var(--rule); font-variant-numeric: lining-nums tabular-nums; }
 .ds .fw-grid > .fw-h b { display: block; font-family: var(--font-display) !important; font-size: var(--fs-lede); font-weight: 500 !important; color: var(--ink); }
 .ds .fw-grid > .fw-h.today { background: var(--tint-2); box-shadow: inset 0 -2px 0 var(--sapphire); }
@@ -224,25 +221,13 @@
 /* H05: the inbox. */
 .ds .fi-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .ds .fi-src { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 10px; align-items: center; width: 100%; min-height: 56px; padding: 10px 12px; border-radius: 16px; border: 0; background: var(--card); box-shadow: inset 0 0 0 1px var(--rule); font: inherit; color: var(--ink); text-align: start; cursor: pointer; }
-.ds .fi-src[aria-pressed="true"] { box-shadow: inset 0 0 0 2.5px var(--ink); }
 .ds .fi-src:hover { background: var(--tint-2); }
 .ds .fi-src .ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: var(--tint-2); color: var(--ink); }
 .ds .fi-src b { display: block; font-size: var(--fs-sm); font-weight: 600 !important; }
 .ds .fi-src span.s { font-size: var(--fs-cap); color: var(--ink-soft); }
-.ds .fi-item { display: grid; grid-template-columns: 22px 64px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 12px; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1px var(--rule); }
-.ds-phone .fi-item { grid-template-columns: 22px minmax(0, 1fr); }
-.ds-phone .fi-item .k, .ds-phone .fi-item .w { grid-column: 2; }
-.ds-phone .fi-item .st { grid-column: 2; justify-content: flex-start; }
 /* AB-Family-D .pr .k / CAP-Family §2: the kind is a word in one neutral ink on a tint (colour is kept for state). */
-.ds .fi-item .k { display: inline-flex; align-items: center; justify-content: center; min-height: 24px; padding: 0 8px; border-radius: 7px; background: var(--tint); font-size: var(--fs-cap); font-weight: 700 !important; letter-spacing: .04em; text-transform: uppercase; color: var(--ink); width: fit-content; }
-.ds .fi-item .w { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: var(--fs-cap); color: var(--ink-soft); }
-.ds .fi-item .w > b { font-size: var(--fs-sm); color: var(--ink); font-weight: 600 !important; }
-.ds .fi-item .st { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-.ds .fi-item.prep { background: var(--paper); }
 .ds .fi-never { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .ds .fi-never { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.ds .fi-never li { padding: 8px 10px; border-radius: 12px; background: #f4f6fb; font-size: var(--fs-sm); font-weight: 600; color: var(--ink); line-height: 1.3; }
-.ds .fi-brief { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; border-radius: 22px; background: #14225a; color: #fff; }
 .ds .fi-saved { display: flex; gap: 6px; flex-wrap: wrap; }
 .ds .fi-saved button { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--card); box-shadow: inset 0 0 0 1px var(--rule-strong); font: 600 var(--fs-sm) var(--font-sans); color: var(--ink); cursor: pointer; }
 .ds .fi-saved button[aria-pressed="true"] { background: var(--ink); color: #fff; box-shadow: none; }
@@ -268,10 +253,6 @@
 .ds .fw-main, .ds .fw-rail { min-width: 0; }
 .ds .fw-hd { display: inline-flex; align-items: center; gap: 8px; margin: 0; font: 700 var(--fs-cap)/1.2 var(--font-sans) !important; letter-spacing: .09em; text-transform: uppercase; color: var(--sapphire-deep); }
 .ds .fw-hd::before { content: ""; display: block; width: 3px; height: 12px; border-radius: 2px; background: currentColor; }
-.ds .fw-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.ds .fw-h1 { font-size: var(--fs-h1); line-height: 1.04; margin: 0; }
-.ds .fw-h1 em { font-family: var(--font-editorial, var(--font-display)) !important; font-style: italic; }
-[dir="rtl"] .ds .fw-h1 em { font-style: normal; }
 .ds .fw-figcard { padding: 12px 18px; border-radius: 18px; background: var(--card); box-shadow: var(--e1); }
 .ds .fw-card { display: flex; flex-direction: column; border-radius: 20px; background: var(--card); box-shadow: var(--e1); overflow: hidden; }
 .ds .fw-grid > .fw-h.who { text-align: start; padding-inline-start: 14px; align-self: end; letter-spacing: .06em; text-transform: uppercase; }
@@ -299,34 +280,23 @@
 .ds .fp-av { font-size: var(--fs-cap); }
 .ds .av.xs { width: 22px; height: 22px; font-size: var(--fs-cap); }
 /* AB-Family-D: the inbox's read card, in pencil while pending. */
-.ds .fi-headrow { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
-.ds .fi-h1 { font-size: var(--fs-h1); line-height: 1.04; margin: 0; }
-.ds-phone .fi-h1 { font-size: var(--fs-h2); }
-.ds .fi-lead { max-width: 300px; text-align: end; margin: 0; }
-.ds-phone .fi-lead { text-align: start; max-width: none; }
 .ds .fi-read { display: flex; flex-direction: column; gap: 14px; padding: 20px 22px; border-radius: 22px; background: var(--card); box-shadow: var(--e1); min-width: 0; }
 .ds .fi-read.pencil { border: 1.5px dashed #9fb6e0; box-shadow: none; background: #fbfcff; }
 .ds-phone .fi-read { padding: 16px; }
-.ds .fi-kick { color: #1558c0; }
 .ds .fi-head { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: var(--fs-h3); line-height: 1.2; color: var(--ink); }
 .ds-phone .fi-head { font-size: var(--fs-h3); }
-.ds .fi-split { display: grid; grid-template-columns: minmax(0, 0.8fr) 34px minmax(0, 1.2fr); gap: 10px; align-items: start; }
 .ds .fi-msg { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 16px; background: #f4f6fb; min-width: 0; }
 .ds .fi-msg-h { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--ink); }
 .ds .fi-msg-t { margin: 0; font-size: var(--fs-sm); line-height: 1.65; color: var(--ink); }
 .ds .fi-msg-t mark { padding: 1px 3px; border-radius: 5px; background: #e4ecfa; color: inherit; }
 .ds .fi-msg-t sup { font: 700 var(--fs-cap) var(--font-sans); margin-inline-start: 2px; color: #1558c0; }
-.ds .fi-arrow { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 48px; color: #1558c0; }
-.ds .fi-arrow small { writing-mode: vertical-rl; transform: rotate(180deg); font: 700 var(--fs-cap) var(--font-sans); letter-spacing: .09em; text-transform: uppercase; }
 .ds .fi-item.pencil { background: var(--card); box-shadow: none; border: 1.5px dashed #9fb6e0; }
 .ds .fi-item.pencil.merged { border-style: solid; border-color: var(--rule); background: #f8f9fc; }
 .ds .fi-item .fi-sug { font-weight: 600; color: var(--sapphire-deep); text-align: end; }
-.ds-phone .fi-item .fi-sug { text-align: start; }
 .ds .fi-q { font-size: var(--fs-sm); color: var(--ink-soft); font-style: italic; quotes: "“" "”"; }
 [dir="rtl"] .ds .fi-q { font-style: normal; }
 .ds .fi-lands { padding: 16px 18px; border-radius: 22px; }
 .ds .fi-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-.ds .fi-day { display: flex; flex-direction: column; gap: 6px; min-height: 150px; padding: 8px; border-radius: 14px; background: #f4f6fb; min-width: 0; }
 .ds .fi-day.today { background: var(--tint-2); box-shadow: inset 0 0 0 2px var(--sapphire); }
 .ds .fi-day-h { font-size: var(--fs-cap); font-weight: 600; color: var(--ink-soft); }
 .ds .fi-day.today .fi-day-h { color: var(--sapphire-deep); }
@@ -340,14 +310,9 @@
 .ds .fi-legend i { display: block; width: 14px; height: 10px; border-radius: 3px; background: #fff; box-shadow: inset 0 0 0 1.5px #c9d2e3; }
 .ds .fi-legend i.d { box-shadow: none; border: 1.5px dashed #6f9be0; }
 .ds .fi-rail-card { padding: 18px 20px; border-radius: 22px; box-shadow: var(--e1); gap: 10px; }
-.ds .fi-src .o { display: block; font-size: var(--fs-cap); font-weight: 700; color: #0a7a55; }
 .ds .fi-src[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #1558c0; }
 .ds .fi-usual { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
 .ds .fi-usual li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-block-start: 1px solid var(--rule); font-size: var(--fs-sm); }
-.ds .fi-brief .fw-hd { color: #9fb0dc; }
-.ds .fi-brief .fw-hd::before { background: #c4b5fd; }
-.ds .fi-brief-t { margin: 0; font-family: var(--font-display); font-size: var(--fs-lede); line-height: 1.4; color: #fff; }
-.ds .fi-brief-r { margin: 0; font-size: var(--fs-cap); line-height: 1.45; color: #9fb0dc; }
 /* JOURNEY-06: the first plan, after the family opening. */
 .ds .fa-first .fw-row[data-state="none"], .ds .fa-first .fw-row[data-state="clash"] { box-shadow: inset 0 0 0 1.5px var(--rule-strong); background: var(--card); }
 .ds .fa-needs, .ds .fa-first .fw-hd { color: var(--ink); }
@@ -360,16 +325,12 @@
 .ds .fa-portrait b { font-size: var(--fs-body); line-height: 1.3; }
 .ds .fa-cta { width: fit-content; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 0; background: #e4f1f8; color: #075985; font: 600 var(--fs-sm) var(--font-sans); cursor: pointer; }
 .ds-phone .fw-page { grid-template-columns: minmax(0, 1fr); }
-@media (max-width: 1180px) { .ds .fw-page { grid-template-columns: minmax(0, 1fr); } .ds .fw-below, .ds .fi-split { grid-template-columns: minmax(0, 1fr); } .ds .fi-arrow { display: none; } }
-.ds-desk .fi-item { grid-template-columns: 22px 64px minmax(0, 1fr) 150px; align-items: center; padding: 10px 12px; }
+@media (max-width: 1180px) { .ds .fw-page { grid-template-columns: minmax(0, 1fr); } .ds .fw-below { grid-template-columns: minmax(0, 1fr); } }
 /* The shared .ds .st chip is nowrap; an item's who-line ("נשלחה בקשה להורה שותף · מחכים לתשובה")
    must wrap inside its 150px column, or it runs into the date line beside it. */
 .ds .fi-item .st { text-align: end; white-space: normal; min-width: 0; padding: 0; }
 .ds .fi-item .fi-who { display: block; max-width: 100%; overflow-wrap: anywhere; }
-.ds-phone .fi-item .st { text-align: start; align-items: flex-start; }
-.ds .fi-who { font-size: var(--fs-cap); color: var(--ink-soft); }
 /* DS-Spec sizes: a 44 px target; the negative block margin keeps the row compact. */
-.ds .fi-title { all: unset; cursor: pointer; display: flex; align-items: center; min-height: 44px; margin-block: -10px; color: var(--ink); font-size: var(--fs-sm); }
 .ds .fi-title:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .ds .fi-title:focus-visible { outline: 3px solid var(--focus, var(--sapphire)); outline-offset: 2px; border-radius: 4px; box-shadow: 0 0 0 6px var(--focus-halo, transparent); }
 .ds .fw-ev .fw-ev-l, .ds .fw-ev .fw-ev-t { font-size: var(--fs-cap) !important; line-height: 1.2; overflow-wrap: normal; word-break: normal; }
@@ -452,10 +413,10 @@
 .ds .fw-decide { color: var(--fp-st-clash-fg); box-shadow: inset 0 0 0 1.5px var(--fp-st-clash-rule); }
 .ds .fw-decide .n { background: var(--fp-st-clash-edge); }
 /* Phone rows (AB-FamilyWeek-Phone 1): the needs-you rows tinted by state, the word in its colour. */
-.ds .fw-row[data-state="none"], .ds .fi-item[data-state="none"] { background: var(--fp-st-none-wash); box-shadow: inset 0 0 0 1.5px var(--fp-st-none-edge); }
-.ds .fw-row[data-state="clash"], .ds .fi-item[data-state="clash"] { background: var(--fp-st-clash-bg); box-shadow: inset 0 0 0 1px var(--fp-st-clash-rule), inset 3px 0 0 var(--fp-st-clash-edge); }
-[dir="rtl"] .ds .fw-row[data-state="clash"], [dir="rtl"] .ds .fi-item[data-state="clash"] { box-shadow: inset 0 0 0 1px var(--fp-st-clash-rule), inset -3px 0 0 var(--fp-st-clash-edge); }
-.ds .fw-row[data-state="asked"], .ds .fi-item[data-state="asked"] { background: var(--card); box-shadow: none; outline: 1.5px dashed var(--fp-st-asked-edge); outline-offset: -1.5px; }
+.ds .fw-row[data-state="none"] { background: var(--fp-st-none-wash); box-shadow: inset 0 0 0 1.5px var(--fp-st-none-edge); }
+.ds .fw-row[data-state="clash"] { background: var(--fp-st-clash-bg); box-shadow: inset 0 0 0 1px var(--fp-st-clash-rule), inset 3px 0 0 var(--fp-st-clash-edge); }
+[dir="rtl"] .ds .fw-row[data-state="clash"] { box-shadow: inset 0 0 0 1px var(--fp-st-clash-rule), inset -3px 0 0 var(--fp-st-clash-edge); }
+.ds .fw-row[data-state="asked"] { box-shadow: inset 0 0 0 1.5px var(--fp-st-asked-edge); }
 .ds .fw-row[data-state="none"] .s { color: var(--fp-st-none-fg); }
 .ds .fw-row[data-state="clash"] .s { color: var(--fp-st-clash-fg); }
 .ds .fw-row[data-state="asked"] .s { color: var(--fp-st-asked-fg); }
@@ -510,12 +471,148 @@
 /* DS gap (CAP-Family §3 "the same row on the inbox, Next two weeks and the phone; only the state
    changes how it looks", AB-Family-D .pr): the inbox's item rows wear their state like the phone rows
    above (needs someone, clash and asked share those rules); accepted and done take their hairline. */
-.ds .fi-item[data-state="covered"] { background: var(--card); box-shadow: inset 0 0 0 1.5px var(--fp-st-covered-rule); }
-.ds .fi-item[data-state="done"] { background: var(--fp-st-done-bg); box-shadow: inset 0 0 0 1.5px var(--fp-st-done-rule); }
 .ds .fi-item .nx-n { background: var(--sapphire); }
 /* A thing to bring has no number of its own: it follows its date (its "·" is the pencil token). */
-.ds .fi-item.prep .nx-n { background: var(--tint); color: var(--sapphire-deep); box-shadow: inset 0 0 0 1.5px var(--pencil); }
 
 /* v16 focus ring (arbor2030.css: 3 px ring + 6 px halo), scoped to the Family place's root only
    (it replaces the 2 px sapphire ring here); the shared --focus / --focus-halo tokens, same values as fallbacks. */
 .ds.fp button:focus-visible, .ds.fp a:focus-visible, .ds.fp input:focus-visible, .ds.fp select:focus-visible, .ds.fp textarea:focus-visible, .ds.fp summary:focus-visible, .ds.fp [tabindex]:focus-visible { outline: 3px solid var(--focus, var(--sapphire)); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, transparent); }
+
+/* ── Next level (Dec 2026): the family's logistics desk ───────────────────────
+   One scene over every view with the switch resting on its lower edge; the inbox is a ledger
+   (hairlines, not boxes in boxes) and only a date nobody has yet is tinted; the fortnight fits. */
+.ds .fam-scene .kicker { color: var(--ink-soft); }
+.ds .fam-lead { margin-block-start: 10px; font-size: var(--fs-body); line-height: 1.5; max-width: 46ch; }
+.ds .fam-lap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-block-end: 20px; }
+/* On the phone the switch sits under the picture, so the held sun stays in view. */
+.ds-phone .fam-scene.has-lap { padding-block-end: 14px; }
+.ds-phone .fam-lap { margin: 8px 0 12px; }
+.ds-phone .fam-lap .fp-views { flex: 1 1 auto; box-shadow: var(--e1); }
+.ds-phone .fam-lap .fp-views button { flex: 1 1 auto; padding-inline: 10px; }
+.ds-phone .fam-scene .kicker { display: none; }   /* the phone header already reads FAMILY › VIEW */
+.ds .fam-lap .fp-views { background: var(--card); box-shadow: var(--e2); }
+.ds .fp-views button { font-weight: 600 !important; }
+.ds .fam-lap .btn.ghost { background: var(--card); }
+.ds .fam-lap .btn { box-shadow: var(--e2); }
+.ds .fa-first > .fp-viewbar { margin-block-end: 4px; }
+/* The app paints every aside as a panel (index.css); the page rail is only a column of cards. */
+.arbor-app .ds aside.fw-rail, .arbor-app .ds aside.fb-rail { background-color: transparent !important; border: 0 !important; }
+.ds .fw-hd { color: var(--ink-soft); }
+.ds .fw-hd::before { background: var(--sapphire); }
+.ds-phone .fi-rail-card { padding: 16px; }
+
+/* Cards that fold on the phone */
+.ds .fam-fold > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-block: -8px; cursor: pointer; list-style: none; border-radius: 8px; }
+.ds .fam-fold > summary::-webkit-details-marker { display: none; }
+.ds .fam-fold > summary .small { margin-inline-start: auto; }
+.ds .fam-fold > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-inline: 4px; border-inline-end: 2px solid var(--ink-soft); border-block-end: 2px solid var(--ink-soft); transform: translateY(-2px) rotate(45deg); }
+[dir="rtl"] .ds .fam-fold > summary::after, [dir="rtl"].ds .fam-fold > summary::after { transform: translateY(-2px) rotate(-45deg); }
+.ds .fam-fold > summary > .fw-hd:only-child { flex: 1; }
+.ds .fam-fold[open] > summary { margin-block-end: 6px; }
+.ds .fam-fold[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+[dir="rtl"] .ds .fam-fold[open] > summary::after { transform: translateY(2px) rotate(135deg); }
+.ds .fam-fold-h { align-items: baseline; gap: 8px; }
+
+/* The message, then what it gave */
+.ds .fi-split { display: flex; flex-direction: column; gap: 6px; }
+.ds .fi-arrow { display: inline-flex; align-items: center; gap: 6px; padding-inline-start: 16px; font-size: var(--fs-cap); font-weight: 600; color: var(--ink-soft); }
+.ds .fi-arrow .msr { transform: rotate(90deg); }
+.ds .fi-items { margin: 0; padding: 0; list-style: none; }
+.ds .fi-item { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr) minmax(0, 190px) auto; gap: 4px 14px; align-items: center; padding: 14px 10px; border-block-start: 1px solid var(--rule); }
+.ds .fi-item:first-child { border-block-start: 0; }
+.ds .fi-item .nx-n { align-self: start; }
+.ds .fi-item .w { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ds .fi-item .w b { font-size: var(--fs-body); font-weight: 600 !important; line-height: 1.3; color: var(--ink); }
+.ds .fi-item .m { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--fs-sm); line-height: 1.35; color: var(--ink-soft); }
+.ds .fi-item .k { display: inline-flex; align-items: center; min-height: 20px; padding: 0 7px; border-radius: 6px; background: var(--well); font-size: var(--fs-cap); font-weight: 600 !important; color: var(--ink); }
+.ds .fi-item .st { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: start; }
+.ds .fi-item .st .fi-who { font-weight: 400 !important; }
+.ds .fi-who { font-size: var(--fs-cap); line-height: 1.35; color: var(--ink-soft); }
+.ds .fi-item .fi-go { color: var(--ink-soft); }
+.ds .fi-item .fi-act { position: relative; z-index: 1; background: var(--card); }
+.ds .fi-item[data-state="none"]:not(.prep), .ds .fi-item[data-state="clash"]:not(.prep) { border-radius: 16px; border-block-start-color: transparent; background: var(--fp-st-none-bg); }
+.ds .fi-item[data-state="clash"]:not(.prep) { background: var(--fp-st-clash-bg); }
+.ds .fi-item[data-state="none"] + .fi-item, .ds .fi-item[data-state="clash"] + .fi-item { border-block-start-color: transparent; }
+.ds .fi-item:has(.fi-title:hover) { background: var(--tint-2); border-radius: 16px; }
+/* What to bring belongs to the date above it: no rule between them. */
+.ds .fi-item.prep { grid-template-columns: 24px minmax(0, 1fr); padding-block: 0 14px; border-block-start: 0; }
+.ds .fi-item.prep .nx-n { background: var(--well); color: var(--ink-soft); box-shadow: none; }
+.ds .fi-item.prep .w b { font-size: var(--fs-sm); }
+.ds .fi-title { all: unset; cursor: pointer; display: block; padding-block: 12px; margin-block: -12px; color: var(--ink); }
+.ds .fi-title::after { content: ""; position: absolute; inset: 0; border-radius: 16px; }
+.ds .fi-empty { align-items: center; text-align: center; padding-block: 28px; }
+.ds .fi-empty img { width: 168px; height: auto; }
+.ds-phone .fi-item { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px 10px; padding: 14px 2px; }
+.ds-phone .fi-item .st { grid-column: 2 / -1; grid-row: 2; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.ds-phone .fi-item .fi-go { grid-column: 3; grid-row: 1; }
+.ds-phone .fi-item .fi-act { grid-column: 2 / -1; grid-row: 3; justify-self: start; }
+.ds-phone .fi-item[data-state="none"]:not(.prep), .ds-phone .fi-item[data-state="clash"]:not(.prep) { padding-inline: 10px; margin-inline: -8px; }
+.ds-phone .fi-item.prep { grid-template-columns: 24px minmax(0, 1fr); padding-block: 0 14px; }
+
+/* A newer message moved a date: one flat pencil card, the change beside its two lines */
+.ds .fi-read.held { background: var(--tint-2); box-shadow: inset 0 0 0 1.5px var(--pencil); }
+.ds .fp-held { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 18px; }
+.ds .fp-held.nested { padding: 0; border: 0; outline: 0; background: none; box-shadow: none; }
+.ds .fp-held-a, .ds .fp-held-b { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ds .fp-held-b .fp-col { gap: 2px; }
+.ds-desk .fp-held.nested { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 14px 28px; }
+.ds-desk .fp-held.nested > :not(.fp-held-a):not(.fp-held-b) { grid-column: 1 / -1; }
+
+/* Where it lands */
+.ds .fi-day { display: flex; flex-direction: column; gap: 6px; min-height: 116px; padding: 8px; border-radius: 14px; background: var(--paper); min-width: 0; }
+.ds .fi-chip b { overflow-wrap: normal; }
+
+/* The rail */
+.ds .fi-src .o { display: block; font-size: var(--fs-cap); font-weight: 600; color: var(--ink-soft); }
+.ds .fi-src[aria-pressed="true"] { background: var(--tint-2); }
+.ds .fi-brief { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; border-radius: 22px; background: var(--ink); color: var(--card); }
+.ds .fi-brief .fw-hd { color: var(--well); }
+.ds .fi-brief .fw-hd::before { background: var(--sapphire-bright); }
+.ds .fi-brief-t { margin: 0; font-family: var(--font-display); font-size: var(--fs-lede); line-height: 1.4; color: var(--card); }
+.ds .fi-brief-r { margin: 0; font-size: var(--fs-cap); line-height: 1.45; color: var(--well); }
+.ds .fi-foot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.ds-phone .fi-foot { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.ds .fi-never li { padding: 8px 10px; border-radius: 12px; background: var(--paper); font-size: var(--fs-sm); font-weight: 600; line-height: 1.3; color: var(--ink); }
+
+/* The fortnight on the desk: all fourteen days in view, nothing cut at the edge */
+.ds .fw-grid { display: grid; grid-template-columns: 84px repeat(14, minmax(48px, 1fr)); overflow-x: auto; }
+.ds .fw-page.weeks { grid-template-columns: minmax(0, 1fr) 300px; }
+.ds .fw-grid > .fw-who { flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; line-height: 1.2; }
+/* Coverage rides beside the switch at the same height, clear of the picture's forms. */
+.ds .fw-figcard { display: flex; align-items: center; min-height: 52px; padding: 4px 16px 4px 8px; border-radius: 999px; box-shadow: var(--e2); }
+[dir="rtl"] .ds .fw-figcard { padding: 4px 8px 4px 16px; }
+.ds .fw-figcard .fw-ring { width: 40px; height: 40px; }
+.ds .fw-figcard .fw-cover-t { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+@media (max-width: 1239px) { .ds .fw-page.weeks { grid-template-columns: minmax(0, 1fr); } }
+
+/* The fortnight on the phone: two rows of seven, then the list */
+.ds .nw-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px 0; margin: 0; padding: 12px 8px; list-style: none; border-radius: 22px; background: var(--card); box-shadow: var(--e1); }
+.ds .nw-days li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 6px 0; border-radius: 14px; color: var(--ink-soft); }
+.ds .nw-days small { font-size: var(--fs-cap); line-height: 1.2; }
+.ds .nw-days b { font-family: var(--font-display) !important; font-size: var(--fs-h3); font-weight: 400 !important; line-height: 1.15; font-variant-numeric: lining-nums tabular-nums; }
+.ds .nw-days li[data-on] { color: var(--ink); }
+.ds .nw-days li[data-on] b { font-weight: 600 !important; }
+.ds .nw-days li[aria-current] { background: var(--tint-2); color: var(--sapphire-deep); }
+.ds .nw-days .m { display: flex; align-items: center; justify-content: center; gap: 3px; min-height: 10px; }
+.ds .nw-days .m i { width: 9px; height: 9px; }
+.ds .nw-days .m .v { display: block; border-radius: 3px; background: var(--ink-soft); }
+.ds-phone .fw-row { grid-template-columns: 44px minmax(0, 1fr); gap: 6px 14px; padding: 12px 14px; border-radius: 18px; }
+.ds-phone .fw-row .d { grid-row: 1 / span 2; align-self: start; text-align: center; }
+.ds-phone .fw-row .t b { font-size: var(--fs-body); line-height: 1.3; }
+.ds-phone .fw-row .t { font-size: var(--fs-sm); }
+.ds-phone .fw-row .s { grid-column: 2; }
+.ds .fw-row .d b { font-family: var(--font-display) !important; font-size: var(--fs-h3) !important; font-weight: 500 !important; line-height: 1.1; }
+
+/* The first plan on the desk: the dates on one side, what comes next on the other */
+.ds-desk .fa-first { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px 20px; align-items: start; }
+.ds-desk .fa-first > .fp-viewbar, .ds-desk .fa-first > section:first-of-type { grid-column: 1 / -1; }
+.ds .fa-offer { background: var(--ink); color: var(--card); }
+.ds .fw-sec { font-family: var(--font-sans) !important; }
+.ds-phone .fam-lap .fp-viewbar { flex: 1 1 100%; }
+.ds-phone .fam-lap .fp-views { display: flex; width: 100%; }
+/* What to bring reads as one sentence after its label */
+.ds .fi-item.prep .m { display: block; }
+.ds .fi-item.prep .k { margin-inline-end: 8px; }
+/* A date never spills out of its day */
+.ds .fw-ev { overflow: hidden; }
+.ds .fw-ev .fw-ev-l, .ds .fw-ev .fw-ev-t { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }

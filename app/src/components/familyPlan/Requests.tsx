@@ -10,6 +10,7 @@ import type { FamilyPlanApi } from "../../hooks/useFamilyPlan";
 import { standing } from "../../lib/familyPlan/week";
 import { PhoneAlertsStatus } from "../phone/PhoneAlertsStatus";
 import { Icon } from "../ui/Icon";
+import { FoldCard } from "./FamilyHead";
 import type { FamilyPlanCopy } from "./familyPlanCopy";
 import { adultLabel, momentLabel, type Lang } from "./format";
 
@@ -32,7 +33,9 @@ export function requestLines(plan: Pick<FamilyPlanApi, "openRequests" | "reminde
   ].sort((x, y) => x.at - y.at);
 }
 
-export function RequestsCard({ plan, lang, c, onOpen, onCalendar }: {
+export function RequestsCard({ plan, lang, c, onOpen, onCalendar, fold = false }: {
+  /** The phone folds the timeline under its title. */
+  fold?: boolean;
   plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; onOpen: (id: string) => void; onCalendar: () => void;
 }) {
   const lines = requestLines(plan, c);
@@ -45,7 +48,7 @@ export function RequestsCard({ plan, lang, c, onOpen, onCalendar }: {
   ];
   return (
     <section className="vt fi-rail-card" data-testid="family-plan-requests" aria-labelledby="fi-req-h">
-      <h2 className="fw-hd" id="fi-req-h">{c.requestsReminders}</h2>
+      <FoldCard fold={fold} title={c.requestsReminders} titleId="fi-req-h" sub={lines.length > 0 ? lines.length : undefined}>
       {lines.length === 0 ? <p className="small">{c.noReminders}</p> : (
         <ol className="fi-req">
           {lines.map((it) => (
@@ -71,6 +74,7 @@ export function RequestsCard({ plan, lang, c, onOpen, onCalendar }: {
       <button type="button" className="btn ghost sm" style={{ minHeight: 44, alignSelf: "flex-start" }} disabled={!openCount} onClick={onCalendar} data-testid="family-plan-calendar-all">
         <Icon name="download" size={16} />{c.addToCalendar}
       </button>
+      </FoldCard>
     </section>
   );
 }
