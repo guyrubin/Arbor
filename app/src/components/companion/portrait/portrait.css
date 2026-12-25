@@ -308,6 +308,8 @@ html[lang="he"] .pr-phone-page .pr-band-k { letter-spacing: 0; }
 
 /* My child on the phone (AB-MyChild-Phone) */
 .pr-phone .pr-card-t { font-size: var(--fs-h3); }
+/* The screen's one h1 is its page title: the phone step of the title scale. */
+.pr-phone h1.pr-card-t { font-size: var(--fs-h2); line-height: 1.15; }
 .pr-weeks { gap: 0; padding: 0 12px; border-radius: 16px; background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1px var(--arbor-rule); }
 .pr-week { grid-template-columns: 76px minmax(0, 1fr) 28px; min-height: 44px; padding: 0 2px; border-radius: 0; background: none; border-bottom: 1px solid var(--arbor-rule); }
 .pr-week:last-child { border-bottom: 0; }

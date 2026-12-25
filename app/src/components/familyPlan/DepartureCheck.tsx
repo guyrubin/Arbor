@@ -96,7 +96,7 @@ export function DepartureCheck({ lang, ask }: { lang: string; ask: (prompt: stri
   const plan = departurePlan(lang, values, option, duration, results);
   const selectStyle = { display: "block", width: "100%", minHeight: 44, marginBlock: 6, color: "inherit", background: "var(--arbor-paper-elevated)" };
   return <details className="fb-sec" data-testid="departure-check">
-    <summary style={{ cursor:"pointer", fontWeight:600 }}>{t.title}</summary>
+    <summary style={{ paddingBlock:11, cursor:"pointer", fontWeight:600 }}>{t.title}</summary>
     {protect ? <>
       <p>{t.choice}</p>
       <label>{t.action}
@@ -116,7 +116,7 @@ export function DepartureCheck({ lang, ask }: { lang: string; ask: (prompt: stri
         {option !== 0 && <p>{t.selected} · {duration && !minutes(duration) ? t.invalid : plan.fit}</p>}
       </div>
       <details data-testid="departure-results">
-        <summary style={{ cursor:"pointer" }}>{t.check}</summary>
+        <summary style={{ paddingBlock:11, cursor:"pointer" }}>{t.check}</summary>
         {[t.left, t.safe].map((q, i) => <label key={i}>{q}
           <select style={selectStyle} value={results[i]} onChange={e => setResults(results.map((v, j) => i === j ? Number(e.target.value) : v))}>
             {t.answers.map((label, j) => <option key={j} value={j}>{label}</option>)}
@@ -125,7 +125,7 @@ export function DepartureCheck({ lang, ask }: { lang: string; ask: (prompt: stri
         <p aria-live="polite" data-testid="departure-review">{plan.review}</p>
       </details>
       <p className="small">{t.revise}</p>
-      <details><summary style={{ cursor:"pointer" }}>{t.draft}</summary><p data-testid="departure-draft">{plan.draft}</p></details>
+      <details><summary style={{ paddingBlock:11, cursor:"pointer" }}>{t.draft}</summary><p data-testid="departure-draft">{plan.draft}</p></details>
       <button type="button" className="fb-ask" onClick={() => ask(plan.draft)}>{t.ask}</button>
       <button type="button" className="ds-link" onClick={() => choose(false)}>{t.back}</button>
       <button type="button" className="ds-link" onClick={reset}>{t.reset}</button>

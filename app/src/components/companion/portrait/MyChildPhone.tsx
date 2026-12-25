@@ -117,7 +117,7 @@ export default function MyChildPhone({ leaves, picks, name, copy, now, screen, s
         <div className="pr-screen-row">{back}<p className="pr-eyebrow pr-screen-k" data-testid="phone-screen-eyebrow">{eyebrow}</p></div>
       ) : <p className="pr-eyebrow pr-screen-k" data-testid="phone-screen-eyebrow">{eyebrow}</p>}
       {screen === "week" && <section className="pr-card" data-testid="phone-weeks" aria-labelledby="pr-weeks-title">
-        <h2 className="pr-card-t" id="pr-weeks-title">{fill(copy.weeksTitle, { name: firstName })}</h2>
+        <h1 className="pr-card-t" id="pr-weeks-title">{fill(copy.weeksTitle, { name: firstName })}</h1>
         {(summary.first || unfiled.length > 0) && <p className="pr-card-s" data-testid="phone-weeks-sub">
           {summary.first && fill(copy.weeksSub, { n: summary.things, date: fmtDayMonth(since ?? summary.first, lang), k: summary.areas })}
           {unfiled.length > 0 && <>{summary.first ? " " : ""}{unfiled.length === 1 ? copy.weeksUnfiledOne : fill(copy.weeksUnfiled, { u: unfiled.length })}</>}
@@ -163,8 +163,8 @@ export default function MyChildPhone({ leaves, picks, name, copy, now, screen, s
       {screen === "pattern" && <section className="pr-card" data-testid="phone-pattern" aria-labelledby="pr-pattern-title">
         {pattern ? (
           <>
-            <h2 className="pr-card-t" id="pr-pattern-title">{fill(copy.patternTitle, { area: area(pattern.domain) })}</h2>
-            <h3 className="pr-eyebrow">{fill(copy.patternRecorded, { n: pattern.moments.length })}</h3>
+            <h1 className="pr-card-t" id="pr-pattern-title">{fill(copy.patternTitle, { area: area(pattern.domain) })}</h1>
+            <h2 className="pr-eyebrow">{fill(copy.patternRecorded, { n: pattern.moments.length })}</h2>
             <ul className="pr-recorded" data-testid="pattern-recorded">
               {pattern.moments.map(({ leaf, log }) => (
                 <li key={leaf.id}>
@@ -174,7 +174,7 @@ export default function MyChildPhone({ leaves, picks, name, copy, now, screen, s
               ))}
             </ul>
             <div className="pr-reading-wrap" data-testid="pattern-reading">
-            <h3 className="pr-eyebrow pr-eyebrow-lav">{copy.patternReading}</h3>
+            <h2 className="pr-eyebrow pr-eyebrow-lav">{copy.patternReading}</h2>
             <div className="pr-reading">
               <p className="pr-reading-t">{fill(copy.patternGuess[pattern.place], { name: firstName }, gender)}</p>
               <p className="pr-reading-a">{copy.patternAlso}</p>
@@ -195,7 +195,7 @@ export default function MyChildPhone({ leaves, picks, name, copy, now, screen, s
         ) : (
           <>
             {/* S5C2-04: with no pattern there is no reading to title; the card names the door it came from. */}
-            <h2 className="pr-card-t" id="pr-pattern-title">{j.phone.patternDoor}</h2>
+            <h1 className="pr-card-t" id="pr-pattern-title">{j.phone.patternDoor}</h1>
             <p className="pr-foot" data-testid="pattern-none">{copy.patternNone}</p>
           </>
         )}
@@ -203,13 +203,13 @@ export default function MyChildPhone({ leaves, picks, name, copy, now, screen, s
 
       {screen === "next" && !(pickLive && pick) && (
         <section className="pr-card" data-testid="phone-next-none" aria-labelledby="pr-next-title">
-          <h2 className="pr-card-t" id="pr-next-title">{copy.nextTitle}</h2>
+          <h1 className="pr-card-t" id="pr-next-title">{copy.nextTitle}</h1>
           <p className="pr-foot">{j.phone.nextNone}</p>
         </section>
       )}
       {screen === "next" && pickLive && pick && (
         <section className="pr-card" data-testid="phone-next" aria-labelledby="pr-next-title">
-          <h2 className="pr-card-t" id="pr-next-title">{copy.nextTitle}</h2>
+          <h1 className="pr-card-t" id="pr-next-title">{copy.nextTitle}</h1>
           <p className="pr-card-s">{fill(copy.nextFrom, { name: firstName })}</p>
           <div className="pr-try">
             <p className="pr-eyebrow pr-eyebrow-lav">{practice ? `${copy.tryThis} · ${fill(copy.minutes, { n: practice.minutes })}` : fill(copy.nextNoticeK, { area: area(pick.domain) })}</p>
@@ -227,7 +227,7 @@ export default function MyChildPhone({ leaves, picks, name, copy, now, screen, s
             <button type="button" className="pr-btn block" data-testid="next-remind" disabled={remind?.busy} onClick={() => void remindMe()}>{fill(copy.remindAt, { time: remindTime })}</button>
           )}
           {remind?.failed && <p className="pr-failed" role="alert">{copy.remindFailed}</p>}
-          <h3 className="pr-eyebrow">{copy.afterTry}</h3>
+          <h2 className="pr-eyebrow">{copy.afterTry}</h2>
           {stepReceipt ? (
             <Receipt testId="next-receipt" tone="soft" undo={{ label: copy.undo, onUndo: undoThen(() => stepReceipt.before && restoreMilestone(stepReceipt.before), () => setStepReceipt(null)) }}>
               {stepReceipt.status === "yes" ? copy.seenLine : stepReceipt.status === "not_yet" ? copy.notYetLine : copy.notSureLine}

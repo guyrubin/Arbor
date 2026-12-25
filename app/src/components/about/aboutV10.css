@@ -205,7 +205,7 @@
 .ds-about .mcap .tleg { flex: none; }
 .ds-about .about-panel h2.tt, .ds-about .about-panel h3.lab { margin: 0; }
 .ds-about .about-also { margin-top: 4px; }
-.ds-about .about-also-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ds-about .about-also-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(190px, (100% - 20px) / 3), 1fr)); gap: 10px; }   /* up to three across; two when a card could not hold both answers */
 .ds-about .about-area-told { display: flex; flex-direction: column; gap: 8px; }
 .ds-about .about-area-told .lab { margin: 4px 0 0; }
 .ds-about .about-tn-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -224,7 +224,7 @@
 .ds-about .about-read-m ol { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ds-about .about-read-m .mgr { grid-template-columns: 22px minmax(0, 1fr); grid-template-rows: auto auto; }
 .ds-about .about-read-m .mgd { grid-column: 1 / -1; grid-row: 1; }
-.ds-about .about-visit-link { width: 100%; justify-content: space-between; padding: 0 16px; background: var(--card); }
+.ds-about .about-visit-link { width: 100%; justify-content: space-between; padding: 8px 16px; background: var(--card); white-space: normal; text-align: start; }
 .ds-about.ds-desk .about-child-row { align-items: start; }
 .ds-about.ds-desk .about-child-row > .about-child { grid-column: span 8; }
 .ds-about.ds-desk .about-child-row > .about-told { grid-column: span 4; }
@@ -237,7 +237,7 @@
 .ds-about .about-child-btns .btn { padding: 0 12px; }
 .ds-about .about-child-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .ds-about .about-child-links.m { grid-template-columns: 1fr; gap: 0; }
-.ds-about .about-go { justify-content: space-between; min-height: 52px; padding: 0 14px; text-align: start; white-space: normal; }
+.ds-about .about-go { justify-content: space-between; min-height: 52px; padding: 8px 14px; text-align: start; white-space: normal; }
 .ds-about .about-child-links.m .about-go { min-height: 48px; background: none; box-shadow: none; padding: 0; justify-content: flex-start; gap: 6px; }
 .ds-about .about-told-stack { display: flex; flex-direction: column; gap: 12px; }
 .ds-about .about-told-line { margin-top: -6px; }
@@ -265,3 +265,14 @@ html[lang="he"] .ds-about .a8-quote { font-style: normal; }
 .ds-phone.ds-about .about-tell-btns .btn { padding-inline: 12px; }
 .ds-phone.ds-about .about-tell-btns .btn { flex: 1 0 auto; min-inline-size: max-content; }
 .ds-phone.ds-about .about-scene .display-title { font-size: 1.5rem; line-height: 1.1; }
+/* Narrow desks (25 Dec 2026): eight tiles across cut "Temperament" and "understanding", so they stand four by two. */
+@media (max-width: 1119.98px) {
+  .ds-about .mci:not(.m) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ds-about .mci:not(.m) .mcs { min-height: 108px; }
+  .ds-about .mci:not(.m) .mcn { min-height: 2.4em; }
+}
+/* "Tell Arbor more" drops under its title when the rail cannot hold both. */
+.ds-about .about-told .vh { flex-wrap: wrap; }
+.ds-about .about-told .vh .h3 { flex: 1 1 9rem; }
+.ds-about .about-told .vh .ds-link { margin-inline-start: auto; }
+.ds-phone.ds-about .about-child .ds-link { white-space: normal; text-align: start; }

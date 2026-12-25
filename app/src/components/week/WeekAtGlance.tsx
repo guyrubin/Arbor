@@ -361,7 +361,7 @@ function WeekPage({ fw, phone, range, setRange }: { fw: FamilyWeek; phone: boole
       </p>
 
       {reports.length > 0 && <details className="wk14-card" data-testid="week-attempts">
-        <summary>{lang === "he" ? "מה ניסיתם ומה קרה" : "What you tried and what happened"} · <bdi>{childProfile.name}</bdi></summary>
+        <summary className="wk14-sum">{lang === "he" ? "מה ניסיתם ומה קרה" : "What you tried and what happened"} · <bdi>{childProfile.name}</bdi></summary>
         {reports.map(row => {
           const { adult, child, impact } = readAttempt(row);
           const he = lang === "he";

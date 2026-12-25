@@ -203,3 +203,5 @@
 /* A place with nothing in six weeks shows its empty baseline, not a hole; the fifth tile closes the phone's grid. */
 .ds .wk14-bars { border-block-end: 1px solid var(--rule); }
 @media (max-width: 699px) { .ds .wk14-tile:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+/* A native fold keeps its marker and a 44 px target. */
+.wk14-sum { min-height: 44px; padding-block: 11px; cursor: pointer; }

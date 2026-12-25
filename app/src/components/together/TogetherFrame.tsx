@@ -347,7 +347,7 @@ export function CardView({ card, form, lead = false, t, areas, dir }: { card: To
         {card.areas.map((a) => <span key={a} className="tgf-area" style={{ background: domainSoft(a), color: domainInk(a) }} title={domainName(a, t)}>{areas[a]}</span>)}
         <span className="tgf-meta">{card.meta}</span>
       </div>
-      <h3 className="tgf-card-title" dir="auto">{card.title}</h3>
+      <h2 className="tgf-card-title" dir="auto">{card.title}</h2>
       {card.desc && <p className="tgf-card-desc" dir="auto">{card.desc}</p>}
       {steps.length > 0 && card.tick ? (
         <div className="tgf-run" data-testid="together-card-steps">
