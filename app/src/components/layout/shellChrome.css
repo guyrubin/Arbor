@@ -89,7 +89,7 @@
    with a chevron that says it opens ("ROUTINES v"), never two cut words ("TOGETH… > ROUTIN…").
    The place stays in the button's accessible name. */
 @media (max-width: 1023.98px) {
-  .place-eyebrow.is-button [data-eyebrow-place], .place-eyebrow.is-button .place-eyebrow-sep { display: none; }
+  .place-eyebrow:has([data-eyebrow-view]) [data-eyebrow-place], .place-eyebrow .place-eyebrow-sep { display: none; }
 }
 .place-eyebrow-chev { flex: none; transition: transform 160ms ease; }
 .place-eyebrow[aria-expanded="true"] .place-eyebrow-chev { transform: rotate(180deg); }

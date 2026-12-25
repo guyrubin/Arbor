@@ -53,8 +53,9 @@ describe("TrustLink — register + a11y (Rule B acceptance)", () => {
     expect(src).toContain("motion-reduce:transition-none");
   });
 
-  it("lav register — matches the trust center, no alarm or graded colors", () => {
-    expect(src).toContain("PASTEL.lav");
+  it("link sapphire like every other text action, no alarm or graded colors", () => {
+    expect(src).toContain("var(--arbor-clay-deep)");
+    expect(src).not.toContain("PASTEL.");
     expect(src).not.toContain("--arbor-danger");
     expect(src).not.toMatch(/tone="yellow"|tone="pink"/);
   });
