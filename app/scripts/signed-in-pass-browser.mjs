@@ -45,6 +45,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
+import { normalTrip } from './normal-trip.mjs';
 import { RELEASE_VIEWPORTS } from './capture/release-config.mjs';
 import { verdictTextTokens } from './capture/verdict-tokens.mjs';
 
@@ -495,6 +496,18 @@ export async function runSignedInPass({ base, newAccount = null, out = process.e
           await frame('week-glance');
           return { sameChild: true, confirmedAfterReload: true, today: true, week: true };
         });
+        // B-INF-16. One account per release. Sharing and Care team use the
+        // same component, so reload each URL to exercise its initial reads.
+        if (viewport.id === ordered[0].id) {
+          await step('normal-trip', () => normalTrip({ api, visit: async route => {
+            await go('#/' + route);
+            await page.reload({ waitUntil: 'domcontentloaded' });
+            await shellReady();
+            await visibleId(route === 'overview' ? 'now-kicker' : 'share-week-card').waitFor({ timeout: WAIT_MS });
+            if (route !== 'overview') await byId('sharing-roster-empty').waitFor({ state: 'attached', timeout: WAIT_MS });
+            await page.waitForTimeout(700); // Firestore can keep a channel open.
+          } }));
+        }
         cell.result = 'passed';
       } catch {
         cell.result = 'failed';

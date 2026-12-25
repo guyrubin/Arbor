@@ -54,9 +54,40 @@ permissions:
   id-token: write
 
 jobs:
+  # B-GA-39. No production credentials in this job. Missing, stale and failed
+  # evidence all stop deployment. A rerun of the gate rechecks the main tip.
+  verify-main:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate the release matrix on the candidate
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { releaseMatrix } from './app/scripts/capture/release-config.mjs';
+          const cells = releaseMatrix('base-only');
+          assert.deepEqual(cells.map(c => c.viewport).sort(), ['desktop-en', 'desktop-he', 'mobile-en', 'mobile-he']);
+          assert.ok(cells.every(c => c.group === 'base' && c.shard === 0));
+          JS
+      - name: Wait for the same main push to pass Arbor CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node app/scripts/check-main-release.mjs
+
   # Stages 3–6: full green-gate, build, deploy a 0%-traffic CANDIDATE, smoke it.
   # No live traffic changes happen here — safe to run automatically on every push.
   deploy-candidate:
+    needs: verify-main
     outputs:
       revision: ${{ steps.candidate.outputs.revision }}
     runs-on: ubuntu-latest
