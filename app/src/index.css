@@ -1822,12 +1822,12 @@ html[lang="he"] .arbor-app .eyebrow { letter-spacing: .02em; }
    and <main>'s padding classes must move together. */
 .arbor-app,
 .arbor-parent {
-  --arbor-main-pt: 1.25rem;
+  --arbor-main-pt: 0.25rem;
 }
 @media (min-width: 768px) {
   .arbor-app,
   .arbor-parent {
-    --arbor-main-pt: 2rem;
+    --arbor-main-pt: 0.5rem;
   }
 }
 

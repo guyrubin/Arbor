@@ -364,6 +364,13 @@ export default function Shell() {
   // v10 / polish 2 Dec: the home's ONE pill tablist (pillRowFor alone), in the desktop band
   // (AB-Now-D, the white pill group) unless the place draws it in its own head (CHILD-05,
   // PlaceTabs). The phone draws no row: its views open from the header eyebrow (SHELL-06).
+  // 25 Dec: the desk's chrome is ONE row (scope chip · pills · day · Kids Studio). The chip used to
+  // open the page on a second row, which left a 90 px empty band above every title.
+  const deskScope = composition === "desk" && !pageDrawsScope(activeTab) && (
+    <div className="shell-scope-line" data-testid="shell-scope-line">
+      <AccountMenu placement="topbar" />
+    </div>
+  );
   const deskPills = composition === "desk" && pillRow.length > 1 && tabsInHead === 0
     ? <div className="ds shell-band-pills"><PillTabs where="band" activePillRef={activePillRef} /></div>
     : null;
@@ -395,7 +402,7 @@ export default function Shell() {
 
         {/* The viewport-bounded column gives main and the launcher separate space at every width. */}
         <div className="flex flex-col min-h-0 min-w-0 h-full overflow-hidden">
-          <Topbar pills={deskPills} />
+          <Topbar pills={deskPills} scope={deskScope} when={composition === "desk" && !pageDrawsScope(activeTab) ? <ShellRowEndView now={now} uiLang={uiLang} end={rowEnd} /> : null} />
           {/* v3 F-SHELL-3 (IA-03): the phone header no longer scrolls away. It
               sits in the column between the (desktop-only) Topbar and the
               workspace, outside <main>, so it stays on screen at every scroll
@@ -423,7 +430,7 @@ export default function Shell() {
             as a sibling of the grid — it carries its own .arbor-play scope and does
             NOT inherit from this <main>. See index.css .arbor-parent block. */}
         <CompanionWorkspace kidLocked={kidLocked}>
-        <main id="main" tabIndex={-1} ref={mainRef} className="arbor-parent focus:outline-none w-full min-w-0 px-4 py-5 sm:px-5 md:px-6 md:py-8 xl:px-8 2xl:px-10 overflow-y-auto overflow-x-hidden flex-1 min-h-0">
+        <main id="main" tabIndex={-1} ref={mainRef} className="arbor-parent focus:outline-none w-full min-w-0 px-4 pt-1 pb-5 sm:px-5 md:px-6 md:pt-2 md:pb-8 xl:px-8 2xl:px-10 overflow-y-auto overflow-x-hidden flex-1 min-h-0">
           {back && <button data-testid="secondary-place-back" onClick={() => setActiveTab(back.tab)} className="min-h-11 inline-flex items-center gap-2 text-sm font-semibold mb-2" style={{ color: "var(--arbor-muted)" }}>
             <Icon name="arrow_back" size={18} className="rtl:-scale-x-100"/>{uiLang === "he" ? back.he : back.en}
           </button>}
@@ -439,12 +446,7 @@ export default function Shell() {
               and time beside it as the eyebrow. The phone keeps its sticky pill row here. */}
           {/* NOW-05 (one marker per screen): a page that draws its own scope marker
               (Week's family chip and eyebrow) gets no shell line above it. */}
-          {composition === "desk" && !pageDrawsScope(activeTab) && (
-            <div className="shell-scope-line" data-testid="shell-scope-line">
-              <AccountMenu placement="topbar" />
-              <ShellRowEndView now={now} uiLang={uiLang} end={rowEnd} />
-            </div>
-          )}
+          {/* 25 Dec: the scope chip and the day moved up into the band (deskScope), one row for the whole chrome. */}
 
           {/* Secondary pages own their heading and context. The shell adds
               navigation only; another hub sentence repeats their introduction. */}

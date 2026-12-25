@@ -312,7 +312,8 @@ describe("6 · the shell renders the row from pillRowFor alone (PlaceTabs' one t
     // SHELL-06 / CHILD-05: the ONE tablist (PillTabs) sits in the desktop band unless the place
     // draws it in its own head; the phone draws no row (its views open from the header eyebrow).
     expect(shell).toContain('composition === "desk" && pillRow.length > 1 && tabsInHead === 0');
-    expect(shell).toContain('<Topbar pills={deskPills} />');
+    // 25 Dec: the band also carries the scope chip and the day (one chrome row).
+    expect(shell).toContain('<Topbar pills={deskPills} scope={deskScope}');
     expect(shell).not.toContain('{composition !== "desk" && pillRow.length > 1 && (');
     expect(tabs).toContain("const row = pillRowFor(sectionForTab(activeTab), activeTab);");
     expect(tabs).toContain("if (row.length < 2) return null;");

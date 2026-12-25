@@ -1,0 +1,224 @@
+{
+  "created": "2026-12-25",
+  "direction": "Living Forms: place scenes, one coral sun",
+  "model": "Higgsfield auto (nano_banana_3)",
+  "references": [
+    "visuals/parent/v2/guidance-960.webp",
+    "visuals/parent/v2/area-family-960.webp",
+    "visuals/parent/v2/area-words-960.webp"
+  ],
+  "method": "Generated 21:9 raster masters; forms placed at the inline end, the master's own clean sky extended to the start, encoded as WebP. No people, no family photos, no third-party references.",
+  "meaning": "Decorative only. Never reads a record and never stands for a child's state.",
+  "assets": [
+    {
+      "file": "scene-now-morning",
+      "date": "2026-12-25",
+      "prompt": "A wide calm abstract landscape made only of the sculptural material in the reference images (Arbor's own parent art v2): broad tapered organic leaf ribbons with folded satin matte surfaces, controlled edges and thin sculpted thickness, in sapphire blue, periwinkle, pearl ivory and pale mint, with one single smooth matte coral orange sphere. Soft studio light, neutral contact shadows. The left half is empty pale sky for text. No people, faces, animals, toys, letters, text, logos, stars, sparkles, glow or halo. SCENE: early morning; the coral sphere is just rising from behind the first pearl and mint ribbon hill.",
+      "promptRecord": "condensed",
+      "masterSha256": "7fd1168d39789816af9824f6634fc0c41b227ef4942d5e6225b60e8695b6117f",
+      "exports": [
+        {
+          "path": "public/visuals/parent/scenes/scene-now-morning-wide.webp",
+          "bytes": 18592,
+          "width": 2400,
+          "height": 480
+        },
+        {
+          "path": "public/visuals/parent/scenes/scene-now-morning-phone.webp",
+          "bytes": 9820,
+          "width": 1080,
+          "height": 372
+        }
+      ]
+    },
+    {
+      "file": "scene-now-midday",
+      "date": "2026-12-25",
+      "prompt": "A wide calm abstract landscape made only of the sculptural material in the reference images (Arbor's own parent art v2): broad tapered organic leaf ribbons with folded satin matte surfaces, controlled edges and thin sculpted thickness, in sapphire blue, periwinkle, pearl ivory and pale mint, with one single smooth matte coral orange sphere. Soft studio light, neutral contact shadows. The left half is empty pale sky for text. No people, faces, animals, toys, letters, text, logos, stars, sparkles, glow or halo. SCENE: midday; the coral sphere hangs high and free in the open sky above the hills.",
+      "promptRecord": "condensed",
+      "masterSha256": "caa06f4676da791d704d425a2e79f5d1ddfc57b35d2b8889f8e6e471865960ec",
+      "exports": [
+        {
+          "path": "public/visuals/parent/scenes/scene-now-midday-wide.webp",
+          "bytes": 16860,
+          "width": 2400,
+          "height": 480
+        },
+        {
+          "path": "public/visuals/parent/scenes/scene-now-midday-phone.webp",
+          "bytes": 10406,
+          "width": 1080,
+          "height": 372
+        }
+      ]
+    },
+    {
+      "file": "scene-now-afternoon",
+      "date": "2026-12-25",
+      "prompt": "A wide calm abstract landscape made only of the sculptural material in the reference images (Arbor's own parent art v2): broad tapered organic leaf ribbons with folded satin matte surfaces, controlled edges and thin sculpted thickness, in sapphire blue, periwinkle, pearl ivory and pale mint, with one single smooth matte coral orange sphere. Soft studio light, neutral contact shadows. The left half is empty pale sky for text. No people, faces, animals, toys, letters, text, logos, stars, sparkles, glow or halo. SCENE: early evening; the coral sphere is half set behind a long periwinkle hill, sky palest peach-ivory.",
+      "promptRecord": "condensed",
+      "masterSha256": "b2aba59be361040b67e9760ba08c20f4b8c5be5db72b488a120ac382afca9806",
+      "exports": [
+        {
+          "path": "public/visuals/parent/scenes/scene-now-afternoon-wide.webp",
+          "bytes": 21822,
+          "width": 2400,
+          "height": 480
+        },
+        {
+          "path": "public/visuals/parent/scenes/scene-now-afternoon-phone.webp",
+          "bytes": 10928,
+          "width": 1080,
+          "height": 372
+        }
+      ]
+    },
+    {
+      "file": "scene-now-evening",
+      "date": "2026-12-25",
+      "prompt": "A wide calm abstract landscape made only of the sculptural material in the reference images (Arbor's own parent art v2): broad tapered organic leaf ribbons with folded satin matte surfaces, controlled edges and thin sculpted thickness, in sapphire blue, periwinkle, pearl ivory and pale mint, with one single smooth matte coral orange sphere. Soft studio light, neutral contact shadows. The left half is empty pale sky for text. No people, faces, animals, toys, letters, text, logos, stars, sparkles, glow or halo. SCENE: bedtime; the coral sphere rests low inside a crescent sapphire ribbon, sky palest lavender, light and airy.",
+      "promptRecord": "condensed",
+      "masterSha256": "841e14eb54f9c8c941122ccdd4a213ed6b3a7f42a6cb02bed5e7c6ef5f04b9f4",
+      "exports": [
+        {
+          "path": "public/visuals/parent/scenes/scene-now-evening-wide.webp",
+          "bytes": 21494,
+          "width": 2400,
+          "height": 480
+        },
+        {
+          "path": "public/visuals/parent/scenes/scene-now-evening-phone.webp",
+          "bytes": 10892,
+          "width": 1080,
+          "height": 372
+        }
+      ]
+    },
+    {
+      "file": "scene-together",
+      "date": "2026-12-25",
+      "prompt": "A wide calm abstract landscape made only of the sculptural material in the reference images (Arbor's own parent art v2): broad tapered organic leaf ribbons with folded satin matte surfaces, controlled edges and thin sculpted thickness, in sapphire blue, periwinkle, pearl ivory and pale mint, with one single smooth matte coral orange sphere. Soft studio light, neutral contact shadows. The left half is empty pale sky for text. No people, faces, animals, toys, letters, text, logos, stars, sparkles, glow or halo. SCENE: two large ribbons, sapphire and mint, arc toward each other with the coral sphere held where they meet.",
+      "promptRecord": "condensed",
+      "masterSha256": "49ec0303052d19a3d008c4e04ce31d7d62ef56b9e6adeed98f1f93e19e10351e",
+      "exports": [
+        {
+          "path": "public/visuals/parent/scenes/scene-together-wide.webp",
+          "bytes": 17632,
+          "width": 2400,
+          "height": 480
+        },
+        {
+          "path": "public/visuals/parent/scenes/scene-together-phone.webp",
+          "bytes": 10420,
+          "width": 1080,
+          "height": 372
+        }
+      ]
+    },
+    {
+      "file": "scene-child",
+      "date": "2026-12-25",
+      "prompt": "A wide calm abstract landscape made only of the sculptural material in the reference images (Arbor's own parent art v2): broad tapered organic leaf ribbons with folded satin matte surfaces, controlled edges and thin sculpted thickness, in sapphire blue, periwinkle, pearl ivory and pale mint, with one single smooth matte coral orange sphere. Soft studio light, neutral contact shadows. The left half is empty pale sky for text. No people, faces, animals, toys, letters, text, logos, stars, sparkles, glow or halo. SCENE: slender upright leaf forms of varied shape open like a loose fan, none dominant, the coral sphere at their shared base.",
+      "promptRecord": "condensed",
+      "masterSha256": "5ac8199174c5ce11e3a86a853f13c83d8453d83e7c1b051e3101dd8101bbc0cf",
+      "exports": [
+        {
+          "path": "public/visuals/parent/scenes/scene-child-wide.webp",
+          "bytes": 16694,
+          "width": 2400,
+          "height": 480
+        },
+        {
+          "path": "public/visuals/parent/scenes/scene-child-phone.webp",
+          "bytes": 10206,
+          "width": 1080,
+          "height": 372
+        }
+      ]
+    },
+    {
+      "file": "scene-family",
+      "date": "2026-12-25",
+      "prompt": "A wide calm abstract landscape made only of the sculptural material in the reference images (Arbor's own parent art v2): broad tapered organic leaf ribbons with folded satin matte surfaces, controlled edges and thin sculpted thickness, in sapphire blue, periwinkle, pearl ivory and pale mint, with one single smooth matte coral orange sphere. Soft studio light, neutral contact shadows. The left half is empty pale sky for text. No people, faces, animals, toys, letters, text, logos, stars, sparkles, glow or halo. SCENE: three nested open arches stand close like an open home, the coral sphere resting inside.",
+      "promptRecord": "condensed",
+      "masterSha256": "9c315641e70a078faa52ef13d01ff32d88fe6d0062db4ed10c9000eeba393a78",
+      "exports": [
+        {
+          "path": "public/visuals/parent/scenes/scene-family-wide.webp",
+          "bytes": 18578,
+          "width": 2400,
+          "height": 480
+        },
+        {
+          "path": "public/visuals/parent/scenes/scene-family-phone.webp",
+          "bytes": 10930,
+          "width": 1080,
+          "height": 372
+        }
+      ]
+    },
+    {
+      "file": "scene-foryou",
+      "date": "2026-12-25",
+      "prompt": "A wide calm abstract landscape made only of the sculptural material in the reference images (Arbor's own parent art v2): broad tapered organic leaf ribbons with folded satin matte surfaces, controlled edges and thin sculpted thickness, in sapphire blue, periwinkle, pearl ivory and pale mint, with one single smooth matte coral orange sphere. Soft studio light, neutral contact shadows. The left half is empty pale sky for text. No people, faces, animals, toys, letters, text, logos, stars, sparkles, glow or halo. SCENE: layered leaves fan open like a resting book, the coral sphere settled on a page.",
+      "promptRecord": "condensed",
+      "masterSha256": "4482a2dc929bc3201687542ab26792d326db70eeccc9d75751be7c56ac280be0",
+      "exports": [
+        {
+          "path": "public/visuals/parent/scenes/scene-foryou-wide.webp",
+          "bytes": 20784,
+          "width": 2400,
+          "height": 480
+        },
+        {
+          "path": "public/visuals/parent/scenes/scene-foryou-phone.webp",
+          "bytes": 12042,
+          "width": 1080,
+          "height": 372
+        }
+      ]
+    },
+    {
+      "file": "scene-care",
+      "date": "2026-12-25",
+      "prompt": "A wide calm abstract landscape made only of the sculptural material in the reference images (Arbor's own parent art v2): broad tapered organic leaf ribbons with folded satin matte surfaces, controlled edges and thin sculpted thickness, in sapphire blue, periwinkle, pearl ivory and pale mint, with one single smooth matte coral orange sphere. Soft studio light, neutral contact shadows. The left half is empty pale sky for text. No people, faces, animals, toys, letters, text, logos, stars, sparkles, glow or halo. SCENE: a broad shallow bowl of overlapping leaves held from beneath by one sapphire ribbon carries the coral sphere.",
+      "promptRecord": "condensed",
+      "masterSha256": "86a9e0700fd97d82dcf7334de9c3a89b1345d107d8395e625ed7e1ec469b9950",
+      "exports": [
+        {
+          "path": "public/visuals/parent/scenes/scene-care-wide.webp",
+          "bytes": 18292,
+          "width": 2400,
+          "height": 480
+        },
+        {
+          "path": "public/visuals/parent/scenes/scene-care-phone.webp",
+          "bytes": 10886,
+          "width": 1080,
+          "height": 372
+        }
+      ]
+    },
+    {
+      "file": "scene-week",
+      "date": "2026-12-25",
+      "prompt": "A wide calm abstract landscape made only of the sculptural material in the reference images (Arbor's own parent art v2): broad tapered organic leaf ribbons with folded satin matte surfaces, controlled edges and thin sculpted thickness, in sapphire blue, periwinkle, pearl ivory and pale mint, with one single smooth matte coral orange sphere. Soft studio light, neutral contact shadows. The left half is empty pale sky for text. No people, faces, animals, toys, letters, text, logos, stars, sparkles, glow or halo. SCENE: one long ribbon road of layered satin bands winds in even waves, the coral sphere rolling along a crest.",
+      "promptRecord": "condensed",
+      "masterSha256": "35f49041b9ce3f8a6534fdd37a4e809eb102a0cb21fdbb280e0452294de49dd8",
+      "exports": [
+        {
+          "path": "public/visuals/parent/scenes/scene-week-wide.webp",
+          "bytes": 18754,
+          "width": 2400,
+          "height": 480
+        },
+        {
+          "path": "public/visuals/parent/scenes/scene-week-phone.webp",
+          "bytes": 10038,
+          "width": 1080,
+          "height": 372
+        }
+      ]
+    }
+  ]
+}

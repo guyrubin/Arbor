@@ -1,0 +1,44 @@
+/* The place scene (components/scene/PlaceScene). Tokens and logical properties only.
+   The words sit on the picture's open sky at the inline start; the forms hold the inline end. */
+.place-scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-block-size: 116px;
+  margin-block-end: 12px;
+  padding: 14px 16px;
+  border-radius: var(--r-glass, 24px);
+  background: var(--arbor-paper-deep);
+  box-shadow: var(--arbor-shadow-card);
+}
+.place-scene-art { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.place-scene-art img { display: block; inline-size: 100%; block-size: 100%; max-inline-size: none; object-fit: cover; object-position: right center; animation: place-scene-arrive 900ms var(--ease-out, ease-out) both; }
+html[dir="rtl"] .place-scene-art, html[lang="he"] .place-scene-art { transform: scaleX(-1); }
+.place-scene-words { max-inline-size: 58%; min-inline-size: 0; overflow-wrap: break-word; }
+/* On the scene the title takes two short lines: the lead, then its second half. */
+.arbor-app .place-scene .display-title { text-wrap: balance; }
+.place-scene-words p { margin: 0; color: var(--arbor-ink-soft); }
+.place-scene .eyebrow { color: var(--arbor-ink-soft); }
+.place-scene-aside { max-inline-size: 100%; }
+
+.place-scene.has-lap { padding-block-end: 40px; margin-block-end: 0; }
+.place-scene-lap { position: relative; z-index: 1; margin-block-start: -28px; margin-inline: 10px; }
+
+@media (min-width: 768px) {
+  .place-scene { min-block-size: clamp(184px, 17vw, 264px); margin-block-end: 20px; padding: 24px 32px; border-radius: var(--r-focus, 28px); }
+  .place-scene-words { max-inline-size: 54%; }
+  .place-scene.has-lap { padding-block-end: 64px; }
+  .place-scene-lap { margin-block-start: -44px; margin-inline: 24px; }
+}
+/* A short window (a phone on its side) keeps the page's first action in view. */
+@media (max-height: 480px) {
+  .place-scene { min-block-size: 96px; padding-block: 12px; }
+}
+
+@keyframes place-scene-arrive { from { opacity: 0; transform: scale(1.035); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .place-scene-art img { animation: none; } }
+@media print { .place-scene-art { display: none; } }
