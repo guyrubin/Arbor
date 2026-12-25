@@ -19,6 +19,7 @@ const en = {
   left: "Did we leave on time?", safe: "Did the creation stay intact?", answers: ["No answer yet", "Yes", "No", "Unsure"],
   next: ["Ask what matters most before suggesting a step.", "Ask if the spot is safe and the creation can stay there.", "Check that moving it is safe and everyone involved agrees.", "Check whether finishing still fits."],
   prompt: "We want to leave on time and protect unfinished work. Estimates in minutes.",
+  observed: "Start with both reported results. Keep what worked and change only what didn’t work. Do not infer a difficulty in the child. Consider this idea for next time.",
   coach: "Suggest one reversible step. If time is short, offer a smaller option. Do not assume agreement or assign anyone.",
   review: [
     "Next time, mark the stopping point earlier and keep the same way of protecting the work if it still fits.",
@@ -41,6 +42,7 @@ const he = {
   left: "יצאנו בזמן?", safe: "היצירה נשארה שלמה?", answers: ["עוד אין תשובה", "כן", "לא", "לא בטוחים"],
   next: ["לפני שמציעים צעד, כדאי לשאול מה הכי חשוב לשמור.", "צריך לבדוק אם המקום בטוח ואם אפשר להשאיר שם את היצירה.", "צריך לברר אם בטוח להזיז את היצירה ואם כל המעורבים מסכימים.", "צריך לבדוק אם עדיין יש זמן לסיים."],
   prompt: "חשוב לנו לצאת בזמן ולשמור על יצירה שעוד לא הושלמה. הערכות הזמן בדקות.",
+  observed: "נתחיל משתי התוצאות שדיווחנו עליהן. נשמור על מה שהצליח ונשנה רק את מה שלא עבד. אין להסיק מכך על קושי של הילד. נשקול את הרעיון הבא לפעם הבאה.",
   coach: "נרצה צעד אחד שאפשר לבטל. אם הזמן קצר, נרצה אפשרות קטנה יותר. אין להניח שיש הסכמה או להטיל אחריות על מישהו.",
   review: [
     "בפעם הבאה נקבע זמן עצירה מוקדם יותר ונשמור על היצירה באותה דרך אם זה עדיין מתאים.",
@@ -63,18 +65,18 @@ export function departurePlan(lang: string, values: string[], option: number, du
   const leave = available === null ? "" : (available < 0 ? t.late : t.departure) + " · " + Math.abs(available);
   const fit = remaining === null ? t.unknown : remaining === 0 ? t.exact :
     (remaining < 0 ? t.gap : t.free) + " · " + Math.abs(remaining);
-  const draft = [
-    t.prompt, ...t.labels.map((label, i) => label + " " + show(values[i]) + "."),
-    leave && leave + ".", t.options[option] + ".",
-    (option === 1 || option === 2) && t.duration + " " + show(duration) + ".",
-    option !== 0 && t.selected + " · " + fit,
-    ...[t.left, t.safe].map((q, i) => results[i] ? q + " " + t.answers[results[i]] + "." : ""),
-    t.next[option], t.coach,
-  ].filter(Boolean).join(" ");
   // Only reason from two explicit answers. No result is inferred from the estimates.
   const [left, intact] = results;
   const review = left === 2 && intact === 1 ? t.review[0] : left === 1 && intact === 2 ? t.review[1]
     : left === 2 && intact === 2 ? t.review[2] : left === 1 && intact === 1 ? t.review[3] : "";
+  const draft = [
+    t.prompt, ...t.labels.map((label, i) => label + " " + show(values[i]) + "."),
+    leave && leave + ".", t.options[option] + ".",
+    (option === 1 || option === 2) && t.duration + " " + show(duration) + ".",
+    option !== 0 && t.selected + " · " + fit + ".",
+    ...[t.left, t.safe].map((q, i) => results[i] ? q + " " + t.answers[results[i]] + "." : ""),
+    review && t.observed, review, t.next[option], t.coach,
+  ].filter(Boolean).join(" ");
   return { leave, fit, draft, review };
 }
 

@@ -11,6 +11,7 @@ export function parentCorrection(message: string, language: unknown) {
     (time && /\b(?:countdowns?|timers?|minute warnings?)\b|טיימר|ספירה לאחור/iu.test(text)) ||
     (settled && /\b(?:goodbye ritual|separation anxiety|farewell ritual)\b|טקס פרידה|חרדת פרידה/iu.test(text)) ||
     /\[(?:sister|brother|sibling|child|name|child['’]s name|אחות|אח|שם הילד)\]|\b(?:completely safe|guaranteed to|nothing will happen|will never be damaged)\b|בטוח לחלוטין|שום דבר לא יקרה/iu.test(text) ||
+    (!/working memory|זיכרון עבודה|זכרון עבודה/iu.test(message) && /working memory|זיכרון עבודה|זכרון עבודה/iu.test(text)) ||
     (!/\b(?:anxiety|anxious)\b|חרד[הת]/iu.test(message) && /\b(?:anxiety|anxious)\b|חרד[הת]/iu.test(text))
   );
   const question = he ? "מה חשוב לך שנשמור עליו, ומה אפשר לשנות?" : "What matters most to keep, and what can we change?";

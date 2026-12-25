@@ -24,3 +24,20 @@ it("keeps missing estimates and outcomes unknown and excludes invalid input", ()
   expect(p.draft).not.toMatch(/oops|Did we leave|Did the creation/);
   expect(departurePlan("he", ["","6","1","2"], 2, "1", [0,3]).fit).toBe("לא ידוע");
 });
+
+it("passes both observations and the matching next experiment to the coach only after two clear answers", () => {
+  for (const lang of ["en", "he"]) {
+    const plan = (a: number,b: number) => departurePlan(lang, ["10","6","1","3"], 2, "1", [a,b]);
+    const options = [plan(1,2),plan(2,1),plan(1,1),plan(2,2)];
+    expect(new Set(options.map(p=>p.review)).size).toBe(4);
+    for (const p of options) {
+      expect(p.review).toBeTruthy();
+      expect(p.draft).toContain(p.review);
+      for (const other of options) if (p !== other) expect(p.draft).not.toContain(other.review);
+      for (const unknown of [plan(0,1), plan(1,3)]) {
+        expect(unknown.review).toBe("");
+        expect(unknown.draft).not.toContain(p.review);
+      }
+    }
+  }
+});
