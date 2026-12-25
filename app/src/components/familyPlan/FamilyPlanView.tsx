@@ -174,6 +174,8 @@ export default function FamilyPlanView() {
     module: (id: string) => ({ "data-module": id }),
     primary: (move: FamilyPrimaryMove) => ({ "data-primary-move": move === "who" ? "family-plan-who-takes" : "family-plan-add-message" }),
   };
+  // Each view places the switch in its own head (FamilyHead), over the scene's lower edge.
+  const tabs = <FamilyPlanViews view={view} c={c} boardLabel={boardCopy[lang].view} />;
   return (
     <DsRoot composition={composition} className="fp" data-testid="family-plan" data-view={view}>
       {weekDate && plan.loaded && !linkedDate && (
@@ -182,18 +184,17 @@ export default function FamilyPlanView() {
           <button type="button" className="ds-link touch-target" onClick={backToWeek}>{WEEK_COPY[lang].back}</button>
         </div>
       )}
-      <FamilyPlanViews view={view} c={c} boardLabel={boardCopy[lang].view} />
-      <div className={desk ? undefined : "fp-col"} style={desk ? undefined : { marginInlineStart: 22 }}>
-        {arrival && <FirstArrival plan={plan} lang={lang} c={c} childName={childProfile.name} kids={kids} identity={identity} stamp={stamp} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} onPortrait={() => { window.location.hash = "#/my-child"; }} />}
-        {!arrival && view === "weeks" && desk && <FamilyWeek plan={plan} lang={lang} c={c} kids={kids} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} identity={identity} stamp={stamp} />}
-        {!arrival && view === "weeks" && !desk && <NextTwoWeeksList plan={plan} lang={lang} c={c} childName={childProfile.name} childId={childProfile.id} kids={kids} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} onVisit={() => setActiveTab("appointments")} identity={identity} stamp={stamp} />}
+      <div className={desk ? undefined : "fp-col"}>
+        {arrival && <FirstArrival tabs={tabs} plan={plan} lang={lang} c={c} childName={childProfile.name} kids={kids} identity={identity} stamp={stamp} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} onPortrait={() => { window.location.hash = "#/my-child"; }} />}
+        {!arrival && view === "weeks" && desk && <FamilyWeek tabs={tabs} plan={plan} lang={lang} c={c} kids={kids} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} identity={identity} stamp={stamp} />}
+        {!arrival && view === "weeks" && !desk && <NextTwoWeeksList tabs={tabs} plan={plan} lang={lang} c={c} childName={childProfile.name} childId={childProfile.id} kids={kids} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} onVisit={() => setActiveTab("appointments")} identity={identity} stamp={stamp} />}
         {view === "board" && (
-          <FamilyBoard plan={plan} lang={lang} c={c} kids={kids} identity={identity} stamp={stamp} desk={desk} by={boardGroupingOf(query)} selectedId={query.get("date")}
+          <FamilyBoard tabs={tabs} plan={plan} lang={lang} c={c} kids={kids} identity={identity} stamp={stamp} desk={desk} by={boardGroupingOf(query)} selectedId={query.get("date")}
             onOpen={openDate} onAsk={(id) => ask(id)} onAddMessage={addMsg} onAddDate={() => setSheet({ at: "manual" })}
             onAskArbor={(prompt) => arbor.seedCoach({ prompt, source: "family-board" })}
             onLearn={(cardId) => arbor.requestLearnRead({ cardId, source: "family-board" })} />
         )}
-        {view === "inbox" && <FamilyInbox plan={plan} lang={lang} c={c} composition={composition} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} onAddDate={() => setSheet({ at: "manual" })} onCalendar={() => void addToCalendar(plan.dates)} identity={identity} stamp={stamp} pending={pending} draft={draft} />}
+        {view === "inbox" && <FamilyInbox tabs={tabs} plan={plan} lang={lang} c={c} composition={composition} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} onAddDate={() => setSheet({ at: "manual" })} onCalendar={() => void addToCalendar(plan.dates)} identity={identity} stamp={stamp} pending={pending} draft={draft} />}
       </div>
       {sheets}
     </DsRoot>

@@ -30,8 +30,9 @@ export function HeldChangeCard({ item, plan, lang, c, onAsk, desk = false, neste
   const whoName = who ? adultLabel(who, plan.me.uid, c) : "";
   const reask = who ? c.notePrefill(p.title ?? item.title, whenLabel({ date: p.date, time: p.time }, lang)) : "";
   return (
-    <div className="draft" style={{ gap: 8, borderRadius: 18, padding: 16 }} data-testid="family-plan-held-change">
+    <div className={`draft fp-held${nested ? " nested" : ""}`} data-testid="family-plan-held-change">
       {/* Nested under the inbox's "Version N" card, the version is already named: the chip keeps only the time. */}
+      <div className="fp-held-a">
       <PencilChip>{desk ? c.changeDraftOne : nested ? c.changeDraftAt(clockLabel(p.receivedAt, lang)) : c.changeDraftFrom((item.version ?? 1) + 1, clockLabel(p.receivedAt, lang))}</PencilChip>
       {moved && <span className="nx-chg" aria-label={`${whenLabel(item, lang)} → ${whenLabel({ date: p.date, time: p.time }, lang)}`}>
         <s>{sameDay && item.time ? item.time : whenLabel(item, lang)}</s>
@@ -39,6 +40,8 @@ export function HeldChangeCard({ item, plan, lang, c, onAsk, desk = false, neste
         <b>{sameDay && p.time ? p.time : whenLabel({ date: p.date, time: p.time }, lang)}</b>
       </span>}
       <b dir="auto" style={{ fontSize: "var(--fs-sm)", fontWeight: 600 }}>{p.title ?? item.title}, {whenLabel({ date: p.date, time: moved ? undefined : p.time }, lang)}</b>
+      </div>
+      <div className="fp-held-b">
       {(p.title || item.sourceLine) && <div className="fp-col">
         <b className="small">{c.reviewSaved}</b>
         {p.title && <span dir="auto">{item.title}</span>}
@@ -48,6 +51,7 @@ export function HeldChangeCard({ item, plan, lang, c, onAsk, desk = false, neste
         <b className="small">{c.reviewIncoming}</b>
         <q dir="auto" className="ds-said">{p.sourceLine}</q>
       </div>}
+      </div>
       <span className="small" style={{ color: "var(--ink-soft)" }}>{c.changeStill(whenLabel(item, lang))} {who ? c.reviewIfApply(whoName) : c.reviewIfApplyNobody}</span>
       {plan.error && <p role="alert" className="fp-err">{c.saveError}</p>}
       <div className="fp-actions">

@@ -10,9 +10,10 @@ import { dayKey } from "../../lib/familyPlan/model";
 import type { FortnightRow } from "../../lib/familyPlan/week";
 import type { FamilyPlanCopy } from "./familyPlanCopy";
 import { fortnightCover } from "./FamilyWeek";
-import { adultLabel, dayNum, weekdayShort, type Lang } from "./format";
+import { adultLabel, dayNum, rangeLabel, weekdayShort, type Lang } from "./format";
 import { StateMark, coveredLine, reasonLine, rowBelongsTo, stateWord } from "./weekParts";
 import { UsualWeek } from "./UsualWeek";
+import { FamilyHead } from "./FamilyHead";
 import { AdultAvatar, type AdultIdentity } from "./adultTone";
 import { dateChildNames, type PlanKid } from "./dateChildren";
 
@@ -35,6 +36,31 @@ export function visitsInFortnight(appts: readonly Appointment[], days: readonly 
 }
 
 /**
+ * The fortnight at a glance: two rows of seven days, each day wearing the state marks of its dates
+ * (the same shapes as the rows below, which hold the words and the way in). It is a picture of the
+ * list, so it has no controls; each day says its dates to a screen reader.
+ */
+function FortnightDays({ days, today, rows, visits, lang, c, label }: { days: readonly string[]; today: string; rows: readonly FortnightRow[]; visits: readonly VisitRow[]; lang: Lang; c: FamilyPlanCopy; label: string }) {
+  return (
+    <ol className="nw-days" aria-label={label}>
+      {days.map((d) => {
+        const on = rows.filter((r) => r.item.date === d);
+        const seen = visits.filter((v) => v.date === d);
+        const words = [...on.map((r) => `${r.item.title}, ${stateWord(r.state, c)}`), ...seen.map((v) => c.visitLine(v.title))].join("; ");
+        return (
+          <li key={d} data-on={on.length + seen.length > 0 ? "true" : undefined} aria-current={d === today ? "date" : undefined}>
+            <small aria-hidden="true">{weekdayShort(d, lang)}</small>
+            <b aria-hidden="true">{dayNum(d)}</b>
+            <span className="m" aria-hidden="true">{on.slice(0, 3).map((r) => <StateMark key={r.item.id} state={r.state} />)}{seen.slice(0, 1).map((v) => <i key={v.id} className="v" />)}</span>
+            <span className="fp-visually-hidden">{weekdayShort(d, lang)} {dayNum(d)}{words ? `: ${words}` : ""}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/**
  * H08 — Next two weeks on the phone (AB-FamilyWeek-Phone): what needs
  * someone first, then what is coming, for the fourteen days from today.
  * Plan dates and the child's visits merge into one list; a plan date kept
@@ -45,7 +71,9 @@ export function visitsInFortnight(appts: readonly Appointment[], days: readonly 
  * opens the date. The one primary: "Who takes this?" for the first date that
  * needs someone. Reminders are in the app only.
  */
-export function NextTwoWeeksList({ plan, lang, c, childName, childId, kids, onOpen, onAsk, onAddMessage, onVisit, identity, stamp }: {
+export function NextTwoWeeksList({ plan, lang, c, childName, childId, kids, onOpen, onAsk, onAddMessage, onVisit, identity, stamp, tabs }: {
+  /** The view switch, placed in the head. */
+  tabs?: React.ReactNode;
   plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; childName: string; childId: string;
   /** The household's children: each date names its own (dateChildren), never the child in view. */
   kids?: readonly PlanKid[];
@@ -96,10 +124,12 @@ export function NextTwoWeeksList({ plan, lang, c, childName, childId, kids, onOp
   return (
     <div className="fp-col" style={{ gap: 16 }}>
       <section className="fp-col" style={{ gap: 10 }} {...stamp.module("family-week-list-head")} aria-labelledby="nw-title">
-        <span className="kicker">{c.famCrumb(c.views.weeks)}</span>
         {/* FAMILY-08 (AB-FamilyWeek-Phone 1 and 3): the title is the fortnight's coverage, "6 of 9 covered";
             with one adult chosen it is "Only Yoav's". Each row below carries its own state. */}
-        <h1 className="hero" id="nw-title" style={{ fontSize: "var(--fs-h2)", lineHeight: 1.1 }}>{who ? (who === plan.me.uid ? c.onlyYours : c.onlyWhose(whoName)) : cover.total > 0 ? c.coverOf(cover.covered, cover.total) : c.phoneWeekTitle}</h1>
+        <div><FamilyHead kicker={c.famCrumb(c.views.weeks)} titleId="nw-title" tabs={tabs}
+          title={who ? (who === plan.me.uid ? c.onlyYours : c.onlyWhose(whoName)) : cover.total > 0 ? c.coverOf(cover.covered, cover.total) : c.phoneWeekTitle} /></div>
+        {!empty && <FortnightDays days={f.days} today={plan.window.today} lang={lang} c={c} label={rangeLabel(f.days[0], f.days[f.days.length - 1], lang, c, true)}
+          rows={[...needs, ...coming]} visits={showVisits ? visits : []} />}
         {plan.roster.adults.length > 1 && (
           <div className="fw-chips" role="group" aria-label={c.everyone}>
             <button type="button" aria-pressed={!who} onClick={() => setWho(null)}>{c.everyone}</button>

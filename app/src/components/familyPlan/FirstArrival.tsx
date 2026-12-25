@@ -24,7 +24,9 @@ const seen = () => { try { return window.localStorage.getItem(EVENING_OFFER_KEY)
  * time; nothing is sent), and a card that starts the child's portrait only
  * when the parent tells Arbor about the child.
  */
-export function FirstArrival({ plan, lang, c, childName, kids, onOpen, onAsk, onAddMessage, onPortrait, identity, stamp }: {
+export function FirstArrival({ plan, lang, c, childName, kids, onOpen, onAsk, onAddMessage, onPortrait, identity, stamp, tabs }: {
+  /** The view switch, placed above the first plan. */
+  tabs?: React.ReactNode;
   plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; childName: string; identity: AdultIdentity;
   /** The household's children: each date names its own (dateChildren), never the child in view. */
   kids?: readonly PlanKid[];
@@ -64,6 +66,7 @@ export function FirstArrival({ plan, lang, c, childName, kids, onOpen, onAsk, on
   const coming = f.covered.slice(0, 3);
   return (
     <div className="fp-col fa-first" style={{ gap: 14 }} data-testid="family-first-arrival">
+      {tabs}
       <section className="fp-col" style={{ gap: 10 }} {...stamp.module("family-week-list-head")} aria-labelledby="fa-title">
         <span className="kicker">{c.famCrumb(c.views.weeks)}</span>
         <h1 className="hero" id="fa-title" style={{ fontSize: "var(--fs-h2)", lineHeight: 1.1 }}>{c.openNextTwoWeeks}</h1>

@@ -12,6 +12,7 @@ import type { FamilyPlanCopy } from "./familyPlanCopy";
 import { adultLabel, dayNum, dayShort, momentLabel, rangeLabel, weekdayLong, weekdayShort, whenLabel, type Lang } from "./format";
 import { StateMark, coveredLine, kindIcon, laneLabel, nameOf, reasonLine, stateWord } from "./weekParts";
 import { UsualWeek } from "./UsualWeek";
+import { FamilyHead } from "./FamilyHead";
 import { AdultAvatar, adultTone, type AdultIdentity } from "./adultTone";
 import { dateChildNames, type PlanKid } from "./dateChildren";
 
@@ -31,6 +32,8 @@ export interface WeekViewProps {
   identity: AdultIdentity;
   /** The leaf's surface-contract stamps (familyPlanPrimary.ts). */
   stamp: FamilyStamps;
+  /** The view switch, placed in the head. */
+  tabs?: React.ReactNode;
 }
 
 /**
@@ -92,7 +95,7 @@ const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
  * weeks a parent entered, never a calendar; the parent sends the ask), what
  * to get ready, its reminders, and the evening line card.
  */
-export function FamilyWeek({ plan, lang, c, kids, onOpen, onAsk, onAddMessage, identity, stamp }: WeekViewProps) {
+export function FamilyWeek({ plan, lang, c, kids, onOpen, onAsk, onAddMessage, identity, stamp, tabs }: WeekViewProps) {
   const f = plan.fortnight;
   const rows = useMemo(() => [...f.needs, ...f.covered], [f]);
   const [picked, setPicked] = useState<string | null>(null);
@@ -120,16 +123,12 @@ export function FamilyWeek({ plan, lang, c, kids, onOpen, onAsk, onAddMessage, i
   const rowOf = (id: string) => rows.find((r) => r.item.id === id);
 
   return (
-    <div className="fw-page">
+    <>
+    <FamilyHead kicker={c.famCrumb(c.views.weeks, range)} titleId="fw-title" title={<>{c.weekTitleA} <i>{c.weekTitleEm}</i></>} tabs={tabs}
+      end={rows.length > 0 ? <div className="fw-figcard"><FortnightFigs plan={plan} c={c} /></div> : null} />
+    <div className="fw-page weeks">
       <div className="fp-col fw-main" style={{ gap: 20 }}>
         <section {...stamp.module("family-week-lanes")} aria-labelledby="fw-title" className="fp-col" style={{ gap: 12 }}>
-          <div className="fw-head">
-            <div className="fp-col" style={{ gap: 6, minWidth: 0 }}>
-              <span className="kicker">{c.famCrumb(c.views.weeks, range)}</span>
-              <h1 className="hero fw-h1" id="fw-title">{c.weekTitleA} <em>{c.weekTitleEm}</em></h1>
-            </div>
-            {rows.length > 0 && <div className="fw-figcard"><FortnightFigs plan={plan} c={c} /></div>}
-          </div>
           {rows.length === 0 ? <p className="small">{c.fortnightEmpty}</p> : (
             <div className="fw-card">
               <div className="fw-grid" role="group" aria-label={`${c.weekTitleA} ${c.weekTitleEm}`}>
@@ -248,6 +247,7 @@ export function FamilyWeek({ plan, lang, c, kids, onOpen, onAsk, onAddMessage, i
         </div>
       </aside>
     </div>
+    </>
   );
 }
 
