@@ -41,6 +41,9 @@ import { DsRoot, Guide, MoreLink, Route, RouteHead, RouteSection, Row12, Scene, 
 import { useComposition } from "../../design/useComposition";
 import { forYouCopy } from "../foryou/forYouCopy";
 import { AreaForm } from "../foryou/AreaForm";
+import { ForYouShelf } from "../foryou/ForYouShelf";
+import PlaceScene from "../scene/PlaceScene";
+import { domainSoft } from "../../lib/domains/visuals";
 import { ForYouPrograms, openProgramPage, programWeekLine, useForYouProgram } from "../foryou/ForYouPrograms";
 import YourPlaybook from "../foryou/YourPlaybook";
 import KnowledgeAtlas from "../foryou/atlas/KnowledgeAtlas";
@@ -258,7 +261,11 @@ export default function Masterclasses() {
   );
   const pickScene = (
     <section className="fyw-brief" data-testid="academy-hub-hero" data-focus={focus ? focus.source : undefined} aria-labelledby="fy-pick-title">
-      {pickArt && <AreaForm art={pickArt} width={desk ? 150 : 96} ratio={desk ? 1 : 0.8} zoom={1.13} className="fyw-brief-art" />}
+      {pickArt && (
+        <span className="fyw-brief-art" aria-hidden="true" style={{ "--fyw-ground": domainSoft(pickArea ?? "family") } as React.CSSProperties}>
+          <AreaForm art={pickArt} width={desk ? 176 : 140} ratio={0.74} zoom={1} />
+        </span>
+      )}
       <div className="fyw-col" style={{ gap: 10, minWidth: 0, flex: 1 }}>
         <div className="fyw-row">
           {pickMinutes != null && <span className="fyw-ai" data-testid="academy-pick-minutes">{todaysRead ? (desk ? fy.briefKicker(pickMinutes, sources.length + 1) : fy.briefKickerShort(pickMinutes)) : copy.pickKickerCourse(pickMinutes)}</span>}
@@ -341,17 +348,24 @@ export default function Masterclasses() {
     ...(programNext && program.model ? [{ day: programNext.day, kind: fy.nextProgramWeek(programNext.week), title: program.model.name, go: goProgram }] : []),
   ].sort((x, y) => x.day.getTime() - y.day.getTime()).slice(0, 3);
 
-  const head = (
+  // The place's scene heads its three views. Deeper in the Atlas the topic is the head, so the
+  // place shrinks to its title and tabs and the topic starts in the first screen.
+  const deep = view === "atlas" && !!query.get("d");
+  const tabs = <ForYouViews view={view} c={fy} count={savedAnswers.length} />;
+  // SHELL-02 / A2-03: the shell's scope chip ("You · Maya") is the screen's one marker,
+  // so the page draws no "You" chip of its own.
+  const title = (
+    <>
+      <span className="fyw-eyebrow">{fy.eyebrow(new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-GB", { weekday: "long", day: "numeric", month: "long" }).format(today))}</span>
+      <h1 className="display-title">{fy.h1Lead} <i>{view === "playbook" ? fy.h1Book : view === "atlas" ? ATLAS_COPY[lang].h1 : fy.h1Week}</i></h1>
+    </>
+  );
+  const head = deep ? (
+    <div className="fyw-head is-deep"><div className="fyw-col">{title}</div>{tabs}</div>
+  ) : (
     <div className="fyw-head">
-      <div className="fyw-col" style={{ gap: 6 }}>
-        <span className="fyw-row" style={{ gap: 10 }}>
-          {/* SHELL-02 / A2-03: the shell's scope chip ("You · Maya") is the screen's one marker,
-              so the page draws no "You" chip of its own. */}
-          <span className="fyw-eyebrow">{fy.eyebrow(new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-GB", { weekday: "long", day: "numeric", month: "long" }).format(today))}</span>
-        </span>
-        <h1 className="fyw-h1">{fy.h1Lead} <i>{view === "playbook" ? fy.h1Book : view === "atlas" ? ATLAS_COPY[lang].h1 : fy.h1Week}</i></h1>
-      </div>
-      <ForYouViews view={view} c={fy} count={savedAnswers.length} />
+      <PlaceScene scene="foryou" className="fyw-scene" aside={desk ? tabs : undefined}>{title}</PlaceScene>
+      {!desk && tabs}
     </div>
   );
 
@@ -364,25 +378,25 @@ export default function Masterclasses() {
             <YourPlaybook />
           </div>
         ) : view === "atlas" ? (
-          <KnowledgeAtlas lang={lang} />
+          <KnowledgeAtlas lang={lang} query={query} />
         ) : (
-          <div className={desk ? "fyw-grid" : "fyw-stack"}>
-            <div className="fyw-col" style={{ gap: 16, minWidth: 0 }}>
-              <div data-module="academy-today" className="fyw-col" style={{ gap: 16 }}>
+          /* The lead piece, with the parent's own notes beside it; then the shelf; then what was made for them. */
+          <div className="fyw-stack">
+            <div className={desk ? "fyw-grid" : "fyw-stack"}>
+              <div data-module="academy-today" className="fyw-col">{pickScene}</div>
+              <aside data-module="foryou-aside" className="fyw-col fyw-aside" style={{ gap: 14 }} aria-label={fy.h1Week}>
                 <WeekRead c={fy} name={firstName} signals={signals} lang={lang} onOpenBook={() => openBook(signals.focusRow?.id)}
                   onNotThisBrief={todaysRead ? () => setFeedback(setLearnFeedback(todaysRead.card.id, -1)) : null} />
-                {pickScene}
-              </div>
-              <div data-module="foryou-made" className={desk ? "fyw-pair" : "fyw-col"} style={desk ? undefined : { gap: 16 }}>
-                <ScriptCard c={fy} focusRow={signals.focusRow} briefTitle={pickTitle} focusName={focus?.topic.name ?? null} compact={!desk} lang={lang} />
-                <YourPath c={fy} programs={program.models} courses={pathCourses} programDays={programDays} onOpenPrograms={() => setActiveTab("programs" as never)} onOpenCourse={nextCourse ? () => setOpenId(nextCourse.id) : null} />
-              </div>
+                <CheckIn c={fy} lang={lang} onSafety={() => setActiveTab("safety")} helpLine={helpLine} helpWords={{ call: t("elev.carehonesty.safety.callPrimary", { number: helpLine.entry.number }), name: t(`elev.safety.helpline.${helpLine.entry.id}`), find: fy.helpFind }} />
+                <NextForYou c={fy} lang={lang} items={nextItems} />
+                <CoachEntry c={fy} onOpen={goProgram} />
+              </aside>
             </div>
-            <aside data-module="foryou-aside" className="fyw-col fyw-aside" style={{ gap: 14 }} aria-label={fy.h1Week}>
-              <CheckIn c={fy} lang={lang} onSafety={() => setActiveTab("safety")} helpLine={helpLine} helpWords={{ call: t("elev.carehonesty.safety.callPrimary", { number: helpLine.entry.number }), name: t(`elev.safety.helpline.${helpLine.entry.id}`), find: fy.helpFind }} />
-              <NextForYou c={fy} lang={lang} items={nextItems} />
-              <CoachEntry c={fy} onOpen={goProgram} />
-            </aside>
+            <ForYouShelf c={fy} lang={lang} desk={desk} />
+            <div data-module="foryou-made" className={desk ? "fyw-pair" : "fyw-col"} style={desk ? undefined : { gap: 16 }}>
+              <ScriptCard c={fy} focusRow={signals.focusRow} briefTitle={pickTitle} focusName={focus?.topic.name ?? null} compact={!desk} lang={lang} />
+              <YourPath c={fy} programs={program.models} courses={pathCourses} programDays={programDays} onOpenPrograms={() => setActiveTab("programs" as never)} onOpenCourse={nextCourse ? () => setOpenId(nextCourse.id) : null} />
+            </div>
           </div>
         )}
       </DsRoot>

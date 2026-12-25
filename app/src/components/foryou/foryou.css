@@ -220,3 +220,20 @@
 .fy-playbook__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .fy-playbook__btn { display: inline-flex; align-items: center; gap: 6px; min-block-size: 44px; padding-inline: 14px; border-radius: 999px; background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1.5px var(--arbor-outline); color: var(--arbor-ink); font-size: var(--t-sm); font-weight: 600; }
 .fy-playbook__btn:focus-visible { outline: 2px solid var(--arbor-clay); outline-offset: 3px; }
+
+/* ══ One coral sun (25 Dec 2026) — the Library ═════════════════════════════════ */
+/* index.css paints every aside as a shell column; the linked reads are loose cards. */
+.arbor-app .lib-page aside { background: transparent !important; border-inline: 0 !important; }
+.ds.lib-page { --k-step: var(--sapphire); --k-step-w: var(--tint); --k-step-i: var(--sapphire-deep); }
+.ds .lib-stage { background: var(--tint); box-shadow: none; }
+.ds .lib-stage > .orb { display: none; }
+.ds .lib-stage .hero { font-weight: 500 !important; letter-spacing: -.02em; }
+.ds .lib-page-art { flex: none; }
+.ds .lib-areas { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.ds .lib-areas .topic { min-height: 116px; gap: 8px; padding: 10px 8px 12px; border-radius: var(--r-tile, 22px); font-size: var(--fs-sm) !important; }
+.ds-phone .lib-areas { gap: 10px; padding-block: 4px 8px; }
+.ds-phone .lib-areas .topic { flex: 0 0 116px; }
+.ds .lib-areas .topic:hover .lform { transform: translateY(-2px); }
+.ds .lib-areas .lform { transition: transform var(--t-keep, 280ms) var(--ease-out, ease-out); }
+.ds .lib-stage [data-testid="trust-link"] { background: none !important; border: 0 !important; box-shadow: none !important; color: var(--sapphire-deep) !important; }
+@media (prefers-reduced-motion: reduce) { .ds .lib-areas .lform { transition: none; } }

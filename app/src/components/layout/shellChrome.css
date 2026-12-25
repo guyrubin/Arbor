@@ -69,9 +69,18 @@
 .shell-band-pills .pill { display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; padding-inline: 16px; border-radius: 999px; background: transparent; box-shadow: none; font-size: var(--fs-body); font-weight: 600; color: var(--arbor-ink-soft, var(--arbor-ink)); }
 .shell-band-pills .pill.on { background: var(--arbor-ink); color: var(--arbor-on-accent); }
 .shell-band-pills .pill:not(.on):hover { background: var(--arbor-paper-deep); box-shadow: none; }
-.shell-scope-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-block-end: 6px; }
+.shell-scope-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; flex: none; }
 /* NOW-10: the day and time is the DS .eyebrow (index.css): 12/700 tracked capitals, muted. */
-.shell-scope-line .ds-shellrow-when { white-space: nowrap; display: inline-flex; align-items: center; min-height: 44px; }
+/* The day and time gives way first on a narrow desk; a page's own link or action never does. */
+@media (max-width: 1279.98px) { .shell-band-when .eyebrow { display: none !important; } }
+/* The day line is what gives up width: a long one (About, Milestones) reads on two lines, so the
+   views stay on one row and Kids Studio stays on the screen. */
+.shell-band-pills .ds-pillrow { flex-wrap: nowrap; }
+.shell-band-pills .pill { white-space: nowrap; flex: none; }
+.shell-band-pills { flex: none; }
+.shell-band-when { min-inline-size: 0; flex: 0 1 auto; }
+.shell-band-when .ds-shellrow-end { flex: 0 1 auto !important; min-inline-size: 0; }
+.shell-band-when .ds-shellrow-when { display: inline-flex; align-items: center; min-height: 44px; text-align: end; text-wrap: balance; }
 
 /* ── SHELL-09 · the Arbor line set in the chrome (components/ui/PlaceIcon) ── */
 .rail-place .place-icon, .phone-tab .place-icon { color: currentColor; }
@@ -83,6 +92,15 @@
 .place-eyebrow { display: inline-flex; align-items: center; gap: 6px; max-inline-size: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .place-eyebrow > span { overflow: hidden; text-overflow: ellipsis; }
 .place-eyebrow-sep { flex: none; opacity: .8; }
+/* 25 Dec: on the phone the tab bar already names the place, so the switch reads its VIEW in full
+   with a chevron that says it opens ("ROUTINES v"), never two cut words ("TOGETH… > ROUTIN…").
+   The place stays in the button's accessible name. */
+@media (max-width: 1023.98px) {
+  .place-eyebrow:has([data-eyebrow-view]) [data-eyebrow-place], .place-eyebrow .place-eyebrow-sep { display: none; }
+}
+.place-eyebrow-chev { flex: none; transition: transform 160ms ease; }
+.place-eyebrow[aria-expanded="true"] .place-eyebrow-chev { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .place-eyebrow-chev { transition: none; } }
 .place-eyebrow.is-button { min-block-size: 44px; padding-inline: 6px; border-radius: 12px; background: transparent; cursor: pointer; }
 .place-eyebrow.is-button:hover, .place-eyebrow.is-button[aria-expanded="true"] { color: var(--arbor-ink); background: color-mix(in srgb, var(--arbor-paper-elevated) 70%, transparent); }
 .place-eyebrow.is-button:focus-visible { outline: 2px solid var(--arbor-clay); outline-offset: 2px; }

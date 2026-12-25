@@ -467,3 +467,48 @@
    --focus / --focus-halo tokens (design/ds.css); the fallbacks are the same values. */
 .ds.c2 :is(a[href], button, input, select, textarea, summary, [role="switch"], [tabindex]):focus-visible,
 .c2-room-layer :is(button, a[href]):focus-visible { outline: 3px solid var(--focus, var(--sapphire)); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, transparent); }
+
+/* ── Next level (Dec 2026): one visit, across the width ─────────────────────
+   Care's scene heads the page; the visit takes the wide column and safety, the people and the
+   record keep one quieter column beside it. The filled action is the app's sapphire. */
+.ds.c2 .c2-scene { margin-block-end: 0; }
+.c2 .c2-scene .c2-lede { max-width: 48ch; }
+@media (min-width: 1024px) {
+  .c2 .c2-scene { min-block-size: 184px; }
+  .c2 .c2-grid, .c2 .c2-grid > .c2-side:last-child { gap: 20px; }
+  .c2 .c2-grid { grid-template-columns: minmax(0, 1fr) 300px; }
+  .c2 .c2-grid > .c2-side:last-child { display: flex; grid-column: auto; gap: 14px; }
+}
+@media (min-width: 1536px) { .c2 .c2-grid { grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; } }
+.c2 .c2-btn.fill { background: var(--arbor-clay); }
+.c2 .c2-btn.fill:hover { background: var(--arbor-clay-deep); }
+.c2 .c2-tg[aria-checked="true"] i { background: var(--arbor-clay); }
+/* The visit band */
+.c2 .c2-main > .c2-band { padding: 22px 24px; }
+.c2 .c2-main > .c2-band h2 { font-size: var(--fs-h2, 32px); white-space: normal; }
+@media (max-width: 1119.98px) { .c2 .c2-main > .c2-band h2 { font-size: var(--fs-h3, 22px); } }
+.c2 .c2-main > .c2-band .nx b { font-family: var(--font-display); font-size: var(--fs-h3, 22px); font-weight: 500 !important; }
+/* The visit screen: the choices, and what the other side sees, side by side */
+.c2 .c2-pv-who i { display: none; }
+.c2 .c2-screen .c2-pv { box-shadow: none; padding: 0; border-radius: 0; background: none; }
+@container (min-width: 480px) { .c2 .c2-screen { gap: 28px; } }
+.c2 .c2-screen .c2-see { margin-block-start: 12px; background: var(--arbor-paper-deep); color: var(--arbor-ink); }
+.c2 .c2-screen .c2-see :is(.k, .e) { color: var(--arbor-ink-soft); }
+.c2 .c2-scene .c2-lede { margin-block-start: 10px; }
+.c2 .c2-main [data-testid="care-questions"] > .c2-between { margin-block-start: -12px; }
+/* Home practice and "what changed" are quiet ways on, not a second colour of action */
+.c2 .c2-prow { background: var(--arbor-paper-deep); color: var(--arbor-ink); }
+.c2 .c2-prow:hover { box-shadow: inset 0 0 0 1.5px var(--arbor-rule-strong); }
+.c2 .c2-btn.lav { color: var(--arbor-ink); box-shadow: inset 0 0 0 1.5px var(--arbor-rule-strong); }
+/* People: one card in the side column */
+.c2 .c2-circle { padding: 18px 20px; border-radius: var(--r-xl); background: var(--arbor-paper-elevated); box-shadow: var(--arbor-shadow-card); }
+.c2 .c2-circle .c2-people { margin-inline: -10px; }
+.c2 .c2-circle .c2-pp { padding: 10px; }
+.c2 .c2-circle .c2-pp[aria-pressed="true"] { background: var(--arbor-paper-deep); box-shadow: none; }
+.c2 .c2-circle .c2-pp .av { background: var(--arbor-paper-deep); }
+@media (max-width: 1023px) {
+  .c2 .c2-scene .c2-lede { display: none; }
+  /* Prepare closes the step, so what stands before it stays compact. */
+  .c2 .c2-prep { margin-block: 0; }
+  .c2 .c2-scene { min-block-size: 96px; }
+}

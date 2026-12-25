@@ -67,7 +67,7 @@ export const ATLAS_COPY: { en: AtlasCopy; he: AtlasCopy } = {
       domainsReads: (d, r) => `${d} domains · ${r} reads`, reads: (n) => (n === "1" ? "1 read" : `${n} reads`), families: (n) => (n === "1" ? "1 family" : `${n} families`),
       all: "All topics", previous: "Continue reading", across: "Across all three perspectives",
     },
-    person: { listTitle: "Explore yourself", figureLabel: "A person surrounded by numbered topics" },
+    person: { listTitle: "Explore yourself", figureLabel: "A sheltering form surrounded by numbered topics" },
     r2: {
       regions: "Concept families", regionsHint: "Each region is one family of reads. Choose one to open it here.",
       isTitle: "What this is", isLine: (layer, fams) => `Explore ${layer} through ${fams}.`, knownTitle: "What is known", known: (n, f, ages) => `${n} approved reads in ${f}, ${ages}.`, drawnFrom: (orgs) => `Drawn from ${orgs}.`,
@@ -137,7 +137,7 @@ export const ATLAS_COPY: { en: AtlasCopy; he: AtlasCopy } = {
       domainsReads: (d, r) => `${d} תחומים · ${r} קריאות`, reads: (n) => (n === "1" ? "קריאה אחת" : `${n} קריאות`), families: (n) => (n === "1" ? "משפחה אחת" : `${n} משפחות`),
       all: "כל הנושאים", previous: "להמשיך לקרוא", across: "מכל שלוש נקודות המבט",
     },
-    person: { listTitle: "להכיר את עצמכם", figureLabel: "דמות מוקפת בנושאים ממוספרים" },
+    person: { listTitle: "להכיר את עצמכם", figureLabel: "צורה מגוננת מוקפת בנושאים ממוספרים" },
     r2: {
       regions: "משפחות מושגים", regionsHint: "כל אזור הוא משפחה אחת של קריאות. בחרו אחד כדי לפתוח אותו כאן.",
       isTitle: "מה זה", isLine: (layer, fams) => `תחום של ${layer}, במשפחות מושגים: ${fams}.`, knownTitle: "מה ידוע", known: (n, f, ages) => `${n} קריאות מאושרות ב${f}, ${ages}.`, drawnFrom: (orgs) => `מבוסס על ${orgs}.`,

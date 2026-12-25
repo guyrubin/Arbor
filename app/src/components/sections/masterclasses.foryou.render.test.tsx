@@ -179,7 +179,7 @@ describe("H22 · the place: two tabs, one h1, one move, no generic library", () 
       const tabs = region(html, 'data-testid="foryou-views"', "</div>");
       expect(tabs).toContain(`aria-pressed="true">${esc(c.tabWeek)}`);
       expect(tabs).toContain(esc(c.tabBook));
-      const order = ['data-testid="foryou-week-read"', 'data-testid="academy-hub-hero"', 'data-testid="foryou-script"', 'data-testid="foryou-path"', 'data-testid="foryou-checkin"', 'data-testid="foryou-next"'].map((m) => html.indexOf(m));
+      const order = ['data-testid="academy-hub-hero"', 'data-testid="foryou-week-read"', 'data-testid="foryou-checkin"', 'data-testid="foryou-next"', 'data-testid="foryou-shelf"', 'data-testid="foryou-script"', 'data-testid="foryou-path"'].map((m) => html.indexOf(m));
       expect(order.every((i) => i > -1), JSON.stringify(order)).toBe(true);
       expect([...order].sort((a, b) => a - b)).toEqual(order);
       // No generic library: no courses-by-area, no Library door, no ritual door, no guide.

@@ -191,11 +191,10 @@ try {
         await checkLayouts('today', 'practice-card', async (_, width) => {
           await checkCard();
           if (width < 1024) return;
-          const arc = page.locator('[data-practice-layout] .nw-arc');
-          await visible(arc.locator('.nowt'));
-          // In the compact arc a midday label would collide with the moving time.
-          assert.equal(await arc.locator('.g-hr:not([data-arc-end]):visible').count(), 0);
-          assert.equal(await arc.locator('[data-arc-end]:visible').count(), 2);
+          // One sun: the place scene follows the hour, and the day's facts read as one line on it.
+          const scene = page.locator('[data-testid="now-scene"]');
+          assert.match(await scene.getAttribute('data-scene') ?? '', /^now-(morning|midday|afternoon|evening)$/);
+          await visible(scene.locator('[data-testid="now-day-line"]'));
         });
         const before = await measure();
         const original = await ledger();
@@ -349,7 +348,7 @@ try {
           assert.equal(page.url(), target);
           await page.goBack();
           await focused(catalogue);
-          assert(Math.abs(await page.locator('main').evaluate(el => el.scrollTop) - before) <= 2, 'catalogue scroll not restored');
+          assert(Math.abs(await page.locator('main').evaluate(el => el.scrollTop) - before) <= 2, 'catalogue scroll not restored: ' + before + ' -> ' + await page.locator('main').evaluate(el => el.scrollTop + '/' + el.scrollHeight));
           await page.keyboard.press('Escape');
           await hidden(catalogue);
           const query = lang === 'he' ? 'דיבור' : 'Talking';

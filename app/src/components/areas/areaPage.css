@@ -110,7 +110,6 @@ html[lang="he"] .ds .ar-kicker, .ds[dir="rtl"] .ar-kicker { letter-spacing: 0; t
 /* Controls: one filled button per card (the heard card's Keep here); the rest are outline. */
 .ds .ar-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; align-self: flex-start; min-block-size: 44px; padding: 0 16px; border: 1.5px solid var(--rule-strong); border-radius: 999px; background: var(--card); color: var(--ink); font-size: var(--fs-body); font-weight: 600 !important; }
 .ds .ar-btn.primary { border-color: transparent; background: var(--sapphire-deep); color: var(--arbor-on-accent, #fff); }
-.ds .ar-heard .ar-btn.primary { background: var(--arbor-lav-ink); }
 .ds .ar-heard .ar-btn:not(.primary) { border-color: var(--hair-seg); color: var(--arbor-lav-ink); }
 .ds .ar-heard .ar-link-btn { color: var(--ink-soft); }
 .ds .ar-link-sm { font-size: var(--fs-sm) !important; color: var(--lane-ink, var(--sapphire-deep)) !important; }
@@ -303,3 +302,14 @@ html[lang="he"] .ds .ar-kicker, .ds[dir="rtl"] .ar-kicker { letter-spacing: 0; t
 .ds .ar-nomatch { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 18px 20px; border-radius: 22px; background: var(--card); box-shadow: var(--shadow-tile); }
 .ds .ar-nomatch .pr-worried { margin-block-start: 4px; }
 .ds .ar-nomatch .pr-link { min-block-size: 44px; }
+
+/* 25 Dec · The area opens on its own soft ground with its Living Form (it was an ink band with a glyph). */
+.ds .ar-head { --ar-on: var(--ink); --ar-on-soft: var(--ink-soft); background: var(--ar-soft); box-shadow: var(--shadow-tile); }
+.ds .ar-form { flex: none; inline-size: 132px; block-size: 132px; margin: -10px 0; object-fit: contain; }
+.ds .ar-subs li { background: color-mix(in srgb, var(--card) 60%, var(--ar-soft)); box-shadow: inset 0 0 0 1px var(--rule-strong); }
+.ds .ar-subs li.has { background: var(--card); color: var(--ar-ink); box-shadow: inset 0 0 0 1px var(--ar-ink); }
+.ds .ar-kept-track { background: none; }
+.ds .ar-kept-track::before { content: ""; position: absolute; inset-inline: 0; inset-block-start: 50%; block-size: 3px; margin-block-start: -1.5px; border-radius: 2px; background: var(--rule-strong); }
+.ds .ar-kept-track i, .ds .ar-kept-track i:last-child { background: var(--ar-ink); box-shadow: 0 0 0 2px var(--card); }
+.ds .ar-head-phone { position: relative; min-block-size: 104px; justify-content: center; padding-inline-end: 124px; }
+.ds .ar-head-phone .ar-form { position: absolute; inset-inline-end: 8px; inset-block: 0; inline-size: 112px; block-size: 112px; margin: auto; }

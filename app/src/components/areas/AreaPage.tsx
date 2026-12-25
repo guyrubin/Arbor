@@ -8,6 +8,7 @@ import { useNoticeActions } from "../../hooks/useNoticeActions";
 import { DsRoot } from "../../design/primitives";
 import { useComposition } from "../../design/useComposition";
 import { Icon } from "../ui/Icon";
+import { DOMAIN_ART } from "../../lib/parentArt";
 import { NOTICE_ANSWER_KEYS, NOTICE_ANSWER_ORDER } from "../loop/NoticeCard";
 import { segmentStep } from "../ui/SegmentedAnswers";
 import { DOMAIN_IDS, domainDef, domainName, domainShortName, type DomainId } from "../../lib/domains/registry";
@@ -177,6 +178,7 @@ export default function AreaPage() {
 
       {phone ? (
         <header className="ar-head ar-head-phone">
+          <img className="ar-form" src={DOMAIN_ART[domain].src} srcSet={DOMAIN_ART[domain].srcSet} width={DOMAIN_ART[domain].width} height={DOMAIN_ART[domain].height} alt="" decoding="async" />
           <h1 className="ar-title">{area}</h1>
           <p className="ar-count" data-testid="area-count">
             {count ? <><span className="ar-count-n">{count}</span> <span>{copy.phone.kept(subLine)}</span></> : <span>{copy.phone.nothingYet}</span>}
@@ -185,7 +187,7 @@ export default function AreaPage() {
       ) : (
         <header className="ar-head">
           <div className="ar-head-main">
-            <span className="ar-glyph" aria-hidden="true"><Icon name={DOMAIN_ICONS[domain]} size={26} /></span>
+            <img className="ar-form" src={DOMAIN_ART[domain].src} srcSet={DOMAIN_ART[domain].srcSet} width={DOMAIN_ART[domain].width} height={DOMAIN_ART[domain].height} alt="" decoding="async" />
             <div className="ar-title-text">
               <h1 className="ar-title">{area}</h1>
               <p className="ar-def">{def}</p>

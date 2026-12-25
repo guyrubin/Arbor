@@ -390,14 +390,15 @@ body {
 /* ═══════════════════════════════════════════════════════════════════════════
    SIDEBAR + AI RAIL — light surfaces that read as part of the page
    ═══════════════════════════════════════════════════════════════════════════ */
-.arbor-app aside {
+/* The shell's own rail only: a page's <aside> inside <main> draws itself. */
+.arbor-app aside:not(main aside) {
   background-color: var(--arbor-paper-elevated) !important;
   background-image: none !important;
   color: var(--arbor-ink);
   backdrop-filter: none !important;
 }
-.arbor-app aside:first-of-type { border-inline-end: 1px solid var(--arbor-rule) !important; }
-.arbor-app aside:last-of-type:not(:first-of-type) { border-inline-start: 1px solid var(--arbor-rule) !important; }
+.arbor-app aside:first-of-type:not(main aside) { border-inline-end: 1px solid var(--arbor-rule) !important; }
+.arbor-app aside:last-of-type:not(:first-of-type):not(main aside) { border-inline-start: 1px solid var(--arbor-rule) !important; }
 
 /* ─── Nav as soft sapphire pills ─────────────────────────────────────────── */
 .arbor-app nav button {
@@ -1822,12 +1823,12 @@ html[lang="he"] .arbor-app .eyebrow { letter-spacing: .02em; }
    and <main>'s padding classes must move together. */
 .arbor-app,
 .arbor-parent {
-  --arbor-main-pt: 1.25rem;
+  --arbor-main-pt: 0.25rem;
 }
 @media (min-width: 768px) {
   .arbor-app,
   .arbor-parent {
-    --arbor-main-pt: 2rem;
+    --arbor-main-pt: 0.5rem;
   }
 }
 

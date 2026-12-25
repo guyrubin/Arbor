@@ -138,7 +138,7 @@ describe("W2 — a useful identity header", () => {
     expect(about.match(/\{band\}/g)).toHaveLength(1);
     expect(src).not.toContain("<PageHeader");
     expect(src).not.toContain('h-[90px]');
-    expect(heading).toContain('<h1 id="about-title" className="hero">');
+    expect(heading).toContain('<h1 id="about-title" className="display-title">');
   });
   it("keeps edit and the existing drawer creation seam reachable from Details (the child's tile)", () => {
     const details = childTile;

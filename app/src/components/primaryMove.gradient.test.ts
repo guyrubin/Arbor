@@ -166,8 +166,8 @@ describe("OBJ-TODAY-01 — secondary controls are outline, not a tone wash", () 
       expect(src).not.toMatch(/background:\s*p\.soft/);
       expect(src).toMatch(/background:\s*"var\(--arbor-paper-elevated\)"/);
       expect(src).toMatch(/border:\s*"1px solid var\(--arbor-rule\)"/);
-      // the tone survives — the chip is still lav / sky, just not filled
-      expect(src).toMatch(/color:\s*p\.ink/);
+      // the ink carries the tone, never a fill: sky on evidence, the link sapphire on trust (25 Dec)
+      expect(src).toMatch(rel.startsWith("trust/") ? /const ink = "var\(--arbor-clay-deep\)"[\s\S]*color:\s*ink\b/ : /color:\s*p\.ink/);
     }
   });
 

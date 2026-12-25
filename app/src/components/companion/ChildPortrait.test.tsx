@@ -248,7 +248,8 @@ describe("H15 — the Portrait: the growth rings beside the open area", () => {
     }
     // Two leaves on the ring, each a button to its own words.
     expect(html.match(/data-testid="ring-leaf"/g)).toHaveLength(2);
-    expect(words(html)).toContain("2 things · 1 area");
+    // 25 Dec: the hub sets the two counts on two lines; the words and their separator are the same.
+    expect(words(html).replace(/\s+/g, " ")).toContain("2 things · 1 area");
   });
 
   it("the first area with something recorded opens; ?area= opens another; a label opens its area", () => {

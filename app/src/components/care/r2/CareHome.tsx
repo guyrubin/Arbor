@@ -4,6 +4,7 @@ import { useAuth } from "../../../context/AuthContext";
 import { useLanguage } from "../../../context/LanguageContext";
 import { useChildCollection } from "../../../hooks/useChildCollection";
 import { useFamilyAdults, useFamilyPlanDates } from "../../../hooks/useFamilyPlan";
+import PlaceScene from "../../scene/PlaceScene";
 import { DsRoot } from "../../../design/primitives";
 import { useComposition } from "../../../design/useComposition";
 import { Icon } from "../../ui/Icon";
@@ -470,12 +471,12 @@ export function CareHome() {
   );
 
 
-  const header = (
-    <header className="c2-head">
-      <h1 className="hero" id="consult-h1" tabIndex={-1} data-testid="care-h1">{c.title}</h1>
-      <p className="c2-lede">{c.lede}</p>
-    </header>
-  );
+  /* Care's place scene heads the visit; the phone's later steps (the visit screen, the outcome) keep
+     a plain title so their own work stays at the top. */
+  const h1 = <h1 className="display-title" id="consult-h1" tabIndex={-1} data-testid="care-h1">{c.title}</h1>;
+  const header = phone && (phase === "after" || step === "screen")
+    ? <header className="c2-head">{h1}</header>
+    : <PlaceScene scene="care" className="c2-scene">{h1}<p className="c2-lede">{c.lede}</p></PlaceScene>;
   /* polish 2 Dec — AB-Care-Phone step 1 (Before): the next visit as a navy card, the fortnight,
      their sheet and your questions in short, then one filled move to the visit screen. */
   const phoneHead = person && (
@@ -600,19 +601,20 @@ export function CareHome() {
           {!person && <section className="c2-card"><p className="c2-body">{c.circle.empty(name)}</p></section>}
         </>
       ) : (
-        <div className="c2-grid">
-          <div className="c2-side">
-            {header}
-            {circle}
-            {worried}
+        <>
+          {header}
+          {/* The visit has the width; safety, the people and the record stand beside it. */}
+          <div className="c2-grid">
+            <div className="c2-main">{main}</div>
+            <div className="c2-side">
+              {safety}
+              {circle}
+              {ledgerCard}
+              {since}
+              {worried}
+            </div>
           </div>
-          <div className="c2-main">{main}</div>
-          <div className="c2-side">
-            {safety}
-            {ledgerCard}
-            {since}
-          </div>
-        </div>
+        </>
       )}
     </DsRoot>
   );

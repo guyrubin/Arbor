@@ -6,6 +6,7 @@ import type { Observation } from "../../../lib/observations";
 import { ARC_DESK, arcFraction, arcPoint, clock24, EVENING_FROM_HOUR, eveningMoments, quietSegments } from "./dayArcModel";
 import { NOW_V10_COPY } from "./nowV10Copy";
 import NowDayArc from "./NowDayArc";
+import NowDayLine, { inQuietHours } from "./NowDayLine";
 import NowWaiting, { NowNotebookBadge } from "./NowWaiting";
 import { familyPlanLinesForNow, NOW_FAMILY_PLAN_ROWS, withoutVisitTwin } from "./familyPlanSlot";
 import type { FamilyPlanDate } from "../../../lib/familyPlan/model";
@@ -287,5 +288,32 @@ describe("H08 — Coming up keeps three plan rows and opens Next two weeks", () 
     expect(NOW_FAMILY_PLAN_ROWS).toBe(3);
     expect(NOW_V10_COPY.en.familyPlanNextTwoWeeks).toBe("Next two weeks");
     expect(NOW_V10_COPY.he.familyPlanNextTwoWeeks).toBe("השבועיים הקרובים");
+  });
+});
+
+describe("the scene's day line (what the arc drew, in words; one sun on the screen)", () => {
+  it("knows a quiet window that wraps midnight, one that does not, and none", () => {
+    expect([20, 21, 2, 7, 8].map((h) => inQuietHours(h, 21, 8))).toEqual([false, true, true, true, false]);
+    expect([12, 13, 14, 15].map((h) => inQuietHours(h, 13, 15))).toEqual([false, true, true, false]);
+    expect(inQuietHours(9, 9, 9)).toBe(false);
+  });
+  for (const lang of ["en", "he"] as const) {
+    it(`${lang}: says the clock, the quiet hours as they stand and the next date; the phone splits it without saying anything twice`, () => {
+      const copy = NOW_V10_COPY[lang];
+      const next = copy.nextUp("Sun 27", "Return the form");
+      const at = (h: number, part?: "clock" | "rest") => words(renderToStaticMarkup(<NowDayLine now={new Date(2026, 10, 16, h, 5)} quietStart={21} quietEnd={8} next={next} copy={copy} part={part} />));
+      expect(at(17)).toBe(`${copy.nowAt("17:05")} ${next} ${copy.quietFrom("21:00")}`);
+      expect(at(22)).toContain(copy.quietUntil("8:00"));
+      expect(at(17, "clock")).toBe(copy.nowAt("17:05"));
+      expect(at(17, "rest")).toBe(`${next} ${copy.quietFrom("21:00")}`);
+    });
+  }
+  it("Now by the hour draws the scene of the hour and never the arc's second sun beside it", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const src = fs.readFileSync(path.resolve(__dirname, "..", "NowView.tsx"), "utf8");
+    const byHour = src.slice(src.indexOf("const greeting = "), src.indexOf("<Guide stops={stops}"));
+    expect(byHour).toContain("scene={sceneForHour(now.getHours())}");
+    expect(byHour).not.toContain("<NowDayArc");
   });
 });

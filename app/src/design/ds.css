@@ -224,7 +224,7 @@
 /* The For You pill (13 Dec consolidation): Atlas (.atl-btn) and the Week (.fyw-btn) were two look-alike buttons;
    one base and one primary now. Each file keeps only what differs (wrapping, disabled, pressed). */
 :is(.atl-btn, .fyw-btn) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 0; font: 600 var(--fs-sm) var(--font-sans); line-height: 1.25; cursor: pointer; background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--rule-strong); max-width: 100%; }
-:is(.atl-btn, .fyw-btn).pri { background: var(--k-step); color: var(--card); box-shadow: none; }
+:is(.atl-btn, .fyw-btn).pri { background: var(--arbor-clay); color: var(--card); box-shadow: none; }
 .ds .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--well); color: var(--ink-soft); font-size: var(--fs-sm); font-weight: 600 !important; white-space: nowrap; }
 .ds button.chip, .ds a.chip { min-height: 44px; padding: 0 16px; }
 .ds .chip.on { background: var(--ink); color: #fff; }

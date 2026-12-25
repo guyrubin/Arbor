@@ -6,8 +6,11 @@ import { isolate } from "../../lib/i18n";
 
 const en = {
   areas: { talking: "Talking", moving: "Moving", hands: "Hands", thinking: "Thinking", playing: "Playing", feelings: "Feelings", body: "Body", family: "Family" },
+  // 25 Dec: the page's h1 (display-title): the place, then what this view invites you to do.
   dispLead: "Together,",
-  dispTail: "this week",
+  dispTail: { routines: "one small routine", play: "a little game", stories: "a good story", programs: "a little each day" },
+  /** The three other views, as pictures at the foot of the page. */
+  ways: "More to do together",
   tonight: "Tonight",
   tonightInOrder: (n: number) => (n === 1 ? "One thing tonight" : `${n} things, in order`),
   tonightEmpty: "Nothing set for tonight yet",
@@ -134,7 +137,8 @@ export type TogetherFrameCopy = typeof en;
 const he: TogetherFrameCopy = {
   areas: { talking: "דיבור", moving: "תנועה", hands: "ידיים", thinking: "חשיבה", playing: "משחק", feelings: "רגשות", body: "גוף", family: "משפחה" },
   dispLead: "ביחד,",
-  dispTail: "השבוע",
+  dispTail: { routines: "שגרה קטנה אחת", play: "משחק קטן", stories: "סיפור טוב", programs: "קצת בכל יום" },
+  ways: "עוד דברים לעשות ביחד",
   tonight: "הערב",
   tonightInOrder: (n: number) => (n === 1 ? "דבר אחד הערב" : `${n} דברים, לפי הסדר`),
   tonightEmpty: "עוד אין משהו לערב הזה",

@@ -4,6 +4,7 @@ import { useLanguage } from "../../context/LanguageContext";
 import { useHashQuery } from "../../hooks/useHashQuery";
 import { litPillFor, pillRowFor, sectionForTab, homeIdForTab } from "../../lib/navigation";
 import { PillTabs, pillLabel, pillRowHomeName } from "./PlaceTabs";
+import { Icon } from "../ui/Icon";
 import "./shellChrome.css";
 
 /** FAMILY-06: the Family place's views, named in the header (the page's own segmented control switches them). */
@@ -90,6 +91,7 @@ export default function PlaceEyebrow() {
         dir="auto"
       >
         {words}
+        <Icon name="expand_more" size={18} className="place-eyebrow-chev" />
       </button>
       {open && (
         <div id={menuId} role="group" aria-label={t("nav.views.aria", { place })} className="ds place-views-pop" data-testid="place-views">

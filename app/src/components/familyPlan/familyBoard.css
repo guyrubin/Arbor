@@ -6,10 +6,6 @@
 .ds .fb-main, .ds .fb-rail { min-width: 0; }
 .ds .fb-rail { position: sticky; inset-block-start: 16px; }
 
-.ds .fb-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.ds .fb-h1 { font-size: var(--fs-h1); line-height: 1.04; margin: 0; }
-.ds .fb-h1 em { font-family: var(--font-editorial, var(--font-display)) !important; font-style: italic; }
-[dir="rtl"] .ds .fb-h1 em { font-style: normal; }
 .ds .fb-lead { max-width: 56ch; margin: 0; color: var(--ink-soft); }
 .ds .fb-add { min-height: 44px; }
 
@@ -51,7 +47,7 @@
 .ds .fb-card:focus-visible { outline: 3px solid var(--focus, var(--sapphire)); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, transparent); }
 .ds .fb-card[aria-current="true"] { box-shadow: var(--e2), inset 0 0 0 2.5px var(--ink); }
 .ds .fb-card[data-state="none"] { box-shadow: var(--e1), inset 0 0 0 1.5px var(--fp-st-none-edge); }
-.ds .fb-card[data-state="asked"] { background: repeating-linear-gradient(135deg, var(--card) 0 8px, var(--fp-st-asked-bg) 8px 10px); box-shadow: var(--e1), inset 0 0 0 1.5px var(--fp-st-asked-edge); }
+.ds .fb-card[data-state="asked"] { box-shadow: var(--e1), inset 0 0 0 1.5px var(--fp-st-asked-edge); }
 .ds .fb-card[data-state="clash"] { box-shadow: var(--e1), inset 0 0 0 1.5px var(--fp-st-clash-rule), inset 4px 0 0 var(--fp-st-clash-edge); }
 [dir="rtl"] .ds .fb-card[data-state="clash"] { box-shadow: var(--e1), inset 0 0 0 1.5px var(--fp-st-clash-rule), inset -4px 0 0 var(--fp-st-clash-edge); }
 .ds .fb-card[data-state="covered"] { box-shadow: var(--e1), inset 0 0 0 1px var(--rule), inset 4px 0 0 var(--fp-st-covered-edge); }
@@ -149,7 +145,6 @@
 /* Phone composition (after the width rules, so it wins): one column of sections, full-width cards. */
 .ds.ds-phone .fb-page { grid-template-columns: minmax(0, 1fr); }
 .ds.ds-phone .fb-board { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.ds.ds-phone .fb-h1 { font-size: var(--fs-h2); }
 .ds.ds-phone .fb-group { width: 100%; }
 .ds.ds-phone .fb-group a { flex: 1; justify-content: center; padding: 0 10px; }
 .ds.ds-phone .fb-col { padding: 10px; }

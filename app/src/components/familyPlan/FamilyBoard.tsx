@@ -34,6 +34,7 @@ import { adultLabel, dayNum, daysFrom, momentLabel, rangeLabel, weekdayShort, wh
 import { StateMark, kindIcon, stateWord } from "./weekParts";
 import { AdultAvatar, type AdultIdentity } from "./adultTone";
 import { dateChildNames, type PlanKid } from "./dateChildren";
+import { FamilyHead } from "./FamilyHead";
 import "./familyBoard.css";
 
 /** Approved Learn reads about sharing the family's logistics, opened only when live (learnCardById re-checks the release window). */
@@ -56,6 +57,8 @@ export interface FamilyBoardProps {
   onAddDate: () => void;
   onAskArbor: (prompt: string) => void;
   onLearn: (cardId: string) => void;
+  /** The view switch, placed in the head. */
+  tabs?: React.ReactNode;
 }
 
 /** The board's own address: grouping and selection only (browsing changes the address, nothing else). */
@@ -65,7 +68,7 @@ export const boardHref = (by: BoardGrouping, date?: string | null) =>
 const stateOrder: Record<BoardStatus, "none" | "asked" | "covered" | "done"> = { none: "none", asked: "asked", has: "covered", done: "done" };
 
 export function FamilyBoard(props: FamilyBoardProps) {
-  const { plan, lang, c, desk, by, selectedId, stamp, onAddMessage, onAddDate } = props;
+  const { plan, lang, c, desk, by, selectedId, stamp, onAddMessage, onAddDate, tabs } = props;
   const b = boardCopy[lang];
   const items = boardScope(plan.all, plan.window.days[0]);
   const columns = boardColumns(items, plan.roster.adults, by);
@@ -88,18 +91,12 @@ export function FamilyBoard(props: FamilyBoardProps) {
   }, [phoneInspect, selectedId]);
 
   const header = (
-    <div className="fb-head">
-      <div className="fp-col" style={{ gap: 6, minWidth: 0 }}>
-        <span className="kicker">{b.crumb(range)}</span>
-        <h1 className="hero fb-h1" id="fb-title">{b.titleA} <em>{b.titleEm}</em></h1>
-        <p className="small fb-lead">{b.lead}</p>
-      </div>
-      {items.length > 0 && (
+    <FamilyHead kicker={b.crumb(range)} titleId="fb-title" title={<>{b.titleA} <i>{b.titleEm}</i></>} lead={desk ? b.lead : undefined} tabs={tabs}
+      end={items.length > 0 ? (
         <button type="button" className={`btn ${needsSomeone ? "ghost" : "primary"} sm fb-add`} onClick={onAddMessage} {...(needsSomeone ? {} : stamp.primary("add"))}>
           <Icon name="description" size={16} />{c.addMessage}
         </button>
-      )}
-    </div>
+      ) : null} />
   );
 
   if (items.length === 0) {
@@ -122,6 +119,7 @@ export function FamilyBoard(props: FamilyBoardProps) {
   if (phoneInspect) {
     return (
       <section ref={phoneRef} className="fb fb-phone-inspect" aria-labelledby="fb-sel-title" data-testid="family-board" data-by={by}>
+        {tabs}
         <a className="fb-up" href={boardHref(by)} data-testid="family-board-up"><Icon name="arrow_back" size={18} className="rtl:-scale-x-100" />{b.backToBoard}</a>
         <div className="fb-panel" {...stamp.module("family-board-selected")}>
           <Inspector {...props} item={selected!} clashOf={cl} isPrimary={needsSomeone} />
@@ -132,9 +130,10 @@ export function FamilyBoard(props: FamilyBoardProps) {
 
   return (
     <div className="fb-wrap" data-testid="family-board" data-by={by}>
+    {header}
     <div className="fb-page">
       <section className="fp-col fb-main" style={{ gap: 14 }} {...stamp.module("family-board")} aria-labelledby="fb-title">
-        {header}
+        {!desk && <p className="small fb-lead">{b.lead}</p>}
         <div className="fb-tools">
           <div className="fp-views fb-group" role="group" aria-label={b.groupLabel} data-testid="family-board-group">
             {(["status", "person"] as const).map((g) => (

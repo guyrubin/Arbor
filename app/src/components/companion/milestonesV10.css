@@ -335,3 +335,4 @@
 .ds .msl-lead-tools .msl-all { min-height: 44px; padding: 0 10px; flex-direction: column; gap: 0; font-size: var(--fs-cap); }
 .ds .msl-icon:hover { background: var(--well); }
 .ds .msl-icon:focus-visible { outline: 3px solid var(--focus, var(--sapphire)); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, transparent); }
+.ds-phone.ms-list .ms-band.compact .mcl { align-self: flex-start; }

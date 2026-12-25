@@ -512,3 +512,5 @@ html[lang="he"] .ds .wk10-words.dayed [data-testid="weekly-what-worked-line"] > 
 .ds-phone .wk10-mr { grid-template-columns: 46px minmax(0, 1fr) minmax(44px, auto); }
 .ds-phone .wk10-words > .wk-tw { width: 28px; height: 28px; }
 .ds-phone .wk-tr.wk10-words { grid-template-columns: 28px minmax(0, 1fr); }
+/* The clock's pill reads whole in a narrow day column: it holds the column's end and grows to the start. */
+.ds .wk10-nowpill:not(.m) { inset-inline: auto 0; inline-size: max-content; min-inline-size: calc(100% - 8px); padding-inline: 6px; white-space: nowrap; z-index: 3; }

@@ -53,13 +53,14 @@ describe("TOGETHER-06/07: the banner", () => {
     expect(recentLookBack([row(1, "bad")], now)).toBeNull();
     expect(recentLookBack([row(1, "same", " ")], now)).toBeNull();
   });
-  it("is filled violet from togetherFrame.css, with no ghost button, and its text dir follows the UI language", () => {
+  it("is a quiet sapphire tint from togetherFrame.css (the lead card holds the page's one filled button), with no ghost button, and its text dir follows the UI language", () => {
     const src = readFileSync(new URL("./TogetherFrame.tsx", import.meta.url), "utf8");
     const banner = src.slice(src.indexOf('data-testid="together-ai"'), src.indexOf("</div>", src.indexOf('data-testid="together-ai"')));
     expect(banner).toContain('className="tgf-ai-go"');
     expect(banner).not.toContain("ghostb");
     expect(banner).toContain('className="tx" dir={dir}');
     const css = readFileSync(new URL("./togetherFrame.css", import.meta.url), "utf8");
-    expect(css).toMatch(/\.ds \.tgf-ai-go\{[^}]*background:var\(--k-step\)/);
+    expect(css).toMatch(/\.ds \.tgf-ai-go\{[^}]*background:var\(--tint\);color:var\(--sapphire-deep\)/);
+    expect(css).toMatch(/\.ds \.is-lead \.tgf-act\{[^}]*background:var\(--sapphire\)/);
   });
 });

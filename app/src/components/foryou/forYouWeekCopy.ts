@@ -15,6 +15,8 @@ const en = {
   views: "For you",
   tabWeek: "This week",
   tabBook: "Your playbook",
+  shelfTitle: "Explore by area",
+  shelfOpen: "Open the Atlas",
   // Arbor's read
   readKicker: (name: string) => `Arbor's read on your week · for you, not about ${name ? isolate(name) : "your child"}`,
   readFrom: "From:",
@@ -266,6 +268,8 @@ const he: ForYouWeekCopy = {
   views: "בשבילך",
   tabWeek: "השבוע",
   tabBook: "המדריך שלכם",
+  shelfTitle: "לעיין לפי תחום",
+  shelfOpen: "לאטלס",
   readKicker: (name: string) => `הקריאה של ארבור על השבוע שלכם · בשבילכם, לא על ${name || "הילד"}`,
   readFrom: "מתוך:",
   readNever: "אף פעם לא ממשפחות אחרות",

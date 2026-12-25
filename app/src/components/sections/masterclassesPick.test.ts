@@ -113,7 +113,7 @@ describe("W2-SHELLPLAY r1 · the pick reads first; the rail never stacks two emp
   });
   // H22: the h1 is the place ("For you, this week" / "your playbook"); the brief's title is an h2.
   it("H22: the place's h1, the brief's title an h2 under it", () => {
-    expect(src).toContain('<h1 className="fyw-h1">{fy.h1Lead} <i>{view === "playbook" ? fy.h1Book : view === "atlas" ? ATLAS_COPY[lang].h1 : fy.h1Week}</i></h1>');
+    expect(src).toContain('<h1 className="display-title">{fy.h1Lead} <i>{view === "playbook" ? fy.h1Book : view === "atlas" ? ATLAS_COPY[lang].h1 : fy.h1Week}</i></h1>');
     const h2 = src.slice(src.indexOf('<h2 className="fyw-brief-t" id="fy-pick-title" dir="auto">'), src.indexOf("</h2>", src.indexOf('id="fy-pick-title"')));
     expect(h2.length).toBeGreaterThan(40);
     expect(h2).toContain("{pickTitle ?? fy.briefNone}");
@@ -232,7 +232,7 @@ describe("v3 EXTRA-FORYOU — For you, the parent", () => {
     expect((code.match(/\bdata-primary-move="/g) ?? []).length).toBe(1);
     expect(code).toContain('data-primary-move="open-todays-pick"');
     const modules = code.match(/\bdata-module="[^"]+"/g) ?? [];
-    expect(modules).toEqual(['data-module="academy-today"', 'data-module="foryou-made"', 'data-module="foryou-aside"']);
+    expect(modules).toEqual(['data-module="academy-today"', 'data-module="foryou-aside"', 'data-module="foryou-made"']);
   });
   it("short reads moved to the Library ('Linked from your week'), still filled from the same pick and the open question", () => {
     expect(code).not.toContain("academy-short-read");

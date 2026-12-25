@@ -20,7 +20,7 @@ import { useLanguage } from "../../context/LanguageContext";
  * home's title stays the page's own H1; the language switch lives in Settings.
  * All tokens are sourced from index.css; no raw hex.
  */
-export default function Topbar({ pills = null }: { pills?: React.ReactNode }) {
+export default function Topbar({ pills = null, scope = null, when = null }: { pills?: React.ReactNode; scope?: React.ReactNode; when?: React.ReactNode }) {
   const { t } = useLanguage();
   return (
     <header
@@ -39,14 +39,17 @@ export default function Topbar({ pills = null }: { pills?: React.ReactNode }) {
       aria-label={t("aria.applicationTopbar")}
     >
       {/* Polish 2 Dec (AB-Now-D): the home's pills at the inline start (the white pill group);
-          the scope chip moved under the band, above the page's title (Shell). */}
-      <div className="flex min-w-0 items-center" style={{ flex: "0 1 auto" }}>
+          25 Dec: the scope chip is back in the band, before them. */}
+      <div className="flex min-w-0 items-center gap-4" style={{ flex: "none" }}>
+        {/* 25 Dec: whose screen this is, then its views: one row, nothing above the page's title. */}
+        {scope}
         {pills}
       </div>
       {/* The control band: offline → Kids Studio, at the inline end. */}
       <div className="flex min-w-0 shrink items-center gap-2.5">
         {/* W0.6: subtle offline chip — self-hides while online, RTL-safe. It
             is the control that gives up width. */}
+        {when && <div className="shell-band-when">{when}</div>}
         <div className="min-w-0 overflow-hidden" style={{ flex: "0 1 auto" }}>
           <OfflineChip />
         </div>

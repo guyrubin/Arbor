@@ -207,7 +207,7 @@ export default function WeekInstrument({ data, composition, copy, locale, footer
                   {d.isToday && data.nowHour !== null && (
                     <>
                       <i className="wk10-nowline v" style={{ insetInlineStart: pos(data.nowHour) }} />
-                      <span className="wk10-nowpill m" style={{ insetInlineStart: pos(data.nowHour) }}>{`${copy.now} ${clock(Date.now())}`}</span>
+                      <span className="wk10-nowpill m" style={{ insetInlineStart: `min(${pos(data.nowHour)}, calc(100% - 38px))` }}>{`${copy.now} ${clock(Date.now())}`}</span>
                     </>
                   )}
                   {joinOf(i) && (
@@ -238,7 +238,7 @@ export default function WeekInstrument({ data, composition, copy, locale, footer
                 <b>{dayNum(beyond.ms)}</b>
               </span>
               <span className="wk10-mstrip wk-ms wk10-beyond-t">
-                <span className="wk-pill">{`${clock(beyond.ms)} ${beyond.label}${beyond.sub ? ` · ${beyond.sub}` : ""}`}</span>
+                <span className="wk-pill">{beyond.sub ? `${beyond.label} · ${beyond.sub}` : `${clock(beyond.ms)} ${beyond.label}`}</span>
               </span>
               <span className="wk10-mlane" />
             </div>

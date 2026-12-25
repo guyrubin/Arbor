@@ -53,6 +53,13 @@ export function shelfFromQuery(v: string | null): ShelfId | null {
   return v && (SHELF_IDS as readonly string[]).includes(v) ? (v as ShelfId) : null;
 }
 
+/** The newest kept words on any shelf (the child's quotes included), for the head when no note leads. */
+function newestKeptWords(byShelf: ReturnType<typeof ownWordsByShelf>) {
+  return (Object.entries(byShelf) as [ShelfId, { id: string; text: string; at: string }[]][])
+    .flatMap(([shelf, list]) => list.map((w) => ({ ...w, shelf })))
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0] ?? null;
+}
+
 /**
  * B-LOOP-11 — the journal by shelves: the wiring behind ShelfGrid and
  * ShelfPage (both presentational). Reads the ONE read model
@@ -253,7 +260,8 @@ export default function JournalShelves({ shelf, pro = false, intakeFor = null, p
     () => (onGrid ? ownWordsByShelf(observations, behaviorLogs, keptQuotes, SHELF_IDS) : {}),
     [onGrid, observations, behaviorLogs, keptQuotes],
   );
-  const latestOwn = useMemo(() => latestOwnEntry(ownWords), [ownWords]);
+  // The parent's newest note leads; with none, the newest words kept from the child do.
+  const latestOwn = useMemo(() => latestOwnEntry(ownWords) ?? newestKeptWords(ownWords), [ownWords]);
   // P7-DESIGN fix r1 (framer ruling R5): on a shelf page the shelf's newest own
   // words (the same source as its grid tile — on Words the child's kept quote)
   // lead "On this shelf" as its first ordinary row (ShelfPage shelfEntryGroups).

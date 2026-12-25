@@ -31,6 +31,8 @@ import { journalCopy } from "../moments/journalCopy";
 import { PORTRAIT_COPY } from "./portraitCopy";
 import { Sheet } from "../ui/Sheet";
 import { Icon } from "../ui/Icon";
+import PlaceScene from "../scene/PlaceScene";
+import { DOMAIN_ART } from "../../lib/parentArt";
 import { fmtDayV10 } from "../../lib/formatDate";
 import type { BehaviorLog } from "../../types";
 import { parentWords } from "../../lib/recordCounts";
@@ -133,19 +135,14 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
           const kicker = lens === "map" ? fill(copy.mapKicker, { age: ageWords })
             : since ? fill(copy.kickerSince, { date: fmtDayMonth(since, lang) }) : copy.kickerNew;
           const header = (
-            <div className="pr-headwrap">
-              <header className="pr-head">
-                <div>
-                  <p className="kicker">{kicker}</p>
-                  <h1 className="title" id="ms-title">{(() => {
+            <PlaceScene scene="child" className="pr-scene" aside={lens === "map" && desk ? <MilestonesViewSwitch current="milestones" /> : undefined}>
+                  <p className="eyebrow">{kicker}</p>
+                  <h1 className="display-title" id="ms-title">{(() => {
                     // B-Portrait-D: "Dylan, so far" — the name upright, the rest in the display italic (English only).
                     const cut = heading.indexOf(", ");
-                    return lang === "en" && cut > 0 ? <>{heading.slice(0, cut + 1)} <em className="pr-title-em">{heading.slice(cut + 2)}</em></> : heading;
+                    return lang === "en" && cut > 0 ? <>{heading.slice(0, cut + 1)} <i>{heading.slice(cut + 2)}</i></> : heading;
                   })()}</h1>
-                </div>
-                {lens === "map" && <div className="pr-head-end"><MilestonesViewSwitch current="milestones" /></div>}
-              </header>
-            </div>
+            </PlaceScene>
           );
 
           if (lens === "map") {
@@ -154,6 +151,8 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
             return (
               <>
                 {header}
+                {/* On a phone the switch sits under the scene, so the picture keeps its own height beside the title. */}
+                {!desk && <MilestonesViewSwitch current="milestones" />}
                 {recordState}
                 <div data-module="child-milestone-map">
                   <MilestoneMapView model={model} open={openDomain} selected={selected} name={name} ageWords={ageWords} copy={copy} leaves={leaves}
@@ -210,7 +209,7 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
               {newest && (
                 <a className="pr-newest" href={`#${routeHash("development", { area: newest.leaf.domain, leaf: newest.leaf.id })}`}
                   onClick={(e) => { e.preventDefault(); openLeaf(newest.leaf); }} data-testid="portrait-newest">
-                  <span className="pr-newest-ic" aria-hidden="true"><Icon name="add" size={16} /></span>
+                  <img className="pr-newest-art" src={DOMAIN_ART[newest.leaf.domain].src} srcSet={DOMAIN_ART[newest.leaf.domain].srcSet} width={DOMAIN_ART[newest.leaf.domain].width} height={DOMAIN_ART[newest.leaf.domain].height} alt="" decoding="async" />
                   <span className="pr-newest-b">
                     <span className="pr-eyebrow">{j.phone.newest(domainShortName(newest.leaf.domain, t), fmtDayV10(newest.leaf.at, lang, now))}</span>
                     <span className="pr-newest-q" dir="auto">{t("elev.loop.ms.quoted", { text: newest.text })}</span>

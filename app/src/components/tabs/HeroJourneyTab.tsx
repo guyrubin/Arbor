@@ -1090,9 +1090,7 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
     ) : (
       <DsRoot composition={composition} className="ds-mychild stories-v10" data-testid="stories-screen" dir={he ? "rtl" : "ltr"}>
       <div className="tg-stack" style={{ gap: composition === "phone" ? 8 : 16 }}>
-        {/* The page's one h1 (the shell's pill names the tab visually; the frame's display line is a greeting). */}
-        <h1 className="sr-only">{frameCopy.storiesT}</h1>
-        {/* H19 / TOGETHER-01: the frame is the page — Tonight, three books, the banner and the rail. */}
+        {/* H19 / TOGETHER-01: the frame is the page: its scene (the one h1), three books, Tonight, the banner and the rail. */}
         <TogetherFrame tab="stories" cards={storyCards}
           aiAction={() => setStoriesSheet("own")}
           more={{ label: frameCopy.more.stories, testId: "together-more-stories", onClick: () => setStoriesSheet("more") }} />
