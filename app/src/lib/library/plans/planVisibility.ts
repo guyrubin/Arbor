@@ -61,7 +61,7 @@ export function canComposePlan(input: { patternId: PatternId; lang: BookLang; fl
   if (patternSigned(input.flags, input.patternId, input.lang)) return { ok: true, why: "signed" };
   if (input.viewer.sandbox) return { ok: true, why: "sandbox" };
   if (isOwner(input.viewer, input.owners)) return { ok: true, why: "owner" };
-  // Pilot beta (content/pilotWindow.ts, Guy 1 Dec): unsigned patterns are composable for every
+  // Bounded editorial permission (content/pilotWindow.ts): unsigned patterns are composable for every
   // pilot family until PILOT_BETA_UNTIL; `reviewed` stays false so the surface can say so.
   if (pilotBetaOpen(input.now)) return { ok: true, why: "pilot-beta" };
   return { ok: false, reason: "unsigned" };

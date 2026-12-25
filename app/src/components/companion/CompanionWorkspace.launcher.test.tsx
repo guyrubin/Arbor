@@ -65,7 +65,10 @@ const button = (label: string) => state.nodes.find(n => n.type === "button" && R
 
 beforeEach(() => { vi.clearAllMocks(); state.nodes = []; state.comps = []; state.effects = []; state.lang = "en"; state.chatInput = ""; state.activeTab = "overview"; state.topic = null; });
 
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 // H03 re-pin (Arbor 2.0, D1): the capture dock (Ask · Talk · a hard moment · Keep) became the
 // Arbor Line — one field that asks, searches and keeps, the Knows chip and the microphone. The
@@ -132,6 +135,7 @@ describe("H03 · the single global entry is the Arbor Line", () => {
   });
 
   it.each(["en", "he"] as const)("keeps the hard-moment callback on secondary pages (%s)", lang => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 1) });
     state.lang = lang;
     state.activeTab = "milestones";
     const html = render();

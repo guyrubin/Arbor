@@ -72,7 +72,7 @@ describe("buildIntakePacket — one profession's domains only", () => {
     expect(ids).not.toContain("intake-moment-m1");
     expect(ids).not.toContain("intake-moment-f1");
     expect(ids).not.toContain("intake-practice-moving");
-    // Pilot beta window (content/pilotWindow.ts): the unsigned SLP intake schema leads the packet until 1 Mar 2027.
+    // Pilot beta window (content/pilotWindow.ts): the unsigned SLP intake schema leads the packet until 3 Dec 2026 UTC.
     expect(p.sections.map((s) => s.id)).toEqual(["intake-slp-schema", "intake-seen", "intake-not-yet", "intake-moments", "intake-practice", "intake-questions"]);
   });
 

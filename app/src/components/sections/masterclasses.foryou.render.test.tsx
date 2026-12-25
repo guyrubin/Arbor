@@ -120,7 +120,7 @@ beforeEach(() => {
   harness.birthDate = new Date(Date.now() - Math.round(4.5 * 365.25) * DAY).toISOString().slice(0, 10);
   vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {}, removeItem: () => {} });
 });
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe("H22 · For you, this week: the brief keeps the pick and the open family question", () => {
   for (const locale of ["en", "he"] as const) {
@@ -284,6 +284,7 @@ describe("H22 · Your path: programs as stepping stones, counts never a grade", 
   for (const locale of ["en", "he"] as const) {
     it(`${locale}: a running program → its weeks as stones, this week ringed`, () => {
       harness.locale = locale;
+      vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 1) });
       const start = new Date(Date.now() - 15 * DAY);
       harness.programs = [{
         id: `talk-together.${localDay(start)}`, programId: "talk-together", startedAt: localDay(start), enrolledAt: start.toISOString(),

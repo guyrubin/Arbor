@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { DOMAINS } from "../../lib/domains/registry";
 import { LEARN_CARDS } from "../../learn/learnCards";
+import { LEARN_CARDS_BATCH4A } from "../../learn/learnCardsBatch4a";
+import { LEARN_CARDS_BATCH4B } from "../../learn/learnCardsBatch4b";
 import { verdictTextTokens } from "../../../scripts/capture/verdict-tokens.mjs";
 import { RECORDS_COPY, SUB_AREA_LINE, SUB_AREA_READS } from "./recordsCopy";
 
@@ -46,7 +48,8 @@ describe("Lane B1 · records copy", () => {
   });
 
   it("connects only real Learn read ids, and only to registry parts", () => {
-    const ids = new Set(LEARN_CARDS.map((c) => c.id));
+    // The registry retains IDs even while their reads are withheld at render time.
+    const ids = new Set([...LEARN_CARDS, ...LEARN_CARDS_BATCH4A, ...LEARN_CARDS_BATCH4B].map((c) => c.id));
     const parts = new Set(DOMAINS.flatMap((d) => d.subAreas));
     for (const [sub, list] of Object.entries(SUB_AREA_READS)) {
       expect(parts.has(sub), sub).toBe(true);

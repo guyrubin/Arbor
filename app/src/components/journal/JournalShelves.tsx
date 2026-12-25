@@ -7,7 +7,7 @@ import { useTimeline } from "../../hooks/useTimeline";
 import { useChildCollection } from "../../hooks/useChildCollection";
 import { useNoticeActions } from "../../hooks/useNoticeActions";
 import { goToRoute } from "../../hooks/useHashQuery";
-import { PRACTICES } from "../../content/practices";
+import { renderablePractices } from "../../content/pilotRenderable";
 import type { Milestone } from "../../types";
 import { SHELF_IDS, shelfDef, type ShelfId } from "../../lib/shelves/registry";
 import { shelfCoverage } from "../../lib/milestones/selectByShelf";
@@ -130,17 +130,18 @@ export default function JournalShelves({ shelf, pro = false, intakeFor = null, p
 
   // ── the shelf's practice (the chooser, scoped) and "Try it today" ──
   const comparisonMonths = comparisonMonthsOf(childProfile, now);
+  const practices = useMemo(() => renderablePractices(now), [now]);
   const practicePick = useMemo(
     () => (shelf ? shelfPractice({
       childId: childProfile.id,
       milestones,
       comparisonMonths,
-      practices: PRACTICES,
+      practices,
       coverage,
       today: now,
       recentPracticeIds: recentPracticeIds(actionLoop, childProfile.id, now),
     }, shelf) : null),
-    [shelf, childProfile.id, milestones, comparisonMonths, coverage, now, actionLoop],
+    [shelf, childProfile.id, milestones, comparisonMonths, coverage, now, actionLoop, practices],
   );
   const dose = useMemo(() => todayDose(actionLoop, childProfile.id, now), [actionLoop, childProfile.id, now]);
   const [pinned, setPinned] = useState<string | undefined>(() => readTodayPin(childProfile.id));
@@ -296,11 +297,11 @@ export default function JournalShelves({ shelf, pro = false, intakeFor = null, p
     const firstName = (childProfile.name || "").split(" ")[0] || "";
     for (const id of SHELF_IDS) {
       if ((coverage[id] ?? 0) > 0 && (tileWords[id] || tileNotice[id])) continue;
-      const practice = shelfTryPractice({ childId: childProfile.id, milestones, comparisonMonths, practices: PRACTICES, coverage, today: now, recentPracticeIds: recentPracticeIds(actionLoop, childProfile.id, now) }, id);
+      const practice = shelfTryPractice({ childId: childProfile.id, milestones, comparisonMonths, practices, coverage, today: now, recentPracticeIds: recentPracticeIds(actionLoop, childProfile.id, now) }, id);
       if (practice) out[id] = practiceTryTitle(practice, locale, firstName, childProfile.gender);
     }
     return out;
-  }, [onGrid, coverage, tileWords, tileNotice, childProfile.id, childProfile.name, childProfile.gender, milestones, comparisonMonths, now, actionLoop, locale]);
+  }, [onGrid, coverage, tileWords, tileNotice, childProfile.id, childProfile.name, childProfile.gender, milestones, comparisonMonths, now, actionLoop, locale, practices]);
   const openEntry = (id: string) => {
     if (id.startsWith("milestone-") && milestones.some(milestone => `milestone-${milestone.id}` === id)) {
       openNoticeDetail(childProfile.id, id.slice("milestone-".length));

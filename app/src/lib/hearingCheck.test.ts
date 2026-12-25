@@ -29,9 +29,9 @@ import { buildIntakePacket, serializeForExport, type IntakePacketInput } from ".
 import { MODEL_PROFILE_FIELDS, promptProfile } from "../ai/prompts";
 import { ACCOUNT_DEVICE_KEYS } from "./childDataSinks";
 
-// Pilot beta window (content/pilotWindow.ts, ends 1 Mar 2027): these cases pin the
-// fail-closed behaviour once it ends; pilotWindow.test.ts and pilotBeta.test.ts cover it open.
-beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2027-03-02T00:00:00Z")); });
+// Pilot beta window (content/pilotWindow.ts, ended 3 Dec 2026 UTC): these cases pin the
+// fail-closed behaviour after closure. pilotWindow.test.ts and pilotBeta.test.ts cover it open.
+beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-12-03T00:00:00Z")); });
 afterAll(() => { vi.useRealTimers(); });
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -55,7 +55,8 @@ describe("B-NEXT-01 · the pilot flag", () => {
     expect(hearingQuestionOn(store(null))).toBe(false);
     expect(hearingQuestionOn(store("0"))).toBe(false);
     expect(hearingQuestionOn(store("true"))).toBe(false);
-    expect(hearingQuestionOn(store("1"))).toBe(true);
+    expect(hearingQuestionOn(store("1"))).toBe(false);
+    expect(hearingQuestionOn(store("1"), new Date("2026-12-02T12:00:00Z"))).toBe(true);
     expect(hearingQuestionOn({ getItem: () => { throw new Error("blocked"); } })).toBe(false);
     expect(hearingQuestionOn(null)).toBe(false);
   });

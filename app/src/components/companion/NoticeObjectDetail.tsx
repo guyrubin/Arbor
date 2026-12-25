@@ -5,7 +5,7 @@ import { useChildCollection } from "../../hooks/useChildCollection";
 import { useNoticeActions } from "../../hooks/useNoticeActions";
 import { goToRoute } from "../../hooks/useHashQuery";
 import { comparisonMonthsOf } from "../../lib/age/forChild";
-import { PRACTICES } from "../../content/practices";
+import { renderablePractices } from "../../content/pilotRenderable";
 import { keepsakeDoc, keepsakeMapFromDocs, localDayKey, upsertKeepsake, type FirstKeepsake, type KeepsakeDoc, type KeepsakeDraft } from "../../lib/firstsKeepsake";
 import { fmtDay } from "../../lib/formatDate";
 import { practiceTryTitle, shelfPractice } from "../../lib/journal/shelfView";
@@ -81,7 +81,7 @@ export default function NoticeObjectDetail({ target, onClose, editEvidence = fal
   const now = useMemo(() => new Date(), [target.childId, target.milestoneId]);
   const comparisonMonths = comparisonMonthsOf(childProfile, now);
   const related = useMemo(() => shelf && active ? shelfPractice({
-    childId: childProfile.id, milestones, comparisonMonths, practices: PRACTICES,
+    childId: childProfile.id, milestones, comparisonMonths, practices: renderablePractices(now),
     today: now, coverage: shelfCoverage(observations, now), recentPracticeIds: recentPracticeIds(actionLoop, childProfile.id, now),
   }, shelf) : null, [shelf, active, childProfile.id, milestones, comparisonMonths, now, actionLoop, observations]);
   const dose = todayDose(actionLoop, childProfile.id, now);
