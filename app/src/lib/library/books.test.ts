@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { allBooks, BOOK_PLATES, DEFAULT_REVIEW_BOOK, getLibraryBook, getPlate, LIBRARY_BOOKS } from "./books";
+import { allBooks, BOOK_PLATES, DEFAULT_REVIEW_BOOK, FIXTURE_BOOKS, getAnyBook, getLibraryBook, getReviewBook, getPlate, LIBRARY_BOOKS } from "./books";
 import { abramsLongRoad } from "./books/abramsLongRoad";
 import { ART_PENDING, fiveSmoothStones, fiveSmoothStonesGeometry, GEOMETRY_FALLBACKS } from "./books/fiveSmoothStones";
 import { readFileSync as readJson, existsSync } from "node:fs";
@@ -56,7 +56,14 @@ function slots(page: Page): Slot[] {
 
 describe.each(allBooks())("book $id", (book) => {
   it("is registered under its own id", () => {
-    expect(getLibraryBook(book.id)).toBe(book);
+    expect(getReviewBook(book.id)).toBe(book);
+    expect(getAnyBook(book.id)).toBe(book);
+    if (Object.prototype.hasOwnProperty.call(FIXTURE_BOOKS, book.id)) {
+      expect(getLibraryBook(book.id)).toBeUndefined();
+    } else {
+      expect(getLibraryBook(book.id)).toBe(book);
+    }
+    expect(getReviewBook("constructor")).toBeUndefined();
     expect(getLibraryBook("no-such-book")).toBeUndefined();
     expect(getLibraryBook("constructor")).toBeUndefined();
   });

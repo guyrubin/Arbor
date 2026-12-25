@@ -1,3 +1,4 @@
+import { useMissionEscape } from "../missions/useStepFocus";
 import { moveAmongTiles } from "./tileNavigation";
 import { GameRoomIndex, ReturnToIndex, ROOM_MARK } from "./GameRoomIndex";
 import { isHorizon } from "../games/horizon/catalogue";
@@ -189,6 +190,10 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
   const pickerOpen = makeOpen || allOpen;
   const sections = makeOpen ? makers : roomSections;
   const origin = makeOpen ? FROM_MAKE : FROM_SHEET;
+  // Kid Mode captures Escape before React bubbling. Only dismiss the open
+  // picker when focus is inside it. The parent hold gate stays in charge.
+  const sheetRoot = useRef<HTMLDivElement>(null);
+  useMissionEscape(sheetRoot, () => setPicker(null));
   const sheetClose = useRef<HTMLButtonElement>(null);
   const gamesButton = useRef<HTMLButtonElement>(null);
   const makeButton = useRef<HTMLButtonElement>(null);
@@ -307,7 +312,7 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
     onKidPiecePointerDown(e);
   };
   const slots = SLOTS[Math.min(rooms.length, 5)];
-  return <section className="studio-v2 s3-home" dir={lang === "he" ? "rtl" : "ltr"} data-studio-home="" data-studio3-home="" data-s3-rail={railKind} data-s3-avatar={avatar} data-s3-evening={evening ? "" : undefined} data-s3-sheet={pickerOpen ? "open" : undefined} data-s3-entering={door?.room} onKeyDown={(event) => { if (pickerOpen && event.key === "Escape") { event.stopPropagation(); setPicker(null); } }} data-s3-young={young ? "" : undefined} data-s3-places={rooms.length} onPointerDownCapture={onHomePiecePointerDown}
+  return <section className="studio-v2 s3-home" dir={lang === "he" ? "rtl" : "ltr"} data-studio-home="" data-studio3-home="" data-s3-rail={railKind} data-s3-avatar={avatar} data-s3-evening={evening ? "" : undefined} data-s3-sheet={pickerOpen ? "open" : undefined} data-s3-entering={door?.room} data-s3-young={young ? "" : undefined} data-s3-places={rooms.length} onPointerDownCapture={onHomePiecePointerDown}
     style={door ? { ...FELT_VARS, "--door": `${Math.round(door.x)}px ${Math.round(door.y)}px` } as CSSProperties : FELT_VARS}>
     <ValleyLand evening={evening} />
     <header className="s3-home__header">
@@ -354,7 +359,7 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
       })}
     </nav>}
     <ValleyFriends childId={childProfile.id} lang={lang} />
-    {pickerOpen && <div key={picker} className="s3-sheet" id={makeOpen ? "s3-make" : "s3-all-games"} role="region" aria-label={makeOpen ? session.dock.make : copy.dock.all}>
+    {pickerOpen && <div key={picker} ref={sheetRoot} className="s3-sheet" id={makeOpen ? "s3-make" : "s3-all-games"} role="region" aria-label={makeOpen ? session.dock.make : copy.dock.all}>
       <div className="s3-sheet__head">
         <h2><DockPicture src={makeOpen ? STUDIO3_FELT.dock.make : STUDIO3_FELT.dock.games} />{makeOpen ? session.dock.make : copy.dock.all}</h2>
         <button type="button" className="s3-sheet__close" ref={sheetClose} onClick={() => setPicker(null)}><X size={22} aria-hidden="true" /><span>{copy.dock.close}</span></button>

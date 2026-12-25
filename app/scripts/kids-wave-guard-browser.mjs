@@ -35,7 +35,7 @@
  *      a turn of the phone (upright → on its side → upright): below the bar, on screen, off its spot.
  *   J. The book picture on landscape tablets (W11): at 1024 x 768 and 1180 x 820 (the tablet cell is
  *      resized) the open book's picture keeps its size and place while every piece of a repair page
- *      is put back by keyboard (Five Smooth Stones p7b, Festival p3a, EN and HE), cast whole, at
+ *      is put back by keyboard (Five Smooth Stones p7b, Festival p3a, Abram p7b, EN and HE), cast whole, at
  *      its own aspect, the words fit, and keyboard focus on a piece never scrolls the picture.
  *   K. W11 rooms: on the tablet cells the Toybox shelf toys stand on the shelf as tall as fits
  *      below the kid bar (up to their own height; never under W8's 8 %); on the phone cells every
@@ -776,10 +776,10 @@ async function checkPhoneFit(cell, record) {
  *  (storyCatalogue preview route: synthetic child, geometric hero, narration off). Self-contained. */
 async function checkTabletBookRepair(cell, record) {
   const { page, viewport } = cell;
-  // Abram's Long Road is a fixture book (not in the preview's catalogue); its HE p7b is locked by
-  // bookPageLayout.repairShift.test.ts. These pages are read in both languages here.
+  // Abram's Long Road opens only through the synthetic book review. No fixture
+  // enters the child catalogue. Exercise all four goats of p7b in EN and HE.
   // The Festival's p3a: its second flower sits at the picture's edge (focus scrolled it 3 px at 1024 x 768).
-  const READS = [['five-smooth-stones', 'p7b', 'b'], ['festival-of-many-flowers', 'p3a', 'a']];
+  const READS = [['five-smooth-stones', 'p7b', 'b'], ['festival-of-many-flowers', 'p3a', 'a'], ['abrams-long-road', 'p7b', 'b']];
   record.bookRepair = {};
   const picture = () => page.evaluate(() => {
     const art = document.querySelector('[data-book-reader] [data-book-art]');
@@ -813,7 +813,8 @@ async function checkTabletBookRepair(cell, record) {
   for (const [w, h] of [[1024, 768], [1180, 820]]) for (const [bookId, target, choice] of READS) {
     const box = `${w}x${h}`;
     await page.setViewportSize({ width: w, height: h });
-    await page.goto(`${base}/?storyCatalogue=book&id=${bookId}&lang=${viewport.lang}&gender=girl`);
+    const route = bookId === 'abrams-long-road' ? 'bookReview=abrams-long-road&cover=1' : `storyCatalogue=book&id=${bookId}`;
+    await page.goto(`${base}/?${route}&lang=${viewport.lang}&gender=girl`);
     await page.locator('[data-book-reader]').waitFor();
     await page.evaluate(() => document.fonts.ready);
     await page.locator('[data-book-open]').click();
@@ -839,6 +840,7 @@ async function checkTabletBookRepair(cell, record) {
     await page.waitForTimeout(450);
     const items = page.locator('[data-book-item]:not([data-done])');
     assert.ok(await items.count() > 0, `${cell.tag} ${box} ${bookId} ${target}: the page has pieces to put back`);
+    if (bookId === 'abrams-long-road') assert.equal(await items.count(), 4, 'All four goats are present before repair');
     const states = [await picture()];
     for (let n = 0; n < 8 && await items.count(); n++) {
       await items.first().focus();
@@ -1035,7 +1037,7 @@ const CHECK_RUNS = [
   ['H', 'Room spots on phones', checkPhoneRooms, viewport => viewport.id.startsWith('se-')],
   // W9: the smallest phone, EN and HE.
   ['I', 'Hero Band and the kid bar fit the phone', checkPhoneFit, viewport => viewport.id.startsWith('se-')],
-  // W11: the landscape tablet boxes (the tablet cell is resized), Five Smooth Stones p7b and Festival p3a, EN and HE.
+  // W11: the landscape tablet boxes (the tablet cell is resized), Five Smooth Stones p7b, Festival p3a and Abram p7b, EN and HE.
   ['J', 'Book picture on landscape tablets', checkTabletBookRepair, viewport => viewport.id.startsWith('tablet')],
   // W11 rooms: the shelf on the tablet cells, the bar's place name on the phone cells (EN and HE).
   ['K', 'Toybox shelf on tablets, place names on one line on phones', checkShelfAndBarTitle, () => true],
