@@ -1,3 +1,4 @@
+import { reportSyncError } from "../lib/syncStore";
 import { acceptTodayAction as persistAcceptedTodayAction } from "../actionLoop/accept";
 import { ACTION_LOOP_WINDOW, commitLearnStep, learnWindowReady, type LearnActionRequest } from "../actionLoop/learnAction";
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo } from "react";
@@ -573,12 +574,31 @@ function useArborState() {
     if (held || outcome === "did") {
       if (held && item.source !== "hard-moment") throw new Error("Not a hard moment");
       const { outcome: _old, ...facts } = item;
+      const { planId, phaseIdx, stepIdx } = item;
+      const linked = outcome === "did" && item.source === "plan" && planId && phaseIdx !== undefined && stepIdx !== undefined;
+      const original = linked ? actionPlans.find(p => p.id === planId)?.phases[phaseIdx]?.steps[stepIdx] : undefined;
+      // A queued action may be rejected. Update only the same, still-current step
+      // after acknowledgement. A stale or missing plan leaves the action standalone.
+      const advance = async () => {
+        if (!original || !planId || phaseIdx === undefined || stepIdx === undefined || (plansCol.remote && typeof navigator !== "undefined" && navigator.onLine === false)) return;
+        await plansCol.transact(planId, stored => {
+          const step = stored?.phases[phaseIdx]?.steps[stepIdx];
+          if (!stored || !step || routineIdOfPlan(stored) !== null || step.text !== original.text ||
+              step.completed || step.status !== original.status) return { result: false };
+          const phases = stored.phases.map((ph, i) => i !== phaseIdx ? ph : { ...ph,
+            steps: ph.steps.map((st, j) => j === stepIdx ? { ...st, completed: true, status: "done" as const } : st) });
+          return { write: { ...stored, phases }, result: true };
+        });
+      };
+      let queued = false;
+      const callbacks = options?.offline;
+      const offline = callbacks && original ? { ...callbacks,
+        onQueued: () => { queued = true; callbacks.onQueued(); },
+        onSynced: () => { callbacks.onSynced?.(); void advance().catch(() => reportSyncError("actionPlans:write", childProfile.id)); },
+      } : callbacks;
       await actionLoopCol.upsert({ ...facts, status: "completed", outcomeAt: new Date().toISOString(),
-        adultAction: held === "no" ? "unknown" : "followed", ...(held ? { held } : {}) }, options);
-      // Completing the step still advances the plan, without claiming it helped.
-      if (outcome === "did" && item.source === "plan" && item.planId && item.phaseIdx !== undefined && item.stepIdx !== undefined) {
-        setPlanStepStatus(item.planId, item.phaseIdx, item.stepIdx, "done");
-      }
+        adultAction: held === "no" ? "unknown" : "followed", ...(held ? { held } : {}) }, original ? { awaitServer: true, offline } : options);
+      if (!queued && original) await advance().catch(() => reportSyncError("actionPlans:write", childProfile.id));
       return;
     }
     if (!outcome) throw new Error("Missing answer");

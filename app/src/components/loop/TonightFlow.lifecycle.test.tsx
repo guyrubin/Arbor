@@ -1,3 +1,4 @@
+import { FAMILY_IMPACTS } from "../../actionLoop/model";
 import React from "react";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
@@ -30,7 +31,7 @@ function setup(overrides: Partial<TonightFlowProps> = {}, lang: "en" | "he" = "e
     ...overrides,
   };
   const env = {
-    React, TONIGHT_STEPS, SELF_COUNT_CHOICES, SELF_COUNT_MAX, resolveHebrewSlash, shelfLabel, routeHash, practiceText,
+    React, FAMILY_IMPACTS, TONIGHT_STEPS, SELF_COUNT_CHOICES, SELF_COUNT_MAX, resolveHebrewSlash, shelfLabel, routeHash, practiceText,
     pillBase: "button", Icon: "icon", FreeText: "free-text", ShelfGlyph: "shelf-glyph", Receipt: "receipt", NoticeCard: "notice-card",
     useLanguage: () => ({ uiLang: lang, t: (key: string, vars?: any) => translate(lang, key, vars) }),
     useState: (initial: any) => {

@@ -30,18 +30,23 @@ export function focusSignalsForNow(input: {
   }
   const topTrigger = [...patterns].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
   const completed = input.actionLoop
-    .filter((row) => row.status === "completed" && (row.outcome || row.held || row.familyImpact || row.childResponse) && Date.parse(row.outcomeAt ?? row.acceptedAt) <= end)
+    .filter((row) => row.status === "completed" && (row.outcome || row.held || row.adultAction || row.familyImpact || row.childResponse || row.triedIt) && Date.parse(row.outcomeAt ?? row.acceptedAt) <= end)
     .sort((a, b) => (b.outcomeAt ?? b.acceptedAt).localeCompare(a.outcomeAt ?? a.acceptedAt))[0];
+  // A new report supersedes an older rating even if no efficacy was reported.
+  const rating = completed && !completed.held && !completed.familyImpact && !completed.childResponse && !completed.triedIt &&
+    (!completed.adultAction || (completed.adultAction === "skipped" && completed.outcome === "not_today"))
+    ? completed.outcome : undefined;
   const stamps = [
     ...moments.map((row) => row.timestamp),
     ...input.playLogs.filter((row) => inWindow(row.timestamp)).map((row) => row.timestamp),
     ...input.milestones.filter((row) => row.checked && inWindow(row.observationUpdatedAt)).map((row) => row.observationUpdatedAt),
-    ...input.actionLoop.filter((row) => inWindow(row.outcomeAt)).map((row) => row.outcomeAt),
+    ...input.actionLoop.map(row => row.outcomeAt ?? (row.status === "completed" && (row.adultAction || row.triedIt || row.familyImpact || row.childResponse || row.held)
+      ? row.acceptedAt : undefined)).filter(inWindow),
   ].map((raw) => Date.parse(raw ?? "")).filter(Number.isFinite);
   return {
     count: moments.length + input.playLogs.filter((row) => inWindow(row.timestamp)).length + input.milestones.filter((row) => row.checked && inWindow(row.observationUpdatedAt)).length,
     topTrigger,
-    ...(completed?.outcome && !completed.held && !completed.familyImpact && completed.childResponse !== "harder" ? { lastActionRecommendation: completed.recommendation, lastActionOutcome: completed.outcome } : {}),
+    ...(completed && rating ? { lastActionRecommendation: completed.recommendation, lastActionOutcome: rating } : {}),
     ...(stamps.length ? { latestAt: Math.max(...stamps) } : {}),
   };
 }

@@ -218,8 +218,12 @@ export const projectAcceptedActions = (rows: readonly unknown[]): CompanionActio
       else if (r.held === "yes" || r.held === "no") action.adultAction = r.held === "yes" ? "followed" : "unknown";
       if (r.childResponse === "calmer" || r.childResponse === "same" || r.childResponse === "harder") action.childResponse = r.childResponse;
       if (r.familyImpact === "easier" || r.familyImpact === "same" || r.familyImpact === "harder" || r.familyImpact === "unsure") action.familyImpact = r.familyImpact;
+      else if (r.triedIt === "easier" || r.triedIt === "same" || r.triedIt === "harder") action.familyImpact = r.triedIt;
+      if (!action.adultAction && r.triedIt === "did") action.adultAction = "followed";
     }
-    if (r.status === "completed" && !r.held && !r.familyImpact && typeof r.outcome === "string" && OUTCOMES.has(r.outcome)) {
+    if (r.status === "completed" && !r.held && !action.familyImpact && !action.childResponse &&
+        (!action.adultAction || (action.adultAction === "skipped" && r.outcome === "not_today")) &&
+        typeof r.outcome === "string" && OUTCOMES.has(r.outcome)) {
       action.outcome = r.outcome as CompanionAction["outcome"];
     }
     out.push(action);
@@ -359,13 +363,13 @@ export const projectJournal = (input: {
       ? asPractice(pinned, "pending")
       : null;
   const nightAnswers: JournalNightAnswer[] = rows
-    .filter((r) => r.outcome || r.whatHappened)
+    .filter((r) => r.familyImpact || r.outcome || r.whatHappened)
     .sort((a, b) => b.id.localeCompare(a.id))
     .slice(0, MAX_NIGHT_ANSWERS)
     .map((r) => ({
       date: r.id.slice(prefix.length),
       practice: PRACTICE_BY_ID.get(r.practiceId)!.say.en,
-      ...(r.outcome ? { practiceOutcome: r.outcome } : {}),
+      ...(r.familyImpact ? { familyImpact: r.familyImpact } : r.outcome ? { practiceOutcome: r.outcome } : {}),
       ...(r.whatHappened ? { whatHappened: r.whatHappened } : {}),
     }));
   return { shelfCoverage, nextMilestones, candidates, restedShelves, practice, nightAnswers };
@@ -519,7 +523,8 @@ export const lastRatedAction = (actions: readonly CompanionAction[]): CompanionA
 {
   for (const action of actions) {
     if (action.status !== "completed") continue;
-    if (action.familyImpact || action.childResponse || action.adultAction) return null;
+    if (action.familyImpact || action.childResponse) return null;
+    if (action.adultAction && !(action.adultAction === "skipped" && action.outcome === "not_today")) return null;
     if (action.outcome) return action;
   }
   return null;

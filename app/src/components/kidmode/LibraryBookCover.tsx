@@ -50,6 +50,10 @@ export function LibraryBookCover({ childId, entry }: { childId: string; entry: L
   const own = entry.stock ? null : coverHeroPose(entry);
   const pose = own?.pose ?? null;
   const poseFile = own?.rel ?? null;
+  // A corrected manifest can change or remove the pose while retaining its
+  // book, sheet and print IDs. Do not paint the preceding pose for one commit
+  // while waiting for the fetch effect to clear its previous result.
+  const spriteScope = JSON.stringify([scope, poseFile]);
   const [sprite, setSprite] = useState<ScopedBookCoverPrint | null>(null);
   useEffect(() => {
     let live = true;
@@ -61,7 +65,7 @@ export function LibraryBookCover({ childId, entry }: { childId: string; entry: L
           if (!blob) return;
           const u = URL.createObjectURL(blob);
           url = u;
-          if (live) setSprite({ scope, url: u });
+          if (live) setSprite({ scope: spriteScope, url: u });
           else URL.revokeObjectURL(u);
         })
         .catch(() => { if (live) setSprite(null); });
@@ -70,7 +74,7 @@ export function LibraryBookCover({ childId, entry }: { childId: string; entry: L
       live = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [owner, childId, entry.doc, scope, poseFile]);
+  }, [owner, childId, entry.doc, spriteScope, poseFile]);
   const plate = bookPlatesFor(entry.book)[cover.plateId];
   const win = useMemo(
     () => pageWindowFractions(cover, {
@@ -86,7 +90,7 @@ export function LibraryBookCover({ childId, entry }: { childId: string; entry: L
   if (printed) return <img key={printed} src={printed} onError={() => setPrint(current => current?.url === printed ? null : current)} alt="" aria-hidden="true" draggable={false} decoding="async" data-library-book-cover={entry.book.id} data-cover-hero="own-print" style={{ position: "absolute", inset: 0, inlineSize: "100%", blockSize: "100%", objectFit: "cover" }} />;
   const plateSrc = plateSrcs[0] ?? null;
   if (!plateSrc) return null;
-  return <CoverWindow key={scope} bookId={entry.book.id} plateSrc={plateSrc} heroSrc={entry.stock ? null : visibleBookCoverPrint(sprite, scope)} win={win} propsArt={entry.stock ? cover.overlays : undefined} />;
+  return <CoverWindow key={scope} bookId={entry.book.id} plateSrc={plateSrc} heroSrc={entry.stock ? null : visibleBookCoverPrint(sprite, spriteScope)} win={win} propsArt={entry.stock ? cover.overlays : undefined} />;
 }
 
 /** The child's own cover pose in their approved book sheet: the file (under

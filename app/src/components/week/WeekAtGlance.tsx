@@ -93,7 +93,7 @@ function WeekPage({ fw, phone, range, setRange }: { fw: FamilyWeek; phone: boole
   // Only the current child's confirmed ledger. No sibling rollup or inferred benefit.
   const reports = actionLoopConfirmed ? (actionLoop ?? []).filter(row => {
     const time = Date.parse(row.outcomeAt ?? row.acceptedAt);
-    return row.status === "completed" && (row.held || row.familyImpact || row.childResponse)
+    return row.status === "completed" && (row.held || row.adultAction || row.familyImpact || row.childResponse || row.triedIt)
       && time >= from.getTime() && time <= now.getTime();
   }) : [];
   const profileCtx = useProfileOptional();
@@ -367,6 +367,7 @@ function WeekPage({ fw, phone, range, setRange }: { fw: FamilyWeek; phone: boole
           const he = lang === "he";
           return <div key={row.id} className="mt-3">
             <b>{shortDay(Date.parse(row.outcomeAt ?? row.acceptedAt), lang)}</b> · <bdi>{row.recommendation}</bdi>
+            {adult === "unknown" && row.triedIt === "did" && <p>{he ? "ניסיתם את הפעילות." : "You tried the activity."}</p>}
             {adult !== "unknown" && <p>{(he ? { followed: "פעלתם לפי התוכנית", adapted: "שיניתם את הצעד", skipped: "דילגתם" } :
               { followed: "You followed the plan.", adapted: "You adapted it.", skipped: "You skipped it." })[adult]}</p>}
             {child !== "unknown" && <p>{(he ? { calmer: "התגובה הייתה רגועה יותר", same: "התגובה לא השתנתה", harder: "היה קשה יותר לילד או לילדה" } :
