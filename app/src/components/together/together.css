@@ -348,3 +348,20 @@
 /* Stories › Worth knowing (N-Stories-D/M): the shared Now card, at the rail's size. */
 .ds .tg-know .nw-know, .ds .tg-know .nw-know.m { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border-radius: 18px; }   /* no art here: one column (the .m grid keeps a column for art) */
 .ds .tg-know .nw-know .lead { font-size: var(--fs-lede, 17px); line-height: 1.3; }
+
+/* 25 Dec: the ready-made catalog browses by picture. On the desk each routine is a tile with its form
+   on top; on the phone a row with the form at its start. The form stands on its area's soft ground. */
+.ds .dm-c .face, .ds .dm-x .face { position: relative; }
+.ds .dm-c .face img, .ds .dm-x .face img { position: absolute; inset: 0; display: block; inline-size: 100%; block-size: 100%; max-inline-size: none; object-fit: contain; }
+.ds .tg-stack:not(.dm-pm) > .tgb .dm-c { display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 0 0 12px; border-radius: 18px; background: var(--card); }
+.ds .tg-stack:not(.dm-pm) > .tgb .dm-c .face { inline-size: 100%; block-size: 120px; border-radius: 18px 18px 0 0; margin-block-end: 9px; align-self: stretch; }
+.ds .tg-stack:not(.dm-pm) > .tgb .dm-c > :not(.face) { margin-inline: 14px; }
+.ds .tg-stack:not(.dm-pm) > .tgb .dm-c .go { margin-block-start: auto; }
+.ds .tg-stack:not(.dm-pm) > .tgb button.dm-c:hover { background: var(--tint); }
+.ds .dm-pm .dm-c { grid-template-columns: 64px minmax(0, 1fr) auto; padding: 6px 12px 6px 6px; padding-inline: 6px 12px; }
+.ds .dm-pm .dm-c .face { inline-size: 64px; block-size: 64px; border-radius: 12px; }
+.ds .dm-pm .dm-c .nm { grid-column: 2 / -1; }
+.ds .dm-pm .dm-c .tg-steps { grid-column: 3; grid-row: 2; justify-self: end; padding: 0; }
+.ds .dm-pm .dm-c .go { grid-column: 2 / -1; grid-row: 3; justify-self: start; }
+/* Four routines in a band stand in one row on the desk, never three and an orphan. */
+.ds .tg-stack:not(.dm-pm) > .tgb .tgg:has(> li:nth-child(4):last-child):not(:has(> .wide)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }

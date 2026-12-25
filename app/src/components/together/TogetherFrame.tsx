@@ -31,18 +31,25 @@ import { KID_ORIGINS } from "../../lib/weekGlance";
 import type { LookBackRow } from "../companion/hour/lookBackModel";
 import { TOGETHER_FRAME_COPY, type TogetherFrameCopy } from "./togetherFrameCopy";
 import { isolate } from "../../lib/i18n";
-import { placeTonight, practiceDayKeys, routineMinutes, routineOwner, storyReadToday, tonightRoutines, weekStrip, type TogetherTab } from "./togetherFrameModel";
+import { placeTonight, practiceDayKeys, routineMinutes, routineOwner, storyReadToday, TOGETHER_TAB_ROUTE, TOGETHER_TABS, tonightRoutines, weekStrip, type TogetherTab } from "./togetherFrameModel";
+import { cardForms, TAB_FORM } from "./togetherArt";
+import type { ParentArt } from "../../lib/parentArt";
+import { domainInk, domainSoft } from "../../lib/domains/visuals";
+import PlaceScene from "../scene/PlaceScene";
 import "./togetherFrame.css";
 
 /* ════════════════════════════════════════════════════════════════════════════
-   H19 (Arbor 2.0, AB-Together-D) — the Together frame, first on every
-   Together page (Routines · Play · Stories · Programs).
+   H19 (Arbor 2.0, AB-Together-D), recomposed 25 Dec as an invitation — the
+   Together frame, the whole of every Together page (Routines · Play · Stories
+   · Programs).
 
-   1. Tonight: the evening's routines, the bedtime story and a program's step,
-      in order, with ONE button (the first thing not done yet).
-   2. The tab's cards: each names its areas, counts what the family did and
-      offers one action (the page passes its own cards; this frame draws them).
-   3. The rail: the last seven days (dots only on days something happened, four
+   1. The place scene with the page's h1, and over its lower edge the LEAD
+      card: one thing to do together now, with its picture and the page's one
+      filled button. The tab's other cards sit beside it as picture tiles:
+      each names its areas, counts what the family did and offers one action.
+   2. Tonight: the evening's routines, the bedtime story and a program's step,
+      in order, with one quiet button (the first thing not done yet).
+   3. The rail (on the phone the first two fold into one line): the last seven days (dots only on days something happened, four
       totals, "nothing here measures …"), who runs what from the family
       assistant, and the Kids Studio hand-over (the second door to the sheet).
    Nothing here is a verdict about the child: every number is an adult's tap.
@@ -54,7 +61,10 @@ export interface TogetherCard {
   meta: string;
   title: string;
   desc?: string;
+  /** A real cover (a story's own picture); it wins over the form. */
   art?: string;
+  /** The card's own Living Form; without it the frame draws the form of its first area. */
+  form?: ParentArt;
   /** What the family did, in words with numerals ("Ticked on 5 days this week"). */
   count: string;
   /** Optional steps drawn as chips (ticked today or not). */
@@ -104,12 +114,14 @@ export function useRoutineBoard(lang: "en" | "he") {
   return { open, node };
 }
 
-export default function TogetherFrame({ tab, cards, aiAction, lede, more }: {
+export default function TogetherFrame({ tab, cards, aiAction, lede, more, children }: {
   tab: TogetherTab; cards: TogetherCard[]; aiAction?: () => void;
   /** Overrides the tab's lede (Routines before any routine is started: the cards are ready-made). */
   lede?: string;
   /** TOGETHER-01: the one link after the lede into the tab's sheet (the rest of the tab lives there). */
   more?: { label: string; onClick: () => void; testId?: string };
+  /** The rest of this tab on the page itself (Routines' catalog), between the cards and the doors to the other views. */
+  children?: React.ReactNode;
 }) {
   const { childProfile, actionPlans = [], playLogs = [], actionLoop, setActiveTab, seedCoach } = useArbor();
   const { t, uiLang } = useLanguage();
@@ -203,16 +215,19 @@ export default function TogetherFrame({ tab, cards, aiAction, lede, more }: {
     ? { t: c.aiLookBack.t, d: c.aiLookBack.d(lookBack.subject, lookBack.feel), b: c.aiLookBack.b, prompt: c.aiLookBack.prompt(lookBack.subject, lookBack.feel) }
     : withName(c.ai[tab], name || (lang === "he" ? "הילד" : "your child"));
   const dir = lang === "he" ? "rtl" : "ltr";
+  const forms = cardForms(cards);
   const cardsNode = (
     <div className="tgf-main">
-      <p className="tgf-lede" dir={dir}>{ledeText}{more && <>{" "}<button type="button" className="tgf-more" data-testid={more.testId ?? "together-more"} aria-haspopup="dialog" onClick={more.onClick}>{more.label}<Icon name="chevron_right" size={15} className="rtl:-scale-x-100" /></button></>}</p>
       {cards.length === 0 ? (
         <p className="tgf-empty" data-testid="together-cards-empty">{c.emptyCards[tab]}</p>
       ) : (
         <ul className="tgf-cards" aria-label={c.cardsLabel(tabName)} data-testid="together-cards">
-          {cards.map((card) => <CardView key={card.key} card={card} t={t} areas={c.areas} dir={dir} />)}
+          {cards.map((card, i) => <CardView key={card.key} card={card} form={forms[i]} lead={i === 0} t={t} areas={c.areas} dir={dir} />)}
         </ul>
       )}
+      {/* What this view is, on the phone (the desk reads it on the scene), then the one link to the rest of it. */}
+      {(phone || more) && <p className="tgf-lede tgf-after" dir={dir}>{phone && ledeText}{more && <>{" "}<button type="button" className="tgf-more" data-testid={more.testId ?? "together-more"} aria-haspopup="dialog" onClick={more.onClick}>{more.label}<Icon name="chevron_right" size={15} className="rtl:-scale-x-100" /></button></>}</p>}
+      {tonight}
       {/* TOGETHER-06/07: the banner's words are the interface's (dir from the UI language); its one button is filled violet. */}
       <div className="tgf-ai" data-testid="together-ai" data-lookback={lookBack ? lookBack.feel : undefined}>
         <span className="ic" aria-hidden="true"><Icon name="auto_awesome" size={18} /></span>
@@ -222,26 +237,60 @@ export default function TogetherFrame({ tab, cards, aiAction, lede, more }: {
     </div>
   );
 
-  const rail = (
-    <aside className="tgf-rail" aria-label={c.tabs}>
+  // The three other views of the place, as pictures: the way on once this one is read.
+  const ways = (
+    <nav className="tgf-ways" aria-labelledby="tgf-ways-h" data-testid="together-ways">
+      <h2 className="tgf-eyebrow" id="tgf-ways-h">{c.ways}</h2>
+      <ul>
+        {TOGETHER_TABS.filter((other) => other !== tab).map((other) => (
+          <li key={other}>
+            <button type="button" className="tgf-way" data-way={other} onClick={() => setActiveTab(TOGETHER_TAB_ROUTE[other])}>
+              <span className="tgf-way-art" data-art aria-hidden="true"><img src={TAB_FORM[other].src} srcSet={TAB_FORM[other].srcSet} width={TAB_FORM[other].width} height={TAB_FORM[other].height} alt="" loading="lazy" decoding="async" /></span>
+              <b>{{ routines: c.routinesT, play: c.playT, stories: c.storiesT, programs: c.programsT }[other]}</b>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+
+  const weekAndWho = (
+    <>
       <WeekPanel c={c} lang={lang} name={name} now={now} plans={actionPlans} runs={runs} playLogs={playLogs} programs={programs.map((m) => ({ key: m.programId, label: m.name, days: practiceDays }))} title={title} />
       <WhoPanel c={c} lang={lang} plan={planDates} family={family} onOpen={() => setActiveTab("family-plan")} />
-      <KidsPanel c={c} lang={lang} name={name} />
-    </aside>
+    </>
+  );
+  const rail = (
+    <div role="complementary" className="tgf-rail" aria-label={c.tabs}>
+      {phone ? (
+        <details className="tgf-fold" data-testid="together-fold">
+          <summary><span><b>{c.week}</b><span>{c.who}</span></span><Icon name="expand_more" size={20} className="tgf-fold-chev" /></summary>
+          {weekAndWho}
+        </details>
+      ) : weekAndWho}
+      {phone ? (
+        <details className="tgf-fold" data-testid="together-kids-fold">
+          <summary><span><b>{c.kidsTitle(name)}</b><span>{c.kids}</span></span><Icon name="expand_more" size={20} className="tgf-fold-chev" /></summary>
+          <KidsPanel c={c} lang={lang} name={name} />
+        </details>
+      ) : <KidsPanel c={c} lang={lang} name={name} />}
+    </div>
   );
 
   return (
     <section className={`tgf${phone ? " m" : ""}`} data-module="together-tonight" data-testid="together-frame" data-tab={tab} dir={lang === "he" ? "rtl" : "ltr"}>
-      <div className="tgf-head">
+      <PlaceScene scene="together" lap className="tgf-scene">
         {/* The shell's header already names the day on desk; the phone header names the place, so the day shows here only. */}
-        {phone && <span className="tgf-eyebrow" data-testid="together-day">{new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-GB", { weekday: "long", day: "numeric", month: "long" }).format(now)}</span>}
-        <p className="tgf-disp">{c.dispLead} <i>{c.dispTail}</i></p>
-      </div>
-      {tonight}
+        {phone && <span className="eyebrow" data-testid="together-day">{new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-GB", { weekday: "long", day: "numeric", month: "long" }).format(now)}</span>}
+        <h1 className="display-title">{c.dispLead} <i>{c.dispTail[tab]}</i></h1>
+        {!phone && <p className="tgf-lede" dir={dir}>{ledeText}</p>}
+      </PlaceScene>
       <div className="tgf-body">
         {cardsNode}
         {rail}
       </div>
+      {children && <div className="tgf-more-of">{children}</div>}
+      {ways}
       {board.node}
     </section>
   );
@@ -283,14 +332,19 @@ function lastStoryTitle(runs: readonly HeroJourneyRun[]): string | null {
   return best?.title || null;
 }
 
-export function CardView({ card, t, areas, dir }: { card: TogetherCard; t: (k: string) => string; areas: TogetherFrameCopy["areas"]; dir: "rtl" | "ltr" }) {
+export function CardView({ card, form, lead = false, t, areas, dir }: { card: TogetherCard; form?: ParentArt; lead?: boolean; t: (k: string) => string; areas: TogetherFrameCopy["areas"]; dir: "rtl" | "ltr" }) {
   const steps = card.steps ?? [];
   const ticked = steps.filter((s) => s.done).length;
   return (
-    <li className={`tgf-card${card.action.done ? " is-done" : ""}`} data-card={card.key}>
-      {card.art && <img src={card.art} alt="" className="tgf-card-art" loading="lazy" decoding="async" />}
+    <li className={`tgf-card ${lead ? "is-lead" : "is-tile"}${card.tick ? " has-tick" : ""}${card.action.done ? " is-done" : ""}`} data-card={card.key}>
+      {card.art
+        ? <img src={card.art} alt="" className="tgf-card-art" loading="lazy" decoding="async" />
+        : form && <span className="tgf-card-art is-form" data-art aria-hidden="true" style={{ background: domainSoft(card.areas[0] ?? "family") }}>
+          <img src={form.src} srcSet={form.srcSet} width={form.width} height={form.height} alt="" loading={lead ? undefined : "lazy"} decoding="async" />
+        </span>}
+      <div className="tgf-card-body">
       <div className="tgf-card-top">
-        {card.areas.map((a) => <span key={a} className="tgf-area" title={domainName(a, t)}>{areas[a]}</span>)}
+        {card.areas.map((a) => <span key={a} className="tgf-area" style={{ background: domainSoft(a), color: domainInk(a) }} title={domainName(a, t)}>{areas[a]}</span>)}
         <span className="tgf-meta">{card.meta}</span>
       </div>
       <h3 className="tgf-card-title" dir="auto">{card.title}</h3>
@@ -331,6 +385,7 @@ export function CardView({ card, t, areas, dir }: { card: TogetherCard; t: (k: s
           {card.action.done && <Icon name="check" size={15} />}{card.action.label}
         </button>
       </div>
+      </div>
     </li>
   );
 }
@@ -343,7 +398,8 @@ function WeekPanel({ c, lang, name, now, plans, runs, playLogs, programs, title 
   const observations = useObservations();
   const kidPlays = useMemo(() => observations.filter((o) => KID_ORIGINS.has(o.origin)).map((o) => ({ at: o.at })), [observations]);
   const strip = weekStrip({ now, plans, routineTitle: title, runs, playLogs, kidPlays, programs, labels: { stories: c.storiesRow, play: c.playRow } });
-  const wd = new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-GB", { weekday: "short" });
+  // Hebrew's short day is two words ("יום א׳") and breaks unevenly in a narrow column; its letter alone reads as the day.
+  const wd = new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-GB", { weekday: lang === "he" ? "narrow" : "short" });
   const dm = new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-GB", { weekday: "short", day: "numeric" });
   const totals = strip.totals;
   return (

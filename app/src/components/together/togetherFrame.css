@@ -1,75 +1,95 @@
-/* H19 (Arbor 2.0) — the Together frame, ported from AB-Together-D (Tonight band, three cards, the rail).
-   Tokens only; the board's navy is --k-date, its violet action --k-step. */
+/* H19 (Arbor 2.0) — the Together frame, recomposed 25 Dec: the place scene, the lead card over its
+   edge, the other cards as picture tiles, Tonight, then the rail. Tokens only. One filled button per
+   page (.is-lead .tgf-act, sapphire); every other action is a tint. */
 
 .ds .tgf{display:flex;flex-direction:column;gap:18px;min-width:0;color:var(--ink);container-type:inline-size;container-name:tgf}
-.ds .tgf-head{display:flex;flex-direction:column;gap:4px}
-.ds .tgf-disp{margin:0;font-family:var(--font-display);font-weight:500;font-size:var(--fs-h1, 52px);line-height:1.02;letter-spacing:-.02em;color:var(--ink)}
-.ds .tgf-disp i{font-style:italic;font-weight:400}
-.ds .tgf.m .tgf-disp{font-size:var(--fs-h2, 32px)}
 .ds .tgf-eyebrow{margin:0;font-family:var(--font-sans) !important;font-size:var(--fs-cap, 12px);font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
 .ds .tgf-small{margin:0;font-size:var(--fs-sm, 13px);line-height:1.45;color:var(--ink-soft)}
 
-/* 1 · Tonight */
-.ds .tgf-tonight{display:flex;gap:14px;align-items:stretch;padding:16px 18px;border-radius:26px;background:var(--k-date);color:var(--card);box-shadow:var(--shadow-tile)}
-.ds .tgf-tonight-main{display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}
+/* 1 · Tonight: a light card; the items sit on a well, each with its own glyph. */
+.ds .tgf-tonight{display:flex;flex-direction:column;gap:12px;align-items:stretch;padding:18px 20px;border-radius:var(--r-tile, 22px);background:var(--card);color:var(--ink);box-shadow:var(--shadow-tile)}
+.ds .tgf-tonight-main{display:flex;flex-direction:column;gap:10px;flex:1;min-width:0}
 .ds .tgf-tonight-head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
-.ds .tgf-tonight-head .tgf-eyebrow{color:color-mix(in srgb, var(--card) 70%, var(--k-date))}
-.ds .tgf-tonight-title{margin:0;font-family:var(--font-display);font-size:var(--fs-lede, 17px);font-weight:500;line-height:1.2;color:var(--card)}
-.ds .tgf-line{list-style:none;margin:0;display:flex;gap:6px;padding:8px;border-radius:16px;background:color-mix(in srgb, var(--card) 8%, transparent);min-width:0}
-.ds .tgf-seg{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:color-mix(in srgb, var(--k-step) 60%, var(--k-date));box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--card) 18%, transparent);overflow:hidden}
-.ds .tgf-seg.moment{background:color-mix(in srgb, var(--k-moment) 65%, var(--k-date))}
-.ds .tgf-seg.date{background:color-mix(in srgb, var(--k-kid) 65%, var(--k-date))}
-.ds .tgf-seg.done{background:color-mix(in srgb, var(--k-plan) 70%, var(--k-date))}
-.ds .tgf-seg .ic{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:10px;background:color-mix(in srgb, var(--card) 18%, transparent);color:var(--card)}
+.ds .tgf-tonight-title{margin:0;font-family:var(--font-display);font-size:var(--fs-lede, 17px);font-weight:500;line-height:1.2;color:var(--ink)}
+.ds .tgf-line{list-style:none;margin:0;padding:0;display:flex;gap:8px;min-width:0}
+.ds .tgf-seg{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;background:var(--tint);color:var(--ink);overflow:hidden}
+.ds .tgf-seg.done{background:var(--k-plan-w)}
+.ds .tgf-seg .ic{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:10px;background:var(--card);color:var(--sapphire-deep)}
+.ds .tgf-seg.done .ic{color:var(--k-plan-i)}
 .ds .tgf-seg .tx{min-width:0;display:flex;flex-direction:column}
 .ds .tgf-seg .tx b{font-size:var(--fs-sm, 13px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ds .tgf-seg .tx span{font-size:var(--fs-cap, 12px);color:color-mix(in srgb, var(--card) 86%, var(--k-date));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds .tgf-seg .tx span{font-size:var(--fs-cap, 12px);color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* TOGETHER-02: on desk the items sit on an evening track by their minutes; the hour ticks run under it. */
-.ds .tgf-line.tgf-track{position:relative;display:block;height:64px;padding:0;background:color-mix(in srgb, var(--card) 7%, transparent)}
-.ds .tgf-track .tgf-seg{position:absolute;top:8px;bottom:8px;padding:0 10px;min-width:44px}
-.ds .tgf-track .tgf-seg.plan{background:color-mix(in srgb, var(--k-step) 55%, var(--k-date))}
-.ds .tgf-track .tgf-seg.moment{background:color-mix(in srgb, var(--k-kid) 60%, var(--k-date))}
-.ds .tgf-track .tgf-seg.date{background:color-mix(in srgb, var(--sapphire) 60%, var(--k-date))}
-.ds .tgf-track .tgf-seg.done{background:color-mix(in srgb, var(--k-plan) 70%, var(--k-date))}
+.ds .tgf-line.tgf-track{position:relative;display:block;height:64px;border-radius:18px;background:var(--well)}
+.ds .tgf-track .tgf-seg{position:absolute;top:6px;bottom:6px;padding:0 10px;min-width:44px;background:var(--card);box-shadow:var(--shadow-tile)}
+.ds .tgf-track .tgf-seg .ic{background:var(--tint)}
+.ds .tgf-track .tgf-seg.done{background:var(--k-plan-w)}
+.ds .tgf-track .tgf-seg.done .ic{background:var(--card)}
 .ds .tgf-axis{position:relative;height:14px}
-.ds .tgf-axis span{position:absolute;top:0;transform:translateX(-50%);font-size:var(--fs-cap, 12px);font-weight:600;line-height:14px;color:color-mix(in srgb, var(--card) 62%, var(--k-date));font-variant-numeric:tabular-nums}
+.ds .tgf-axis span{position:absolute;top:0;transform:translateX(-50%);font-size:var(--fs-cap, 12px);font-weight:600;line-height:14px;color:var(--muted);font-variant-numeric:tabular-nums}
 .ds .tgf-axis span.last{transform:translateX(-100%)}
 .ds .tgf[dir="rtl"] .tgf-axis span{transform:translateX(50%)}
 .ds .tgf[dir="rtl"] .tgf-axis span.last{transform:translateX(100%)}
-.ds .tgf-tonight-go{flex:none;align-self:center;display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:44px;max-width:240px;padding:12px 16px;border-radius:18px;border:0;background:var(--card);color:var(--k-date);cursor:pointer;text-align:start;font:inherit}
-.ds .tgf-tonight-go b{font-size:var(--fs-body, 15px);line-height:1.25}
-.ds .tgf-tonight-go span{font-size:var(--fs-cap, 12px);color:var(--ink-soft)}
-.ds .tgf-tonight-go:focus-visible,.ds .tgf-act:focus-visible,.ds .tgf-kids-go:focus-visible,.ds .tgf-link:focus-visible{outline:3px solid var(--focus, var(--sapphire-bright));outline-offset:2px;box-shadow:0 0 0 6px var(--focus-halo, transparent)}
+.ds .tgf-tonight-go{align-self:flex-start;display:inline-flex;flex-wrap:wrap;align-items:baseline;align-content:center;gap:2px 10px;min-height:44px;padding:10px 16px;border-radius:18px;border:0;background:var(--tint);color:var(--sapphire-deep);cursor:pointer;text-align:start;font:inherit}
+.ds .tgf-tonight-go:hover,.ds .tgf-act:hover,.ds .tgf-ai-go:hover{background:var(--tint-2)}
+.ds .tgf-tonight-go b{font-size:var(--fs-sm, 13px);line-height:1.3}
+.ds .tgf-tonight-go span{font-size:var(--fs-cap, 12px);line-height:1.35;color:var(--ink-soft)}
+.ds .tgf-tonight-go:focus-visible,.ds .tgf-act:focus-visible,.ds .tgf-kids-go:focus-visible,.ds .tgf-link:focus-visible,.ds .tgf-way:focus-visible,.ds .tgf-fold summary:focus-visible{outline:3px solid var(--focus, var(--sapphire-bright));outline-offset:2px;box-shadow:0 0 0 6px var(--focus-halo, transparent)}
 
 /* 2 · the tab's cards and the rail */
-.ds .tgf-body{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:24px;align-items:start}
+.ds .tgf-body{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+/* The page's first row rests over the scene's lower edge: the lead card and the rail together. */
+.ds .tgf .place-scene.has-lap{margin-block-end:-62px;padding-block-end:76px;justify-content:center}
+.ds .tgf-body{position:relative;z-index:1;margin-inline:20px}
+/* On the phone the title takes two lines as it reads: the place, then the invitation. */
+.ds .tgf.m .tgf-scene .display-title i{display:block}
+.ds .tgf-scene .tgf-lede{margin-block-start:8px;max-inline-size:46ch}
 .ds .tgf-main{display:flex;flex-direction:column;gap:14px;min-width:0}
 .ds .tgf-lede{margin:0;font-size:var(--fs-body, 15px);line-height:1.5;color:var(--ink-soft)}
 .ds .tgf-empty{margin:0;padding:16px 18px;border-radius:20px;background:var(--card);box-shadow:var(--shadow-tile);font-size:var(--fs-body, 15px);color:var(--ink-soft)}
-.ds .tgf-cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.ds .tgf-card{display:flex;flex-direction:column;gap:10px;padding:18px 20px;border-radius:22px;background:var(--card);box-shadow:var(--shadow-tile);min-width:0}
-.ds .tgf-card.is-done{box-shadow:inset 0 0 0 2px var(--k-plan),var(--shadow-tile)}
-.ds .tgf-card-art{display:block;width:100%;height:120px;object-fit:cover;border-radius:16px}
+.ds .tgf-cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ds .tgf-card{position:relative;display:flex;flex-direction:column;border-radius:var(--r-tile, 22px);background:var(--card);box-shadow:var(--shadow-tile);min-width:0;overflow:hidden}
+.ds .tgf-card-body{display:flex;flex-direction:column;gap:8px;flex:1;min-width:0;padding:16px 18px 18px}
+.ds .tgf-card-art{display:block;width:100%;height:128px;flex:none;object-fit:cover}
+.ds .tgf-card-art.is-form{position:relative;overflow:hidden}
+.ds .tgf-card-art.is-form img{position:absolute;inset:-9% 0;display:block;width:100%;height:118%;max-width:none;object-fit:contain;transition:transform var(--t-keep, 280ms) var(--ease-out, ease-out)}
+/* The lead: one thing to do now. Its picture stands beside the words and its button is the page's one filled button. */
+.ds .tgf-card.is-lead{grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,40%);border-radius:var(--r-focus, 28px);box-shadow:var(--arbor-shadow-primary)}
+.ds .is-lead .tgf-card-art{grid-column:2;grid-row:1;height:100%;min-height:236px}
+.ds .is-lead .tgf-card-art.is-form img{inset:0;height:100%;max-height:300px;margin-block:auto}
+.ds .is-lead .tgf-card-body{grid-column:1;grid-row:1;gap:12px;padding:24px 26px 24px}
+.ds .is-lead .tgf-card-title{font-size:var(--fs-h2, 32px);line-height:1.1;letter-spacing:-.01em}
+.ds .is-lead .tgf-card-desc{font-size:var(--fs-body, 15px)}
+.ds .is-lead .tgf-meta{margin-inline-start:4px}
+/* A second card with no third beside it lies down: picture at the start, words after it. */
+.ds .is-tile:nth-child(2):last-child{grid-column:1 / -1;flex-direction:row}
+.ds .is-tile:nth-child(2):last-child .tgf-card-art{width:34%;height:auto;min-height:128px}
+/* A tile opens from anywhere on it (its one button covers it), unless its steps tick in place. */
+.ds .is-tile:not(.has-tick) .tgf-act::after{content:"";position:absolute;inset:0;border-radius:var(--r-tile, 22px)}
+.ds .is-tile:not(.has-tick) .tgf-act:focus-visible::after{outline:3px solid var(--focus, var(--sapphire-bright));outline-offset:-3px}
+@media (hover:hover){.ds .is-tile:not(.has-tick):hover .is-form img,.ds .tgf-way:hover img{transform:scale(1.04)}}
+.ds .is-tile:not(.has-tick) .tgf-steps{display:none}
+.ds .tgf-card.is-done::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px var(--k-plan);pointer-events:none}
 .ds .tgf-card-top{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.ds .tgf-area{display:inline-flex;align-items:center;min-height:24px;padding:0 9px;border-radius:999px;font-size:var(--fs-cap, 12px);font-weight:700;background:var(--k-moment-w);color:var(--k-moment-i)}
+.ds .tgf-area{display:inline-flex;align-items:center;min-height:24px;padding:0 9px;border-radius:999px;font-size:var(--fs-cap, 12px);font-weight:700}
 .ds .tgf-meta{margin-inline-start:auto;font-size:var(--fs-cap, 12px);font-weight:600;color:var(--ink-soft)}
 .ds .tgf-card-title{margin:0;font-family:var(--font-display);font-size:var(--fs-h3, 22px);font-weight:500;line-height:1.25}
 .ds .tgf-card-desc{margin:0;font-size:var(--fs-sm, 13px);line-height:1.5;color:var(--ink-soft)}
 .ds .tgf-steps{list-style:none;margin:0;padding:0;display:flex;gap:6px;flex-wrap:wrap}
 .ds .tgf-steps li{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 11px;border-radius:999px;font-size:var(--fs-sm, 13px);font-weight:600;background:var(--well);color:var(--ink-soft)}
-.ds .tgf-steps li b{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--k-step);color:var(--card);font-size:var(--fs-cap, 12px)}
+.ds .tgf-steps li b{display:grid;place-items:center;width:18px;height:18px;flex:none;border-radius:50%;background:var(--card);color:var(--sapphire-deep);font-size:var(--fs-cap, 12px)}
 .ds .tgf-steps li.on{background:var(--k-plan-w);color:var(--k-plan-i)}
-.ds .tgf-steps li.on b{background:var(--k-plan)}
+.ds .tgf-steps li.on b{background:var(--k-plan);color:var(--card)}
 /* TOGETHER-04: tickable step chips (aria-pressed), the 5px bar and the step line. */
 .ds .tgf-run{display:flex;flex-direction:column;gap:6px}
-.ds .tgf-bar{display:block;height:5px;border-radius:3px;background:var(--k-step-w);overflow:hidden}
+.ds .tgf-bar{display:block;height:5px;border-radius:3px;background:var(--tint-2);overflow:hidden}
 .ds .tgf-bar i{display:block;height:100%;border-radius:3px;background:var(--k-plan);transition:inline-size .2s ease}
 .ds .tgf-run .tgf-steps li{padding:0;background:none;min-height:0}
 .ds .tgf-run .tgf-steps button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 11px;border-radius:999px;border:0;cursor:pointer;font:600 var(--fs-sm, 13px) var(--font-sans) !important;background:var(--well);color:var(--ink-soft);text-align:start;position:relative}
 .ds .tgf-run .tgf-steps button::after{content:"";position:absolute;inset:-4px 0}
-.ds .tgf-run .tgf-steps button b{display:grid;place-items:center;width:18px;height:18px;flex:none;border-radius:50%;background:var(--k-step);color:var(--card);font-size:var(--fs-cap, 12px)}
+.ds .tgf-run .tgf-steps button b{display:grid;place-items:center;width:18px;height:18px;flex:none;border-radius:50%;background:var(--card);color:var(--sapphire-deep);font-size:var(--fs-cap, 12px)}
 .ds .tgf-run .tgf-steps button.on{background:var(--k-plan-w);color:var(--k-plan)}
-.ds .tgf-run .tgf-steps button.on b{background:var(--k-plan)}
+.ds .tgf-run .tgf-steps button.on b{background:var(--k-plan);color:var(--card)}
 .ds .tgf-run .tgf-steps button:focus-visible,.ds .tgf-inline:focus-visible,.ds .tgf-more:focus-visible,.ds .tgf-ai-go:focus-visible{outline:3px solid var(--focus, var(--sapphire-bright));outline-offset:2px;box-shadow:0 0 0 6px var(--focus-halo, transparent)}
 .ds .tgf-stepline{font-size:var(--fs-cap, 12px);line-height:1.4;color:var(--ink-soft)}
 .ds .tgf-inline{display:inline;padding:0;border:0;background:none;font:600 var(--fs-cap, 12px) var(--font-sans) !important;color:var(--sapphire-deep);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
@@ -84,15 +104,16 @@
 .ds .tgf-stones i.n{background:var(--card);box-shadow:inset 0 0 0 2px var(--k-plan)}
 .ds .tgf-card-foot{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap;align-items:center}
 .ds .tgf-count{flex:1;min-width:120px;font-size:var(--fs-cap, 12px);line-height:1.4;color:var(--ink-soft)}
-.ds .tgf-act{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:0 16px;border-radius:999px;border:0;font:600 var(--fs-sm, 13px) var(--font-sans) !important;cursor:pointer;white-space:nowrap;background:var(--k-step);color:var(--card)}
-.ds .tgf-act.done{background:var(--k-plan-w);color:var(--k-plan-i)}
+.ds .tgf-act{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:0 16px;border-radius:999px;border:0;font:600 var(--fs-sm, 13px) var(--font-sans) !important;cursor:pointer;background:var(--tint);color:var(--sapphire-deep)}
+.ds .is-lead .tgf-act{background:var(--sapphire);color:var(--card);min-height:48px;padding:0 24px;font-size:var(--fs-body, 15px) !important}
+.ds .is-lead .tgf-act:hover{background:var(--sapphire-deep)}
+.ds .tgf-act.done,.ds .is-lead .tgf-act.done{background:var(--k-plan-w);color:var(--k-plan-i)}
 .ds .tgf-act:disabled{opacity:.6;cursor:default}
-.ds .tgf-ai{display:flex;gap:12px;align-items:center;padding:14px 18px;border-radius:20px;background:color-mix(in srgb, var(--card) 70%, transparent);box-shadow:inset 0 0 0 1.5px var(--k-step-w)}
-.ds .tgf-ai .ic{flex:none;color:var(--k-step)}
+.ds .tgf-ai{display:flex;gap:12px;align-items:center;padding:14px 18px;border-radius:20px;background:color-mix(in srgb, var(--card) 70%, transparent);box-shadow:inset 0 0 0 1.5px var(--rule)}
+.ds .tgf-ai .ic{flex:none;color:var(--sapphire)}
 .ds .tgf-ai .tx{flex:1;font-size:var(--fs-body, 15px);line-height:1.45}
-/* TOGETHER-06: the banner's one button is the board's filled violet button.sm (no other page's class). */
-.ds .tgf-ai-go{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--k-step);color:var(--card);font:600 var(--fs-sm, 13px) var(--font-sans) !important;white-space:nowrap;cursor:pointer}
-.ds .tgf-ai-go:hover{background:color-mix(in srgb, var(--k-step) 88%, var(--ink))}
+/* TOGETHER-06: the banner's one button is a quiet tint (the lead card holds the page's filled one). */
+.ds .tgf-ai-go{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--tint);color:var(--sapphire-deep);font:600 var(--fs-sm, 13px) var(--font-sans) !important;white-space:nowrap;cursor:pointer}
 
 .ds .tgf-rail{display:flex;flex-direction:column;gap:14px;min-width:0}
 .ds .tgf-side{display:flex;flex-direction:column;gap:10px;padding:18px 20px;border-radius:22px;background:var(--card);box-shadow:var(--shadow-tile);min-width:0}
@@ -104,7 +125,7 @@
 .ds .tgf-grid th.today{color:var(--sapphire-deep)}
 .ds .tgf-grid tbody th{font-size:var(--fs-cap, 12px);font-weight:600;color:var(--ink);text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 4px 3px 0}
 .ds .tgf-grid td{text-align:center;padding:3px 0}
-.ds .tgf-grid .dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--k-step)}
+.ds .tgf-grid .dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--sapphire);vertical-align:middle}
 .ds .tgf-grid .dot.story{background:var(--k-kid)}
 .ds .tgf-grid .dot.program{background:var(--k-plan)}
 .ds .tgf-grid .dot.play{background:var(--k-moment)}
@@ -112,44 +133,95 @@
 .ds .tgf-grid .open{display:inline-block;width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--sapphire);vertical-align:middle}
 .ds .tgf-grid .none{display:inline-block;width:8px;height:2px;background:var(--rule);vertical-align:middle}
 .ds .tgf-totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0;padding-top:10px;border-top:1px solid var(--rule)}
-.ds .tgf-totals div{display:flex;flex-direction:column-reverse;gap:1px}
+/* The four figures stand on one line whatever their label wraps to. */
+.ds .tgf-totals div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:3px}
 .ds .tgf-totals dt{font-size:var(--fs-cap, 12px);line-height:1.25;color:var(--ink-soft)}
 .ds .tgf-totals dd{margin:0;font-family:var(--font-display);font-size:var(--fs-h3, 22px);font-weight:500;font-variant-numeric:lining-nums;line-height:1}
 .ds .tgf-who{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .ds .tgf-who li{display:flex;gap:10px;align-items:center}
-.ds .tgf-who .av{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:var(--lav-ink);color:var(--card);font-size:var(--fs-cap, 12px);font-weight:700}
+.ds .tgf-who .av{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:var(--tint-2);color:var(--sapphire-deep);font-size:var(--fs-cap, 12px);font-weight:700}
 .ds .tgf-who li.nobody .av{background:var(--card);color:var(--ink-soft);box-shadow:inset 0 0 0 1.5px var(--rule-strong)}
 .ds .tgf-who .tx{flex:1;font-size:var(--fs-sm, 13px);line-height:1.35;min-width:0}
 .ds .tgf-link{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0;border:0;background:none;font:600 var(--fs-sm, 13px) var(--font-sans) !important;color:var(--sapphire-deep);cursor:pointer}
-.ds .tgf-kids{background:linear-gradient(160deg, var(--k-date) 0%, var(--ink-deep) 100%);color:var(--card)}
-.ds .tgf-kids .tgf-small{color:color-mix(in srgb, var(--card) 78%, var(--k-date))}
-.ds .tgf-eyebrow.kids{color:var(--note)}
-.ds .tgf-kids-title{margin:0;font-family:var(--font-display);font-size:var(--fs-h3, 22px);font-weight:500;line-height:1.25;color:var(--card)}
+/* Kids Studio: the second door, a quiet card (the shell's button, top right, is the first). */
+.ds .tgf-kids-title{margin:0;font-family:var(--font-display);font-size:var(--fs-h3, 22px);font-weight:500;line-height:1.25;color:var(--ink)}
 .ds .tgf-kids-chips{display:flex;gap:6px;flex-wrap:wrap}
-.ds .tgf-kids-chips span{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:999px;background:color-mix(in srgb, var(--card) 14%, transparent);font-size:var(--fs-cap, 12px);font-weight:600}
-.ds .tgf-kids p{margin:0;font-size:var(--fs-sm, 13px);line-height:1.45;color:color-mix(in srgb, var(--card) 86%, var(--k-date))}
-.ds .tgf-kids-go{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:999px;border:0;background:var(--note);color:var(--ink-deep);font:700 var(--fs-body, 15px) var(--font-sans) !important;cursor:pointer}
-.ds .tgf-kids-note{font-size:var(--fs-cap, 12px);color:color-mix(in srgb, var(--card) 72%, var(--k-date))}
+.ds .tgf-kids-chips span{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:999px;background:var(--well);font-size:var(--fs-cap, 12px);font-weight:600;color:var(--ink-soft)}
+.ds .tgf-kids p{margin:0;font-size:var(--fs-sm, 13px);line-height:1.45;color:var(--ink-soft)}
+.ds .tgf-kids-go{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--rule-strong);color:var(--ink);font:600 var(--fs-sm, 13px) var(--font-sans) !important;cursor:pointer}
+.ds .tgf-kids-go:hover{background:var(--tint)}
+.ds .tgf-kids-note{font-size:var(--fs-cap, 12px);color:var(--muted)}
+
+/* The other three views, as pictures. */
+.ds .tgf-ways{display:flex;flex-direction:column;gap:12px;margin-inline:20px}
+.ds .tgf-ways ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ds .tgf-way{display:flex;align-items:center;gap:14px;inline-size:100%;min-height:88px;padding:0;padding-inline-end:16px;border:0;border-radius:var(--r-tile, 22px);overflow:hidden;background:var(--card);box-shadow:var(--shadow-tile);color:var(--ink);cursor:pointer;text-align:start;font:inherit}
+.ds .tgf-way:hover{background:var(--tint)}
+.ds .tgf-way b{font-family:var(--font-display);font-size:var(--fs-lede, 17px);font-weight:500}
+.ds .tgf-way-art{position:relative;flex:none;inline-size:112px;block-size:88px;background:var(--well);overflow:hidden}
+.ds .tgf-way-art img{position:absolute;inset:-6% 0;display:block;inline-size:100%;block-size:112%;max-width:none;object-fit:contain;transition:transform var(--t-keep, 280ms) var(--ease-out, ease-out)}
+
+/* Phone: the week and who runs what fold into one line. */
+.ds .tgf-fold{border-radius:var(--r-tile, 22px);background:var(--card);box-shadow:var(--shadow-tile)}
+.ds .tgf-fold summary{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 18px;cursor:pointer;list-style:none;border-radius:var(--r-tile, 22px)}
+.ds .tgf-fold summary::-webkit-details-marker{display:none}
+.ds .tgf-fold summary>span:first-child{display:flex;flex-direction:column;flex:1;gap:2px;font-size:var(--fs-cap, 12px);color:var(--ink-soft)}
+.ds .tgf-fold summary b{font-size:var(--fs-body, 15px);color:var(--ink)}
+.ds .tgf-fold-chev{color:var(--ink-soft);transition:transform 160ms ease}
+.ds .tgf-fold[open] .tgf-fold-chev{transform:rotate(180deg)}
+/* The fold's own line already says these. */
+.ds .tgf-fold .tgf-kids-title,.ds .tgf-fold .tgf-side-head .tgf-eyebrow{display:none}
+.ds .tgf-fold .tgf-side-head .tgf-small{margin-inline-start:0}
+.ds .tgf-fold .tgf-side{box-shadow:none;border-radius:0;background:none;border-top:1px solid var(--rule)}
 
 /* Phone and narrow desk: one column, the rail under the cards. */
 @container tgf (max-width:1080px){
   .ds .tgf-body{grid-template-columns:minmax(0,1fr)}
   .ds .tgf-rail{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:start}
 }
-.ds .tgf.m .tgf-tonight{flex-direction:column;padding:14px;border-radius:22px}
+.ds .tgf.m{gap:14px}
+.ds .tgf.m .place-scene.has-lap{margin-block-end:-38px;padding-block-end:38px}
+.ds .tgf.m .tgf-body{grid-template-columns:minmax(0,1fr);gap:14px;margin-inline:10px}
+.ds .tgf.m .tgf-ways{margin-inline:10px}
+.ds .tgf.m .tgf-cards{gap:12px}
+.ds .tgf.m .tgf-card.is-lead{display:flex;border-radius:var(--r-glass, 24px)}
+.ds .tgf.m .is-lead .tgf-card-art{height:124px;min-height:0}
+.ds .tgf.m .is-lead .tgf-card-art.is-form img{height:120%;inset-block:-10%;margin-block:0}
+.ds .tgf.m .is-lead .tgf-card-body{gap:10px;padding:14px 16px 16px}
+.ds .tgf.m .is-lead .tgf-card-title{font-size:var(--fs-h3, 22px)}
+.ds .tgf.m .is-lead .tgf-meta{margin-inline-start:auto}
+.ds .tgf.m .is-lead .tgf-count{flex:1 1 100%}
+.ds .tgf.m .is-lead .tgf-act{inline-size:100%}
+.ds .tgf.m .tgf-steps li,.ds .tgf.m .tgf-run .tgf-steps button{font-size:var(--fs-cap, 12px) !important}
+/* A short phone gives the picture less room, and an unstarted routine
+   keeps its steps behind "See the steps", so the first action is on the first screen. */
+@media (max-height:700px){.ds .tgf.m .is-lead .tgf-card-art{height:76px}.ds .tgf.m .is-lead .tgf-card-body{gap:8px;padding-block:10px 14px}.ds .tgf.m .is-lead:not(.has-tick) .tgf-steps{display:none}}
+/* Two picture tiles side by side; one whose steps tick, or one alone, takes the row. */
+.ds .tgf.m .is-tile .tgf-card-art{height:92px}
+.ds .tgf.m .is-tile:nth-child(2):last-child .tgf-card-art{height:auto;min-height:0}
+.ds .tgf.m .is-tile .tgf-card-body{padding:12px 14px 14px;gap:6px}
+.ds .tgf.m .is-tile .tgf-card-title{font-size:var(--fs-body, 15px)}
+.ds .tgf.m .is-tile:not(.has-tick) .tgf-card-desc,.ds .tgf.m .is-tile:not(.has-tick) .tgf-area+.tgf-area{display:none}
+.ds .tgf.m .is-tile.has-tick{grid-column:1 / -1}
+.ds .tgf.m .is-tile .tgf-meta{margin-inline-start:2px}
+.ds .tgf.m .is-tile .tgf-count{flex:1 1 100%;min-width:0}
+.ds .tgf.m .tgf-tonight{padding:16px}
 .ds .tgf.m .tgf-line{flex-direction:column}
 .ds .tgf.m .tgf-seg{flex:none}
-.ds .tgf.m .tgf-tonight-go{align-self:stretch;max-width:none}
-.ds .tgf.m .tgf-body{grid-template-columns:minmax(0,1fr);gap:14px}
-.ds .tgf.m .tgf-cards{grid-template-columns:minmax(0,1fr)}
+.ds .tgf.m .tgf-tonight-go{align-self:stretch;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;justify-content:center;border-radius:14px}
+.ds .tgf.m .tgf-ways ul{gap:10px}
+.ds .tgf.m .tgf-way{flex-direction:column;gap:0;padding:0 0 10px;text-align:center}
+.ds .tgf.m .tgf-way-art{inline-size:100%;block-size:76px;margin-block-end:8px}
+.ds .tgf.m .tgf-way b{font-family:var(--font-sans);font-size:var(--fs-cap, 12px);font-weight:600;line-height:1.3}
 .ds .tgf.m .tgf-ai{flex-wrap:wrap}
 .ds .tgf.m .tgf-ai .tx{flex:1 1 220px}
 .ds .tgf.m .tgf-ai-go{margin-inline-start:30px}
 @media (prefers-reduced-motion:reduce){.ds .tgf *{transition:none !important;animation:none !important}}
 
-@container tgf (max-width:720px){.ds .tgf-cards{grid-template-columns:minmax(0,1fr)}}
 
 /* H19: Routines' one disclosure under the frame — "Start a ready-made routine" (the catalog by time of day). */
+.ds .tgf-more-of{display:flex;flex-direction:column;gap:14px;margin-inline:20px}
+.ds .tgf.m .tgf-more-of{margin-inline:10px}
 .ds .tg-catalog{border-radius:22px;background:var(--card);box-shadow:var(--shadow-tile)}
 .ds .tg-catalog-sum{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 20px;cursor:pointer;list-style:none}
 .ds .tg-catalog-sum::-webkit-details-marker{display:none}

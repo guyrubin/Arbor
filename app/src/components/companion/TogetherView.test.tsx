@@ -125,9 +125,9 @@ describe("Together › Routines, the page (H19: the frame, then the catalog)", (
     const frame = TOGETHER_FRAME_COPY[lang];
     expect(html).toContain(`dir="${lang === "he" ? "rtl" : "ltr"}"`);
     expect(html).toContain('data-testid="together-routines-screen"');
-    // One h1 for the page (visually hidden), then the frame, then the catalog.
+    // One h1 for the page (the display title on the scene), then the frame, then the catalog.
     expect(html.match(/<h1\b/g)).toHaveLength(1);
-    expect(html).toContain(`<h1 class="sr-only">${esc(frame.routinesT)}</h1>`);
+    expect(html).toContain(`<h1 class="display-title">${esc(frame.dispLead)} <i>${esc(frame.dispTail.routines)}</i></h1>`);
     expect(html.indexOf('data-testid="together-frame"')).toBeLessThan(html.indexOf('data-testid="together-catalog"'));
     // The lede never claims "you started" over template cards; each card says it is not started.
     expect(html).toContain(esc(frame.ledeRoutinesNone));

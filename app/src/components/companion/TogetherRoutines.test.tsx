@@ -181,7 +181,7 @@ for (const lang of ["en", "he"] as const) describe(`v10.1 · Together's Routines
     expect(moduleTag(html, "together-routines")).toMatch(/^<details class="tg-catalog group" id="routines" data-module="together-routines" data-testid="together-catalog">$/);
     expect(html).toContain('<div class="tg-stack dm-pm"');
     expect(html.match(/<h1\b/g)).toHaveLength(1);
-    expect(html).toContain(`<h1 class="sr-only">${TOGETHER_FRAME_COPY[lang].routinesT}</h1>`);
+    expect(html).toContain(`<h1 class="display-title">${TOGETHER_FRAME_COPY[lang].dispLead} <i>${TOGETHER_FRAME_COPY[lang].dispTail.routines}</i></h1>`);
     expect(html).not.toContain('id="times"');
     expect(html).not.toContain(`>${tr(lang, "companion.together-view.routines-title")}<`);
     expect(html).not.toContain("tg-routines-h1");

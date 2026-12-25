@@ -9,7 +9,6 @@ import { localized, type Routine } from "../../lib/routines";
 import { routineDayKey, routineIdOfPlan, routineTemplatesForAge, routineToPlan } from "../../lib/routineTemplates";
 import type { ActionPlan } from "../../types";
 import Icon from "../ui/Icon";
-import { LivingForm } from "../../design/primitives";
 import type { Composition } from "../../design/useComposition";
 import RoutineRunSheet, { type RoutineStart } from "./RoutineRunSheet";
 import { takeRoutineReturn } from "./routineWhy";
@@ -22,7 +21,9 @@ import { daysLabel } from "../coach/answerModel";
 import { routineSlot, todaysRhythm, type RhythmCard, type RhythmSlot } from "./togetherRhythm";
 import { FITS_COPY } from "./nowV41Copy";
 import { clockOf, dayPart, routineForPart } from "./rightNowModel";
-import { routineFace } from "../together/routineArt";
+import { routineForm } from "../together/togetherArt";
+import { domainSoft } from "../../lib/domains/visuals";
+import { routineAreas } from "../together/togetherFrameModel";
 import { TOGETHER_COPY } from "../together/togetherCopy";
 import "../together/together.css";
 
@@ -225,9 +226,14 @@ export default function TogetherRoutines({ composition, headingId, primaryMovePr
     );
   };
 
+  // The routine's picture on its area's own ground: what the card is, before a word is read.
+  const face = (routine: Routine) => {
+    const form = routineForm(routine.id);
+    return <span className="face" data-art aria-hidden="true" style={{ background: domainSoft(routineAreas(routine.id)[0]) }}><img src={form.src} srcSet={form.srcSet} width={form.width} height={form.height} alt="" loading="lazy" decoding="async" /></span>;
+  };
+
   const routineCard = (routine: Routine) => {
     const card = cardOf.get(routine.id);
-    const face = routineFace(routine.id, phone ? 36 : 40);
     const title = localized(routine.title, lang);
     return (
       <button
@@ -240,7 +246,7 @@ export default function TogetherRoutines({ composition, headingId, primaryMovePr
         aria-haspopup="dialog"
         onClick={() => open(routine.id)}
       >
-        <span className="face"><LivingForm src={face.src} width={face.width} height={face.height} crop={face.crop} /></span>
+        {face(routine)}
         <span className="nm" dir="auto">{title}</span>
         <span className="meta">
           {localized(routine.time, lang)}
@@ -257,11 +263,10 @@ export default function TogetherRoutines({ composition, headingId, primaryMovePr
 
   const fitsCard = (card: RhythmCard) => {
     const { routine } = card;
-    const face = routineFace(routine.id, phone ? 56 : 92);
     const why = localized(routine.why, lang).replace(/\{name\}/g, childName);
     const label = <span className="tg-pen"><Icon name="schedule" size={14} />{FITS_COPY[lang].label(clockOf(clockNow.getHours() * 60 + clockNow.getMinutes()))}</span>;
     const head = <>
-      <span className="face"><LivingForm src={face.src} width={face.width} height={face.height} crop={face.crop} /></span>
+      {face(routine)}
       <div className="mid">
         {label}
         <h3 dir="auto">{localized(routine.title, lang)}</h3>
