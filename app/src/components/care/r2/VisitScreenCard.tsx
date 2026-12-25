@@ -155,18 +155,18 @@ export default function VisitScreenCard({ childId, childName, who, roleLabel, da
               <span className="c2-small">{c.preview.nOfM(shown.length, views.length)}</span>
             </div>
             {lineList}
-          </div>
-          <div className="c2-act">
-            <span className={`c2-state c2-chip ${st.cls}`} data-testid="care-share-state" data-state={row?.kind ?? "previewed"}>{st.text}</span>
-            <h4 className="c2-hd kicker" style={{ marginTop: 4 }}>{c.preview.happens}</h4>
-            <p className="c2-body">{kind === "shown" ? c.preview.shown : c.act.sendNote}</p>
-            {hasClips && <p className="c2-small">{c.preview.clips}</p>}
             <div className="c2-see" data-testid="care-preview" aria-labelledby="c2-pv-t" role="group">
               <span id="c2-pv-t" className="k">{c.preview.title}</span>
               {shown.length === 0 ? <span className="e" data-testid="care-preview-empty">{c.preview.empty}</span> : shown.map((v) => (
                 <span key={v.id} className="r"><b>{v.n}</b>{v.t}</span>
               ))}
             </div>
+          </div>
+          <div className="c2-act">
+            <span className={`c2-state c2-chip ${st.cls}`} data-testid="care-share-state" data-state={row?.kind ?? "previewed"}>{st.text}</span>
+            <h4 className="c2-hd kicker" style={{ marginTop: 4 }}>{c.preview.happens}</h4>
+            <p className="c2-body">{kind === "shown" ? c.preview.shown : c.act.sendNote}</p>
+            {hasClips && <p className="c2-small">{c.preview.clips}</p>}
             {kind === "shown" && <button type="button" className="c2-btn fill wide" disabled={shown.length === 0} onClick={openRoom} data-testid="care-show-room" {...(room ? {} : primaryMoveStamp)}>{c.act.show}</button>}
             <div className="c2-row">
               <button type="button" className={`c2-btn ${row?.kind === "pdf" ? "ok" : kind === "sent" ? "fill" : "line"}`} disabled={shown.length === 0} onClick={() => void makePdf()} data-testid="care-make-pdf" {...(kind === "sent" ? primaryMoveStamp : {})}>{row?.kind === "pdf" ? c.act.pdfMade : c.act.pdf}</button>
