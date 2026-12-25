@@ -15,6 +15,7 @@ import { FpDialog } from "./FpDialog";
 import type { FamilyPlanCopy } from "./familyPlanCopy";
 import { adultLabel, dayNum, whenLabel, type Lang } from "./format";
 import { MessagePane } from "./FamilyInbox";
+import { NoteDictation } from "./NoteDictation";
 import { NotePhotoButton, readTextCut, withReadText } from "./NotePhotoButton";
 
 type Phase = { at: "paste" } | { at: "reading" } | { at: "review"; lineCount: number } | { at: "error"; message: string; crisis?: boolean };
@@ -144,6 +145,9 @@ export function ReviewSheet({ open, onClose, plan, childName, otherChildNames, l
   const [text, setText] = useState("");
   const textNow = useRef(text);
   textNow.current = text;
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [dictated, setDictated] = useState(false);
+  const readId = useRef(0);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [phase, setPhase] = useState<Phase>({ at: "paste" });
   const [choices, setChoices] = useState<ReviewChoice[]>([]);
@@ -154,8 +158,10 @@ export function ReviewSheet({ open, onClose, plan, childName, otherChildNames, l
   const [prepFor, setPrepFor] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    if (!open) { setText(""); setPhase({ at: "paste" }); setChoices([]); setEditing(null); setEditAll(false); setPrepFor({}); }
+    if (!open) { setPhotoBusy(false); setDictated(false); setText(""); setPhase({ at: "paste" }); setChoices([]); setEditing(null); setEditAll(false); setPrepFor({}); }
   }, [open]);
+  // A response from a closed sheet must never replace a fresh note.
+  useEffect(() => () => { readId.current++; }, [open, inbound?.at]);
   // H26: a shared message is read as it arrives (the share is the parent's ask); the words stay visible above.
   const inboundAt = open && inbound ? inbound.at : null;
   useEffect(() => {
@@ -167,16 +173,19 @@ export function ReviewSheet({ open, onClose, plan, childName, otherChildNames, l
 
   const read = async (words: string = text) => {
     if (!words.trim()) return;
+    const id = ++readId.current;
     if (typeof navigator !== "undefined" && navigator.onLine === false) { setPhase({ at: "error", message: c.reviewOffline }); return; }
     setPhase({ at: "reading" });
     try {
       const result = await api.extractFamilyPlan({ text: words, language: lang, today: dayKey(new Date()), ...(childName ? { childName } : {}), ...(otherChildNames?.length ? { otherChildNames: [...otherChildNames] } : {}) });
+      if (id !== readId.current) return;
       const drafts = result.items.map((it) => ({ ...it, keep: it.kind !== "note" && isDay(it.date) }));
       const next = reviewMessage(drafts, plan.all, plan.childrenForTitle);
       setChoices(drafts);
       setPhase({ at: "review", lineCount: result.lineCount });
       track("family_plan_message_read", { found: next.length, dated: next.filter((r) => isDay(r.date)).length, duplicates: next.filter((r) => r.match.kind === "duplicate").length, changes: next.filter((r) => r.match.kind === "change").length });
     } catch (e) {
+      if (id !== readId.current) return;
       if (e instanceof EscalationRequiredError) { setPhase({ at: "error", message: c.reviewCrisis, crisis: true }); return; }
       const message = e instanceof PaywallError && e.feature === "trial_ended" ? c.reviewTrialEnded
         : e instanceof PaywallError ? c.reviewQuota
@@ -230,23 +239,36 @@ export function ReviewSheet({ open, onClose, plan, childName, otherChildNames, l
     .map((line, i) => ({ line, items: rows.map((r, j) => (r.line === i + 1 ? j + 1 : 0)).filter(Boolean) }));
   const stateOfRow = (r: ReviewRow) => (r.match.kind === "duplicate" ? (r.fromBatch ? c.reviewInMessage : c.sugMerged) : r.kind === "note" ? c.sugWith : !r.keep ? c.reviewNotKept : itemKindLabel(r) === "date" ? c.sugNeeds : c.sugPlain);
   const needCount = toAdd.filter((r) => itemKindLabel(r) === "date").length;
+  const appendNote = (words: string) => {
+    const cut = readTextCut(textNow.current, words);
+    setText((cur) => withReadText(cur, words));
+    if (phase.at === "error" && !phase.crisis) setPhase({ at: "paste" });
+    return cut;
+  };
   const body = (
     <>
       {(phase.at === "paste" || phase.at === "reading" || phase.at === "error") && (
         <>
           <label className="fp-field" htmlFor="fp-message">
             {inbound ? c.inboundLabel[inbound.via] : c.reviewPaste}
-            <textarea id="fp-message" dir="auto" rows={8} value={text} maxLength={4000} onChange={(e) => setText(e.target.value)} disabled={phase.at === "reading"} aria-describedby="fp-message-hint" />
+            <textarea id="fp-message" dir="auto" rows={5} value={text} maxLength={4000} onChange={(e) => setText(e.target.value)} disabled={phase.at === "reading"} aria-describedby="fp-message-hint" />
           </label>
           <span id="fp-message-hint" className="small">{c.reviewPasteHint}</span>
           {/* H05 (ADR 0008): a note's photo or screenshot, read on this device into the box above; the parent checks it, then Read. */}
-          {!inbound && <NotePhotoButton lang={lang} disabled={phase.at === "reading"} onBusy={setPhotoBusy} onText={(words) => { const cut = readTextCut(textNow.current, words); setText((cur) => withReadText(cur, words)); if (phase.at === "error") setPhase({ at: "paste" }); return cut; }} />}
+          {open && !inbound && (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 13rem), 1fr))", gap: 12 }}>
+              <NoteDictation key={lang} lang={lang} disabled={phase.at === "reading" || photoBusy || text.length >= 4000}
+                onBusy={setVoiceBusy} onText={(words) => { setDictated(true); return appendNote(words); }} />
+              <NotePhotoButton lang={lang} disabled={phase.at === "reading" || voiceBusy || text.length >= 4000}
+                onBusy={setPhotoBusy} onText={appendNote} />
+            </div>
+          )}
           {/* H09 / B-GA-11: the pasted message goes to Arbor's AI (family-plan extract). */}
           <AiDisclosureLine language={lang} />
           {phase.at === "error" && phase.crisis && <UrgentSupport testId="family-plan-urgent-support" className="fp-col" requestLang={lang} lead={c.reviewCrisis} onSafety={() => { onClose(); onSafety(); }} />}
           {phase.at === "error" && !phase.crisis && <p role="alert" className="fp-err">{phase.message}</p>}
           <div className="fp-actions">
-            <button type="button" className="btn primary" disabled={!text.trim() || phase.at === "reading" || photoBusy} onClick={() => void read()}>
+            <button type="button" className="btn primary" disabled={!text.trim() || phase.at === "reading" || photoBusy || voiceBusy} onClick={() => void read()}>
               {phase.at === "reading" ? c.reviewReading : c.reviewRead}
             </button>
             <button type="button" className="btn ghost" onClick={onClose}>{c.reviewNotNow}</button>
@@ -260,7 +282,7 @@ export function ReviewSheet({ open, onClose, plan, childName, otherChildNames, l
           {/* FA-Review: the message's head — how many things, the figures, then "tick what joins the plan". */}
           {rows.length ? (
             <div className="fp-col" style={{ gap: 8 }}>
-              <span className="fw-hd fi-kick">{c.pendingFrom(inbound?.via === "share" ? "shared" : inbound?.via === "voice" ? "voice" : "pasted")}{dupCount > 0 ? ` · ${c.reviewSummary(newCount, dupCount)}` : ""}</span>
+              <span className="fw-hd fi-kick">{c.pendingFrom(inbound?.via === "share" ? "shared" : inbound?.via === "voice" || dictated ? "voice" : "pasted")}{dupCount > 0 ? ` · ${c.reviewSummary(newCount, dupCount)}` : ""}</span>
               <h3 className={inline ? "fi-head" : "title"} style={inline ? undefined : { fontSize: "var(--fs-h3)", lineHeight: 1.15 }}>{inline && newCount ? c.readHead(newCount, needCount) : c.reviewThings(rows.length)}</h3>
               <p className="fp-visually-hidden" role="status">{c.reviewFound(dated.length, notes.length)}</p>
             </div>

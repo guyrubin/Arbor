@@ -18,6 +18,7 @@
  * reads and to Ask Arbor with the date prefilled (never sent).
  */
 import React from "react";
+import { ScheduleCheck } from "./ScheduleCheck";
 import { DepartureCheck } from "./DepartureCheck";
 import type { FamilyPlanApi } from "../../hooks/useFamilyPlan";
 import { routeHash } from "../../lib/routes";
@@ -352,6 +353,7 @@ function Inspector({ item, plan, lang, c, kids, identity, stamp, isPrimary, clas
       )}
 
 
+      {open && !item.pendingChange && item.time && <ScheduleCheck key={JSON.stringify([plan.me.uid, item.id, item.version, lang])} item={item} dates={plan.all} lang={lang} />}
       {open && !item.pendingChange && <DepartureCheck key={JSON.stringify([plan.me.uid, item.id, item.version, lang])} lang={lang} ask={onAskArbor} />}
       <section className="fb-sec fb-conn" aria-labelledby="fb-conn-h">
         <h3 className="fw-hd" id="fb-conn-h">{b.connectedTitle}</h3>

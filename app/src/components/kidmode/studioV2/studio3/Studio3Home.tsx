@@ -1,3 +1,4 @@
+import { moveAmongTiles } from "./tileNavigation";
 import { GameRoomIndex, ReturnToIndex, ROOM_MARK } from "./GameRoomIndex";
 import { isHorizon } from "../games/horizon/catalogue";
 import { HorizonTile } from "../games/horizon/HorizonShelf";
@@ -114,6 +115,7 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
   const copy = studio3Copy(lang);
   const home = studioHomeCopy(lang);
   const nav = HOME_NAV[lang];
+  const garageHint = lang === "he" ? "בונים מכונית ויוצאים לנסיעה." : "Build a car and take it for a spin.";
   const names = studioCopy(lang);
   const hero = useStudioHero();
   const { childProfile } = useArbor();
@@ -365,19 +367,21 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
             <h3 id={`s3-games-${room}`} tabIndex={sections.length > 1 ? -1 : undefined}><span className="s3-sheet__badge" aria-hidden="true"><Mark size={22} /><img src={STUDIO3_HOUSES[room].src} alt="" draggable={false} decoding="async" loading="lazy" /></span><span>{copy.rooms[room].title}</span></h3>
             {sections.length > 1 && <ReturnToIndex room={room} lang={lang} />}
           </div>
-          <div className="s3-sheet__tiles">
+          <div className="s3-sheet__tiles" onKeyDown={moveAmongTiles}>
             {onValleyGame && shortGames.map(game =>
               <ValleyGameTile key={game.id} game={game} lang={lang} open={choice => onValleyGame(choice, FROM_SHEET)} />)}
             {tiles.map((tile) => tile.kind === "chaosGarage"
-              ? <button key="chaos-garage" type="button" className="s3-tile" data-studio3-sheet-tile="chaos-garage" onClick={() => onGarage(origin)}>
+              ? <button key="chaos-garage" type="button" className="s3-tile" data-studio3-sheet-tile="chaos-garage" aria-label={copy.garage.title} aria-description={garageHint} onClick={() => onGarage(origin)}>
                   <span className="s3-tile__art" aria-hidden="true"><img src={STUDIO3_GARAGE.plate.src800} alt="" draggable={false} decoding="async" loading="lazy" /></span>
                   <span className="s3-tile__title">{copy.garage.title}</span>
+                  <span className="s3-tile__hint">{garageHint}</span>
                 </button>
               : isHorizon(tile.id)
               ? <HorizonTile key={tile.id} id={tile.id} lang={lang} open={id => onActivity ? onActivity(id, origin) : onCollection()} />
-              : <button key={tile.id} type="button" className="s3-tile" data-studio3-sheet-tile={tile.id} onClick={() => onActivity ? onActivity(tile.id, origin) : onCollection()}>
+              : <button key={tile.id} type="button" className="s3-tile" data-studio3-sheet-tile={tile.id} aria-label={names.activities[tile.id].title} aria-description={names.activities[tile.id].description} onClick={() => onActivity ? onActivity(tile.id, origin) : onCollection()}>
                   <span className="s3-tile__art" aria-hidden="true"><StudioActivityArt id={tile.id} /></span>
                   <span className="s3-tile__title">{names.activities[tile.id].title}</span>
+                  <span className="s3-tile__hint">{names.activities[tile.id].description}</span>
                 </button>)}
           </div>
         </section>;
