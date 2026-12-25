@@ -23,6 +23,7 @@ import "../together/together.css";
 import TogetherFrame, { routinePlanTitle, useRoutineBoard, type TogetherCard } from "../together/TogetherFrame";
 import { TOGETHER_FRAME_COPY } from "../together/togetherFrameCopy";
 import { routineAreas, routineDaysThisWeek } from "../together/togetherFrameModel";
+import { routineForm } from "../together/togetherArt";
 // The question chip's phone rules (@container together) live here.
 import "./companionExperience.css";
 // FEAT-05: the shared question-chip rules (44px hit area, pill) live here.
@@ -93,9 +94,12 @@ function ScopedTogetherView() {
   const frameCopy = frame.card;
   const board = useRoutineBoard(lang);
   const todayKey = routineDayKey(now);
+  const bandNow = BAND_OF[DAY_PART_SLOT[dayPart(now.getHours())]];
+  const bandOfPlan = (p: ActionPlan) => BAND_OF[routineSlot(routineIdOfPlan(p)!)];
   const routinePlans = actionPlans
     .filter((p) => routineIdOfPlan(p) !== null)
-    .sort((a, b) => RHYTHM_SLOTS.indexOf(routineSlot(routineIdOfPlan(a)!)) - RHYTHM_SLOTS.indexOf(routineSlot(routineIdOfPlan(b)!)));
+    // The routine of this part of the day leads (by the clock alone, so a card never moves under a tick); the rest keep the day's order.
+    .sort((a, b) => Number(bandOfPlan(b) === bandNow) - Number(bandOfPlan(a) === bandNow) || RHYTHM_SLOTS.indexOf(routineSlot(routineIdOfPlan(a)!)) - RHYTHM_SLOTS.indexOf(routineSlot(routineIdOfPlan(b)!)));
   const started = routinePlans.length > 0;
   // TOGETHER-09: the catalog is folded under the frame (the page reads band, cards, banner, rail);
   // "More routines", a ready-made card's "See the steps" or an address that asks for a routine opens it.
@@ -126,6 +130,7 @@ function ScopedTogetherView() {
       return {
         key: plan.id,
         areas: routineAreas(rid === "answer" ? null : rid),
+        form: routineForm(rid),
         meta,
         title: routinePlanTitle(plan, lang),
         desc: template ? localized(template.why, lang).replace(/\{name\}/g, name) : undefined,
@@ -144,9 +149,10 @@ function ScopedTogetherView() {
       };
     })
     // Nothing started yet: three ready-made routines for this part of the day, said to be unstarted.
-    : templates.filter((r) => BAND_OF[routineSlot(r.id)] === BAND_OF[DAY_PART_SLOT[dayPart(now.getHours())]]).concat(templates).filter((r, i, all) => all.indexOf(r) === i).slice(0, 3).map((r) => ({
+    : templates.filter((r) => BAND_OF[routineSlot(r.id)] === bandNow).concat(templates).filter((r, i, all) => all.indexOf(r) === i).slice(0, 3).map((r) => ({
       key: r.id,
       areas: routineAreas(r.id),
+      form: routineForm(r.id),
       meta: localized(r.time, lang),
       title: localized(r.title, lang),
       desc: localized(r.why, lang).replace(/\{name\}/g, name),
@@ -159,12 +165,9 @@ function ScopedTogetherView() {
   return (
     <DsRoot composition={composition} className="ds-mychild together-v10" data-testid="together-routines-screen" dir={lang === "he" ? "rtl" : "ltr"}>
       <div className="tg-stack" style={{ gap: phone ? 12 : 16 }}>
-        {/* The page's one h1 (the shell's pill names the tab visually; the frame's display line is a greeting). */}
-        <h1 className="sr-only">{frame.routinesT}</h1>
-        {/* H19: Tonight first, then this tab's cards, the seven days, who runs what and Kids Studio. */}
+        {/* H19: the scene (the page's one h1), this tab's cards, Tonight, the seven days, who runs what and Kids Studio. */}
         <TogetherFrame tab="routines" cards={frameCards} lede={started ? undefined : frame.ledeRoutinesNone}
-          more={templates.length > 0 ? { label: frame.more.routines, testId: "together-more-routines", onClick: () => { setCatalogOpen(true); window.setTimeout(() => scrollToSection("routines"), 0); } } : undefined} />
-        {board.node}
+          more={templates.length > 0 ? { label: frame.more.routines, testId: "together-more-routines", onClick: () => { setCatalogOpen(true); window.setTimeout(() => scrollToSection("routines"), 0); } } : undefined}>
         {/* FEAT-05: the question line is the chip that opens the question sheet (no count, no dot). */}
         {activeFamilyTopic && <div className="companion-topic-context" data-testid="together-question-row">
           <button type="button" className="companion-topic-chip" data-testid="together-topic-chip" aria-haspopup="dialog" onClick={() => openFamilyTopicSheet()}>
@@ -187,6 +190,8 @@ function ScopedTogetherView() {
             </div>
           </details>
         ) : null}
+        </TogetherFrame>
+        {board.node}
       </div>
     </DsRoot>
   );

@@ -520,9 +520,7 @@ function ScopedDailyPlayTab() {
   return (
     <DsRoot composition={composition} className="ds-mychild play-v10" data-testid="play-screen" dir={lang === "he" ? "rtl" : "ltr"}>
       <div className="tg-stack" style={{ gap: phone ? 12 : 16 }}>
-        {/* The page's one h1 (the shell's pill names the tab visually; the frame's display line is a greeting). */}
-        <h1 className="sr-only" id="play-title">{frameCopy.playT}</h1>
-        {/* H19 / TOGETHER-01: the frame is the page — Tonight, the three games, the banner and the rail. */}
+        {/* H19 / TOGETHER-01: the frame is the page: its scene (the one h1), the three games, Tonight, the banner and the rail. */}
         <TogetherFrame tab="play" cards={frameCards} more={{ label: frameCopy.more.play, testId: "together-more-play", onClick: () => setSheet({ kind: "more" }) }} />
       </div>
       {pickSheet}

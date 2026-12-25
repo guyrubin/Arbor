@@ -14,6 +14,7 @@ import "../foryou/foryou.css";
 import TogetherFrame, { type TogetherCard } from "./TogetherFrame";
 import { TOGETHER_FRAME_COPY } from "./togetherFrameCopy";
 import { shelfArea } from "./togetherFrameModel";
+import { SHELF_ART } from "../../lib/parentArt";
 
 /* ════════════════════════════════════════════════════════════════════════════
    H19 (Arbor 2.0, AB-Together-D) — Together › Programs (#/programs).
@@ -61,6 +62,7 @@ function ScopedPrograms() {
       return {
         key: m.programId,
         areas: [shelfArea(m.shelf)],
+        form: SHELF_ART[m.shelf],
         meta: card.weekOf(m.week, m.weeks),
         title: m.name,
         desc: m.skill,
@@ -72,6 +74,7 @@ function ScopedPrograms() {
     : state.startable.slice(0, 3).map((p, i) => ({
       key: p.id,
       areas: [shelfArea(p.shelf)],
+      form: SHELF_ART[p.shelf],
       meta: card.weeks(p.weeks),
       title: p.name,
       desc: p.describedAs,
@@ -82,12 +85,13 @@ function ScopedPrograms() {
   return (
     <DsRoot composition={composition} className="ds-mychild together-programs" data-testid="together-programs-screen" dir={lang === "he" ? "rtl" : "ltr"}>
       <div className="tg-stack" style={{ gap: composition === "phone" ? 12 : 16 }}>
-        <TogetherFrame tab="programs" cards={cards} />
-        <section data-module="together-programs" aria-labelledby="tgp-all" className="stack fy-col" style={{ gap: 12 }}>
+        <TogetherFrame tab="programs" cards={cards}>
+        {state.models.length > 0 && <section data-module="together-programs" aria-labelledby="tgp-all" className="stack fy-col" style={{ gap: 12 }}>
           {/* The running programs' weeks in full; with none running the cards above already offer them. */}
-          <h1 className={state.models.length > 0 ? "h3" : "sr-only"} id="tgp-all">{TOGETHER_FRAME_COPY[lang].programsT}</h1>
-          {state.models.length > 0 && <ForYouPrograms state={state} copy={forYouCopy(uiLang)} composition={composition} onOpen={open} />}
-        </section>
+          <h2 className="h3" id="tgp-all">{TOGETHER_FRAME_COPY[lang].programsT}</h2>
+          <ForYouPrograms state={state} copy={forYouCopy(uiLang)} composition={composition} onOpen={open} />
+        </section>}
+        </TogetherFrame>
       </div>
     </DsRoot>
   );
