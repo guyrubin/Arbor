@@ -348,7 +348,7 @@ try {
           assert.equal(page.url(), target);
           await page.goBack();
           await focused(catalogue);
-          assert(Math.abs(await page.locator('main').evaluate(el => el.scrollTop) - before) <= 2, 'catalogue scroll not restored');
+          assert(Math.abs(await page.locator('main').evaluate(el => el.scrollTop) - before) <= 2, 'catalogue scroll not restored: ' + before + ' -> ' + await page.locator('main').evaluate(el => el.scrollTop + '/' + el.scrollHeight));
           await page.keyboard.press('Escape');
           await hidden(catalogue);
           const query = lang === 'he' ? 'דיבור' : 'Talking';

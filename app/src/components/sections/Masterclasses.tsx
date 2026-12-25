@@ -378,7 +378,7 @@ export default function Masterclasses() {
             <YourPlaybook />
           </div>
         ) : view === "atlas" ? (
-          <KnowledgeAtlas lang={lang} />
+          <KnowledgeAtlas lang={lang} query={query} />
         ) : (
           /* The lead piece, with the parent's own notes beside it; then the shelf; then what was made for them. */
           <div className="fyw-stack">

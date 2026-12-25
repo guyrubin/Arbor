@@ -53,9 +53,14 @@ interface Ctx {
   remember: (key: string) => void;
 }
 
-export default function KnowledgeAtlas({ lang }: { lang: Lang }) {
+export default function KnowledgeAtlas({ lang, query: pageQuery }: {
+  lang: Lang;
+  /** The host page's own hash query: its head and this map must change in one commit, or Back restores the scroll against the wrong head. */
+  query?: URLSearchParams;
+}) {
   const { childProfile } = useArbor();
-  const query = useHashQuery();
+  const ownQuery = useHashQuery();
+  const query = pageQuery ?? ownQuery;
   const desk = useComposition() === "desk";
   // A tab can outlive a pilot window. Refresh at expiry, on return to the
   // window and on every navigation. The catalogue itself stays read-only.

@@ -291,6 +291,15 @@
     .atl-fig-link{min-height:44px;padding-block:5px}
   }
 }
+/* The phone reads the ring and its five topics side by side, as the desk does: all five sit on the first screen under the scene. */
+@container atl (300px <= width <= 510px){
+  .atl-fig{grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:10px}
+  .atl-fig-ring{width:100%}
+  .atl-fig-list{grid-template-columns:minmax(0,1fr);gap:4px}
+  .atl-fig-link{min-height:44px;padding-block:4px}
+  .atl-fig-svg .dot{r:19px}
+  .atl-fig-svg .dot-n{font-size:20px;transform:translateY(2px)}
+}
 @container atl (max-width: 299px){
   .atl-lens a{padding:6px 3px}
   .atl-tiles,.atl-fig-list{grid-template-columns:minmax(0,1fr)}
