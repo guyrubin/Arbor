@@ -39,7 +39,7 @@ describe("every loop seam has a live caller", () => {
   it("practice: the dose (Did it / Not today, Tonight's outcome and line)", () => {
     expect(loop).toContain("entry: practiceDoseEntry(pick, answer, childProfile.id, sayText)");
     expect(loop).toContain("await recordPracticeDose(attempt.entry);");
-    expect(loop).toContain("recordPracticeDose(tonightOutcomeEntry(row, outcome));");
+    expect(loop).toContain("recordPracticeDose(recordFamilyImpact(row, outcome));");
     expect(loop).toContain("if (row) await recordPracticeDose(row);");
   });
   it("notice: observations, undo and kept words (B-LOOP-04)", () => {
