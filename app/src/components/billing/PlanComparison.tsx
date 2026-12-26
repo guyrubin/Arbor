@@ -29,10 +29,12 @@ export type ComparisonRow = {
 export const COMPARISON_ROWS: readonly ComparisonRow[] = [
   { key: "elev.plusMoment.row.free.kept", source: "t", free: true, basis: "saved data stays readable after the trial; export is lib/childData CHILD_SUBCOLLECTIONS (no gate)" },
   { key: "elev.plusMoment.row.free.stories", source: "t", free: true, basis: "/api/tts is outside requireActiveAccess (createApp modelRoutes)" },
-  { key: "elev.plusMoment.row.free.sharing", source: "t", free: true, basis: "PLAN_LIMITS coParentSeats equal on every plan" },
+  { key: "elev.plusMoment.row.free.sharing", source: "t", free: true, basis: "PLAN_LIMITS coParentSeats equal on every plan, /carer/invitations grants only one task" },
   { key: "elev.plusMoment.row.free.byHand", source: "t", free: true, basis: "manual capture writes Firestore directly, no model route" },
   { key: "elev.plusMoment.row.free.rightNow", source: "t", free: true, basis: "D3: safety/gatePassThrough.ts — crisis turns get the helplines before any trial 402 and governed Right-now turns pass the gate; the guides are static" },
   { key: "elev.plusMoment.row.plus.answers", source: "t", free: false, basis: "/api/chat, /api/council (createCoachGate) and /api/voice (requireActiveAccess) answer 402 after the trial" },
+  { key: "elev.plusMoment.row.plus.schoolDates", source: "t", free: false, basis: "/api/family-plan/extract is trial-gated, unlike entering a date by hand" },
+  { key: "elev.plusMoment.row.plus.newStory", source: "t", free: false, basis: "/api/generate-bedtime-story is trial-gated, unlike reading a saved story aloud" },
   { key: "elev.plusMoment.row.plus.notice", source: "t", free: false, basis: "/api/todays-focus is a model route (requireActiveAccess)" },
   { key: "elev.plan.plus.2", source: "planclarity", free: false, basis: "/api/generate-handoff: requirePlusFeature professionalReports" },
   { key: "elev.plan.plus.3", source: "planclarity", free: false, basis: "/api/generate-plan: requirePlusFeature advancedPlans" },
