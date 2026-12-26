@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CHILD_SUBCOLLECTIONS, exportChildData, eraseEverything } from "./childData";
-import { STORAGE_PREFIXES } from "./childDataSinks";
+import { STORAGE_PREFIXES, childSinkIds, OTHER_CHILD_SINKS } from "./childDataSinks";
 import { ACCOUNT_SCOPED_COLLECTIONS } from "./scopeHomes";
 import { childBookAssetPrefix, isBookAssetRel } from "./library/bookAssetPaths";
 import type { ChildProfile } from "../types";
@@ -498,6 +498,65 @@ describe("B-BOOK-20 — device-local erase receipt integrity", () => {
       expect(map.has(retained)).toBe(true);
       expect(map.has(reachable)).toBe(false);
       expect(map.has(sibling)).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe("B-BOOK-20 — registered sandbox sink erase matrix", () => {
+  it("removes every registered collection and both web-storage variants for only the selected child", async () => {
+    const target = "synthetic-erase-a";
+    // A sibling sharing a prefix must not be swept by a substring match.
+    const sibling = "synthetic-erase-ab";
+    const local = new Map<string, string>();
+    const session = new Map<string, string>();
+    const asStorage = (map: Map<string, string>): Storage => ({
+      get length() { return map.size; },
+      key: (i: number) => [...map.keys()][i] ?? null,
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => { map.set(k, String(v)); },
+      removeItem: (k: string) => { map.delete(k); },
+      clear: () => map.clear(),
+    });
+    const key = (name: string, child: string) => `arbor.${name}.${child}`;
+    const row = (child: string) => JSON.stringify([{ id: "fixture", childId: child }]);
+    for (const name of CHILD_SUBCOLLECTIONS) {
+      local.set(key(name, target), row(target));
+      local.set(key(name, sibling), row(sibling));
+    }
+    local.set("arbor.children", JSON.stringify([{ id: target }, { id: sibling }]));
+    const targetVariant = `arbor.fixture.${target}.en`;
+    const siblingVariant = `arbor.fixture.${sibling}.en`;
+    for (const store of [local, session]) {
+      store.set(targetVariant, "fixture");
+      store.set(siblingVariant, "keep sibling");
+      store.set("arbor.fixture.account", "keep account");
+    }
+    vi.stubGlobal("localStorage", asStorage(local));
+    vi.stubGlobal("sessionStorage", asStorage(session));
+    try {
+      const receipt = await eraseEverything(undefined, target);
+      expect(CHILD_SUBCOLLECTIONS.length).toBeGreaterThan(40);
+      expect(Object.keys(receipt.sinks ?? {})).toEqual(childSinkIds(CHILD_SUBCOLLECTIONS));
+      for (const name of CHILD_SUBCOLLECTIONS) {
+        expect(local.has(key(name, target)), name).toBe(false);
+        expect(local.get(key(name, sibling)), name).toBe(row(sibling));
+        expect(receipt.sinks?.[`firestore:${name}`], name).toBe(1);
+      }
+      expect(JSON.parse(local.get("arbor.children")!)).toEqual([{ id: sibling }]);
+      expect(receipt.sinks?.profile).toBe(1);
+      for (const store of [local, session]) {
+        expect(store.has(targetVariant)).toBe(false);
+        expect(store.get(siblingVariant)).toBe("keep sibling");
+        expect(store.get("arbor.fixture.account")).toBe("keep account");
+      }
+      expect(receipt.sinks?.["device:webStorage"]).toBe(2);
+      // The server is explicitly offline in this fixture. No local success
+      // can be treated as evidence of remote deletion.
+      for (const sink of OTHER_CHILD_SINKS.filter((s) => s.kind === "server" || s.kind === "cloud-storage")) {
+        expect(receipt.sinks?.[sink.id], sink.id).toBe("not-reached");
+      }
     } finally {
       vi.unstubAllGlobals();
     }
