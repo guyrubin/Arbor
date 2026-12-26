@@ -21,7 +21,8 @@ import { kidsStoriesText } from "../../lib/i18nElevation/kidsStories";
 import { ArborMascot } from "../ui/ArborMascot";
 import { setKidStage } from "../kidmode/kidChrome";
 import { StoryPropPlay } from "../kidmode/StoryProp";
-import { kidArtSrcSet, storySceneArt } from "../../lib/kidThemeManifest";
+import { StoryScene } from "./StoryScene";
+import { storySceneArt } from "../../lib/kidThemeManifest";
 import { StoryArtwork } from "./StoryArtwork";
 import type { StoryPlateArt } from "../../lib/storyPlateArt";
 import "./legacyBook.css";
@@ -250,18 +251,28 @@ export function HeroScenePlayer({
 
   const textSize = immersive ? "text-2xl md:text-3xl leading-relaxed" : "text-sm md:text-base leading-relaxed";
 
+  // A failed portrait is not an approved image on screen. Use the same
+  // named guide as an empty profile. A replacement revision gets a fresh
+  // image node, so old pixels cannot persist while the new one decodes.
+  const [failedCameo, setFailedCameo] = useState<string | null>(null);
+  const source = heroAvatarUrl ?? cameoUrl;
+  const portrait = source !== failedCameo ? source : undefined;
+  const portraitLang = layout === "book" ? bookLang : aiLang;
   const cameo = (
     <div
-      data-kid-book-portrait={layout === "book" ? ((heroAvatarUrl ?? cameoUrl) ? "approved" : "mascot") : undefined}
+      data-kid-book-portrait={layout === "book" ? (portrait ? "approved" : "mascot") : undefined}
       className="absolute bottom-2 h-[48%] max-h-48 rounded-2xl p-1"
       style={{ insetInlineStart: "5%", background: "var(--arbor-paper-elevated)", outline: "2px solid var(--comic-ink)", boxShadow: "var(--comic-pop)" }}
     >
-      {(heroAvatarUrl ?? cameoUrl) ? (
+      {portrait ? (
         <img
-          src={heroAvatarUrl ?? cameoUrl}
+          key={portrait}
+          src={portrait}
+          referrerPolicy="no-referrer"
+          onError={() => setFailedCameo(portrait)}
           alt={heroName
-            ? kidsStoriesText("journey.heroAlt", aiLang, { name: isolate(heroName, aiLang) })
-            : kidsStoriesText("journey.heroAltUnnamed", aiLang)}
+            ? kidsStoriesText("journey.heroAlt", portraitLang, { name: isolate(heroName, portraitLang) })
+            : kidsStoriesText("journey.heroAltUnnamed", portraitLang)}
           className="h-full w-auto rounded-xl object-contain"
         />
       ) : (
@@ -274,7 +285,7 @@ export function HeroScenePlayer({
 
   if (layout === "book") {
     const scenePlate = storyId ? storySceneArt(storyId) : null;
-    const guideOutside = !heroAvatarUrl && !cameoUrl && !fallbackArtHasHero;
+    const guideOutside = !(authoredArt ? source : portrait) && !fallbackArtHasHero;
     // B-BOOK-83 uses the complete reviewed per-beat set when available.
     // Other books retain their static cover / seeded illustration. Neither
     // page turns nor retries enter the image pipeline (B-BOOK-28).
@@ -283,15 +294,15 @@ export function HeroScenePlayer({
         <span className="sr-only">{kidsStoriesText("journey.beat", aiLang, { current: beatNumber, total: beatTotal })}</span>
         <div className={KID_BOOK_ART_CLASS} data-kid-book-art="" style={{ background: "var(--arbor-paper-deep)" }}>
           {authoredArt ? (
-            <StoryArtwork art={authoredArt} lang={bookLang} heroUrl={heroAvatarUrl ?? cameoUrl} heroName={heroName} decision={decision} guideOutside={guideOutside} />
+            <StoryArtwork art={authoredArt} lang={bookLang} heroUrl={source} heroName={heroName} decision={decision} guideOutside={guideOutside} />
           ) : sceneArt ? (
             <img src={sceneArt} alt={kidsStoriesText("journey.pageAlt", aiLang, { number: beatNumber, title: scene.title })} className="absolute inset-0 h-full w-full object-cover" onError={() => { setResolvedArt(undefined); setArtError(true); }} />
           ) : fallbackArtUrl ? (
             <img src={fallbackArtUrl} alt="" aria-hidden="true" className={`absolute inset-0 h-full w-full object-cover ${BEAT_SCALE_CLASS[(beatNumber - 1) % BEAT_SCALE_CLASS.length]}`} style={{ objectPosition: BEAT_FOCUS[(beatNumber - 1) % BEAT_FOCUS.length], transformOrigin: BEAT_FOCUS[(beatNumber - 1) % BEAT_FOCUS.length] }} />
           ) : scenePlate && !scenePlate.hasHero ? (
-            <img src={scenePlate.src480} srcSet={kidArtSrcSet(scenePlate)} sizes="(min-width: 640px) 120vh, 185vw"
-              alt="" draggable={false} decoding="async" className={`absolute inset-0 h-full w-full object-cover ${BEAT_SCALE_CLASS[(beatNumber - 1) % BEAT_SCALE_CLASS.length]}`}
-              style={{ objectPosition: scenePlate.objectPosition, transformOrigin: BEAT_FOCUS[(beatNumber - 1) % BEAT_FOCUS.length] }} />
+            <StoryScene art={scenePlate} sizes="(min-width: 640px) 120vh, 185vw"
+              scale={BEAT_SCALE_CLASS[(beatNumber - 1) % BEAT_SCALE_CLASS.length]}
+            />
           ) : (
             <StoryIllustration seed={seed} className="absolute inset-0 h-full w-full" />
           )}

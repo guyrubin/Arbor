@@ -49,7 +49,7 @@ export async function verifyStoryCatalogue({ browser, base, output }) {
     const errors = [], unexpected = [], requests = [], issues = [], screenshots = [], frames = [], paths = [], picturePaint = [];
     const evidence = { label, title: title.id, kind: title.kind, viewport: cell.id, gender: cell.gender, passed: false, frames, paths, screenshots, issues, errors, unexpected, requests, picturePaint };
     let context, page;
-    let expectedChoiceIds = [];
+    let expectedChoiceIds = [], legacyPictures;
     let injectedFailure = false, planRecovery = false;
     const check = (condition, message) => { if (!condition) issues.push(message); };
     const persist = () => writeFile(path.join(cellFolder, 'progress.json'), JSON.stringify(evidence, null, 2));
@@ -212,6 +212,24 @@ export async function verifyStoryCatalogue({ browser, base, output }) {
       if (scroll) await scroll.evaluate(element => { element.scrollTop = 0; });
       if (!legacy) await readyCanonicalPicture(name);
       await paint();
+      if (legacy) {
+        // A decoded avatar or local fallback cannot stand in for the picture.
+        // The short landscape choice page leaves room for all three answers.
+        const art = page.locator('[data-kid-book-art]');
+        const beat = name === 'cover' ? name : await page.locator('[data-kid-book-beat]').getAttribute('data-kid-book-beat');
+        if (beat === 'decision' && cell.h <= 520) check(!await art.isVisible(), 'short choice page hides its picture');
+        else {
+          const picture = art.locator('[data-story-art-image], [data-story-scene]');
+          await picture.waitFor({ state: 'visible' });
+          await picture.evaluate(img => img.decode());
+          await page.waitForFunction(() => {
+            const img = document.querySelector('[data-kid-book-art] :is([data-story-art-image], [data-story-scene])');
+            return img && getComputedStyle(img).opacity === '1' && !document.querySelector('[data-kid-book-art] [data-scene-fallback]');
+          });
+          const src = await picture.evaluate(img => new URL(img.currentSrc).pathname);
+          check(legacyPictures[beat].includes(src), `${name}: expected registered scene, saw ${src}`);
+        }
+      }
       const paras = legacy ? page.locator('[data-kid-book-text]') : page.locator('[data-book-para]');
       const words = await glyphs(paras);
       if (expected) check(normalize(words.map(word => word.text).join(' ')) === normalize(Array.isArray(expected) ? expected.join(' ') : expected), `${name}: exact authored narration/choice echo retained`);
@@ -315,6 +333,7 @@ export async function verifyStoryCatalogue({ browser, base, output }) {
       const spec = await page.evaluate(() => window.storyCatalogueFixture);
       expectedChoiceIds = spec.paths.map(branch => branch.choice).filter(Boolean);
       evidence.artwork = spec.artwork;
+      legacyPictures = spec.pictures;
       assert.deepEqual([...spec.catalogue.legacy].sort(), [...LEGACY].sort(), 'every eligible legacy title is operated');
       assert.deepEqual([...spec.catalogue.books].sort(), [...BOOKS].sort(), 'every real canonical title is operated; no engine fixture counted');
       assert.deepEqual([...spec.catalogue.plans].sort(), [...PLANS].sort(), 'every authored plan pattern is operated');
@@ -333,11 +352,13 @@ export async function verifyStoryCatalogue({ browser, base, output }) {
         const heroCount = await ownHero.count();
         const hero = heroCount === 1 ? await ownHero.boundingBox() : null;
         const art = await cover.locator('[data-kid-book-art]').boundingBox();
+        const portrait = await ownHero.locator('img').boundingBox();
+        check(inside(portrait, hero), 'the actual portrait fits the disc, including both fixed-size avatar wrappers');
         check(coverWords.length === 1 && normalize(coverWords[0].text) === normalize(spec.title), 'cover shows its complete authored title exactly once');
         check(coverWords.length === 1 && coverWords.every((word, index) => word.visible && inside(word.inkRect, paper[index])), 'all legacy cover title glyphs stay visible on their paper leaf');
         check(heroCount === 1 && inside(hero, art), 'cover keeps exactly one own synthetic portrait fully inside its art leaf');
         check(coverWords.length === 1 && separate(coverWords[0].inkRect, hero), 'cover title is not hidden behind the own portrait');
-        frames.push({ name: 'cover-geometry', paper, words: coverWords, hero, art });
+        frames.push({ name: 'cover-geometry', paper, words: coverWords, hero, portrait, art });
         await persist();
         assert.equal(spec.paths.length, 3);
         for (let n = 0; n < spec.paths.length; n++) {
