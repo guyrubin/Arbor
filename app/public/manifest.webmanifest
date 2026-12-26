@@ -1,7 +1,7 @@
 {
-  "name": "Arbor — Parent Development Support",
+  "name": "Arbor — AI family companion",
   "short_name": "Arbor",
-  "description": "Your child's development, thoughtfully guided.",
+  "description": "Plan the week with Family Assistant, find words for tricky moments with Parenting and share stories and games in Kids Studio. One app for the whole family.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

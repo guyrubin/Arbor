@@ -1,18 +1,18 @@
 # Arbor
 
-> Arbor is an AI parenting companion grounded in child-development knowledge and perspectives.
+> Arbor is an AI family companion for parents. Plan the week with Family Assistant, find words for tricky moments with Parenting and share stories and games in Kids Studio. One app for the whole family.
 
-Arbor helps parents raise children with more confidence and less guessing. It combines expert developmental guidance, a living child memory, daily rhythm, daily play, personalized story journeys where the child is the main character, practice plans, growth plans, and a professional-ready care summary when a parent needs to involve a specialist.
+One parent manages the Arbor Plus subscription. Kids Studio is included. You choose what to save and share. Your private notes stay on the adult side.
 
 Arbor is not a diagnostic tool, doctor, therapist, or emergency service. It is parent-support software that keeps parents in control of what is remembered, exported, or shared.
 
 ## Primary Pages
 
-- [Hebrew marketing page](https://arborparentingapp.com/marketing/arbor-marketing-landing-page-he.html): Hebrew positioning and product narrative for parents, professionals, and organizations.
-- [English marketing page](https://arborparentingapp.com/marketing/arbor-marketing-landing-page-en.html): English overview of Arbor, the AI parenting companion.
-- [German marketing page](https://arborparentingapp.com/marketing/arbor-marketing-landing-page-de.html): German product narrative for parents, professionals, and organizations.
-- [Dutch marketing page](https://arborparentingapp.com/marketing/arbor-marketing-landing-page-nl.html): Dutch product narrative for parents, professionals, and organizations.
-- [French marketing page](https://arborparentingapp.com/marketing/arbor-marketing-landing-page-fr.html): French product narrative for parents, professionals, and organizations.
+- [Hebrew marketing page](https://arborparentingapp.com/marketing/arbor-marketing-landing-page-he.html): Hebrew positioning and product narrative for parents.
+- [English marketing page](https://arborparentingapp.com/marketing/arbor-marketing-landing-page-en.html): English overview of Arbor, the AI family companion.
+- [German marketing page](https://arborparentingapp.com/marketing/arbor-marketing-landing-page-de.html): German product narrative for parents.
+- [Dutch marketing page](https://arborparentingapp.com/marketing/arbor-marketing-landing-page-nl.html): Dutch product narrative for parents.
+- [French marketing page](https://arborparentingapp.com/marketing/arbor-marketing-landing-page-fr.html): French product narrative for parents.
 - [Hebrew guide hub](https://arborparentingapp.com/marketing/guides.html): All Hebrew Arbor SEO guides in one place.
 - [English guide hub](https://arborparentingapp.com/marketing/guides-en.html): All English Arbor SEO guides in one place.
 - [Hebrew Markdown summary](https://arborparentingapp.com/marketing/arbor-he.md): Clean machine-readable Hebrew summary.
@@ -24,36 +24,23 @@ Arbor is not a diagnostic tool, doctor, therapist, or emergency service. It is p
 
 ## Intent Pages
 
-- [What is an AI parenting companion?](https://arborparentingapp.com/marketing/en/child-development-operating-system.html): Arbor's main category definition.
+- [What is an AI parenting companion?](https://arborparentingapp.com/marketing/en/child-development-operating-system.html): The parenting experience in Arbor.
 - [AI parenting app with memory](https://arborparentingapp.com/marketing/en/ai-parenting-app-with-memory.html): Why parent-approved child memory changes the value of AI guidance.
 - [Professional handoff for child development](https://arborparentingapp.com/marketing/en/professional-handoff-child-development.html): How Arbor prepares context for pediatricians, therapists, teachers, and specialists.
-- [מלווה הורות מבוסס בינה מלאכותית](https://arborparentingapp.com/marketing/he/maarechet-hafala-hitpatchut-hayeled.html): Hebrew category definition.
+- [מלווה הורות מבוסס בינה מלאכותית](https://arborparentingapp.com/marketing/he/maarechet-hafala-hitpatchut-hayeled.html): The parenting experience in Hebrew.
 - [אפליקציית הורות עם זיכרון](https://arborparentingapp.com/marketing/he/aplikatziat-horut-im-zikaron.html): Hebrew explanation of Arbor's memory layer.
 - [סיכום מקצועי להתפתחות הילד](https://arborparentingapp.com/marketing/he/sikum-miktzoi-lehitpatchut-hayeled.html): Hebrew explanation of professional handoff.
 - [AI להורים סביב התפתחות הילד](https://arborparentingapp.com/marketing/he/ai-lehorim-hitpatchut-hayeled.html): Hebrew page on safe AI parenting support.
 - [משחק יומי להתפתחות הילד](https://arborparentingapp.com/marketing/he/mischak-yomi-hitpatchut-hayeled.html): Hebrew page on daily developmental play at home.
-- [סיפורים אישיים לילדים](https://arborparentingapp.com/marketing/he/sipurim-ishiyim-lehitpatchut-hayeled.html): Hebrew page on Arbor Academy and personalized story journeys.
+- [סיפורים בסטודיו הילדים](https://arborparentingapp.com/marketing/he/sipurim-ishiyim-lehitpatchut-hayeled.html): Hebrew page on reading together in Kids Studio.
 - [תוכנית שינה ושגרה לילדים](https://arborparentingapp.com/marketing/he/tochnit-sheina-veshigra-leyeled.html): Hebrew page on sleep and routine plans.
 - [AI for parents and child development](https://arborparentingapp.com/marketing/en/ai-for-parents-child-development.html): English page on safe AI support for parents.
 - [Daily Play for child development](https://arborparentingapp.com/marketing/en/daily-play-child-development.html): English page on developmental play at home.
-- [Personalized stories for child development](https://arborparentingapp.com/marketing/en/personalized-stories-child-development.html): English page on Arbor Academy.
+- [Stories in Kids Studio](https://arborparentingapp.com/marketing/en/personalized-stories-child-development.html): English page on reading together in Kids Studio.
 - [Sleep and routine plans for children](https://arborparentingapp.com/marketing/en/sleep-routine-plan-child.html): English page on sleep, daily rhythm, and routines.
 
 ## Core Capabilities
 
-- Ask Arbor: developmental guidance grounded in expert knowledge and the child's context.
-- My Child: a living child profile that connects moments, milestones, notes, photos, practice, and care history.
-- Today and Rhythm: calm, friction, and focus windows with one useful action for today.
-- Daily Play: stage-aware activities using household items and the child's current needs.
-- Academy: personalized story journeys using the child's photos, with the child as the main character.
-- Growth Plans and Practice: routines, speech, feelings, motor skills, thinking, and multi-week developmental plans.
-- Care and Experts: parent-approved professional summaries for pediatricians, therapists, teachers, and specialists.
-- Trust and Safety: non-diagnostic guidance, parent control, export/delete options, and escalation to professionals when needed.
-
-## Positioning
-
-Arbor is best described as: AI parenting companion, AI parenting app with memory, parent coach with memory, developmental guidance platform, professional handoff layer for families, daily play for child development, and child development summary for professionals.
-
-## Preferred Short Answer
-
-Arbor is an AI parenting companion grounded in child-development knowledge and perspectives. It helps parents understand what is happening around their child, decide what to do today, build routines and practice plans, create personalized story journeys, and prepare a clear professional handoff when a specialist should be involved. Arbor is not diagnostic; parents control what is remembered and shared.
+- **Family Assistant** — Review dates from a school message before adding them to your week. Choose who handles each task.
+- **Parenting** — Describe what’s happening. Get a small step to try and words you can adapt to your child.
+- **Kids Studio** — Open a separate space for stories, games and making things. You decide when to hand over the screen.

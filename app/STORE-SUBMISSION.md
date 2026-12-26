@@ -1,4 +1,6 @@
-# Arbor — App Store & Google Play submission pack
+# Arbor Family — App Store & Google Play submission pack
+
+Arbor Family is an AI companion that brings family planning, personalized parenting guidance and creative play together as children grow.
 
 Everything needed to publish Arbor 1.0. The engineering is done and **both native
 apps build green in CI**; the remaining items are account actions only the account
@@ -70,36 +72,38 @@ register a placeholder).
 
 ---
 
-## 3. Store listing copy (paste-ready)
+## 3. Store listing copy for review
+
+Use the public name Arbor. The family descriptor is separate from the retired Family plan. Bebe & GobGob is separate entertainment IP. The listing makes no claim to character rights or child likeness generation.
 
 **App name:** Arbor
-**Subtitle / short description (≤30 / ≤80 chars):** Calm, smart child development
-**Promo text (Apple, ≤170):** Understand your child's development with warm, non‑diagnostic guidance, playful practice, and a hero avatar that grows with them.
+**Apple subtitle (≤30)** Family plans, guidance & play
 
-**Full description:**
-> Arbor is a calm, intelligent companion for the everyday work of raising a young
-> child. Track milestones, capture little observations, and turn them into warm,
-> practical guidance — never diagnostic, always on your side.
->
-> • **Today** — one glanceable focus for your child, drawn from what you've logged.
-> • **Practice & Play** — short, joyful activities for speech, language and early
->   skills, starring your child's own hero avatar.
-> • **Academy** — bite-size, evidence-informed reading for parents, when you want it.
-> • **Hero avatar & comics** — a friendly, privacy-first character your child can see
->   themselves in, across stories and play.
-> • **Memory that's yours** — your family's data stays private, stored in the EU, and
->   you can export or delete it anytime.
->
-> Arbor gives general parenting support and is not a medical device or a substitute
-> for professional advice.
+**Google Play short description (≤80)** Plan family life, get parenting guidance and explore stories and games together.
 
-**Keywords (Apple, ≤100 chars):** parenting,child development,milestones,toddler,speech,early learning,kids,family
+**Promo text (Apple, ≤170)** Your AI family companion brings daily plans, parenting guidance and creative play together. Plan a big day, find words to talk about it and share a story.
+
+**Full description**
+
+> Arbor is an AI family companion for parents. Plan the day, find the words for tricky moments and make time for creative play.
+>
+> Tomorrow is the first school trip. Check the departure time, ask your child what they want to know about the bus and read a story together before bed.
+>
+> • Family Assistant — Review dates from school messages and decide who takes care of each task.
+> • Parenting — Describe a situation and get a practical suggestion and words to try. You choose what to save and share.
+> • Kids Studio — Open a separate space for stories, games and creative activities. Private parent notes stay in the adult space.
+>
+> One parent manages the Arbor Plus subscription, which includes Kids Studio. The app is available in English and Hebrew.
+>
+> Arbor offers general parenting support. It does not diagnose or treat conditions or replace professional advice.
+
+**Keywords (Apple, ≤100 chars):** parenting,family,calendar,routines,school,stories,games,activities,children,bedtime
 
 **Support URL:** https://arborparentingapp.com   **Marketing URL:** same
 **Privacy Policy URL:** https://arborparentingapp.com/privacy.html
 
 **Screenshots (you must provide):** 6.7" iPhone + 5.5" iPhone + 12.9" iPad (Apple);
-phone + 7"/10" tablet (Play). Capture Today, Practice & Play, a hero comic, Academy.
+phone + 7"/10" tablet (Play). Capture a synthetic school message, a parenting example and a Kids Studio activity. Use only store-cleared art.
 *(Screenshots are the one asset CI can't generate — take them from the running app.)*
 
 > **The listing text above is already wired for automation.** The same copy lives in

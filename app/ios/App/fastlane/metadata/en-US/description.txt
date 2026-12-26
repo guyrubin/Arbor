@@ -1,9 +1,11 @@
-Arbor is a calm, intelligent companion for the everyday work of raising a young child. Track milestones, capture little observations, and turn them into warm, practical guidance — never diagnostic, always on your side.
+Arbor is an AI family companion for parents. Plan the day, find the words for tricky moments and make time for creative play.
 
-• Today — one glanceable focus for your child, drawn from what you've logged.
-• Practice & Play — short, joyful activities for speech, language and early skills, starring your child's own hero avatar.
-• Academy — bite-size, evidence-informed reading for parents, when you want it.
-• Hero avatar & comics — a friendly, privacy-first character your child can see themselves in, across stories and play.
-• Memory that's yours — your family's data stays private, stored in the EU, and you can export or delete it anytime.
+Tomorrow is the first school trip. Check the departure time, ask your child what they want to know about the bus and read a story together before bed.
 
-Arbor gives general parenting support and is not a medical device or a substitute for professional advice.
+• Family Assistant — Review dates from school messages and decide who takes care of each task.
+• Parenting — Describe a situation and get a practical suggestion and words to try. You choose what to save and share.
+• Kids Studio — Open a separate space for stories, games and creative activities. Private parent notes stay in the adult space.
+
+One parent manages the Arbor Plus subscription, which includes Kids Studio. The app is available in English and Hebrew.
+
+Arbor offers general parenting support. It does not diagnose or treat conditions or replace professional advice.

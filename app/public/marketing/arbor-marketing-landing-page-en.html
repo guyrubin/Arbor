@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
+<!-- Shared content from scripts/localize-marketing.mjs and marketing-translations.json -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Arbor: understand your child, know what to do next</title>
-<meta name="description" content="Arbor is an AI parenting companion. Say what happened today and get one step to try tonight, plans for the hard parts of the day, the kindergarten's dates sorted into who has what, a clearer picture of your child's development, and games and stories for their world. Free for 14 days, no card.">
+<title>Arbor — Your AI family companion</title>
+<meta name="description" content="Plan the week with Family Assistant, find words for tricky moments with Parenting and share stories and games in Kids Studio. One app for the whole family.">
 <meta name="theme-color" content="#fbfaf7">
 <link rel="canonical" href="https://arborparentingapp.com/marketing/arbor-marketing-landing-page-en.html">
 <link rel="alternate" hreflang="en" href="https://arborparentingapp.com/marketing/arbor-marketing-landing-page-en.html">
@@ -15,60 +16,155 @@
 <link rel="alternate" hreflang="x-default" href="https://arborparentingapp.com/marketing/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Arbor">
+<meta property="og:locale" content="en_US">
 <meta property="og:url" content="https://arborparentingapp.com/marketing/arbor-marketing-landing-page-en.html">
-<meta property="og:title" content="Arbor: understand your child, know what to do next">
-<meta property="og:description" content="Say what happened today and get one step to try tonight, with the words to start it. Free for 14 days, no card.">
-<meta property="og:image" content="https://arborparentingapp.com/visuals/parent/v2/together-960.webp">
+<meta property="og:title" content="Arbor — Your AI family companion">
+<meta property="og:description" content="Plan the week with Family Assistant, find words for tricky moments with Parenting and share stories and games in Kids Studio. One app for the whole family.">
+<meta property="og:image" content="https://arborparentingapp.com/og/arbor-invite-1200x630.png">
+<meta property="og:image:alt" content="Arbor">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/brand/arbor-mark-128.webp">
 <link rel="preload" href="/fonts/text/instrument-sans-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/text/fraunces-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/material-symbols-rounded-subset.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/marketing/arbor-living-v3.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Arbor — Your AI family companion","url":"https://arborparentingapp.com/marketing/arbor-marketing-landing-page-en.html","inLanguage":"en","description":"Plan the week with Family Assistant, find words for tricky moments with Parenting and share stories and games in Kids Studio. One app for the whole family.","about":{"@type":"SoftwareApplication","name":"Arbor","operatingSystem":"Web","inLanguage":["en","he"]}}</script>
 <script type="importmap">{"imports":{"three":"/marketing/vendor/three-0.170.module.min.js"}}</script>
 <script>document.documentElement.classList.add('js');if(/[?&]film=1/.test(location.search))document.documentElement.classList.add('filmonly','recording')</script>
+<script type="module" src="/marketing/arbor-conversion-v12.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <canvas id="forms" aria-hidden="true"></canvas>
-
 <header class="top" id="top-bar"><div class="wrap">
-  <a class="brand" href="#top" aria-label="Arbor, back to top"><img src="/brand/arbor-mark-128.webp" alt="" width="34" height="34">Arbor</a>
-  <nav aria-label="On this page">
-    <a href="#guide">What it does</a>
-    <a href="#week">Who has what</a>
-    <a href="#approaches">How it thinks</a>
-    <a href="#kids">Kids Studio</a>
+  <a class="brand" href="#top"><img src="/brand/arbor-mark-128.webp" alt="" width="34" height="34">Arbor</a>
+  <nav aria-label="Arbor">
+    <a href="#worlds">How it works</a>
+    <a href="#parent-tour">Product tour</a>
     <a href="#plans">Plans</a>
-    <a href="#faq">Questions</a>
   </nav>
   <details class="lang-menu">
-    <summary aria-label="Choose language: English">English</summary>
-    <div class="lang-list"><a href="/marketing/arbor-marketing-landing-page-en.html" lang="en" hreflang="en" aria-current="page">English</a><a href="/marketing/arbor-marketing-landing-page-he.html" lang="he" hreflang="he" dir="rtl">עברית</a><a href="/marketing/arbor-marketing-landing-page-de.html" lang="de" hreflang="de">Deutsch</a><a href="/marketing/arbor-marketing-landing-page-fr.html" lang="fr" hreflang="fr">Français</a><a href="/marketing/arbor-marketing-landing-page-nl.html" lang="nl" hreflang="nl">Nederlands</a></div>
-  </details>
-  <a class="btn small" data-entry-slot="header" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=arbor_landing&amp;utm_medium=website&amp;utm_campaign=landing_v14">Start my 14 free days</a>
-</div></header>
-
-<main id="main">
-
-<!-- 1. Hero: the promise, and one evening followed through the app -->
-<section class="hero" id="top" aria-labelledby="hero-title"><div class="wrap">
-  <div class="hero-copy">
-    <p class="kicker">Your AI parenting companion</p>
-    <h1 id="hero-title">Understand your child. <em>Know what to do next.</em></h1>
-    <p class="lead">Tell Arbor what happened today. You get one step to try tonight and the words to start it, drawn from seven child-development approaches.</p>
-    <div class="cta-row">
-      <a class="btn" data-entry-slot="hero" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=arbor_landing&amp;utm_medium=website&amp;utm_campaign=landing_v14">Start my 14 free days <i class="ms" aria-hidden="true">arrow_forward</i></a>
-      <a class="link" href="#guide">See what it does</a>
+    <summary aria-label="Choose language · English">English</summary>
+    <div class="lang-list">
+      <a href="/marketing/arbor-marketing-landing-page-en.html" lang="en" hreflang="en" dir="ltr" aria-current="page">English</a>
+      <a href="/marketing/arbor-marketing-landing-page-he.html" lang="he" hreflang="he" dir="rtl">עברית</a>
+      <a href="/marketing/arbor-marketing-landing-page-de.html" lang="de" hreflang="de" dir="ltr">Deutsch</a>
+      <a href="/marketing/arbor-marketing-landing-page-fr.html" lang="fr" hreflang="fr" dir="ltr">Français</a>
+      <a href="/marketing/arbor-marketing-landing-page-nl.html" lang="nl" hreflang="nl" dir="ltr">Nederlands</a>
     </div>
-    <p class="fine">All of Arbor Plus for 14 days. No card, no automatic charge. After that, Arbor Plus is €12.99 a month if you choose to continue.</p>
-    <ul class="facts">
-      <li><i class="ms fill" aria-hidden="true">check_circle</i>For parents of children to age 12</li>
-      <li><i class="ms fill" aria-hidden="true">check_circle</i>The app in English and Hebrew</li>
-      <li><i class="ms fill" aria-hidden="true">check_circle</i>In your browser, nothing to install</li>
-    </ul>
+  </details>
+  <a class="btn small" data-entry-slot="header" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=landing&amp;utm_medium=organic&amp;utm_campaign=evergreen&amp;utm_content=en_header">Start my 14 free days</a>
+</div></header>
+<main id="main">
+<section class="family" id="top" aria-labelledby="hero-title"><div class="wrap">
+  <div class="promise">
+    <p class="kicker">Your AI family companion</p>
+    <h1 id="hero-title">Plan the day.<br>Find the words.<br><em>Make time to play.</em></h1>
+    <p class="lead">Before the first school trip, plan the morning, talk through the butterflies and share a bedtime story.</p>
+    <div class="cta-row"><a class="btn" data-entry-slot="hero" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=landing&amp;utm_medium=organic&amp;utm_campaign=evergreen&amp;utm_content=en_hero">Start my 14 free days</a><button type="button" hidden class="demo-open" aria-controls="trip-demo" aria-haspopup="dialog">See the trip in 60 seconds</button></div>
+    <p class="fine">For parents. No card or automatic charge. The app is available in English and Hebrew.</p>
   </div>
-
+  <div class="school-trip" id="example">
+    <img src="/visuals/parent/v2/together-960.webp" alt="" width="960" height="640" fetchpriority="high">
+    <h2>A first school trip · Example</h2>
+    <details name="school-trip" open data-experience="family-assistant">
+      <summary><span aria-hidden="true">01</span><strong>Family Assistant</strong><span>Get ready for the bus</span></summary>
+      <p>School trip · Friday, 8:15 am. Bring a water bottle and a hat.</p>
+    </details>
+    <details name="school-trip" data-experience="parenting">
+      <summary><span aria-hidden="true">02</span><strong>Parenting</strong><span>Talk about the first ride</span></summary>
+      <p>“What would you like to know about the bus ride?”</p>
+    </details>
+    <details name="school-trip" data-experience="studio">
+      <summary><span aria-hidden="true">03</span><strong>Kids Studio</strong><span>Set sail before bedtime</span></summary>
+      <p>Read The Paper Boat together. Where would your child sail next?</p>
+    </details>
+  </div>
+</div></section>
+<dialog class="trip-demo" aria-labelledby="trip-title" id="trip-demo">
+  <div class="demo-head">
+    <h2 id="trip-title">A first school trip · Example</h2>
+    <form method="dialog"><button autofocus>Close</button></form>
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    <section>
+      <img src="/visuals/parent/v2/area-school-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Family Assistant · <bdi>1 / 6</bdi></p>
+      <h3>A note from school</h3>
+      <p class="line">“We leave at 8:15 on Friday. Please pack a hat and a water bottle.”</p>
+      <p>A parent chooses the message to bring into Arbor.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/empty-weekly-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Family Assistant · <bdi>2 / 6</bdi></p>
+      <h3>One less thing to remember</h3>
+      <p class="line">Friday · 8:15 am — School trip</p>
+      <p>Check the date before saving it. Decide who will get the bag ready.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/area-feelings-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Parenting · <bdi>3 / 6</bdi></p>
+      <h3>“What if I sit alone?”</h3>
+      <p class="line">The bag is packed. The first bus ride is still on your child’s mind.</p>
+      <p>Describe the worry in your own words.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/area-words-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Parenting · <bdi>4 / 6</bdi></p>
+      <h3>Words you can try</h3>
+      <p class="line">“Who would you like to sit next to? Let’s practice asking them.”</p>
+      <p>Choose what sounds like you. Decide what’s worth keeping.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/empty-learn-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Kids Studio · <bdi>5 / 6</bdi></p>
+      <h3>A different kind of trip</h3>
+      <p class="line">Open Kids Studio and read The Paper Boat together.</p>
+      <p>You choose the story. Your private notes stay in the parent space.</p>
+    </section>
+    <section hidden>
+      <img src="/visuals/parent/v2/together-480.webp" alt="" width="480" height="320" loading="lazy">
+      <p class="kicker">Kids Studio · <bdi>6 / 6</bdi></p>
+      <h3>Where should we sail?</h3>
+      <p class="line">Let your child choose a destination. Fold a boat together and take it there.</p>
+      <p>You can keep playing away from the screen.</p>
+    </section>
+  </div>
+  <div class="demo-track" aria-hidden="true"><div></div></div>
+  <div class="demo-controls">
+    <button type="button" data-back>Previous</button>
+    <button type="button" data-play="Play" data-pause="Pause" data-replay="Replay">Play</button>
+    <button type="button" data-next>Next</button>
+  </div>
+  <a class="btn" data-entry-slot="demo" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=landing&amp;utm_medium=organic&amp;utm_campaign=evergreen&amp;utm_content=en_demo">Start my 14 free days</a>
+</dialog>
+<section class="sec white" id="worlds" aria-labelledby="worlds-title"><div class="wrap">
+  <h2 id="worlds-title">One app for the whole family</h2>
+  <p class="lead">One parent manages the Arbor Plus subscription. Kids Studio is included. You choose what to save and share. Your private notes stay on the adult side.</p>
+  <div class="capabilities">
+    <article>
+      <img src="/visuals/parent/v2/area-school-480.webp" alt="" width="480" height="320" loading="lazy">
+      <h3><a href="#week">Family Assistant</a></h3>
+      <p>Review dates from a school message before adding them to your week. Choose who handles each task.</p>
+    </article>
+    <article>
+      <img src="/visuals/parent/v2/area-words-480.webp" alt="" width="480" height="320" loading="lazy">
+      <h3><a href="#approaches">Parenting</a></h3>
+      <p>Describe what’s happening. Get a small step to try and words you can adapt to your child.</p>
+    </article>
+    <article>
+      <img src="/visuals/parent/v2/together-480.webp" alt="" width="480" height="320" loading="lazy">
+      <h3><a href="#kids">Kids Studio</a></h3>
+      <p>Open a separate space for stories, games and making things. You decide when to hand over the screen.</p>
+    </article>
+  </div>
+</div></section>
+<section class="hero" id="parent-tour" aria-labelledby="tour-title"><div class="wrap">
+  <div class="hero-copy">
+    <h2 id="tour-title">An evening with Arbor</h2>
+    <p class="lead">Follow a sample family from dinner to bedtime. Choose a scene to see what the parent can do.</p>
+    <div class="cta-row"><a href="#guide" class="link">How it works</a></div>
+  </div>
+  <!-- Authored product tour -->
   <div class="hero-stage stage" data-stage="0">
     <div class="form-anchor"></div>
 
@@ -258,10 +354,10 @@
 <!-- 2. The guide: six parts, what each one does -->
 <section class="sec white" id="guide" aria-labelledby="guide-title"><div class="wrap">
   <div class="sec-head" data-rise>
-    <h2 id="guide-title">Everything Arbor does, in six parts.</h2>
+    <h2 id="guide-title">Six ways to use the parent space.</h2>
   </div>
 
-  <div class="places" id="places" aria-label="The six parts of Arbor">
+  <div class="places" id="places" aria-label="Parent tools">
     <button type="button" aria-selected="true" data-place="now"><i class="ms" aria-hidden="true">home</i>Now</button>
     <button type="button" aria-selected="false" data-place="talk"><i class="ms" aria-hidden="true">forum</i>Talk with Arbor</button>
     <button type="button" aria-selected="false" data-place="child"><i class="ms" aria-hidden="true">eco</i>My child</button>
@@ -498,7 +594,7 @@
   </article>
 
   <div class="after">
-    <a class="btn" data-entry-slot="guide" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=arbor_landing&amp;utm_medium=website&amp;utm_campaign=landing_v14">Start my 14 free days <i class="ms" aria-hidden="true">arrow_forward</i></a>
+    <a class="btn" data-entry-slot="guide" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=landing&amp;utm_medium=organic&amp;utm_campaign=evergreen&amp;utm_content=en_guide">Start my 14 free days <i class="ms" aria-hidden="true">arrow_forward</i></a>
     <p class="sample-note">Every part is open in the 14-day trial, with no card. After it, answers, plans, stories and drafts need Arbor Plus, and everything you saved stays yours to read and export. Screens show a sample family.</p>
   </div>
 </div></section>
@@ -611,62 +707,46 @@
 <section class="sec white kids" id="kids" aria-labelledby="kids-title"><div class="wrap">
   <div class="sec-head" data-rise>
     <h2 id="kids-title">Kids Studio: games and stories for them, opened by you.</h2>
-    <p class="lead">Your child’s side of Arbor: four bright worlds in Horizon Valley, twenty games and makers, and a crew of friends to play with.</p>
+    <p class="lead">Choose a picture book, play a game or make something together. Your child can explore without opening your notes.</p>
   </div>
 
   <div class="k-frame" data-rise>
     <div class="k-stage" id="k-stage">
       <div class="k-world on" id="kw-playbank">
-        <img src="/visuals/studio-v2/v30/portal-playbank.webp" alt="Artwork from the Playbank world: Pep the dog plays on a round rug in a bright room above a green valley." width="1536" height="1024">
+        <img src="/visuals/parent/v2/area-play-960.webp" alt="" width="960" height="640">
         <div class="k-plate"><small>World 1 of 4</small><h3>Playbank</h3><p>Find, match and discover.</p><ul><li>Rover Delivery</li><li>Wobbly Delivery</li><li>Five-Friend Sun</li><li>Oops Button</li><li>Sneak &amp; Freeze</li><li>6 makers</li></ul></div>
       </div>
       <div class="k-world" id="kw-stories">
-        <img src="/visuals/studio-v2/v30/portal-stories.webp" alt="Artwork from the Hero Stories world: Aya the rabbit reads an open book on a reading seat by a window over the valley." width="1536" height="1024" loading="lazy">
+        <img src="/visuals/parent/v2/empty-learn-960.webp" alt="" width="960" height="640" loading="lazy">
         <div class="k-plate"><small>World 2 of 4</small><h3>Hero Stories</h3><p>Your stories are waiting.</p><ul><li>Books to read together</li><li>The Paper Boat</li><li>Clay Theatre</li></ul></div>
       </div>
       <div class="k-world" id="kw-studio">
-        <img src="/visuals/studio-v2/v30/portal-studio.webp" alt="Artwork from the Studio world: Chock the dog sits by an easel and music pads in a bright workshop." width="1536" height="1024" loading="lazy">
+        <img src="/visuals/parent/v2/area-hands-960.webp" alt="" width="960" height="640" loading="lazy">
         <div class="k-plate"><small>World 3 of 4</small><h3>Studio</h3><p>Listen, move and make.</p><ul><li>Hero Band</li><li>Mend the Bowl</li><li>Stitch Garden</li><li>Bottle Lab</li><li>Maker Desk</li></ul></div>
       </div>
       <div class="k-world" id="kw-feelings">
-        <img src="/visuals/studio-v2/v30/portal-feelings.webp" alt="Artwork from the Feelings world: a calm terrace with stepping stones across a pond and soft cushions by the lake." width="1536" height="1024" loading="lazy">
+        <img src="/visuals/parent/v2/area-feelings-960.webp" alt="" width="960" height="640" loading="lazy">
         <div class="k-plate"><small>World 4 of 4</small><h3>Feelings</h3><p>Every feeling belongs.</p><ul><li>Story Theater</li><li>Calm Builder</li></ul></div>
       </div>
     </div>
-    <i class="k-prop solo" aria-hidden="true" style="background-image:url(/visuals/studio-v2/bop/sun-lit.webp);--s:150px;top:-58px;right:5%;--d:8s"></i>
-    <i class="k-prop solo" aria-hidden="true" style="background-image:url(/visuals/studio-v2/bop/rover-car.webp);--s:104px;--ar:.89;top:30%;right:-30px;--d:6.4s;--r0:6deg;--r1:-5deg"></i>
-    <i class="k-prop solo" aria-hidden="true" style="background-image:url(/visuals/studio-v2/bop/flower-open.webp);--s:78px;--ar:.67;top:-46px;left:7%;--d:7.2s;--r0:5deg;--r1:-6deg"></i>
-    <i class="k-prop solo" aria-hidden="true" style="background-image:url(/visuals/studio-v2/bop/tile-blue.webp);--s:122px;--ar:1.51;bottom:-30px;right:16%;--d:9s"></i>
   </div>
 
   <div class="k-tabs" id="k-tabs" aria-label="The four worlds">
-    <button type="button" aria-selected="true" data-world="playbank"><img src="/visuals/studio-v2/v30/portal-playbank-480.webp" alt="" width="480" height="320" loading="lazy"><div><b>Playbank</b><span>Find, match and discover</span></div></button>
-    <button type="button" aria-selected="false" data-world="stories"><img src="/visuals/studio-v2/v30/portal-stories-480.webp" alt="" width="480" height="320" loading="lazy"><div><b>Hero Stories</b><span>Your stories are waiting</span></div></button>
-    <button type="button" aria-selected="false" data-world="studio"><img src="/visuals/studio-v2/v30/portal-studio-480.webp" alt="" width="480" height="320" loading="lazy"><div><b>Studio</b><span>Listen, move and make</span></div></button>
-    <button type="button" aria-selected="false" data-world="feelings"><img src="/visuals/studio-v2/v30/portal-feelings-480.webp" alt="" width="480" height="320" loading="lazy"><div><b>Feelings</b><span>Every feeling belongs</span></div></button>
-  </div>
-
-  <div class="k-new" data-rise>
-    <div class="k-new-head"><h3><span class="new">New</span>Five new games</h3><p>Each with a friend from the crew to guide it.</p></div>
-    <ul class="k-cards" aria-label="The five new games">
-      <li class="k-card"><img src="/visuals/studio-v2/bop/card-rover-480.webp" alt="" width="480" height="480" loading="lazy"><b>Rover Delivery</b><span>Plan the way. Fix one thing.</span></li>
-      <li class="k-card"><img src="/visuals/studio-v2/bop/card-delivery-480.webp" alt="" width="480" height="480" loading="lazy"><b>Wobbly Delivery</b><span>Listen. Remember. Deliver.</span></li>
-      <li class="k-card"><img src="/visuals/studio-v2/bop/card-sun-480.webp" alt="" width="480" height="480" loading="lazy"><b>Five-Friend Sun</b><span>Count on. Make room.</span></li>
-      <li class="k-card"><img src="/visuals/studio-v2/bop/card-oops-480.webp" alt="" width="480" height="480" loading="lazy"><b>Oops Button</b><span>Pause. Put back. Try again.</span></li>
-      <li class="k-card"><img src="/visuals/studio-v2/bop/card-band-480.webp" alt="" width="480" height="480" loading="lazy"><b>Hero Band</b><span>Make your hero dance.</span></li>
-    </ul>
+    <button type="button" aria-selected="true" data-world="playbank"><img src="/visuals/parent/v2/area-play-480.webp" alt="" width="480" height="320" loading="lazy"><div><b>Playbank</b><span>Find, match and discover</span></div></button>
+    <button type="button" aria-selected="false" data-world="stories"><img src="/visuals/parent/v2/empty-learn-480.webp" alt="" width="480" height="320" loading="lazy"><div><b>Hero Stories</b><span>Your stories are waiting</span></div></button>
+    <button type="button" aria-selected="false" data-world="studio"><img src="/visuals/parent/v2/area-hands-480.webp" alt="" width="480" height="320" loading="lazy"><div><b>Studio</b><span>Listen, move and make</span></div></button>
+    <button type="button" aria-selected="false" data-world="feelings"><img src="/visuals/parent/v2/area-feelings-480.webp" alt="" width="480" height="320" loading="lazy"><div><b>Feelings</b><span>Every feeling belongs</span></div></button>
   </div>
 
   <div class="k-facts" data-rise="stagger">
     <div>
-      <h3><i class="ms" aria-hidden="true">sports_esports</i>Twenty games and makers</h3>
-      <p>Made for ages 3 to 8, in English and Hebrew. Your child sees what fits their age, with twelve makers to build, mend and discover:</p>
+      <h3><i class="ms" aria-hidden="true">sports_esports</i>Games and makers</h3>
+      <p>Made for ages 3 to 8, in English and Hebrew. Try a hands-on activity together.</p>
       <ul class="k-makers"><li><i class="ms" aria-hidden="true">palette</i>Mend the Bowl</li><li><i class="ms" aria-hidden="true">spa</i>Stitch Garden</li><li><i class="ms" aria-hidden="true">science</i>Bottle Lab</li><li><i class="ms" aria-hidden="true">monitor</i>Maker Desk</li><li><i class="ms" aria-hidden="true">auto_stories</i>The Paper Boat</li><li><i class="ms" aria-hidden="true">celebration</i>Clay Theatre</li><li><i class="ms" aria-hidden="true">wb_sunny</i>Weather Maker</li><li><i class="ms" aria-hidden="true">settings</i>How Things Move</li><li><i class="ms" aria-hidden="true">flag</i>Wind-up Racer</li><li><i class="ms" aria-hidden="true">landscape</i>Woolly Mammoth</li><li><i class="ms" aria-hidden="true">domain</i>Tiny Structures</li><li><i class="ms" aria-hidden="true">park</i>Pep’s Trail</li></ul>
     </div>
     <div>
       <h3><i class="ms" aria-hidden="true">auto_stories</i>Books to read together</h3>
-      <p>A shelf of picture books for the two of you, with each Challenge Plan’s own picture book beside them. A bedtime story written for your child is part of Arbor Plus.</p>
-      <figure class="k-crew"><img src="/visuals/studio-v2/bop/aya-happy.webp" alt="" width="440" height="440" loading="lazy"><img src="/visuals/studio-v2/bop/chock-idle.webp" alt="" width="440" height="440" loading="lazy"><img src="/visuals/studio-v2/bop/pep-happy.webp" alt="" width="440" height="440" loading="lazy"><figcaption>Aya, Chock and Pep play along, and Sprout shows the way.</figcaption></figure>
+      <p>Pick a picture book from the shelf and take turns imagining what might happen next.</p>
     </div>
     <div>
       <h3><i class="ms" aria-hidden="true">door_open</i>You open it, and you close it</h3>
@@ -678,7 +758,7 @@
     </div>
   </div>
   <div class="after">
-    <a class="btn" data-entry-slot="kids" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=arbor_landing&amp;utm_medium=website&amp;utm_campaign=landing_v14">Start my 14 free days <i class="ms" aria-hidden="true">arrow_forward</i></a>
+    <a class="btn" data-entry-slot="kids" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=landing&amp;utm_medium=organic&amp;utm_campaign=evergreen&amp;utm_content=en_kids">Start my 14 free days <i class="ms" aria-hidden="true">arrow_forward</i></a>
     <p class="sample-note">Pictures are artwork from Kids Studio.</p>
   </div>
 </div></section>
@@ -700,7 +780,7 @@
       <li><i class="ms fill" aria-hidden="true">verified_user</i>We do not sell your data</li>
       <li><i class="ms fill" aria-hidden="true">verified_user</i>No third-party ads</li>
       <li><i class="ms fill" aria-hidden="true">verified_user</i>Your child’s content is not used to train AI models unless you turn that on</li>
-      <li><i class="ms fill" aria-hidden="true">verified_user</i>Stored in the European Union</li>
+      <li><i class="ms fill" aria-hidden="true">verified_user</i>Review the details before sharing a summary</li>
     </ul>
     <a class="link" href="/privacy">Read the privacy policy <span aria-hidden="true">↗</span></a>
   </div>
@@ -713,7 +793,7 @@
     <article class="plan trial">
       <h3>Your first 14 days are free</h3>
       <p>Every Arbor Plus feature from sign-up, no card needed. After that, everything you saved stays yours to read and export, and co-parent sharing stays free.</p>
-      <a class="btn" data-entry-slot="offer" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=arbor_landing&amp;utm_medium=website&amp;utm_campaign=landing_v14">Start my 14 free days <i class="ms" aria-hidden="true">arrow_forward</i></a>
+      <a class="btn" data-entry-slot="offer" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=landing&amp;utm_medium=organic&amp;utm_campaign=evergreen&amp;utm_content=en_offer">Start my 14 free days <i class="ms" aria-hidden="true">arrow_forward</i></a>
       <p class="fine">No card needed. No automatic charge. Starting the trial does not purchase a plan.</p>
       <div class="kept">
         <h4>Yours without paying, after the 14 days</h4>
@@ -732,7 +812,7 @@
         <div><dt>Annual</dt><dd><strong>€129.90</strong> per year<small>≈ €10.83 per month, billed yearly</small></dd></div>
       </dl>
       <p class="fine">Both options include the same Plus features. Your subscription renews automatically until you cancel. Review the final price and terms at checkout.</p>
-      <div class="cta-row" style="margin-top:0"><a class="btn quiet" data-entry-slot="plus" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=arbor_landing&amp;utm_medium=website&amp;utm_campaign=landing_v14">Start my 14 free days</a></div>
+      <div class="cta-row" style="margin-top:0"><a class="btn quiet" data-entry-slot="plus" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=landing&amp;utm_medium=organic&amp;utm_campaign=evergreen&amp;utm_content=en_plus">Start my 14 free days</a></div>
       <p class="fine">You choose a plan only after the trial. No card until then.</p>
     </article>
   </div>
@@ -745,7 +825,7 @@
     <details open><summary>Is Arbor therapy, or a diagnosis?</summary><p>No. Arbor offers parenting support. It does not assess, diagnose or treat, and it is not a substitute for professional care. If you are worried about your child, speak to a professional. A care summary can help you prepare for that conversation.</p></details>
     <details><summary>What ages is it for?</summary><p>Parents of children to age 12. The milestone map covers 2 months to 5 years, and Kids Studio’s games and makers are made for ages 3 to 8.</p></details>
     <details><summary>What happens after the 14 days?</summary><p>Choose a subscription to continue using AI features. Your saved information remains accessible. There is no card at sign-up and no automatic charge, and starting the trial does not purchase a plan.</p></details>
-    <details><summary>Is my child’s information used to train AI?</summary><p>No, unless you explicitly turn that on. We do not sell your data and we do not show third-party ads. Data is stored in the European Union, and you can export or delete it at any time.</p></details>
+    <details><summary>Is my child’s information used to train AI?</summary><p>No, unless you explicitly turn that on. We do not sell your data and we do not show third-party ads. You can request an export or delete information in settings.</p></details>
     <details><summary>Do I need to install anything?</summary><p>No. Arbor runs in your browser, on a phone or a computer, in English and Hebrew.</p></details>
     <details><summary>Can my partner use it too?</summary><p>Yes. Co-parent sharing is free, with or without a subscription. Your partner can answer family-plan requests, mark an activity done and add a note. With Arbor Plus you can add up to six children.</p></details>
     <details><summary>Will Arbor keep pinging me?</summary><p>No. Gentle reminders come at most twice a day, never in the quiet hours you set, and you choose which kinds you want. Family-plan reminders show in Arbor the evening before; no phone alert is sent.</p></details>
@@ -758,7 +838,7 @@
   <div>
     <h2 id="start-title">Start with one child and one thing on your mind.</h2>
     <ol class="steps"><li>Create your account</li><li>Add your child, with your consent</li><li>Choose a small step for today</li></ol>
-    <a class="btn" data-entry-slot="final" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=arbor_landing&amp;utm_medium=website&amp;utm_campaign=landing_v14">Start my 14 free days <i class="ms" aria-hidden="true">arrow_forward</i></a>
+    <a class="btn" data-entry-slot="final" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=landing&amp;utm_medium=organic&amp;utm_campaign=evergreen&amp;utm_content=en_final">Start my 14 free days <i class="ms" aria-hidden="true">arrow_forward</i></a>
     <p class="fine">No card needed. No automatic charge. After your trial, choose a subscription to continue using AI features. Your saved information remains accessible.</p>
     <p class="fine">Arbor offers parenting support, not diagnosis or a substitute for professional care.</p>
   </div>
@@ -771,7 +851,7 @@
 </main>
 <footer><div class="wrap"><span>© 2026 Arbor</span><nav aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/support">Support</a></nav></div></footer>
 
-<div class="cta-bar" id="cta-bar"><span>14 days of Arbor Plus.<br>No card.</span><a class="btn" data-entry-slot="bar" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=arbor_landing&amp;utm_medium=website&amp;utm_campaign=landing_v14">Start my 14 free days</a></div>
+<div class="cta-bar" id="cta-bar"><span>14 days of Arbor Plus.<br>No card.</span><a class="btn" data-entry-slot="bar" href="/?entry=landing&amp;start=trial&amp;lang=en&amp;utm_source=landing&amp;utm_medium=organic&amp;utm_campaign=evergreen&amp;utm_content=en_bar">Start my 14 free days</a></div>
 
 <script type="module" src="/marketing/arbor-living-v3.js"></script>
 </body>

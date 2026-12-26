@@ -1,22 +1,32 @@
-# Arbor — Parenting AI Platform PRD
+# Arbor Family — Product requirements
 
-**Version:** 1.3 (2026-06-29 — Evidence-base enrichment: added "Developmental Frameworks (Evidence Base)", a "Capability Depth" pass on under-specified modules, and a "Sibling product: Arbor Third Age" cross-reference. Additive only — no prior content removed. See changelog below.)
-**Product type:** AI-powered child-development, parenting, co-therapy, and school-support platform
+Arbor Family is an AI companion that brings family planning, personalized parenting guidance and creative play together as children grow.
+
+Parents organize the day with Family Assistant and find words or actions that fit their child with Parenting. In Kids Studio, children explore ideas through stories, games and creative play. The connection matters when one family moment calls for all three.
+
+For example, a parent can plan a first day at school, practice a goodbye and choose a story to share before bed. The parent decides what to save and share. Private adult notes stay out of the child experience.
+
+**Product scope** — Family Assistant and Parenting form one parent experience. The same family subscription includes Kids Studio as a separate child experience. The example describes the intended journey. Verify each interaction against the released version before advertising it.
+
+**Version:** 1.4 (2026-12-24)
+**Product type:** AI family companion
 **Age range:** Birth to 12
 **Markets:** Israel, Netherlands, Belgium, later broader EU
 
 ### Changelog
+
+- **1.4 (2026-12-24)** — Clarify the shared family promise, subscription and boundaries between parent and child experiences. The six-capability model below describes the parent experience.
 
 - **1.3 (2026-06-29)** — Enrichment pass closing the thin-PRD gaps identified in the cross-product investigation. Added three new sections without deleting or rewriting existing content: (1) **Developmental Frameworks (Evidence Base)** — grounds each capability in child-development science (attachment, Piaget/Vygotsky, emotional co-regulation, executive-function development, milestone evidence, red-flag screening rigor) with a per-framework evidence base, age-band content, and decision logic; (2) **Capability Depth** — specifies the under-specified modules (medical guardrail evidence base, screening-instrument strategy, engagement/avatar surface, consent/capacity model, eval gate, age-band engine, life-stage abstraction layer); (3) **Sibling product: Arbor Third Age** — cross-reference to the Arbor Third Age spec (private product record; public page `docs/third-age/arbor-senior.html`). Version history below preserved verbatim.
 - **1.2 (2026-06-03)** — Information Architecture v2: six-capability model (see "Information Architecture v2" below).
 
 ## Executive Summary
 
-Arbor is not a parenting chatbot. Arbor is a longitudinal child-development intelligence operating system for parents, children, schools, therapists, clinics, and care organizations.
+The parent experience combines the practical work of organizing a household with guidance shaped by what parents choose to remember. Kids Studio gives children their own space to play and create.
 
 The platform combines AI parenting guidance, child memory, developmental milestone tracking, behavior analytics, personalized intervention plans, language-transition support, autism/ADHD observation support, medical safety guardrails, personalized story generation, professional co-therapy workflows, school collaboration, and B2B/B2G dashboards.
 
-The moat is not the AI model. The moat is longitudinal child memory plus expert-reviewed developmental knowledge plus structured parent workflows plus professional collaboration.
+The product hypothesis is that families return because the same situation becomes easier to plan, talk about and explore together. Test whether parents can do all three without repeating private details or exposing their notes to children.
 
 ---
 

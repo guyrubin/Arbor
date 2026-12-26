@@ -4,7 +4,7 @@
  * Truthful-claims rule: research-anchored only, never professional review. */
 
 export const en: Record<string, string> = {
-  "elev.auth.trial.headline": "Your next useful moment starts here.",
+  "elev.auth.trial.headline": "One place for your family’s plans, questions and play.",
   "elev.auth.trial.promise": "New to Arbor? Your account starts with 14 days of everything, no card needed.",
   "elev.auth.trial.steps": "Create your account. Add your child with your consent. Choose a small step for today.",
   "elev.auth.trial.existing": "Already have an account? Sign in to continue with your current access.",
@@ -12,12 +12,12 @@ export const en: Record<string, string> = {
   // B-SHELL-15: companion-first. The promises lead with what a parent needs
   // on a hard day, then what Arbor keeps and notices, then the stories —
   // each one a thing that ships (Hard moment now, approved memory + "What
-  // changed since you left", hero stories). Parent register; no child name
+  // changed since you left", Kids Studio). Parent register; no child name
   // exists before sign-in.
   "elev.auth.headline": "A companion that knows your child",
-  "elev.auth.p1": "A calm next step in a hard moment",
+  "elev.auth.p1": "Words to try in a hard moment",
   "elev.auth.p2": "Remembers what you choose, and notices what changes",
-  "elev.auth.p3": "Stories starring your child",
+  "elev.auth.p3": "Stories and games to share in Kids Studio",
   "elev.auth.evidence": "Research-anchored · CDC/AAP 2022",
 
   // ── Builder F · MOB-21 · the avatar step's CTA said "Continue", which
@@ -38,15 +38,15 @@ export const en: Record<string, string> = {
 };
 
 export const he: Record<string, string> = {
-  "elev.auth.trial.headline": "הרגע המועיל הבא שלכם מתחיל כאן.",
+  "elev.auth.trial.headline": "מקום אחד לתכנון, לשאלות ולמשחק משפחתי.",
   "elev.auth.trial.promise": "חדשים בארבור? החשבון מתחיל עם 14 ימים של הכול, בלי כרטיס אשראי.",
   "elev.auth.trial.steps": "פותחים חשבון. מוסיפים את הילד בהסכמתכם. בוחרים צעד קטן להיום.",
   "elev.auth.trial.existing": "כבר יש לכם חשבון? התחברו כדי להמשיך עם הגישה הקיימת שלכם.",
   "elev.auth.trial.setup": "בואו נתאים את ארבור למשפחה שלכם. מוסיפים את הילד ואז בוחרים דבר אחד שמעסיק אתכם. הדוגמאות שראיתם לא נשמרו בפרופיל הזה.",
   "elev.auth.headline": "מלווה שמכיר את הילד שלכם",
-  "elev.auth.p1": "צעד הבא רגוע ברגע קשה",
+  "elev.auth.p1": "מילים שאפשר לנסות ברגע קשה",
   "elev.auth.p2": "זוכר את מה שתבחרו, ושם לב למה שמשתנה",
-  "elev.auth.p3": "סיפורים שהילד שלכם מככב בהם",
+  "elev.auth.p3": "סיפורים ומשחקים יחד בסטודיו הילדים",
   "elev.auth.evidence": "מבוסס מחקר · CDC/AAP 2022",
 
   // ── Builder F · MOB-21

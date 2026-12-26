@@ -1,4 +1,10 @@
-# Product
+# Arbor Family
+
+Arbor Family is an AI companion that brings family planning, personalized parenting guidance and creative play together as children grow.
+
+Parents organize the day with Family Assistant and find words or actions that fit their child with Parenting. In Kids Studio, children explore ideas through stories, games and creative play. The connection matters when one family moment calls for all three.
+
+For example, a parent can plan a first day at school, practice a goodbye and choose a story to share before bed. The parent decides what to save and share. Private adult notes stay out of the child experience.
 
 ## Register
 
@@ -10,7 +16,7 @@ Parents (primary register: calm, clinical-adjacent, trustworthy) tracking and nu
 
 ## Product Purpose
 
-Arbor is longitudinal child intelligence: capture what parents notice, understand development through counts (never scores-as-verdicts), act on it today, and remember it as the child's story. One product, six surfaces. Success = a parent leaves every session with one clear thing understood or one concrete thing to do, and everything worth keeping saved in one tap.
+In the parent experience, the aim is to capture what parents notice, understand development through counts (never scores-as-verdicts), act on it today, and remember it as the child's story. The six parent surfaces support this goal. Success = a parent leaves every session with one clear thing understood or one concrete thing to do, and everything worth keeping saved in one tap.
 
 ## Brand Personality
 
