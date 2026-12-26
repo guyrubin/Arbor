@@ -235,9 +235,26 @@ export function marketingText(html: string): string {
     .replace(/\s+/g, " ");
 }
 
+// The master brand is not a SKU. Recognize only the exact editorial labels on
+// the living landing's three existing routes. Keep the broad legacy-plan guard
+// for product/checkout copy, rather than treating any marked subtree as exempt.
+const LIVING_BRAND_PAGES = new Set(["index.html", "arbor-marketing-landing-page-en.html", "arbor-marketing-landing-page-he.html"]);
+function landingBrandText(html: string, file?: string): string {
+  if (!file || !LIVING_BRAND_PAGES.has(file)) return html;
+  return html
+    .replace(/<title>Arbor Family \| (Parenting support and Kids Studio|תמיכה בהורות וסטודיו לילדים)<\/title>/, "<title>Arbor | $1</title>")
+    .replace(/<header\b[^>]*>[\s\S]*?<\/header>/i, header => header.replace(
+      /(<a class="brand" href="#top" aria-label="[^"]+"><img src="\/brand\/arbor-mark-128\.webp" alt="" width="34" height="34">)(?:Arbor Family|<bdi>Arbor Family<\/bdi>)(<\/a>)/,
+      "$1Arbor$2",
+    ))
+    .replace(/<section class="sec family-offering" id="family" aria-labelledby="family-title">[\s\S]*?<\/section>/, portfolio => portfolio
+      .replace(/<p class="kicker">(Meet |הכירו את )Arbor Family<\/p>/, '<p class="kicker">$1Arbor</p>')
+      .replace(/<h3>(Arbor Family App|אפליקציית <bdi>Arbor Family<\/bdi>)<\/h3>/, "<h3>Arbor app</h3>"));
+}
+
 /** Every forbidden claim on one marketing page, as `rule: …excerpt…`. */
-export function auditMarketingPage(html: string): string[] {
-  const text = marketingText(html);
+export function auditMarketingPage(html: string, file?: string): string[] {
+  const text = marketingText(landingBrandText(html, file));
   const hits: string[] = [];
   const excerpt = (i: number) => text.slice(Math.max(0, i - 40), i + 60).trim();
   for (const rule of MARKETING_DENIED) {
