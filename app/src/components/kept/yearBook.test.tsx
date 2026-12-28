@@ -91,8 +91,8 @@ describe("the year book", () => {
     const moments = readFileSync(new URL("../moments/MomentsBody.tsx", import.meta.url), "utf8");
     // v10: the doors row is built from one list ([testid, label, open]).
     // v10.1: the reader is Moments, kind Kept (#/timeline?kind=kept&reader=book).
-    // v10.3: the rail's link list ([testid, glyph, label, open]): "Kept things and the Year book".
-    expect(moments).toContain('["moments-year-book", "menu_book", v.keptTitle, () => openReader()]');
+    // v10.3: the rail's link list ([testid, label, open]; no glyphs since the painted home, 28 Dec 2026): "Kept things and the Year book".
+    expect(moments).toContain('["moments-year-book", v.keptTitle, () => openReader()]');
     expect(moments).toContain('goToRoute("timeline", { kind: "kept", reader: "book", year })');
     expect(searchCatalog("year book").some(row => row.id === "page:development:year-book" && row.view === "kept")).toBe(true);
     expect(searchCatalog("ספר השנה").some(row => row.id === "page:development:year-book")).toBe(true);

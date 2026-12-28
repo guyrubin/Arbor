@@ -156,14 +156,14 @@ describe("F-INT-1 — Moments on a phone shows the journal door exactly once", (
     expect(words(render("all", "empty"))).not.toContain(more);
   });
 
-  it.each(["en", "he"] as const)("the door says the journal's name beside its glyph (%s)", lang => {
+  it.each(["en", "he"] as const)("the door says the journal's name and nothing else (%s)", lang => {
     state.lang = lang;
     for (const view of VIEWS) {
       const html = render(view, "empty");
       const door = doorHtml(html);
       expect(words(door.slice(door.indexOf(">") + 1)), view).toBe(translate(lang, "companion.moments.journal"));
-      // AB-Child-D: a quiet rail link — the journal's own glyph, then its name; no arrow to mirror.
-      expect(door.match(/>auto_stories</g), view).toHaveLength(1);
+      // painted home, 28 Dec 2026: a plain row in the list of doors, the name alone; still no arrow to mirror.
+      expect(door, view).not.toMatch(/>arrow_(?:back|forward)</);
       expect(html).toContain(`dir="${lang === "he" ? "rtl" : "ltr"}"`);
     }
     if (lang === "he") expect(translate("he", "companion.moments.journal")).not.toMatch(/[A-Za-z]/);

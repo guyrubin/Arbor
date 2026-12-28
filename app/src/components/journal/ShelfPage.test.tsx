@@ -114,14 +114,12 @@ describe("ShelfPage — the suggestion block", () => {
     }
   });
 
-  it("P5-LOOP c2 r1: the coach wash is the caption row's own block; the H2 starts below it on white (no absolute h-14 band)", () => {
+  it("the practice's title leads its card, then the caption and the minutes; no gradient (painted home, 28 Dec 2026)", () => {
     const html = render();
-    expect(html).toMatch(/data-testid="shelf-practice-caption"[^>]*style="background:var\(--arbor-coach-grad\)/);
-    const cap = html.slice(html.indexOf('data-testid="shelf-practice-caption"'));
-    expect(cap.indexOf("</p>")).toBeLessThan(cap.indexOf("<h2"));
-    const src = readFileSync(path.resolve(__dirname, "ShelfPage.tsx"), "utf8");
-    expect(src).not.toMatch(/absolute inset-x-0 top-0 h-14/);
-    expect(src).toMatch(/<div className="px-4 pb-4 pt-3">\s*<h2/);
+    const card = html.slice(html.indexOf('data-testid="shelf-practice"'));
+    expect(card.indexOf("<h2")).toBeLessThan(card.indexOf('data-testid="shelf-practice-caption"'));
+    expect(card).toMatch(/data-testid="shelf-practice-caption"[^>]*>[^<]+<span data-testid="shelf-practice-minutes"/);
+    expect(html).not.toMatch(/gradient|coach-grad/);
   });
 
   /* P7-DESIGN fix r1 (framer ruling R5; journal design "lead quote" ruling):
@@ -141,7 +139,7 @@ describe("ShelfPage — the suggestion block", () => {
       expect(head).toBeLessThan(row);
       expect(html.slice(row - 200, row + 400)).toMatch(/data-lead="true"/);
       expect((text(html).match(/Said big ball at the park/g) || []).length).toBe(1);
-      expect(html).toMatch(/data-testid="shelf-entry-words" class="leading-snug line-clamp-3" style="font-family:var\(--font-editorial\)/);
+      expect(html).toMatch(/data-testid="shelf-entry-words" class="jg-words"/); // large, and never cut
     }
     const src = readFileSync(path.resolve(__dirname, "ShelfPage.tsx"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
     expect(src).not.toMatch(/border-s-2/);
@@ -198,8 +196,7 @@ describe("ShelfPage — the suggestion block", () => {
     const html = render();
     expect([...html.matchAll(/data-module="([a-z-]+)"/g)].map((m) => m[1])).toEqual(["shelf-header", "shelf-suggested", "shelf-entries"]);
     const src = readFileSync(path.resolve(__dirname, "ShelfPage.tsx"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-    expect((src.match(/gradient|-grad[)"]/gi) || []).length).toBe(1);
-    expect((src.match(/var\(--arbor-coach-grad\)/g) || []).length).toBe(1);
+    expect(src).not.toMatch(/gradient|-grad[)"]/i); // painted home, 28 Dec 2026: flat, none left
     expect(src).not.toMatch(/\b(ml|mr|pl|pr)-\d|\bleft-\d|\bright-\d/);
     expect(src).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     for (const b of html.match(/<button[^>]*>/g) ?? []) expect(b).toMatch(/min-h-11|min-h-\[44px\]/);
@@ -281,49 +278,36 @@ describe("the shelf page's Notice card has a row on Words for the demo child (c2
   });
 });
 
-/* B-DESIGN-04 (P7-DESIGN blend frames 03 / 03b, 8 Oct): the header band on the
-   shelf's FIXED wash with the 44 px duotone glyph on a white chip and the 96 px
-   glyph at 12 % bleeding off the inline-END corner (logical inset, direction
-   inherit — RTL lands it on the left); that is the screen's ONE accent (no
-   editorial words accent in the header); the Notice card answers segmented;
-   "On this shelf" and the day heads read in the body face. */
-describe("B-DESIGN-04 · the shelf page header and sections", () => {
+/* Painted home (28 Dec 2026): the header band with its wash, chip glyph and bleed became the My child
+   strip (the rug, the shelf's name on the wall); the count and Back are on the sheet. */
+describe("the shelf page header and sections", () => {
   const SRC = readFileSync(path.resolve(__dirname, "ShelfPage.tsx"), "utf8");
-  it("the header band: the shelf's wash, the white-chip duotone glyph, the H1 at --t-hero, the bleed at the inline end", () => {
-    const hero = /<div\s+data-testid="shelf-page-hero"[\s\S]*?\{count === 0 &&/.exec(SRC)![0];
-    expect(hero).toContain("background: tone.wash");
-    expect(hero).toContain("<ShelfGlyph shelf={shelf} onWash />");
-    expect(hero).toContain('<h1 className="arbor-type-hero"');
-    expect(hero).toMatch(/data-testid="shelf-page-bleed"[\s\S]{0,200}insetInlineEnd: -16[\s\S]{0,120}direction: "inherit"/);
-    expect(hero).toContain("fontSize: 96");
-    expect(hero).toContain("${tone.jewel} 12%");
-    expect(hero).not.toMatch(/insetInlineStart|\bleft:|\bright:/);
-    expect(hero).not.toMatch(/font-editorial|arbor-accent-rule/); // the bleed is the one accent
-    expect(SRC).toContain("const tone = shelfTone(shelf);");
-    expect(SRC).not.toMatch(/from "\.\.\/loop\/ShelfGlyph"/);
+  it("the head is the painted strip with the shelf's name; no tone is read on this page, so none can grade", () => {
+    expect(SRC).toContain('<ChildStrip data-testid="shelf-page-hero" title={name} />');
+    expect(SRC).not.toMatch(/shelfTone|--arbor-domain/);
   });
-  it("the Notice card answers segmented under a section head; On this shelf + the day heads in the body face", () => {
+  it("the Notice card answers segmented under its own heading; the days are headings", () => {
     expect(SRC).toMatch(/<NoticeCard[\s\S]{0,300}hideShelf\s*answers="segmented"/);
-    expect(SRC).toContain('<SectionHead icon="visibility" title={t("elev.shelfJournal.notice")} />');
-    expect(SRC).toMatch(/<h2 id="shelf-entries-title"[^>]*><span style=\{\{ fontFamily: "var\(--font-sans\)"/);
-    expect(SRC).toMatch(/<h3 className="t-sm font-semibold"><span style=\{\{ fontFamily: "var\(--font-sans\)"/);
+    expect(SRC).toContain('<h2 className="jg-quiet jg-now-h">{t("elev.shelfJournal.notice")}</h2>');
+    expect(SRC).toMatch(/<h2 id="shelf-entries-title"/);
+    expect(SRC).toContain('<h3 className="jg-day-h">{g.label}</h3>');
   });
   for (const lang of ["en", "he"] as const) {
-    it(`${lang}: the wash is the shelf's own token (sleep → body), the count reads no zero, the bleed glyph is the registry's`, () => {
+    it(`${lang}: one h1, the shelf's name; an empty shelf shows its own painting`, () => {
       state.lang = lang;
       const html = renderToStaticMarkup(
         <ShelfPage shelf="sleep" childName="Dylan" count={0} practice={null} onTryToday={() => undefined} notice={null} noticeHandlers={{ onAnswer: () => undefined }} groups={[]} onOpenEntry={() => undefined} onBack={() => undefined} onAdd={() => undefined} />,
       );
-      expect(html).toMatch(/data-testid="shelf-page-hero"[^>]*style="background:var\(--arbor-domain-body-soft\)/); // polish 2 Dec: Body's board tint
-      expect(html).toMatch(/data-testid="shelf-page-bleed"[^>]*>bedtime</);
-      expect(html.match(/data-testid="shelf-glyph-duotone"/g)).toHaveLength(1);
+      expect(html.match(/<h1/g)).toHaveLength(1);
+      expect(html).toMatch(/data-testid="shelf-page-hero"/);
+      expect(html).toMatch(/data-testid="shelf-page-art"[\s\S]*area-sleep/);
     });
   }
 });
 
 describe("B-NEXT-01 · the hearing question folds into the shelf's one card", () => {
   const hearing = <section data-testid="shelf-hearing-check">When was hearing last checked?</section>;
-  const cards = (html: string) => (html.match(/arbor-depth-card/g) || []).length;
+  const cards = (html: string) => (html.match(/class="jg-card"/g) || []).length;
   it("with a Notice: inside the Notice card, under a hairline, and no card is added", () => {
     const without = render();
     const html = render({ askHearing: hearing });
@@ -337,7 +321,7 @@ describe("B-NEXT-01 · the hearing question folds into the shelf's one card", ()
     const html = render({ withNotice: false, askHearing: hearing });
     expect(html).not.toContain('data-testid="shelf-notice"');
     expect(cards(html)).toBe(cards(render({ withNotice: false })) + 1);
-    expect(html).toMatch(/data-testid="shelf-hearing-card" class="arbor-depth-card[^"]*"[\s\S]*data-testid="shelf-hearing-check"/);
+    expect(html).toMatch(/data-testid="shelf-hearing-card" class="jg-card"[\s\S]*data-testid="shelf-hearing-check"/);
     expect(render({ withNotice: false })).not.toContain("shelf-hearing-card");
   });
 });

@@ -14,9 +14,12 @@ describe("heading order", () => {
 
   it("each phone screen of My child (weeks, pattern, next) titles itself with an h1, then h2", () => {
     const src = read("./companion/portrait/MyChildPhone.tsx");
-    const titles = src.match(/<h\d className="pr-card-t"/g) ?? [];
-    expect(titles).toHaveLength(5);
-    expect(new Set(titles)).toEqual(new Set(['<h1 className="pr-card-t"']));
+    // Painted home, 28 Dec 2026: a screen of its own gets its h1 from the painted head; inside Moments,
+    // which has its own h1, the week card titles itself with an h2. Never both.
+    expect(src).toContain('{back && <ChildStrip title={title} titleId={titleId}');
+    expect(src).toContain('const cardTitle = back ? null : <h2 className="pr-card-t" id={titleId}>');
+    expect(src).not.toMatch(/<h1[\s>]/);
+    expect(read("./companion/portrait/ChildStrip.tsx")).toContain('<h1 className="display-title"');
     expect(src).not.toMatch(/<h3[\s>]/);
   });
 });

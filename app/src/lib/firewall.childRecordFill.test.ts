@@ -57,9 +57,8 @@ const SCANNED = [
   "components/companion/NoticeNext.tsx",
   "components/companion/DevelopmentCheckCard.tsx",
   // v10.1 (new frame): the header band, the open area's dated line, the reading key.
-  "components/companion/MilestonesBand.tsx",
   "components/companion/AreaTimeline.tsx",
-  "components/companion/MilestonesReadGuide.tsx",
+  "components/companion/portrait/AreaTiles.tsx",
   // v3 FEAT-08: the words-and-firsts strip on My child (names and words, no fill).
   "components/companion/WordsFirstsStrip.tsx",
   // v3 F-CHILD-4 (MOB-02): My child's doors on a phone (place names, no count).
@@ -183,10 +182,10 @@ describe("B-GROWTH-07 — no proportional fill of a child record", () => {
      milestone map and My child on the phone. The rings are drawn (an <svg> of
      eight EQUAL wedges, never sized by what they hold), so the svg ban moves to
      these rules: no fill or progress, no total, no share, no ordering by count. */
-  it("covers the growth rings, the leaf, the milestone map and the phone record", () => {
+  it("covers the area tiles, the leaf, the milestone map and the phone record", () => {
     for (const rel of [
       "components/companion/portrait/portraitRings.ts", "components/companion/portrait/milestoneMap.ts",
-      "components/companion/portrait/GrowthRings.tsx", "components/companion/portrait/AreaPanel.tsx",
+      "components/companion/portrait/AreaTiles.tsx", "components/companion/portrait/AreaPanel.tsx",
       "components/companion/portrait/LeafSource.tsx", "components/companion/portrait/MilestoneMapView.tsx",
       "components/companion/portrait/MyChildPhone.tsx",
     ]) {
@@ -195,7 +194,11 @@ describe("B-GROWTH-07 — no proportional fill of a child record", () => {
       expect(src, rel).not.toMatch(/\btotal\b|Chart|percent/i);
       expect(src, rel).not.toMatch(/sort\([^)]*(count|length)/);
     }
-    // The wedge is the same annular sector for every area: its radii are constants.
-    expect(stripComments(read("components/companion/portrait/GrowthRings.tsx"))).toMatch(/wedgePath\(d\)/);
+    // Painted home, 28 Dec 2026: eight equal tiles replace the wedges. The one inline style is the area's own
+    // paint, and nothing in it (size, order, opacity) can read the count.
+    const tiles = stripComments(read("components/companion/portrait/AreaTiles.tsx"));
+    expect(tiles.match(/style=/g)).toHaveLength(1);
+    expect(tiles).toContain("style={{ background: `var(--arbor-tile-${d})`, color: `var(--arbor-tile-${d}-on)` }}");
+    expect(tiles).toContain("DOMAIN_IDS.map((d) =>");
   });
 });

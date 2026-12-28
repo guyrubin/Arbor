@@ -6,7 +6,6 @@ import { aspectOfWords, type AspectState } from "../../lib/aboutAspects";
 import { forgetsOnIso, isPermanentRetention } from "../../lib/memoryExpiry";
 import { scrubMemoryProposals } from "../../server/parentWordsScrub";
 import type { MemoryReviewItem } from "../../types";
-import { Icon } from "../ui/Icon";
 import { MemoryEditForm } from "../sections/ChildMemory";
 import { aboutCopy } from "./aboutViewCopy";
 
@@ -100,7 +99,7 @@ export function StageCard({ m, stored, index, queueLength, compact, onEdited }: 
   index: number;
   /** How many proposals wait in the queue this card leads. */
   queueLength: number;
-  /** The phone's card: one line of provenance instead of the three knots. */
+  /** The phone's card leaves out the day line and the two answers' meaning. */
   compact?: boolean;
   onEdited: () => void;
 }) {
@@ -111,50 +110,25 @@ export function StageCard({ m, stored, index, queueLength, compact, onEdited }: 
   const [editing, setEditing] = useState(false);
   const fromTalk = CONVERSATION_SOURCES.has(m.source);
   const area = aspectOfWords(m.fact);
-  const keptWhere = area ? copy.keptUnder(t(`companion.about.aspect.${area}`)) : copy.keptNotebook;
   const isBusy = busy(m.memoryId);
   return (
     <div className="about-stage-answer" data-testid="about-memory-pending" data-stage="">
-      <div className="stk">
-        <div className="top draft about-stage-card">
-          <div className="line between">
-            <span className="about-by"><Icon name="edit" size={14} />{copy.draftLabel}</span>
-            {queueLength > 1 && <span className="about-pos">{copy.position(index + 1, queueLength)}</span>}
-          </div>
-          {editing ? (
-            <MemoryEditForm m={stored} onCancel={() => setEditing(false)} onSaved={() => { setEditing(false); onEdited(); }} />
-          ) : (
-            <p className="about-stage-fact"><Quote>{m.fact}</Quote></p>
-          )}
-          {!editing && (compact ? (
-            <span className="about-stage-why">{copy.phoneWhy(fromTalk, area ? t(`companion.about.aspect.${area}`) : null)}</span>
-          ) : (
-            <div className="thread about-thread">
-              <div className="knot you">
-                <span className="by">{fromTalk ? copy.youSaid : copy.noted}</span>
-                <b>{fromTalk ? copy.inTalk : copy.inYourRecord}</b>
-                <span className="small">{source(m)}</span>
-              </div>
-              <span className="thr" aria-hidden="true"><svg viewBox="0 0 40 28" preserveAspectRatio="none"><path className="g-ink" d="M0 14 C13 2, 27 26, 40 14" /></svg></span>
-              <div className="knot ai">
-                <span className="by about-by"><Icon name="edit" size={14} />{copy.draftLabel}</span>
-                <b>{copy.plainWords}</b>
-              </div>
-              <span className="thr" aria-hidden="true"><svg viewBox="0 0 40 28" preserveAspectRatio="none"><path className="g-ai" d="M0 14 C13 2, 27 26, 40 14" /></svg></span>
-              <div className="knot sets">
-                <span className="by about-sets">{copy.ifYes}</span>
-                <b>{keptWhere}</b>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+      {editing ? (
+        <MemoryEditForm m={stored} onCancel={() => setEditing(false)} onSaved={() => { setEditing(false); onEdited(); }} />
+      ) : (
+        <p className="about-stage-fact"><Quote>{m.fact}</Quote></p>
+      )}
+      <p className="about-by">
+        <span>{copy.draftLabel}</span>
+        {!compact && <span>{source(m)}</span>}
+        {queueLength > 1 && <span className="about-pos">{copy.position(index + 1, queueLength)}</span>}
+      </p>
+      {!editing && <p className="about-stage-why">{copy.phoneWhy(fromTalk, area ? t(`companion.about.aspect.${area}`) : null)}{!compact && <> {copy.answerHint}</>}</p>}
       {!editing && (
         <div className="about-answer-row">
-          <button type="button" className="btn ink nowrap touch-target" data-testid="about-memory-remember" disabled={isBusy} onClick={() => void decide(m.memoryId, "approved")}>{t("companion.about.memory.remember")}</button>
-          <button type="button" className="btn ghost nowrap about-btn-card touch-target" data-testid="about-memory-not" disabled={isBusy} onClick={() => void decide(m.memoryId, "rejected")}>{t("companion.about.memory.not")}</button>
-          <button type="button" className="btn text nowrap touch-target" data-testid="about-memory-edit" disabled={isBusy} onClick={() => setEditing(true)}>{t("elev.waveR.mem.edit")}</button>
-          {!compact && <span className="about-answer-hint">{copy.answerHint}</span>}
+          <button type="button" className="about-btn ink touch-target" data-testid="about-memory-remember" disabled={isBusy} onClick={() => void decide(m.memoryId, "approved")}>{t("companion.about.memory.remember")}</button>
+          <button type="button" className="about-btn touch-target" data-testid="about-memory-not" disabled={isBusy} onClick={() => void decide(m.memoryId, "rejected")}>{t("companion.about.memory.not")}</button>
+          <button type="button" className="ed touch-target" data-testid="about-memory-edit" disabled={isBusy} onClick={() => setEditing(true)}>{t("elev.waveR.mem.edit")}</button>
         </div>
       )}
       {failed === m.memoryId && <p className="about-failed" role="alert">{t("companion.about.memory.failed")}</p>}
@@ -173,8 +147,8 @@ export function PendingNote({ m }: { m: MemoryReviewItem }) {
       <Quote className="q">{m.fact}</Quote>
       <small>{source(m)}</small>
       <span className="bt">
-        <button type="button" className="y touch-target" data-testid="about-memory-remember" disabled={isBusy} onClick={() => void decide(m.memoryId, "approved")}>{t("companion.about.memory.remember")}</button>
-        <button className="touch-target" type="button" data-testid="about-memory-not" disabled={isBusy} onClick={() => void decide(m.memoryId, "rejected")}>{t("companion.about.memory.not")}</button>
+        <button type="button" className="about-btn ink touch-target" data-testid="about-memory-remember" disabled={isBusy} onClick={() => void decide(m.memoryId, "approved")}>{t("companion.about.memory.remember")}</button>
+        <button className="about-btn touch-target" type="button" data-testid="about-memory-not" disabled={isBusy} onClick={() => void decide(m.memoryId, "rejected")}>{t("companion.about.memory.not")}</button>
       </span>
       {failed === m.memoryId && <p className="about-failed" role="alert">{t("companion.about.memory.failed")}</p>}
     </div>
@@ -194,14 +168,14 @@ export function RememberedNote({ m, stored, onEdited }: { m: MemoryReviewItem; s
     : t("elev.waveR.mem.forgetsOn", { date: fmtDay(forgetsOn, uiLang) });
   const isBusy = busy(m.memoryId);
   return (
-    <div className="kn" data-testid="about-memory-approved" data-memory-id={m.memoryId}>
-      <span className="when"><Icon name="check" size={14} />{day ? copy.approvedMemory(day) : copy.approvedMemoryUndated} <b data-testid="memory-expiry-chip">{expiry}</b></span>
+    <div className="about-card kn" data-testid="about-memory-approved" data-memory-id={m.memoryId}>
+      <span className="when">{day ? copy.approvedMemory(day) : copy.approvedMemoryUndated} <b data-testid="memory-expiry-chip">{expiry}</b></span>
       {editing
         ? <MemoryEditForm m={stored} onCancel={() => setEditing(false)} onSaved={() => { setEditing(false); onEdited(); }} />
         : <Quote className="q about-kn-fact">{m.fact}</Quote>}
       {!editing && (
         <span className="line about-kn-actions">
-          <button type="button" className="ed touch-target" data-testid="memory-edit-open" disabled={isBusy} onClick={() => setEditing(true)}><Icon name="edit" size={16} />{t("elev.waveR.mem.edit")}</button>
+          <button type="button" className="ed touch-target" data-testid="memory-edit-open" disabled={isBusy} onClick={() => setEditing(true)}>{t("elev.waveR.mem.edit")}</button>
           <button type="button" className="ed rm touch-target" data-testid="about-memory-forget" disabled={isBusy} onClick={() => void decide(m.memoryId, "deleted")}>{t("elev.childmem.action.forget")}</button>
         </span>
       )}

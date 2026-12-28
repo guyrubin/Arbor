@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useArbor } from "../../../context/ArborContext";
 import { useLanguage } from "../../../context/LanguageContext";
 import { useObservationRecord } from "../../../hooks/useObservationRecord";
@@ -35,8 +35,17 @@ export default function KindSwitch({ kind }: { kind: Exclude<MomentsKind, "all" 
     else if (key === "said") setActiveTab("language");
     else goToRoute("timeline", { kind: key === "all" ? undefined : key });
   };
+  // On a phone the row scrolls: bring the page's own kind into view (the row alone, never the page).
+  const row = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = row.current;
+    const on = nav?.querySelector<HTMLElement>("[aria-current]");
+    if (!nav || !on || typeof nav.scrollBy !== "function") return;
+    const r = nav.getBoundingClientRect(), b = on.getBoundingClientRect();
+    if (b.left < r.left || b.right > r.right) nav.scrollBy({ left: b.left + b.width / 2 - (r.left + r.width / 2) });
+  }, [kind]);
   return (
-    <nav className="vseg kinds-sw" aria-label={t("companion.moments.kinds")} data-moments-kinds data-moments-kind-page={kind}>
+    <nav ref={row} className="vseg kinds-sw" aria-label={t("companion.moments.kinds")} data-moments-kinds data-moments-kind-page={kind}>
       {MOMENTS_KINDS.map(key => (
         <button key={key} type="button" className={key === kind ? "on" : undefined} data-moments-kind={key} aria-current={key === kind ? "page" : undefined} onClick={() => open(key)}>
           <span dir="auto">{label(key)}</span>

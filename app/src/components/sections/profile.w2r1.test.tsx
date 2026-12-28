@@ -215,7 +215,8 @@ describe("#/profile — the cut chapters, the count line and the dated areas", (
       const html = renderToStaticMarkup(<ChildProfile />);
       expect(html.match(/data-testid="about-memory-pending"/g)).toHaveLength(4);
       const unit = aboutCopy(locale).figWaiting;
-      expect(html).toContain(`<b>5</b><span>${unit}`);
+      // painted home, 28 Dec 2026: the count is a plain sentence under the buttons, not a figure.
+      expect(html).toContain(`<b>5</b><span> ${unit}`);
       if (locale === "he") expect(unit).not.toMatch(/[A-Za-z]/);
       expect(html).not.toContain('data-testid="about-memory-waiting"');
       expect(html.match(/data-testid="profile-remember-check"/g)).toHaveLength(1);
@@ -227,7 +228,7 @@ describe("#/profile — the cut chapters, the count line and the dated areas", (
       h.locale = locale;
       h.pending = [{ memoryId: "p1", fact: "fact 1", status: "pending", createdAt: "2026-10-02T10:00:00.000Z", source: "chat", retention: "90d" }];
       const html = renderToStaticMarkup(<ChildProfile />);
-      const order = ['data-module="about-aspects"', 'data-testid="about-voice"', 'data-testid="about-write"', 'data-testid="about-area-index"', 'data-testid="about-told-line"', 'data-module="about-answer"', 'data-module="about-told"', 'data-module-disclosure="about-details"', 'data-testid="profile-remember-check"'].map((m) => html.indexOf(m));
+      const order = ['data-module="about-aspects"', 'data-testid="about-voice"', /* painted home, 28 Dec 2026: the count line sits with the buttons, above the areas */ 'data-testid="about-write"', 'data-testid="about-told-line"', 'data-testid="about-area-index"', 'data-module="about-answer"', 'data-module="about-told"', 'data-module-disclosure="about-details"', 'data-testid="profile-remember-check"'].map((m) => html.indexOf(m));
       expect(order.every((at) => at > -1)).toBe(true);
       expect([...order].sort((a, b) => a - b)).toEqual(order);
       expect(html).not.toContain(translate(locale, "cp.askAbout", { name: "Noa" }));

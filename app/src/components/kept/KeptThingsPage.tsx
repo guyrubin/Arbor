@@ -20,7 +20,9 @@ export { keptMonthLabel };
  * load explicitly and child changes reset filters and sheets. v10.1: it lives
  * in Moments, kind Kept (`#/timeline?kind=kept&reader=book`), under the
  * Moments header, which holds the page's one h1. */
-export default function KeptThingsPage({ onOpenYear }: {
+export default function KeptThingsPage({ onOpenYear, heading = true }: {
+  /** Moments names the reader in its own h1, so the h2 is not said twice. */
+  heading?: boolean;
   /** v10.1: where a year book opens (Moments' reader passes its own deep link). */
   onOpenYear?: (year: string) => void;
 } = {}) {
@@ -60,7 +62,7 @@ export default function KeptThingsPage({ onOpenYear }: {
 
   const settled = !loading && !error && confirmed;
   return <section className="kept-reader" data-testid="kept-reader" aria-label={t("kept.title", { name: first })}>
-    {!yearRequest && <h2 data-testid="kept-reader-title">{t("kept.title", { name: first })}</h2>}
+    {heading && !yearRequest && <h2 data-testid="kept-reader-title">{t("kept.title", { name: first })}</h2>}
     {!yearRequest && <div className="kept-filters" role="group" aria-label={t("kept.filter")}>
       {filters.map(kind => <button key={kind} type="button" aria-pressed={filter === kind} onClick={() => setFilter(kind)}>{t(`kept.filter.${kind}`)}</button>)}
     </div>}

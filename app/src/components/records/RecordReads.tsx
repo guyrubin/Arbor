@@ -63,7 +63,6 @@ export function ReadList({ cards, lang, testId, source }: { cards: readonly Lear
         <li key={c.id}>
           <a className="rc-read" href="#/learn" data-card={c.id}
             onClick={(e) => { e.preventDefault(); requestLearnRead?.({ cardId: c.id, source }); markReadEntry(c.id); }}>
-            <span className="rc-read-ic" aria-hidden="true"><Icon name="menu_book" size={18} /></span>
             <span className="rc-read-b">
               <span className="rc-read-t" dir="auto">{c.title[lang]}</span>
               <span className="rc-read-s" dir="auto">{c.hook[lang]}</span>

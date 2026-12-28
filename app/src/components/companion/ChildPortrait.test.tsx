@@ -7,7 +7,7 @@ import type { WatchFocus } from "../../lib/screeningWatch";
 import type { BehaviorLog, MemoryReviewItem, Milestone } from "../../types";
 
 /* H15 / H16 / H25 (Arbor 2.0) RE-PIN — My child › Portrait (#/development):
-   the growth rings beside the open area or one leaf traced to the parent's
+   eight tiles and the open area or one leaf traced to the parent's
    words, and My child › Milestones (#/milestones): the milestone map. The old
    one-scroll page (guide, index tiles, area rows, portrait cards) is replaced
    by the boards (B-Portrait-D, AB-MyChild-Phone). Was v3 F-CHILD-1: My child,
@@ -188,6 +188,8 @@ const tile = (domain: DomainId) => state.buttons.find(b => b["data-testid"] === 
 const pressed = (html: string) => [...html.matchAll(/data-testid="dev-map-tile" data-domain="([a-z]+)" data-tone="[a-z]+" aria-pressed="true"/g)].map(m => m[1]);
 const openArea = (html: string) => [...html.matchAll(/data-testid="ms-open-area" data-domain="([a-z]+)"/g)].map(m => m[1]);
 const t = (lang: "en" | "he") => (key: string) => translate(lang, key);
+/** The state host counts hooks by order. When one panel gives way to another React mounts the new one fresh, so keep only the page's own receipt. */
+const remount = () => { const kept: unknown[] = []; state.hooks.forEach((h, i) => { if (h && typeof h === "object" && "seq" in h) kept[i] = h; }); state.hooks = kept; };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -214,7 +216,7 @@ const withRecord = (logs: BehaviorLog[], milestones: Milestone[] = state.milesto
 };
 const copyOf = (lang: "en" | "he") => portraitRingsCopy(lang);
 
-describe("H15 — the Portrait: the growth rings beside the open area", () => {
+describe("H15 — the Portrait: eight tiles and the open area", () => {
   it.each(["en", "he"] as const)("eight equal areas in registry order, one h1, two modules on a desk, one primary move (%s)", lang => {
     state.lang = lang;
     withRecord([moment("l1", "Sang the whole bath song.", 3), moment("l2", "Asked where the bus goes.", 10)]);
@@ -223,11 +225,13 @@ describe("H15 — the Portrait: the growth rings beside the open area", () => {
     expect(html).toContain('data-lens="rings"');
     expect(html).toContain(`dir="${lang === "he" ? "rtl" : "ltr"}"`);
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
-    // The rings never mirror: the figure is always left to right.
-    expect(html).toMatch(/<figure class="pr-rings" data-testid="growth-rings" dir="ltr"/);
+    // Painted home, 28 Dec 2026: the figure is eight flat tiles of paint (was: eight wedges of a ring).
+    expect(html).toContain('data-testid="area-tiles"');
     expect([...html.matchAll(/data-testid="dev-map-tile" data-domain="([a-z]+)"/g)].map(m => m[1])).toEqual([...DOMAIN_IDS]);
-    // Every wedge is the same annular sector: one path per area, none sized by its record.
-    expect(html.match(/data-wedge="/g)).toHaveLength(8);
+    // Every tile is the same element in its own area's paint: none is sized or toned by its record.
+    const painted = [...html.matchAll(/data-testid="dev-map-tile" data-domain="([a-z]+)"[^>]*style="([^"]*)"/g)];
+    expect(painted).toHaveLength(8);
+    for (const [, d, style] of painted) expect(style, d).toBe(`background:var(--arbor-tile-${d});color:var(--arbor-tile-${d}-on)`);
     expect([...html.matchAll(/data-module="([^"]+)"/g)].map(m => m[1])).toEqual(["child-portrait-rings", "child-portrait-area"]);
     expect(html.match(/data-primary-move=/g)).toHaveLength(1);
     const text = words(html);
@@ -241,15 +245,15 @@ describe("H15 — the Portrait: the growth rings beside the open area", () => {
     const c = copyOf("en");
     const label = (d: DomainId) => html.slice(html.indexOf(`data-testid="dev-map-tile" data-domain="${d}"`), html.indexOf("</button>", html.indexOf(`data-testid="dev-map-tile" data-domain="${d}"`)));
     expect(label("talking")).toContain('data-tone="recorded"');
-    expect(words(label("talking"))).toContain("Talking · 2");
+    expect(words(label("talking")).replace(/\s+/g, " ")).toContain("Talking 2");
     for (const d of DOMAIN_IDS.filter(x => x !== "talking")) {
       expect(label(d), d).toContain('data-tone="quiet"');
       expect(words(label(d)), d).toContain(c.nothingYet);
     }
-    // Two leaves on the ring, each a button to its own words.
-    expect(html.match(/data-testid="ring-leaf"/g)).toHaveLength(2);
-    // 25 Dec: the hub sets the two counts on two lines; the words and their separator are the same.
-    expect(words(html).replace(/\s+/g, " ")).toContain("2 things · 1 area");
+    // Two things kept, each a button to its own words.
+    expect(html.match(/data-testid="area-item"/g)).toHaveLength(2);
+    // Painted home, 28 Dec 2026: one line above the tiles says how many and since when (was: the ring's hub).
+    expect(words(html).replace(/\s+/g, " ")).toMatch(/2 things you noticed since \d+ [A-Z][a-z]{2}/);
   });
 
   it("the first area with something recorded opens; ?area= opens another; a label opens its area", () => {
@@ -271,10 +275,10 @@ describe("H15 — the Portrait: the growth rings beside the open area", () => {
     withRecord([moment("l1", "Sang the whole bath song.", 3), moment("l2", "Asked where the bus goes.", 10)]);
     const html = render();
     expect(html.match(/data-testid="area-item"/g)).toHaveLength(2);
-    // Oldest first.
-    expect(html.indexOf("Asked where the bus goes.")).toBeLessThan(html.indexOf("Sang the whole bath song."));
+    // Painted home, 28 Dec 2026: newest first, the latest words large (was: oldest first, along the ring).
+    expect(html.indexOf("Sang the whole bath song.")).toBeLessThan(html.indexOf("Asked where the bus goes."));
     state.buttons.find(b => b["data-testid"] === "area-item")!.onClick!();
-    expect(state.goToRoute).toHaveBeenLastCalledWith("development", { area: "talking", leaf: "behaviorLogs:l2" });
+    expect(state.goToRoute).toHaveBeenLastCalledWith("development", { area: "talking", leaf: "behaviorLogs:l1" });
   });
 
   it("the fixed Worried? line goes to Care, on the Portrait and on the map", () => {
@@ -306,9 +310,9 @@ describe("H16 — every leaf to the source", () => {
     expect(text).toContain(c.places.Transit);
     expect(text).toContain(c.how_typed);
     expect(text).toContain(c.inYourWords);
-    // The leaf is lit on the ring; the area panel gives way to the leaf.
+    // Its area's tile stays lit; the area panel gives way to the thing kept.
     expect(html).not.toContain('data-testid="ms-open-area"');
-    expect(html).toMatch(/data-testid="ring-leaf" data-domain="talking" aria-pressed="true"/);
+    expect(pressed(html)).toEqual(["talking"]);
   });
 
   it("Back returns to the rings with the area open; Older walks the area oldest first", () => {
@@ -341,6 +345,7 @@ describe("H16 — every leaf to the source", () => {
     expect(state.deleteLog).toHaveBeenCalledWith("l1");
     expect(state.goToRoute).toHaveBeenLastCalledWith("development", { area: "talking" });
     state.query = "area=talking";
+    remount();
     const html = render();
     expect(html).toContain('data-testid="leaf-receipt"');
     expect(words(html)).toContain(copyOf("en").removed.replace("{name}", "Noa"));
@@ -379,6 +384,7 @@ describe("H16 — every leaf to the source", () => {
     await tick(); await tick();
     expect(state.clearAnswer).toHaveBeenCalledOnce();
     state.query = "area=talking";
+    remount();
     render();
     button("leaf-undo")!.onClick!();
     await tick(); await tick();
@@ -476,22 +482,24 @@ describe("H25 — My child on the phone: record, reading, one next step", () => 
 });
 
 describe("Polish 2 Dec — B-Portrait-D and AB-MyChild-Phone details", () => {
-  it("the open area carries its ring glyph, a dated line of dots, and a door to its area page", () => {
+  // Painted home, 28 Dec 2026: the area's tile and its dated list replace the ring glyph and the line of dots.
+  it("the open area dates every item and carries a door to its area page", () => {
     withRecord([moment("l1", "Sang the whole bath song.", 1), moment("l2", "Asked where the bus goes.", 2)]);
     state.query = "area=talking";
     const html = render();
-    expect(html).toContain('data-testid="area-mini-wedge"');
-    expect(html.match(/data-testid="area-timeline-dot"/g)).toHaveLength(2);
+    const area = html.slice(html.indexOf('data-testid="ms-open-area"'));
+    expect(area.match(/<time /g)?.length).toBeGreaterThanOrEqual(2);
     expect(html).toContain('href="#/development?view=area&amp;area=talking" data-testid="portrait-area-page"');
-    expect(html.match(/data-testid="ring-date-tick"/g)?.length).toBeGreaterThanOrEqual(2);
   });
 
-  it("the map is a table by age band, with the today chip on the coming band", () => {
+  // Painted home, 28 Dec 2026: one area at a time under plain age headings (was: a table of eight rows by three ages).
+  it("the map is a list under age headings, the child's year marked in words", () => {
     withRecord([]);
     state.query = "area=talking";
     const html = render({ lens: "map" });
-    expect(html).toContain('role="table" data-testid="milestone-map"');
-    expect(html).toMatch(/data-band="next"><span class="pr-th-row"><b>[^<]+<\/b><span class="pr-today-chip" data-testid="map-today">/);
+    expect(html).toContain('data-testid="milestone-map"');
+    expect(html).toMatch(/<h3[^>]*>[^<]+<span data-testid="map-today">/);
+    expect(html.match(/data-testid="map-area"/g)?.length).toBeGreaterThan(1);
     expect(html).toContain('href="#/development?view=area&amp;area=talking" data-testid="portrait-area-page"');
   });
 
@@ -558,8 +566,9 @@ describe("B-Portrait-D / AB-Phone — the look-back, the waiting queue and the p
     state.phone = true; state.keepState = true;
     withRecord([moment("l1", "Sang the whole bath song.", 1), moment("l2", "Asked where the bus goes.", 2)]);
     const html = render();
-    const rings = html.indexOf('data-testid="growth-rings"');
+    const rings = html.indexOf('data-testid="area-tiles"');
     const newest = html.indexOf('data-testid="portrait-newest"');
+    expect(rings).toBeGreaterThan(-1);
     expect(newest).toBeGreaterThan(rings);
     expect(words(html.slice(newest))).toContain("Sang the whole bath song.");
     // S5C1-04: two moments make no place pattern, so the pattern door is not offered (nothing to read there).
@@ -581,21 +590,23 @@ describe("B-Portrait-D / AB-Phone — the look-back, the waiting queue and the p
     expect(render()).toContain('data-testid="portrait-door-pattern"');
   });
 
-  it("S5C1-05: the eyebrow names the record's first kept entry, filed or not", () => {
+  // Painted home, 28 Dec 2026: the start date moved from the eyebrow into the page's one line.
+  it("S5C1-05: the line above the tiles counts from the record's first kept entry, filed or not", () => {
     state.phone = false; state.lang = "en";
     withRecord([moment("f1", "Sang the whole bath song.", 2), moment("u1", "A quiet afternoon together.", 9, { shelf: undefined, context: undefined })]);
     const first = new Date(Date.parse(daysAgo(9)));
     const html = render();
-    expect(words(html)).toContain(`My child · since ${first.getDate()} `);
+    expect(words(html)).toContain(`2 things you noticed since ${first.getDate()} `);
   });
 
-  it.each([["pattern", "My child · a pattern"], ["next", "My child · next step"], ["week", "My child · time"]] as const)("phone screen %s is its own screen with its own eyebrow", (screen, eyebrow) => {
+  it.each([["pattern", "Where things happen"], ["next", "One thing for today"], ["week", "Noa, week by week"]] as const)("phone screen %s is its own screen under its own painted title (28 Dec 2026, was an eyebrow)", (screen, title) => {
     state.phone = true; state.query = `screen=${screen}`;
     withRecord([moment("l1", "Sang the whole bath song.", 1)]);
     const html = render();
     expect(html).toContain(`data-screen="${screen}"`);
-    expect(words(html)).toContain(eyebrow);
-    expect(html).not.toContain('data-testid="growth-rings"');
+    expect(html).toMatch(new RegExp(`<h1 class="display-title"[^>]*>${title}</h1>`));
+    expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
+    expect(html).not.toContain('data-testid="area-tiles"');
     expect(html).toContain('data-testid="phone-screen-back"');
   });
 });

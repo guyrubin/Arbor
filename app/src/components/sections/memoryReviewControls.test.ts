@@ -92,8 +92,9 @@ describe("GP-13 — the parent can CORRECT a fact, not only delete it", () => {
   });
 
   it("keeps 44px targets on the edit form controls", () => {
-    expect(row).toMatch(/data-testid="memory-edit-retention"[\s\S]{0,400}?minHeight: 44/);
-    expect(row).toMatch(/data-testid="memory-edit-save"[\s\S]{0,800}?minHeight: 44/);
+    // painted home, 28 Dec 2026: the floor comes from .touch-target instead of an inline minHeight.
+    expect(row).toMatch(/data-testid="memory-edit-retention"\s+className="touch-target"/);
+    expect(row).toMatch(/data-testid="memory-edit-save"[\s\S]{0,200}?touch-target/);
   });
 });
 
@@ -104,7 +105,10 @@ describe("GP-13 — the expiry is a DATE in a neutral tone", () => {
     expect(row).toBeTruthy();
     expect(row).not.toMatch(/<Chip tone="pink">/);
     // …and the danger tone is still reserved for the destructive control.
-    expect(row).toMatch(/onForget[\s\S]{0,300}?var\(--arbor-pink-ink\)/);
+    expect(row).toMatch(/onClick=\{onForget\} className=\{`\$\{ROW_ACTION_CLS\} forget`\}/);
+    const css = readFileSync(new URL("./childMemory.css", import.meta.url), "utf8");
+    expect(css.match(/--arbor-pink-ink/g)).toHaveLength(1);
+    expect(css).toMatch(/\.mem-btn\.forget \{ color: var\(--arbor-pink-ink\)/);
   });
 
   it("renders the day the fact forgets itself, from the shared helper", () => {
@@ -220,20 +224,20 @@ describe("B-CAREPRO-25 — the pending queue is grouped by topic", () => {
     expect(SRC).not.toMatch(/approveAll|approve-all|dismissGroup\([^)]*"approved"/);
   });
 
-  it("the page renders groups: heading counts groups, lav tone, the newest row + See all + Dismiss all (confirmed)", () => {
+  it("the page renders groups: heading counts groups, one neutral card, the newest row + See all + Dismiss all (confirmed)", () => {
     expect(SRC).toContain("groupPendingMemory(pendingQueue)");
     expect(SRC).toMatch(/"elev\.childmem\.pending\.groups"/);
     expect(SRC).not.toMatch(/elev\.childmem\.pending\.title", \{ count: pendingQueue\.length \}/);
-    const pendingCard = /data-module="memory-pending"[\s\S]*?<\/SectionCard>/.exec(SRC)?.[0] ?? "";
+    const pendingCard = /data-module="memory-pending"[\s\S]*?<\/section>/.exec(SRC)?.[0] ?? "";
     expect(pendingCard, "pending card extracted").not.toBe("");
-    expect(pendingCard).toContain('tone="lav"');
-    expect(pendingCard).not.toContain('tone="yellow"');
+    expect(pendingCard).toContain('className="mem-card"'); // painted home, 28 Dec 2026
+    expect(pendingCard).not.toContain("tone=");
     const card = SRC.slice(SRC.indexOf("export function PendingGroupCard("), SRC.indexOf("export function MemoryRow("));
     expect(card).toContain("group.items.slice(0, 1)");
     expect(card).toContain('data-testid="memory-group-see-all"');
     expect(card).toContain('data-testid="memory-group-dismiss-confirm"');
     expect(card).toContain("dismissGroup(group");
-    expect((card.match(/className="touch-target/g) ?? []).length).toBe(4);
+    expect((card.match(/className="mem-btn touch-target"/g) ?? []).length).toBe(4);
   });
 
   it("every group string exists in EN and HE", () => {

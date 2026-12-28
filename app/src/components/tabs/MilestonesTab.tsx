@@ -72,29 +72,29 @@ import { PRACTICES } from "../../content/practices";
 // shipped flat chip (components/loop/ShelfGlyph) until B-DESIGN-04 moves them.
 import { ShelfGlyph } from "../ui/ShelfGlyph";
 // v10.1: the list view of My child › Milestones, in the design system's frame.
-import { DsRoot, Guide, Route, RouteHead, RouteSection, Token } from "../../design/primitives";
+import { DsRoot } from "../../design/primitives";
 import { useComposition } from "../../design/useComposition";
-import MilestonesBand from "../companion/MilestonesBand";
+import ChildStrip from "../companion/portrait/ChildStrip";
+import MilestonesViewSwitch from "../companion/MilestonesViewSwitch";
 import DevelopmentMap from "../companion/DevelopmentMap";
 import { EarlierLater } from "../companion/AreaRowDetail";
 import { firstMilestoneRecord } from "../companion/milestonesModel";
 import { useMilestonesRowEnd } from "../companion/useMilestonesRowEnd";
 import { NOTICE_ANSWER_KEYS } from "../loop/NoticeCard";
-import { DOMAIN_ICONS } from "../../lib/domains/icons";
 import { bandForAgeMonths as screeningBand } from "../../lib/screening";
-import MilestonesReadGuide from "../companion/MilestonesReadGuide";
 import { seenTotals } from "../companion/milestonesModel";
 import { milestonesV10Copy } from "../companion/milestonesV10Copy";
 import "../companion/milestonesV10.css";
+import "../companion/milestonesList.css";
 
 /** NEXTLEVEL critic r1: "Born early?" leads the rail only while correction
  *  applies (under ~24 months, or a gestation is set); otherwise the same
  *  control waits in a quiet disclosure — reachable, never the fold's action. */
 function BornEarlyFrame({ inline, summary, children }: { inline: boolean; summary: string; children: React.ReactNode }) {
   return inline ? (
-    <div className={`${cardCls} min-w-0 p-4`}>{children}</div>
+    <div className="msl-tool">{children}</div>
   ) : (
-    <details data-testid="ms-born-early-disclosure" className={`${cardCls} min-w-0 px-4 py-1`}>
+    <details data-testid="ms-born-early-disclosure" className="msl-tool">
       <summary className="flex min-h-11 cursor-pointer items-center t-sm font-bold" style={{ color: "var(--arbor-muted)" }}>{summary}</summary>
       <div className="pb-3 pt-1">{children}</div>
     </details>
@@ -965,14 +965,13 @@ export default function MilestonesTab() {
                           </div>
   );
   const shelfMap = (
-          <div data-testid="ms-shelf-map" className={`${cardCls} min-w-0 p-4 sm:p-6`}>
+          <div data-testid="ms-shelf-map" className="msl-sheet">
             {/* B-DESIGN-03: at 375 the jump rail above IS the map's heading
                 (the first answers stay above the fold); the h2 keeps the outline,
                 names the rail, and prints from sm up. */}
             {/* V77: the chosen area names the stage; the search and "All" sit beside it. */}
             <div className="msl-top">
             <div className="msl-head">
-              {listArea !== "all" && <span className="tg" aria-hidden="true"><Icon name={DOMAIN_ICONS[listArea]} size={22} /></span>}
               <h2 id="ms-map-title" className="msl-tt">{listArea === "all" ? t("elev.loop.shelfMap.title") : domainName(listArea, t)}</h2>
             </div>
             <MilestoneKeptStatus history={keptNotes} />
@@ -996,7 +995,7 @@ export default function MilestonesTab() {
                   </button>
                 )}
               </label>
-              {desk && <button type="button" className={`chip msl-all min-h-11${listArea === "all" ? " on" : ""}`} data-testid="ms-area-all" aria-pressed={listArea === "all"} onClick={() => pickArea(listArea === "all" ? firstArea : "all")}>
+              {desk && <button type="button" className={`msl-all min-h-11${listArea === "all" ? " on" : ""}`} data-testid="ms-area-all" aria-pressed={listArea === "all"} onClick={() => pickArea(listArea === "all" ? firstArea : "all")}>
                 {v10.allAreas} <b className="arbor-num">{allCount}</b>
               </button>}
             </div>}
@@ -1034,7 +1033,6 @@ export default function MilestonesTab() {
                     return (
                       <li key={m.id} className={`msl-card ${kind}`} data-testid="ms-card" data-milestone={m.id} data-state={kind}>
                         <p className="msl-chip" data-testid="ms-card-chip">
-                          <span aria-hidden="true"><Token kind="moment" size="sm" state={kind === "seen" ? undefined : "ai"} label={kind === "seen" ? t(NOTICE_ANSWER_KEYS.yes) : v10.nextToNotice} /></span>
                           <b>{kind === "seen" ? t(NOTICE_ANSWER_KEYS.yes) : v10.nextToNotice}</b>
                           {at && <span> · <time dateTime={at}>{fmtDayV10(at, uiLang)}</time></span>}
                         </p>
@@ -1048,7 +1046,7 @@ export default function MilestonesTab() {
                     shelves holding a Notice card first, then the shelves with
                     only their door; the shelves with no catalogue row close
                     the map as quiet rows (framer ruling 2). */}
-                {mapShelves.filter(inArea).map((shelf, i) => {
+                {mapShelves.filter(inArea).map((shelf) => {
                   const card = noticeFor(shelf);
                   const n = shelfCounts[shelf];
                   const open = Boolean(openShelves[shelf]);
@@ -1060,8 +1058,7 @@ export default function MilestonesTab() {
                       data-testid="ms-shelf"
                       data-shelf={shelf}
                       aria-labelledby={`ms-shelf-${shelf}`}
-                      className="scroll-mt-24 py-3 focus:outline-none"
-                      style={i === 0 ? undefined : { borderTop: "1px solid var(--arbor-rule)" }}
+                      className="msl-shelf scroll-mt-24 focus:outline-none"
                     >
                       {/* B-DESIGN-03: the row group leads with its 44 px duotone
                           glyph (the same tint whatever the shelf holds) and a section
@@ -1236,12 +1233,8 @@ export default function MilestonesTab() {
   const [bandBefore, bandAfter = ""] = t("companion.milestones.title").split("{name}");
   const bandTitle = <>{bandBefore}<bdi dir="auto">{firstName || t("ms.watch.childFallback")}</bdi>{bandAfter || null}</>;
   const sinceAt = firstMilestoneRecord(milestones);
+  const totals = seenTotals(milestones);
   const recordSinceDay = sinceAt === null ? null : fmtDayV10(sinceAt, uiLang);
-  const stops = [
-    { id: "ms-list", title: desk ? v10.listGuideList : v10.listShort, sub: v10.listGuideListSub },
-    { id: "ms-tools", title: desk ? v10.listGuideTools : v10.toolsShort, sub: v10.listGuideToolsSub },
-    { id: "ms-check", title: desk ? v10.listGuideCheck : v10.checkShort, sub: v10.listGuideCheckSub },
-  ];
   // v10.1: the latest line (with Not right? Change), Born early and Add milestone — the list's tools.
   // The ONE warm accent (the newest kept words, or the first-open sentence).
   // v10.1: on a desk it leads the list's rail, so the first Seen it stays above the fold.
@@ -1278,10 +1271,9 @@ export default function MilestonesTab() {
   const tools = (
     <div className="ms-list-tools">
       {(latestLine || (latestNoticed && changingLatest)) && (
-        <div className="obj ms-latest">
+        <div className="msl-tool ms-latest">
           {latestNoticed && (
             <p className="ms-latest-h" data-testid="ms-latest-title">
-              <span className="ogi" aria-hidden="true"><Icon name="star" size={18} /></span>
               <span>{v10.latestTitle.replace("{name}", firstName || t("ms.watch.childFallback"))}</span>
             </p>
           )}
@@ -1360,11 +1352,11 @@ export default function MilestonesTab() {
             </BornEarlyFrame>
 
       {/* Add custom milestone */}
-      <div data-module="milestones-custom" className={`${cardCls} p-5`}>
+      <div data-module="milestones-custom" className="msl-tool">
         {!showAdd ? (
           <div className="ms-add-row">
             <span className="ms-add-text"><b>{v10.notOnList}</b><span>{v10.notOnListSub}</span></span>
-            <button onClick={() => setShowAdd(true)} className="btn sm min-h-11 ms-add-go">
+            <button onClick={() => setShowAdd(true)} className="msl-btn min-h-11 ms-add-go">
               {t("ms.addMilestone")}
             </button>
           </div>
@@ -1385,16 +1377,16 @@ export default function MilestonesTab() {
 
   return (
     <DsRoot composition={composition} className="ms-v10 ms-list" dir={uiLang === "he" ? "rtl" : "ltr"}>
-      <Guide stops={stops} label={v10.onThisPage} mini={!desk} />
-      <Route composition={composition}>
-        <RouteSection id="ms-list" n={1} on aria-labelledby="ms-list-title">
-          {/* v10.1: the band shared with the map (header, figure, Map / List). The
-              list's own jump rail is its index of areas, so the band carries no
-              second one and the first Seen it stays above the fold on a desk. */}
-          <MilestonesBand composition={composition} kicker={v10.kicker} title={desk ? bandTitle : t("ms.title")} titleId="ms-list-title"
-            current="list" totals={{ ...seenTotals(milestones), since: recordSinceDay }} compact>
-            {/* The fold law: the list's first answer stays above the Ask bar, so
-                the band is the compact one and the tiles carry the hint on a desk only. */}
+      <ChildStrip title={desk ? bandTitle : t("ms.title")} titleId="ms-list-title" className="msl-scene" />
+      {/* Painted home (28 Dec 2026): the title on the wall, then on the sheet the Map / List switch, the
+          eight areas, and one white card with the open area's items to answer. The step rail, the
+          "How to read" guide and the icon tiles are gone: every control now says what it is. */}
+      <div className="msl-page">
+        <section id="ms-list" className="msl-main" aria-labelledby="ms-list-title">
+          <div className="msl-switch">
+            <MilestonesViewSwitch current="list" />
+            {totals.seen > 0 && <p data-testid="dev-map-seen"><b className="arbor-num">{totals.seen}</b> {v10.hubUnit} {totals.areas === 1 ? v10.hubAreasOne : v10.hubAreasMany.replace("{n}", String(totals.areas))}{recordSinceDay ? <span data-testid="dev-map-since">, {v10.recordSince.replace("{date}", recordSinceDay)}</span> : null}</p>}
+          </div>
             <DevelopmentMap milestones={milestones} observations={observations} openDomain={listArea === "all" ? null : listArea}
               onToggle={(area) => pickArea(area)} composition={composition} caption={desk ? "hint" : "none"}
               lead={desk ? undefined : (
@@ -1402,71 +1394,47 @@ export default function MilestonesTab() {
                   <button type="button" className="msl-icon min-h-11" data-testid="ms-search-open" aria-label={t("elev.loop.ms.search")} aria-expanded={searchOpen || !!query} onClick={() => setSearchOpen((v) => !v)}>
                     <Icon name="search" size={22} />
                   </button>
-                  <button type="button" className={`chip msl-all min-h-11${listArea === "all" ? " on" : ""}`} data-testid="ms-area-all" aria-pressed={listArea === "all"} onClick={() => pickArea(listArea === "all" ? firstArea : "all")}>
+                  <button type="button" className={`msl-all min-h-11${listArea === "all" ? " on" : ""}`} data-testid="ms-area-all" aria-pressed={listArea === "all"} onClick={() => pickArea(listArea === "all" ? firstArea : "all")}>
                     {v10.allAreas} <b className="arbor-num">{allCount}</b>
                   </button>
                 </span>
               )} />
-          </MilestonesBand>
-          <div className="ms-row">
-            <div className="stg">
-              <div className="mcst ms-list-stage">
-      <div data-testid="ms-header" className="min-w-0">
+          <div data-testid="ms-header" className="min-w-0">
 
-                </div>
-
-      {/* W5 mount — the R3 threshold-crossing pride moment. Designed for Today,
-                    but Rule A caps Today's module budget, so it lives here: the Map is
-                    where crossings are born. Renders nothing when there is no new
-                    crossing; ≤1/session via the shared CelebrationMoment guard. */}
-                <PrideMomentCard />
-          
-                {/* Master/detail spine: left rail = the persistent Development Map summary
-                    (firewall-safe COUNT headline — never a 0–100 gauge or trend delta);
-                    right pane = the seven-domain master list, or a single-domain drill-in. */}
-                {/* Item 11 (IA-02): the surface contract reaches the DOM. `data-module`
-                    marks a top-level sibling module (what moduleBudget counts);
-                    `data-primary-move` marks the ONE control that performs the move
-                    surfaceContract.ts declares for this route. */}
-                {/* P5-LOOP c2 r1 (milestones P1 ×2): the Split renders only when its
-                    rail has content (the under-2 lead); otherwise the map is ONE
-                    start-aligned column with the header and the cards below it (the
-                    root narrows to 760 px). The spine is a real box, so the root's gap
-                    lands between it and Born early (it was a display:contents wrapper —
-                    the space-y margin was dropped and the two touched at 0 px). */}
-                <div data-module="milestones-spine" className="min-w-0">
-                {shelfMap}
-                </div>
+          </div>
+          {/* W5 mount — the R3 threshold-crossing pride moment. Designed for Today, but Rule A
+              caps Today's module budget, so it lives here: the Map is where crossings are born.
+              Renders nothing when there is no new crossing; ≤1/session via the shared guard. */}
+          <PrideMomentCard />
+          {/* Item 11 (IA-02): `data-module` marks a top-level sibling module; the route's one
+              declared move sits on the first unanswered card. */}
+          <div data-module="milestones-spine" className="min-w-0">
+            {shelfMap}
+          </div>
+        </section>
+        <div className="msl-side">
+          {headerWords && <div className="ms-words-lead" data-testid="ms-words-lead">{headerWords}</div>}
+          <section id="ms-tools">{tools}</section>
+          <section id="ms-check" aria-labelledby="ms-check-title">
+            {/* The Development check is its own page (#/screening); this is its one door
+                from the list, introduced in Screening's own words (its band, its item
+                count, its basis and trust lines). */}
+            <div className="msl-tool ms-check-link" data-testid="ms-check-link">
+              <h2 id="ms-check-title">{v10.checkSection}</h2>
+              <p className="ms-check-for">{t("screen.introTitle", { name: firstName || t("ms.watch.childFallback"), band: t(`screen.band.${checkBand.id}`) })}</p>
+              <p className="ms-check-body">{t("screen.intro.body", { n: checkBand.items.length })}</p>
+              <p className="ms-check-chips"><span>{t("kit.trust.calm")}</span><span>{t("kit.trust.escalation")}</span></p>
+              <div className="ms-check-go-row">
+                <button type="button" className="msl-btn min-h-11" data-testid="ms-check-start" onClick={() => setActiveTab("screening")}>
+                  {t("screen.start")}
+                </button>
+                <span className="ms-check-state" data-testid="ms-check-state">{lastCheckAt ? t("companion.milestones.checkLast", { date: fmtDayV10(lastCheckAt, uiLang) }) : t("companion.milestones.checkNever")}</span>
               </div>
+              <p className="ms-check-basis">{t("screen.intro.basis")} {t("screen.trustNote")}</p>
             </div>
-            <div className="rlc" id="ms-tools">
-              <MilestonesReadGuide steps="list" suggests={false} />
-              {headerWords && <div className="obj ms-words-lead" data-testid="ms-words-lead">{headerWords}</div>}
-              {tools}
-            </div>
-          </div>
-        </RouteSection>
-        <RouteSection id="ms-check" n={3} aria-labelledby="ms-check-title">
-          <RouteHead id="ms-check-title" title={v10.checkSection} />
-          {/* The Development check is its own page (#/screening); this is its one door
-              from the list, introduced in Screening's own words (its band, its item
-              count, its basis and trust lines). */}
-          <div className="ms-check-link" data-testid="ms-check-link">
-            <p className="ms-check-for"><span className="ogi" aria-hidden="true"><Icon name="fact_check" size={18} /></span>
-              <span>{t("screen.introTitle", { name: firstName || t("ms.watch.childFallback"), band: t(`screen.band.${checkBand.id}`) })}</span></p>
-            <p className="ms-check-body">{t("screen.intro.body", { n: checkBand.items.length })}</p>
-            <p className="ms-check-chips"><span className="chip">{t("kit.trust.calm")}</span><span className="chip">{t("kit.trust.escalation")}</span></p>
-            <div className="ms-check-go-row">
-              <button type="button" className="btn primary min-h-11" data-testid="ms-check-start" onClick={() => setActiveTab("screening")}>
-                <Icon name="fact_check" size={18} />
-                {t("screen.start")}
-              </button>
-              <span className="ms-check-state" data-testid="ms-check-state">{lastCheckAt ? t("companion.milestones.checkLast", { date: fmtDayV10(lastCheckAt, uiLang) }) : t("companion.milestones.checkNever")}</span>
-            </div>
-            <p className="ms-check-basis">{t("screen.intro.basis")} {t("screen.trustNote")}</p>
-          </div>
-        </RouteSection>
-      </Route>
+          </section>
+        </div>
+      </div>
 
       {/* GP-31 — the keepsake editor. One sheet for the whole list; a null
           milestone keeps it closed. Save/remove write through the pure

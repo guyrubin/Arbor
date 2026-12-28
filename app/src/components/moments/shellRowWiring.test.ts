@@ -29,7 +29,7 @@ const saidSlots = (src: string) =>
 describe("My child routes fill the shell's slots as the boards draw them", () => {
   it("Moments: the row ends with Professional view, the same view the rail's door opens", () => {
     expect(momentsLink(MOMENTS)).toBe(true);
-    expect(MOMENTS).toContain('["moments-pro-door", "swap_horiz", t("elev.shelfJournal.flip"), () => goToRoute("journal", { view: "pro" })]');
+    expect(MOMENTS).toContain('["moments-pro-door", t("elev.shelfJournal.flip"), () => goToRoute("journal", { view: "pro" })]');
     // NEGATIVE CONTROL: without the hook the check fails.
     expect(momentsLink(MOMENTS.replace(/useShellRowEnd\(/, "noop("))).toBe(false);
   });

@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { Icon } from "../ui/Icon";
+import ChildStrip from "../companion/portrait/ChildStrip";
+import "./journalPages.css";
 import { useLanguage } from "../../context/LanguageContext";
 import { DOMAINS, domainName, type DomainId } from "../../lib/domains/registry";
 import { shelfLabel, shelvesOfDomain } from "../../lib/shelves/registry";
@@ -48,12 +50,6 @@ const PACKET_LINES: { section: string; labelKey: string; onlyWhenPresent?: boole
   { section: "intake-home-program", labelKey: "elev.homeProgram.pro.line", onlyWhenPresent: true },
 ];
 
-const CARD: React.CSSProperties = {
-  background: "var(--arbor-paper-elevated)",
-  border: "1px solid var(--arbor-rule)",
-  borderRadius: "var(--r-lg)",
-  boxShadow: "var(--shadow-xs)",
-};
 
 /** "{n} noticed · {m} milestones seen · {k} practice days" — zero parts left out; all zero → one quiet line. */
 export function proCountsLine(c: ProDomainCounts | undefined, t: (k: string, v?: Record<string, string | number>) => string): string {
@@ -103,30 +99,19 @@ export default function ProView({
   const folds = PACKET_LINES.some(({ section }) => sectionItems(section).length > FOLD);
   const professionName = t(intakeLabelKey(profession));
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-[720px] flex-col gap-4">
-      <header data-module="pro-header" className="min-w-0">
-        <button
-          type="button"
-          data-testid="pro-back"
-          onClick={onBack}
-          className="-ms-1 inline-flex min-h-11 items-center gap-1 px-1 t-sm font-bold focus:outline-none focus-visible:ring-2"
-          style={{ color: "var(--arbor-muted)" }}
-        >
-          <Icon name="arrow_back" size={18} aria-hidden className="rtl:-scale-x-100" />
+    <div className="jp">
+      <header data-module="pro-header" className="jp-head">
+        <ChildStrip title={t("elev.shelfJournal.pro.h1", { name: childName })} className="long" />
+        <button type="button" data-testid="pro-back" onClick={onBack} className="jt-link quiet min-h-11">
+          <Icon name="arrow_back" size={20} aria-hidden className="rtl:-scale-x-100" />
           {t("elev.shelfJournal.pro.back")}
         </button>
-        <h1 className="mt-1 t-2xl leading-tight tracking-[-0.02em]" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>
-          {t("elev.shelfJournal.pro.h1", { name: childName })}
-        </h1>
-        <p data-testid="pro-note" className="mt-3 flex gap-2.5 px-3.5 py-3 t-sm leading-relaxed" style={{ background: "var(--arbor-paper-deep)", borderRadius: "var(--r)", color: "var(--arbor-ink-soft)" }}>
-          <Icon name="info" size={18} aria-hidden className="flex-none" style={{ color: "var(--arbor-sky-ink)" }} />
-          <span>{t("elev.shelfJournal.pro.note")}</span>
-        </p>
+        <p data-testid="pro-note" className="jp-note">{t("elev.shelfJournal.pro.note")}</p>
       </header>
 
-      <section data-module="pro-packet" className="flex min-w-0 flex-col gap-3" aria-labelledby="pro-packet-title">
-        <p id="pro-prepare" className="t-sm font-bold" style={{ color: "var(--arbor-muted)" }}>{t("elev.shelfJournal.pro.prepare")}</p>
-        <div role="radiogroup" aria-labelledby="pro-prepare" data-testid="pro-chips" className="flex flex-wrap gap-1.5">
+      <section data-module="pro-packet" className="jp-packet" aria-labelledby="pro-packet-title">
+        <p id="pro-prepare" className="jt-quiet">{t("elev.shelfJournal.pro.prepare")}</p>
+        <div role="radiogroup" aria-labelledby="pro-prepare" data-testid="pro-chips" className="jt-pills">
           {INTAKE_PROFESSIONS.map((p) => {
             const on = p === profession;
             return (
@@ -137,10 +122,7 @@ export default function ProView({
                 aria-checked={on}
                 data-profession={p}
                 onClick={() => onSelectProfession(p)}
-                className="inline-flex min-h-11 items-center rounded-full px-3.5 t-sm font-bold transition"
-                style={on
-                  ? { background: "var(--arbor-subtab-active)", color: "var(--arbor-subtab-on-ink)", border: "1px solid var(--arbor-subtab-active)" }
-                  : { background: "var(--arbor-paper-elevated)", color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule)" }}
+                className="jt-pill min-h-11"
               >
                 {t(intakeLabelKey(p))}
               </button>
@@ -149,18 +131,18 @@ export default function ProView({
         </div>
 
         {askHearing}
-        <article data-testid="pro-packet" className="p-4" style={CARD}>
-          <h2 id="pro-packet-title" className="t-sm font-bold" style={{ color: "var(--arbor-muted)" }}>
+        <article data-testid="pro-packet" className="jp-card">
+          <h2 id="pro-packet-title">
             {t("elev.shelfJournal.pro.packetTitle", { profession: professionName })}
           </h2>
-          <p data-testid="pro-packet-prepared" className="mt-1 t-sm" style={{ color: "var(--arbor-muted)" }}>
+          <p data-testid="pro-packet-prepared" className="jt-quiet">
             {/* c2 r2 (P2-5 + G1-3): ONE date format (the locale day, as every
                 packet line), and the home languages named for the reader. */}
             {t("elev.packet.prepared", { date: intakeDay(`${packet.generatedAt}T12:00:00`, uiLang === "he" ? "he" : "en") || packet.generatedAt })}
             {packet.languages?.length ? <> · <span data-testid="pro-packet-languages">{t("elev.packet.intake.languages", { languages: packet.languages.join(", ") })}</span></> : null}
             {packet.demo ? <> · <span data-testid="pro-packet-demo">{t(DEMO_HEADER_KEY)}</span></> : null}
           </p>
-          <div data-testid="pro-packet-actions" className="mt-3 flex gap-2">
+          <div data-testid="pro-packet-actions" className="jp-acts">
             {(["pdf", "copy", "send"] as const).map((verb, i) => (
               <button
                 key={verb}
@@ -168,25 +150,22 @@ export default function ProView({
                 data-testid={`pro-egress-${verb}`}
                 onClick={() => onEgress(verb)}
                 {...(i === 0 ? primaryMoveProps ?? {} : {})}
-                className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full px-3 t-sm font-bold"
-                style={i === 0
-                  ? { background: "var(--arbor-clay)", color: "var(--arbor-on-accent)" }
-                  : { background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)" }}
+                className={i === 0 ? "jp-btn on min-h-11" : "jp-btn min-h-11"}
               >
                 <Icon name={verb === "pdf" ? "description" : verb === "copy" ? "content_copy" : "send"} size={17} aria-hidden />
                 {t(`elev.shelfJournal.pro.${verb}`)}
               </button>
             ))}
           </div>
-          <p className="mt-2 t-sm" style={{ color: "var(--arbor-muted)" }}>{t("elev.shelfJournal.pro.egressHint")}</p>
-          <dl className="mt-2">
+          <p className="jt-quiet">{t("elev.shelfJournal.pro.egressHint")}</p>
+          <dl>
             {PACKET_LINES.map(({ section, labelKey, onlyWhenPresent }) => {
               const items = sectionItems(section);
               if (onlyWhenPresent && !items.length) return null;
               return (
-                <div key={section} data-testid="pro-packet-line" data-section={section} className="flex gap-3 border-t py-2 first:border-t-0" style={{ borderColor: "var(--arbor-rule)" }}>
-                  <dt className="w-24 flex-none pt-0.5 t-sm font-bold" style={{ color: "var(--arbor-muted)" }}>{t(labelKey)}</dt>
-                  <dd className="min-w-0 flex-1 t-sm leading-relaxed" style={{ color: items.length ? "var(--arbor-ink-soft)" : "var(--arbor-muted)" }}>
+                <div key={section} data-testid="pro-packet-line" data-section={section} className="jp-line">
+                  <dt>{t(labelKey)}</dt>
+                  <dd className={items.length ? undefined : "jt-quiet"}>
                     {items.length
                       ? (expanded ? items : items.slice(0, FOLD)).map((it) => <span key={it.id} className="block"><bdi dir="auto">{it.text}</bdi></span>)
                       : t("elev.shelfJournal.pro.line.none")}
@@ -195,24 +174,23 @@ export default function ProView({
               );
             })}
             {folds && (
-              <div className="border-t py-1" style={{ borderColor: "var(--arbor-rule)" }}>
+              <div className="jp-line">
                 <button
                   type="button"
                   data-testid="pro-packet-show-all"
                   aria-expanded={expanded}
                   onClick={() => setExpanded((v) => !v)}
-                  className="inline-flex min-h-11 items-center gap-1 t-sm font-bold underline underline-offset-4"
-                  style={{ color: "var(--arbor-clay)" }}
+                  className="jt-link min-h-11"
                 >
                   {t(expanded ? "elev.shelfJournal.pro.showFewer" : "elev.shelfJournal.pro.showAll")}
                 </button>
               </div>
             )}
-            <div data-testid="pro-packet-line" data-section="intake-questions" className="flex gap-3 border-t py-2" style={{ borderColor: "var(--arbor-rule)" }}>
-              <dt className="w-24 flex-none pt-0.5 t-sm font-bold" style={{ color: "var(--arbor-muted)" }}>
+            <div data-testid="pro-packet-line" data-section="intake-questions" className="jp-line">
+              <dt>
                 <label htmlFor="pro-questions">{t("elev.shelfJournal.pro.line.questions")}</label>
               </dt>
-              <dd className="min-w-0 flex-1">
+              <dd>
                 <textarea
                   id="pro-questions"
                   data-testid="pro-questions"
@@ -221,8 +199,7 @@ export default function ProView({
                   placeholder={t("elev.shelfJournal.pro.questions.placeholder")}
                   dir="auto"
                   rows={2}
-                  className="field-bare min-h-11 w-full resize-y t-sm leading-relaxed focus:outline-none"
-                  style={{ color: "var(--arbor-ink)" }}
+                  className="field-bare min-h-11 w-full resize-y"
                 />
               </dd>
             </div>
@@ -230,17 +207,17 @@ export default function ProView({
         </article>
       </section>
 
-      <section data-module="pro-domains" aria-label={t("elev.shelfJournal.pro.domainsAria")} className="px-4 py-1" style={CARD}>
+      <section data-module="pro-domains" aria-label={t("elev.shelfJournal.pro.domainsAria")} className="jp-card jp-areas">
         {DOMAINS.map((d) => (
-          <div key={d.id} data-testid="pro-domain" data-domain={d.id} className="border-t py-3 first:border-t-0" style={{ borderColor: "var(--arbor-rule)" }}>
-            <p className="flex flex-wrap items-baseline gap-x-2">
-              <span className="t-base font-semibold" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>{domainName(d.id as DomainId, t)}</span>
-              <span className="t-sm font-semibold" style={{ color: "var(--arbor-muted)" }}>{shelvesOfDomain(d.id).map((s) => shelfLabel(s, t)).join(" · ")}</span>
+          <div key={d.id} data-testid="pro-domain" data-domain={d.id} className="jp-area">
+            <p>
+              <b>{domainName(d.id as DomainId, t)}</b>
+              <span className="jt-quiet">{shelvesOfDomain(d.id).map((s) => shelfLabel(s, t)).join(" · ")}</span>
             </p>
-            <p data-testid="pro-domain-professions" className="mt-0.5 t-sm" style={{ color: "var(--arbor-muted)" }}>
+            <p data-testid="pro-domain-professions" className="jt-quiet">
               {d.professions.map((p) => t(professionLabelKey(p))).join(" · ")}
             </p>
-            <p data-testid="pro-domain-counts" className="mt-1 t-sm" style={{ color: "var(--arbor-ink-soft)" }}>{proCountsLine(counts.get(d.id), t)}</p>
+            <p data-testid="pro-domain-counts" >{proCountsLine(counts.get(d.id), t)}</p>
           </div>
         ))}
       </section>

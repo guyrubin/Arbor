@@ -82,8 +82,8 @@ const listEn = (items: string[]) => items.length <= 1 ? items.join("") : `${item
 const listHe = (items: string[]) => items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} ו${items[items.length - 1]}`;
 
 const EN: JournalCopy = {
-  kicker: (since) => `My child · your record since ${since}`,
-  kickerNew: "My child · your record",
+  kicker: (since) => `Your record since ${since}`,
+  kickerNew: "Your record",
   title: "Moments, in your words",
   askPlaceholder: "Ask your moments, or tell Arbor a new one…",
   askLabel: "Ask your moments",
@@ -146,8 +146,8 @@ const EN: JournalCopy = {
 };
 
 const HE: JournalCopy = {
-  kicker: (since) => `הילד שלי · התיעוד שלכם מאז ${since}`,
-  kickerNew: "הילד שלי · התיעוד שלכם",
+  kicker: (since) => `התיעוד שלכם מאז ${since}`,
+  kickerNew: "התיעוד שלכם",
   title: "רגעים, במילים שלכם",
   askPlaceholder: "שאלו את הרגעים שלכם, או ספרו לארבור רגע חדש…",
   askLabel: "שאלו את הרגעים שלכם",

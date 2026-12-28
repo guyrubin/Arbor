@@ -87,8 +87,8 @@ describe("B-DESIGN-03 · the header: H1 + ONE warm accent + ONE muted line", () 
     // V77 RE-PIN: the accent leads the list's tools at every width (on a phone it
     // follows the grid, keeping the fold); never twice.
     expect(MS).not.toContain("{!desk && headerWords}");
-    expect(MS).toContain('{headerWords && <div className="obj ms-words-lead" data-testid="ms-words-lead">{headerWords}</div>}');
-    expect(MS.match(/\{headerWords && <div className="obj ms-words-lead"/g)).toHaveLength(1);
+    expect(MS).toContain('{headerWords && <div className="ms-words-lead" data-testid="ms-words-lead">{headerWords}</div>}');
+    expect(MS.match(/\{headerWords && <div className="ms-words-lead"/g)).toHaveLength(1);
     expect(head).not.toContain("{latestLine}");
     expect(MS.indexOf('<div className="ms-list-tools">')).toBeLessThan(MS.indexOf("{latestLine}"));
     expect(MS.indexOf("{latestLine}")).toBeLessThan(MS.indexOf('<BornEarlyFrame'));
@@ -276,7 +276,9 @@ describe("B-DESIGN-03 · the stamp stays above the 375 fold (line model, EN + HE
     expect(MS).not.toContain('data-testid="ms-jump-rail"');
     // v10.1: the band carries the h1, the index and the switch; no avatar beside the h1.
     expect(MS).not.toContain('<HeroAvatar size={44}');
-    expect(MS).toContain("<MilestonesBand ");
+    // Painted home, 28 Dec 2026: the h1 is on the painted head, the switch and the areas on the sheet.
+    expect(MS).toContain("<ChildStrip ");
+    expect(MS).toContain('<MilestonesViewSwitch current="list" />');
     expect(MS).toContain('className="-my-3 inline-flex min-h-11 items-center align-middle t-sm font-semibold"');
     expect(MS).toContain("const stampShelf = mapShelves.find((id) => noticeFor(id) && !heldNotice[id]);");
     // V77: the stamp is on the grid's first unanswered card (the measured fold is the rendered sweep's).

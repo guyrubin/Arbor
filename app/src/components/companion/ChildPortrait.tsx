@@ -20,7 +20,7 @@ import { portraitDiscussionPrompt } from "./portraitModel";
 import { domainName } from "../../lib/domains/registry";
 import { useNowClock } from "./useNowClock";
 import AreaPanel from "./portrait/AreaPanel";
-import GrowthRings from "./portrait/GrowthRings";
+import AreaTiles from "./portrait/AreaTiles";
 import LeafSource, { type LeafNote } from "./portrait/LeafSource";
 import MilestoneMapView from "./portrait/MilestoneMapView";
 import MyChildPhone, { parsePhoneScreen } from "./portrait/MyChildPhone";
@@ -32,12 +32,12 @@ import { PORTRAIT_COPY } from "./portraitCopy";
 import { Sheet } from "../ui/Sheet";
 import { Icon } from "../ui/Icon";
 import PlaceScene from "../scene/PlaceScene";
-import { DOMAIN_ART } from "../../lib/parentArt";
+import "./portrait/childStrip.css";
 import { fmtDayV10 } from "../../lib/formatDate";
 import type { BehaviorLog } from "../../types";
 import { parentWords } from "../../lib/recordCounts";
-import { ageParts, milestoneMap, type MapRow } from "./portrait/milestoneMap";
-import { areaInk, findLeaf, placePattern, portraitLeaves, recordSummary, unfiledAt, type LeavesByDomain, type PortraitLeaf } from "./portrait/portraitRings";
+import { milestoneMap, type MapRow } from "./portrait/milestoneMap";
+import { findLeaf, placePattern, portraitLeaves, recordSummary, unfiledAt, type LeavesByDomain, type PortraitLeaf } from "./portrait/portraitRings";
 import { fill, portraitRingsCopy } from "./portrait/portraitRingsCopy";
 import "./childPortrait.css";
 import "./milestonesV10.css";
@@ -47,16 +47,15 @@ import "./portrait/portrait.css";
  * Arbor 2.0 H15 / H16 / H25 — My child › Portrait (#/development) and
  * My child › Milestones (#/milestones), one page in two lenses.
  *
- *  · Portrait (lens "rings", B-Portrait-D): the growth rings — eight areas,
- *    always the same size and ink, leaves inside out by date, "nothing yet"
- *    in words, labels on the ring that open an area — beside the open area
- *    (AreaPanel) or one leaf traced to the parent's own words (LeafSource,
- *    H16: Back returns to the rings; edit, move, remove with Undo). On a phone
- *    the record week by week, a pattern read apart from what was recorded and
- *    one next step follow (MyChildPhone, H25).
- *  · Milestones (lens "map"): the CDC 2022 map at the child's age with a
- *    today line, the record drawn on top, numbered rows that match the map
- *    (MilestoneMapView). The list stays at #/milestones?view=list.
+ *  · Portrait (lens "rings"; painted home, 28 Dec 2026): one line that says
+ *    how many things were noticed and since when, then eight equal tiles of
+ *    paint that each open an area (AreaTiles). The open area (AreaPanel) or one
+ *    leaf traced to the parent's own words (LeafSource, H16: Back returns to
+ *    the areas; edit, move, remove with Undo) is one calm panel under the tiles
+ *    on a desk and a sheet on a phone.
+ *  · Milestones (lens "map"): the CDC 2022 rows at the child's age, one area at
+ *    a time, answered in place (MilestoneMapView). The whole catalogue stays at
+ *    #/milestones?view=list.
  *
  * The Time, Places and People lenses are not built (H15): Moments covers time.
  * MilestoneAreas still owns the open area, the answers and the notice picks.
@@ -95,11 +94,11 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
   const [note, setNote] = useState<(LeafNote & { seq: number }) | null>(null);
   const [row, setRow] = useState<string | null>(() => query.get("mi"));
   useEffect(() => { setNote(null); }, [childProfile.id]);
-  // AB-Phone: on a phone the open area (or one leaf) is a sheet over the rings, opened by a tap.
+  // AB-Phone: on a phone the open area (or one leaf) is a sheet over the tiles, opened by a tap.
   const [areaSheet, setAreaSheet] = useState(false);
   const phoneScreen = desk ? null : parsePhoneScreen(query.get("screen"));
   const j = journalCopy(uiLang);
-  // DS-Spec › System states: while the record is still arriving the rings must not read as
+  // DS-Spec › System states: while the record is still arriving the tiles must not read as
   // "nothing yet", and a failed read says so, keeps what was written and offers one retry.
   const rc = PORTRAIT_COPY[lang];
   const recordState = record.error ? (
@@ -123,25 +122,16 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
       <MilestoneAreas key={childProfile.id} observations={observations} momentText={() => ""} primaryMoveProps={{ "data-primary-move": "start-development-check" }}
         onExplore={exploreDomain} composition={composition}>
         {({ check, openDomain, onOpen, detail, picks, answer, holdPicks, comparisonMonths }) => {
-          const ageWords = (() => {
-            const p = ageParts(comparisonMonths);
-            return p.months ? fill(copy.ageYearsMonths, { y: p.years, m: p.months }) : fill(copy.ageYears, { y: p.years });
-          })();
           const pickByDomain: Partial<Record<DomainId, string>> = {};
           for (const p of picks) if (!pickByDomain[p.domain]) pickByDomain[p.domain] = p.milestone.id;
           const heading = lens === "map"
             ? fill(copy.mapTitle, { name, age: milestoneBandLabel(bandForAgeMonths(Math.max(0, comparisonMonths)).months, t) })
             : fill(copy.titleSoFar, { name });
-          const kicker = lens === "map" ? fill(copy.mapKicker, { age: ageWords })
-            : since ? fill(copy.kickerSince, { date: fmtDayMonth(since, lang) }) : copy.kickerNew;
+          const cut = heading.indexOf(", ");
           const header = (
-            <PlaceScene scene="child" className="pr-scene" aside={lens === "map" && desk ? <MilestonesViewSwitch current="milestones" /> : undefined}>
-                  <p className="eyebrow">{kicker}</p>
-                  <h1 className="display-title" id="ms-title">{(() => {
-                    // B-Portrait-D: "Dylan, so far" — the name upright, the rest in the display italic (English only).
-                    const cut = heading.indexOf(", ");
-                    return lang === "en" && cut > 0 ? <>{heading.slice(0, cut + 1)} <i>{heading.slice(cut + 2)}</i></> : heading;
-                  })()}</h1>
+            <PlaceScene scene="child" size={lens === "map" ? "strip" : "full"} className={lens === "map" ? "pr-scene child-strip" : "pr-scene"}>
+              {/* The name keeps the first line to itself: "Dylan," then "so far". */}
+              <h1 className="display-title" id="ms-title">{cut > 0 ? <>{heading.slice(0, cut + 1)}<br />{" "}{heading.slice(cut + 2)}</> : heading}</h1>
             </PlaceScene>
           );
 
@@ -151,13 +141,11 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
             return (
               <>
                 {header}
-                {/* On a phone the switch sits under the scene, so the picture keeps its own height beside the title. */}
-                {!desk && <MilestonesViewSwitch current="milestones" />}
+                <MilestonesViewSwitch current="milestones" />
                 {recordState}
                 <div data-module="child-milestone-map">
-                  <MilestoneMapView model={model} open={openDomain} selected={selected} name={name} ageWords={ageWords} copy={copy} leaves={leaves}
-                    onArea={(d) => { setRow(null); onOpen(d); }} onRow={(r: MapRow) => { if (r.domain !== openDomain) onOpen(r.domain); setRow(r.milestone.id); }} compact={!desk} />
-                  <div className="pr-check">{check}</div>
+                  <MilestoneMapView model={model} open={openDomain} selected={selected} name={name} copy={copy} leaves={leaves}
+                    onArea={(d) => { setRow(null); onOpen(d); }} onRow={(r: MapRow) => { if (r.domain !== openDomain) onOpen(r.domain); setRow(r.milestone.id); }} check={check} />
                 </div>
                 {detail}
               </>
@@ -179,7 +167,7 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
           const leafId = query.get("leaf");
           const leaf = findLeaf(leaves, leafId, openDomain);
           const shownDomain = leaf ? leaf.domain : openDomain;
-          // On a phone the leaf opens below the rings: bring it into view.
+          // On a phone the leaf opens as a sheet.
           const openLeaf = (l: PortraitLeaf) => { goToRoute("development", { area: l.domain, leaf: l.id }); if (!desk) setAreaSheet(true); };
           const openArea = (d: DomainId) => { onOpen(d); if (leafId) goToRoute("development", { area: d }); if (!desk) setAreaSheet(true); };
           // Arbor 3.0 V15 slice A: a record opened from an area page goes Back to that page by
@@ -197,64 +185,71 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
               onAsk={desk ? undefined : (open) => { setAreaSheet(false); if (fromArea) toArea(); else portraitBack(); open(); }}
               onDone={(n) => { setNote({ ...n, seq: Date.now() }); if (!desk) setAreaSheet(true); portraitBack(); }} />
           ) : (
-            <AreaPanel domain={shownDomain} leaves={leaves[shownDomain]} name={name} copy={copy} onLeaf={openLeaf} onExplore={() => exploreDomain(shownDomain)} suggest={suggest} since={summary.first} now={now} />
+            <AreaPanel domain={shownDomain} leaves={leaves[shownDomain]} name={name} copy={copy} onLeaf={openLeaf} onExplore={() => exploreDomain(shownDomain)} suggest={suggest} />
           );
           // A removed or moved record keeps its receipt and Undo here, on the portrait (onDone above).
           const closeSheet = () => { setAreaSheet(false); if (leafId) { if (fromArea) toArea(); else portraitBack(); } };
-          // AB-Phone (My child › Portrait): the rings, then the newest thing kept in the parent's words, then what to notice next.
+          // Everything kept, filed or not: the same number Moments' "All" shows.
+          const waiting = unfiled.filter((at) => Date.parse(at) <= now.getTime()).length;
+          const n = summary.things + waiting;
+          const noticed = n === 0 || !since ? copy.noticedNone : fill(n === 1 ? copy.noticedOne : copy.noticed, { n, date: fmtDayMonth(since, lang) });
           const newest = !desk ? newestQuote(leaves, logs) : null;
           const nextPick = picks.find((p) => p.domain === shownDomain) ?? picks[0];
+          const figure = (
+            <section className="pr-figure" data-module="child-portrait-rings" aria-labelledby="pr-noticed">
+              <h2 className="pr-noticed" id="pr-noticed" data-testid="portrait-noticed">{noticed}</h2>
+              <AreaTiles leaves={leaves} open={shownDomain} name={name} copy={copy} t={t} onArea={openArea} compact={!desk} />
+              <div className="pr-figure-foot">
+                <p className="pr-hint" data-testid="dev-map-note">{copy.ringsHint}</p>
+                {waiting > 0 && <a className="pr-link" href={`#${routeHash("timeline")}`} data-testid="portrait-no-area">{waiting === 1 ? copy.noAreaOne : fill(copy.noArea, { n: waiting })}</a>}
+              </div>
+            </section>
+          );
+          // Phone: under the tiles, the newest thing in the family's words, one thing to notice, then the doors.
           const phoneCards = !desk && (
             <div className="pr-phone-cards" data-testid="portrait-phone-cards">
               {newest && (
                 <a className="pr-newest" href={`#${routeHash("development", { area: newest.leaf.domain, leaf: newest.leaf.id })}`}
                   onClick={(e) => { e.preventDefault(); openLeaf(newest.leaf); }} data-testid="portrait-newest">
-                  <img className="pr-newest-art" src={DOMAIN_ART[newest.leaf.domain].src} srcSet={DOMAIN_ART[newest.leaf.domain].srcSet} width={DOMAIN_ART[newest.leaf.domain].width} height={DOMAIN_ART[newest.leaf.domain].height} alt="" decoding="async" />
-                  <span className="pr-newest-b">
-                    <span className="pr-eyebrow">{j.phone.newest(domainShortName(newest.leaf.domain, t), fmtDayV10(newest.leaf.at, lang, now))}</span>
-                    <span className="pr-newest-q" dir="auto">{t("elev.loop.ms.quoted", { text: newest.text })}</span>
-                  </span>
+                  <span className="pr-newest-q" dir="auto">{t("elev.loop.ms.quoted", { text: newest.text })}</span>
+                  <span className="pr-newest-s">{domainShortName(newest.leaf.domain, t)}, {fmtDayV10(newest.leaf.at, lang, now)}</span>
                 </a>
               )}
               {nextPick && <NoticePickCard pick={nextPick} gender={gender} suggested onAnswer={answer} onHold={holdPicks} milestones={milestones} />}
-              <nav className="pr-doors" aria-label={j.phone.portrait}>
-                {hasPattern && <a className="pr-door" href={`#${routeHash("development", { screen: "pattern" })}`} data-testid="portrait-door-pattern">{j.phone.patternDoor}<Icon name="chevron_right" size={18} className="rtl:-scale-x-100" /></a>}
-                <a className="pr-door" href={`#${routeHash("development", { screen: "next" })}`} data-testid="portrait-door-next">{j.phone.nextDoor}<Icon name="chevron_right" size={18} className="rtl:-scale-x-100" /></a>
-              </nav>
-              <div className="pr-check">{check}</div>
+              <div className="pr-rows">
+                <nav className="pr-doors" aria-label={j.phone.portrait}>
+                  {hasPattern && <a className="pr-door" href={`#${routeHash("development", { screen: "pattern" })}`} data-testid="portrait-door-pattern">{j.phone.patternDoor}<Icon name="chevron_right" size={20} className="rtl:-scale-x-100" /></a>}
+                  <a className="pr-door" href={`#${routeHash("development", { screen: "next" })}`} data-testid="portrait-door-next">{j.phone.nextDoor}<Icon name="chevron_right" size={20} className="rtl:-scale-x-100" /></a>
+                </nav>
+                <div className="pr-check">{check}</div>
+              </div>
             </div>
           );
-          const left = (
-            <div className="pr-left" data-module="child-portrait-rings">
-              <GrowthRings leaves={leaves} open={shownDomain} leafId={leaf?.id ?? null} name={name} copy={copy} t={t} onArea={openArea} onLeaf={openLeaf} compact={!desk} lang={lang} />
-              {phoneCards}
-              <p className="pr-hint" data-testid="dev-map-note">{copy.ringsHint}</p>
-              {/* B-Portrait-D: the look-back and the shared filing queue, two up, before what is being learned now. */}
-              {desk && <div className="pr-two" data-testid="portrait-two-up">
+          // Desk: beside the open area, what the week kept, what waits for an area, and what comes next.
+          const side = desk && (
+            <aside className="pr-side" aria-label={fill(copy.learnTitle, { name }, gender)}>
+              <div className="pr-two" data-testid="portrait-two-up">
                 <LookBack leaves={leaves} logs={logs} now={now} since={since} />
                 <WaitingQueue key={childProfile.id} variant="portrait" limit={2} now={now} />
-              </div>}
-              {desk && picks.length > 0 && (
+              </div>
+              {picks.length > 0 && (
                 <section className="pr-learn" aria-labelledby="pr-learn-title">
-                  <div className="pr-learn-head">
-                    <h2 className="pr-sub" id="pr-learn-title">{fill(copy.learnTitle, { name }, gender)}</h2>
-                    <span className="pr-learn-s">{fill(copy.learnSub, { name })}</span>
-                    <a className="pr-link" href={`#${routeHash("milestones")}`}>{copy.allMilestones}</a>
-                  </div>
+                  <h2 className="pr-sub" id="pr-learn-title">{fill(copy.learnTitle, { name }, gender)}</h2>
                   <ul>
                     {picks.map((p) => (
                       <li key={p.milestone.id}>
-                        <a className="pr-learn-row" href={`#${routeHash("milestones", { area: p.domain, mi: p.milestone.id })}`} data-testid="portrait-learn" style={{ borderInlineStartColor: areaInk(p.domain) }}>
-                          <span className="pr-learn-k" style={{ color: areaInk(p.domain) }}>{domainShortName(p.domain, t)}</span>
+                        <a className="pr-learn-row" href={`#${routeHash("milestones", { area: p.domain, mi: p.milestone.id })}`} data-testid="portrait-learn">
                           <span className="pr-learn-t" dir="auto">{milestoneText(p.milestone, "title", t, { gender })}</span>
-                          <span className="pr-learn-go" style={{ color: areaInk(p.domain) }}>{copy.inMilestones}</span>
+                          <span className="pr-learn-k">{domainShortName(p.domain, t)}</span>
                         </a>
                       </li>
                     ))}
                   </ul>
+                  <a className="pr-link" href={`#${routeHash("milestones")}`}>{copy.allMilestones}</a>
                 </section>
               )}
-            </div>
+              <div className="pr-check">{check}</div>
+            </aside>
           );
           const rail = (
             <div className="pr-rail" data-module="child-portrait-area" id="ms-area">
@@ -265,16 +260,15 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
                 </Receipt>
               )}
               {panel}
-              {desk && <div className="pr-check">{check}</div>}
             </div>
           );
           return (
             <>
               {header}
               {recordState}
-              <div className="pr-grid" aria-busy={record.loading && observations.length === 0 ? true : undefined}>
-                {left}
-                {desk && rail}
+              <div className="pr-body" aria-busy={record.loading && observations.length === 0 ? true : undefined}>
+                {figure}
+                {desk ? <div className="pr-grid">{rail}{side}</div> : phoneCards}
               </div>
               {/* The sheet mounts only while open: it portals to document.body. */}
               {!desk && (areaSheet || !!leafId) && (

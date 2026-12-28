@@ -115,7 +115,7 @@ describe("B-CAREPRO-NEW-2k/2l · provenance on the lead row, an in-place settle 
       const prov = /<p data-testid="memory-provenance"[^>]*>([^<]*)<\/p>/.exec(lead);
       expect(prov).toBeTruthy();
       expect(prov![1].startsWith(translate(locale, "elev.childmem.provenance.inference", { date: "X" }).split("X")[0])).toBe(true);
-      expect(prov![0]).toContain("var(--arbor-paper-deep)");
+      expect(prov![0]).toContain('class="mem-meta"'); // painted home, 28 Dec 2026: a quiet line over the fact, not a tinted box
       expect(prov![1]).not.toMatch(/you wrote|שכתבתם/i);
       const quiet = renderToStaticMarkup(<PendingGroupCard group={group} isMemoryUpdating={null} onDecide={vi.fn()} />);
       expect(quiet).not.toContain('data-testid="memory-provenance"');
@@ -139,12 +139,12 @@ describe("B-CAREPRO-NEW-2k/2l · provenance on the lead row, an in-place settle 
     expect(html).not.toContain('data-testid="memory-provenance"');
   });
 
-  it("source: approve sets the kept topic and the settle line is a status line in green-soft, EN + HE copy, no digits", async () => {
+  it("source: approve sets the kept topic and the settle line is a status line, EN + HE copy, no digits", async () => {
     const { readFileSync } = await import("node:fs");
     const src = readFileSync(new URL("./ChildMemory.tsx", import.meta.url), "utf8");
     // W2-CAREPRO c2 r1: the settle waits for the server (settleOnConfirmed).
     expect(src).toMatch(/settleOnConfirmed\(\(\) => handleMemoryDecision\(id, status\), status, \(\) => setKeptTopic\(g\.topic\)\)/);
-    expect(src).toMatch(/data-testid="memory-kept" role="status"[^>]*style=\{\{ background: "var\(--arbor-green-soft\)", color: "var\(--arbor-green-ink\)" \}\}/);
+    expect(src).toMatch(/data-testid="memory-kept" role="status" className="mem-kept"/);
     for (const locale of ["en", "he"] as const) {
       const line = translate(locale, "elev.childmem.kept.topic", { topic: "T" });
       expect(line).not.toMatch(/\d|%/);
@@ -193,6 +193,11 @@ describe("W2-CAREPRO c2 r1 · 'Kept' settles only after the server confirms", ()
 });
 
 describe("W2-CAREPRO c2 r1 · MemoryRow: a meta row and a no-wrap action row", () => {
+  // painted home, 28 Dec 2026: the row's look lives in childMemory.css; it still never wraps.
+  it("the action row never wraps", async () => {
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync(new URL("./childMemory.css", import.meta.url), "utf8")).toContain('[data-testid="memory-row-actions"] { flex-wrap: nowrap; }');
+  });
   for (const locale of ["en", "he"] as const) {
     it(`${locale}: Approve and Dismiss share one flex-nowrap action row at inline start; Edit stays in the meta row`, () => {
       harness.locale = locale;
@@ -203,7 +208,7 @@ describe("W2-CAREPRO c2 r1 · MemoryRow: a meta row and a no-wrap action row", (
       const actions = html.slice(html.indexOf('data-testid="memory-row-actions"'));
       expect(meta).toContain('data-testid="memory-edit-open"');
       expect(meta).not.toContain("data-primary-move");
-      expect(actions).toMatch(/^data-testid="memory-row-actions" class="flex flex-nowrap items-center gap-3 sm:ms-auto"/);
+      expect(actions).toMatch(/^data-testid="memory-row-actions" class="mem-acts"/);
       expect(actions.indexOf(translate(locale, "elev.childmem.action.approve"))).toBeGreaterThan(0);
       expect(actions).toContain(translate(locale, "elev.childmem.action.dismiss"));
       expect(actions.indexOf(translate(locale, "elev.childmem.action.approve"))).toBeLessThan(actions.indexOf(translate(locale, "elev.childmem.action.dismiss")));

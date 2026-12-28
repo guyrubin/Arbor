@@ -120,7 +120,6 @@ export function GoalFocus({ onEditGoal }: { onEditGoal: () => void }) {
   const next = useMemo(() => focusNextStep(goal, actionPlans ?? []), [goal, actionPlans]);
   return (
     <button type="button" className="mcrow-btn ms-goal" data-testid="portrait-goals-edit" onClick={onEditGoal}>
-      <span className="tg" aria-hidden="true"><Icon name="flag" size={18} /></span>
       <span className="mcrow-text">
         <span className="ok">{t("elev.goal.profile.title")}</span>
         <span className="ol">{goal ? <bdi>{goalLabel(goal, t)}</bdi> : t("elev.goal.profile.empty")}</span>

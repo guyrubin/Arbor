@@ -4,14 +4,12 @@ import { Icon } from "../ui/Icon";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { useChildCollection } from "../../hooks/useChildCollection";
-import { SectionCard, cardCls, Chip } from "../ui/kit";
 import KindSwitch from "../moments/v10/KindSwitch";
-import { Draw, FrameFigure, FrameHead, IndexRow, RailTile, ReadGuide, RowLink, StageCard, type IndexItem } from "../moments/v10/frame";
-import { STAGE_ORBS } from "../moments/v10/stageOrbs";
+import ChildStrip from "../companion/portrait/ChildStrip";
 import { MOMENTS_V10_COPY } from "../moments/momentsV10Copy";
-import { DsRoot, Guide, Route, RouteSection, Scene } from "../../design/primitives";
+import { DsRoot } from "../../design/primitives";
 import { useComposition } from "../../design/useComposition";
-import "../moments/mychild.css";
+import "./languageLab.css";
 import { ageLabel } from "../../lib/childAge";
 import { aggregateLangCounts, type LangObservation } from "../../growth/vocabAgg";
 import LanguageLabVocabView, { PhraseLogForm, WordsList } from "./LanguageLabVocabView";
@@ -46,7 +44,6 @@ export default function LanguageLabTab() {
   const { childProfile, setActiveTab, seedCoach } = useArbor();
   const { t, uiLang } = useLanguage();
   const composition = useComposition();
-  const desk = composition === "desk";
   const v = MOMENTS_V10_COPY[uiLang === "he" ? "he" : "en"];
   const name = childProfile.name;
   const first = name.split(" ")[0];
@@ -141,47 +138,39 @@ export default function LanguageLabTab() {
 
   if (view === "said") return <SaidPage />;
 
-  // v10.3 (the My child frame): #/language is Moments with the kind Things
-  // <name> said selected — the band (kinds switch, the month's page, one
-  // figure), the language index, the stage (capture and what you kept) and
-  // the rail (how to read, the language profile, practice ideas).
+  // Painted home (28 Dec 2026): #/language is Moments with the kind Things <name> said open: the
+  // strip, the kinds, one card (say it, keep it, read what you kept), and beside it the languages at
+  // home and the practice ideas.
   const title = underThree ? t("lang.title") : t(gk("elev.words.said.title"), { name: first });
   const totalLogged = [...countByLang.values()].reduce((sum, n) => sum + n, 0);
-  const langIndex: IndexItem[] = !underThree && langs.length > 1 ? [
-    { id: "all", icon: "grid_view", name: t("companion.moments.kind.all"), meta: v.said.allMeta, on: !langFilter, onOpen: () => goToRoute("language", {}) },
-    ...languageRows.map((row) => ({
-      id: row.value, icon: "translate", name: ln(row.value), meta: v.said.langMeta(row.role),
-      figure: countByLang.get(row.value.toLowerCase()) || undefined, on: langFilter?.toLowerCase() === row.value.toLowerCase(),
-      onOpen: () => goToRoute("language", { lang: row.value }),
-    })),
-  ] : [];
+  const langPills = !underThree && langs.length > 1 ? (
+    <div className="said-langs" role="group" aria-label={v.said.guideLangs}>
+      <button type="button" className="said-pill touch-target" aria-pressed={!langFilter} onClick={() => goToRoute("language", {})}>{t("companion.moments.kind.all")}</button>
+      {languageRows.map((row) => {
+        const n = countByLang.get(row.value.toLowerCase());
+        return (
+          <button key={row.value} type="button" className="said-pill touch-target" aria-pressed={langFilter?.toLowerCase() === row.value.toLowerCase()} onClick={() => goToRoute("language", { lang: row.value })}>
+            <span dir="auto">{ln(row.value)}</span>{n ? <b>{n}</b> : null}
+          </button>
+        );
+      })}
+    </div>
+  ) : null;
+  const countText = !underThree && sayingsKept > 0
+    ? [`${sayingsKept} ${v.said.sayingsUnit(sayingsKept)}`, obsCol.items.length > 0 ? v.said.andWords(obsCol.items.length) : ""].filter(Boolean).join(" ")
+    : totalLogged > 0 ? `${totalLogged} ${v.said.figureUnit(totalLogged)}` : null;
   const monthPage = (
-    <button type="button" data-testid="said-page-door" onClick={() => goToRoute("language", { view: "said" })} className="btn sm ghost nowrap card-btn min-h-11">
-      <Icon name="ios_share" size={16} />{t(underThree ? "elev.words.page.posterDoor" : "elev.words.page.door")}
+    <button type="button" data-testid="said-page-door" onClick={() => goToRoute("language", { view: "said" })} className="said-btn touch-target">
+      <Icon name="ios_share" size={18} />{t(underThree ? "elev.words.page.posterDoor" : "elev.words.page.door")}
     </button>
   );
-  const band = (
-    <Scene field="now" className="mband" orbs={STAGE_ORBS[composition]}>
-      <div className="mstack mtools">
-        <FrameHead phone={!desk} kicker={v.said.kicker(first)} startHere={v.startHere} title={title} sub={t("lang.subtitle", { first })}
-          switcher={<KindSwitch kind="said" />} action={desk ? monthPage : undefined}
-          figure={!underThree && sayingsKept > 0
-            ? <FrameFigure n={sayingsKept} unit={v.said.sayingsUnit(sayingsKept)} sub={obsCol.items.length > 0 ? v.said.andWords(obsCol.items.length) : undefined} />
-            : totalLogged > 0 ? <FrameFigure n={totalLogged} unit={v.said.figureUnit(totalLogged)} /> : undefined} />
-        {/* Phone: the index follows the capture (inside the stage), so the
-            primary move stays above the dock; desk keeps it in the band. */}
-        {desk && langIndex.length > 0 && <IndexRow phone={false} label={v.said.guideLangs} items={langIndex} />}
-      </div>
-      {desk && langIndex.length > 0 && <div className="mcap"><span>{langFilter ? v.said.capOne(ln(langFilter)) : v.said.cap}</span></div>}
-    </Scene>
-  );
   const stage = (
-    <StageCard icon="format_quote" title={v.said.stage} end={desk && langFilter ? <span className="small nowrap">{v.said.onlyIn(ln(langFilter))}</span> : undefined} className="said-stage">
+    <section className="said-card said-stage" aria-label={v.said.stage}>
       {/* Item 11 (IA-02): the surface contract reaches the DOM. `data-module`
           marks a top-level sibling module (what moduleBudget counts);
           `data-primary-move` marks the ONE control that performs the move
           surfaceContract.ts declares for this route. */}
-      <div data-module="language-capture" data-primary-move="log-language-moment" className="space-y-4">
+      <div data-module="language-capture" data-primary-move="log-language-moment" className="said-capture">
         {underThree ? (
           <PhraseLogForm childId={childProfile.id} languages={langs} onAdded={(obs) => setKept(obs ? { text: obs.phrase, language: obs.language } : null)} t={t} />
         ) : (
@@ -191,18 +180,19 @@ export default function LanguageLabTab() {
       </div>
       {/* B-GROWTH-16 — the words written down, under the form that writes them. */}
       <div data-module="language-words">
-        {!desk && langIndex.length > 0 && <IndexRow phone label={v.said.guideLangs} items={langIndex} />}
+        <h2>{v.said.stage}</h2>
+        {countText && <p className="said-count">{countText}</p>}
+        {langPills}
         {underThree ? <WordsList /> : <SaidList childId={childProfile.id} first={first} gender={gender} language={langFilter} languages={langs} emptyText={langFilter ? v.said.noneIn(ln(langFilter)) : undefined} rows />}
         {!underThree && filteredWords.length > 0 && (
           <div className="said-words" data-testid="said-words">
-            <span className="lab">{langFilter ? v.said.wordsIn(ln(langFilter)) : v.said.wordsAll}</span>
+            <h3>{langFilter ? v.said.wordsIn(ln(langFilter)) : v.said.wordsAll}</h3>
             {/* N-SaidHe: a word in a right-to-left script carries its own script's mark and reads right to left. */}
             <ul dir={langFilter && filteredWords.every((w) => RTL_SCRIPT.test(w.phrase)) ? "rtl" : undefined}>
               {filteredWords.map((w) => {
                 const rtl = !!langFilter && RTL_SCRIPT.test(w.phrase);
                 return (
                 <li key={w.id} className={rtl ? "wchip rtl" : "wchip"}>
-                  <i className="tg-said" aria-hidden="true">{rtl ? "אב" : "Aa"}</i>
                   <span className="w" dir="auto">{w.phrase}</span>
                   <small>{[ln(w.language), fmtDayV10(w.timestamp, uiLang)].join(" · ")}</small>
                 </li>
@@ -212,28 +202,20 @@ export default function LanguageLabTab() {
           </div>
         )}
       </div>
-    </StageCard>
+    </section>
   );
-  const readGuide = (
-    <RailTile icon="grid_view" title={v.howToRead} className="mguide">
-      <ReadGuide phone={!desk}
-        steps={[
-          { drawing: Draw.pick(3), label: v.said.steps.pick },
-          { drawing: Draw.list(), label: v.said.steps.read },
-          { drawing: Draw.cards(), label: v.said.steps.practise },
-        ]}
-        keyItems={[
-          { mark: <i className="tg-said" aria-hidden="true"><Icon name="format_quote" size={12} /></i>, label: v.said.keySaying },
-          { mark: <i className="tg-said" aria-hidden="true">Aa</i>, label: v.said.keyWord },
-        ]} />
-    </RailTile>
+  const soundDoor = (
+    <button type="button" className="said-door touch-target" onClick={() => setActiveTab("speech")}>
+      <span>{t("lang.soundPractice")}</span><Icon name="chevron_right" size={20} className="rtl:-scale-x-100" />
+    </button>
   );
   const profile = (
     /* Language profile — roles in the home + moments logged. One tone, no
        status chip, nothing graded (GP-02). */
     <div data-module="language-profile">
-      {/* N-Said: the title, then the child and age as the tile's quiet meta. */}
-      <RailTile icon="translate" title={v.said.profile} link={<span className="small nowrap said-profile-meta">{first} · {age}</span>} className="said-profile">
+      <section className="said-card said-profile" aria-labelledby="said-profile-title">
+        <h2 id="said-profile-title">{v.said.profile}</h2>
+        <p className="said-count">{first} · {age}</p>
         <ul className="lang-roles" data-testid="lang-role-rows">
           {languageRows.map((row) => (
             <li key={`${row.role}-${row.value}`}>
@@ -244,80 +226,51 @@ export default function LanguageLabTab() {
             </li>
           ))}
         </ul>
-        {!second && <p className="line1">{t("lang.onlyOne", { first })}</p>}
-      </RailTile>
+        {!second && <p className="said-note">{t("lang.onlyOne", { first })}</p>}
+      </section>
     </div>
   );
   const more = (
     /* R25 (item 11): the tail is DEMOTED, never removed — one collapsed
        disclosure; demoted modules keep their stamp and add data-module-demoted. */
-    <section className="vt said-more">
+    <section className="said-card said-more">
       <details data-module-disclosure="language-more">
         <summary className="said-more-sum">
-          <span className="gi" aria-hidden="true"><Icon name="translate" size={16} /></span>
           <span className="min-w-0">
             <b>{t("elev.words.more.title")}</b>
             <small>{t("elev.words.more.sub")}</small>
           </span>
-          <Icon name="expand_more" size={20} className="ms-auto" />
+          <Icon name="expand_more" size={20} />
         </summary>
-        <div className="space-y-4 pt-2">
+        <div className="said-more-body">
           {/* B-GROWTH-36: the "Act now if…" line for the child's age — a DRAFT
               pending the clinical review line (REVIEW-SHEET.md, P2 WORDS). */}
-          <p data-testid="lang-act-now" data-review="draft" className="text-[13px] leading-relaxed" style={{ color: "var(--arbor-ink-soft)" }}>
-            <span className="block text-[12px]" style={{ color: "var(--arbor-muted)" }}>{t("elev.words.actNow.label")}</span>
+          <p data-testid="lang-act-now" data-review="draft" className="said-now">
+            <span>{t("elev.words.actNow.label")}</span>
             {t(gk(actNowKey(months)), { name: first })}
           </p>
           <div data-module="language-practice" data-module-demoted style={{ display: "contents" }}>
-            <SectionCard
-              title={t("lang.routinesTitle", { target })}
-              icon={<Icon name="auto_awesome" size={20} />}
-              tone="mint"
-              action={
-                <button
-                  onClick={() =>
-                    // AIX-S4: seed via i18n — HE parents see a Hebrew prompt in the chat box.
-                    askCoach(t("seed.langWeekPlan", { name, age, target, home: home || t("lang.theHomeLang") }))
-                  }
-                  className="inline-flex min-h-11 items-center justify-center gap-2 font-bold text-xs px-4 py-2.5 rounded-xl transition"
-                  style={{ background: "var(--arbor-k-plan-w)", color: "var(--arbor-k-plan-i)" }}
-                >
-                  <Icon name="auto_awesome" size={14} /> {t("lang.weekPlanCta")}
-                </button>
-              }
-            >
-              <p className="text-[12px] font-bold uppercase tracking-wider mb-4" style={{ color: "var(--arbor-k-plan-i)" }}>{t("lang.dailyPractice")}</p>
-              <div className="grid min-w-0 grid-cols-1 gap-3 text-xs">
-                {activities.map((item) => (
-                  <div key={item.title} className={`${cardCls} min-w-0 space-y-2 p-4`}>
-                    <div className="flex min-w-0 items-start justify-between gap-3">
-                      <b className="min-w-0 break-words leading-snug" style={{ color: "var(--arbor-ink)" }}>{item.title}</b>
-                      <Chip tone="yellow">{item.time}</Chip>
-                    </div>
-                    <p className="leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{item.desc}</p>
-                    <p className="italic rounded-xl p-2 text-[12px]" style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)" }}>
-                      {item.example}
-                    </p>
-                    <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-                      <button
-                        onClick={() => askCoach(t("seed.langActivity", { title: item.title, target, name, age }))}
-                        // Item 9: the hit box grows to --touch-min.
-                        className="touch-target gap-1 px-2 text-[12px] font-bold transition"
-                        style={{ color: "var(--arbor-muted)" }}
-                      >
-                        <Icon name="chat" size={12} /> {t("lang.coachMe")}
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </SectionCard>
+            <section className="said-routines">
+              <h3>{t("lang.routinesTitle", { target })}</h3>
+              <p className="said-note">{t("lang.dailyPractice")}</p>
+              {activities.map((item) => (
+                <div key={item.title} className="said-routine">
+                  <h4>{item.title}</h4>
+                  <p className="said-count">{item.time}</p>
+                  <p>{item.desc}</p>
+                  <p className="said-example">{item.example}</p>
+                  <button type="button" onClick={() => askCoach(t("seed.langActivity", { title: item.title, target, name, age }))} className="said-link touch-target">{t("lang.coachMe")}</button>
+                </div>
+              ))}
+              {/* AIX-S4: seed via i18n — HE parents see a Hebrew prompt in the chat box. */}
+              <button type="button" className="said-btn touch-target" onClick={() => askCoach(t("seed.langWeekPlan", { name, age, target, home: home || t("lang.theHomeLang") }))}>{t("lang.weekPlanCta")}</button>
+            </section>
           </div>
           {/* AP-054 — Vocabulary log, SECONDARY & optional. */}
           <div data-module="language-vocab" data-module-demoted style={{ display: "contents" }}><LanguageLabVocabView /></div>
         </div>
       </details>
-      <RowLink icon="mic" label={t("lang.soundPractice")} onOpen={() => setActiveTab("speech")} />
+      {soundDoor}
     </section>
   );
 
@@ -327,31 +280,28 @@ export default function LanguageLabTab() {
   // next tab never mounts.
   return (
     <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="w-full min-w-0">
-      <DsRoot composition={composition} className="ds-mychild said-v10" dir={uiLang === "he" ? "rtl" : "ltr"} data-testid="said-v10">
-        <Guide mini={!desk} label={v.onThisPage} stops={[
-          { id: "s-langs", title: desk ? v.said.guideLangs : v.said.guideLangsShort, sub: v.said.guideLangsSub },
-          { id: "s-kept", title: desk ? v.said.guideKept : v.said.guideKeptShort, sub: v.said.guideKeptSub },
-        ]} />
-        <Route composition={composition}>
-          <RouteSection id="s-langs" n={1} on>{band}</RouteSection>
-          <RouteSection id="s-kept" n={2}>
+      <DsRoot composition={composition} className="ds-said" dir={uiLang === "he" ? "rtl" : "ltr"} data-testid="said-v10">
+        <ChildStrip title={title} className="said-scene" />
+        <div className="said-page">
+          <div className="said-main">
+            <KindSwitch kind="said" />
             {langs.length === 0 ? (
-              <section className="vt said-nolangs">
-                <p className="line1">{t("lang.noLangs", { first })}</p>
-                <button type="button" onClick={() => setActiveTab("profile")} className="btn sm tint-btn nowrap min-h-11">{t("lang.editProfile", { first })}</button>
-                <RowLink icon="mic" label={t("lang.soundPractice")} onOpen={() => setActiveTab("speech")} />
+              <section className="said-card said-nolangs">
+                <p>{t("lang.noLangs", { first })}</p>
+                <button type="button" onClick={() => setActiveTab("profile")} className="said-btn touch-target">{t("lang.editProfile", { first })}</button>
+                {soundDoor}
               </section>
-            ) : desk ? (
-              <div className="rowa">
-                <div className="stg">{stage}</div>
-                <aside className="rlc">{readGuide}{profile}{more}</aside>
-              </div>
-            ) : (
-              /* N-Said-M: the month's page closes the phone page, under the rail. */
-              <div className="mstack" style={{ gap: 14 }}>{stage}{readGuide}{profile}{more}<div className="said-page-m">{monthPage}</div></div>
-            )}
-          </RouteSection>
-        </Route>
+            ) : stage}
+          </div>
+          {langs.length > 0 && (
+            <aside className="said-side">
+              <p className="said-lede">{t("lang.subtitle", { first })}</p>
+              {profile}
+              {more}
+              {monthPage}
+            </aside>
+          )}
+        </div>
       </DsRoot>
     </motion.div>
   );

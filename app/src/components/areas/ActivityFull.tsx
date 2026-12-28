@@ -53,8 +53,8 @@ export default function ActivityFull({ activity, copy, id, compact = false }: { 
     <section className={`ar-full${compact ? " compact" : ""}`} id={id} aria-labelledby={`${id ?? activity.id}-h`} data-activity={activity.id} data-kind={activity.kind}>
       {!compact && (
         <div className="ar-full-head">
-          <p className="ar-lane-h">{copy.full.title}</p>
-          <Title id={`${id ?? activity.id}-h`} className="ar-full-title" dir="auto">{activity.title}</Title>
+          <Title id={`${id ?? activity.id}-h`} className="ar-item-title" dir="auto">{activity.title}</Title>
+          <p className="ar-lane-h">{copy.full.title.replace(/^\d · /, "")}</p>
           {activity.source && <p className="ar-meta" dir="auto">{activity.source.label}</p>}
         </div>
       )}

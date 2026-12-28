@@ -78,7 +78,7 @@ describe("ProView — the professional view", () => {
   it("the intake packet: chips (selected = navy fill), five labelled lines, the non-diagnostic line and the demo header", () => {
     const html = render();
     expect([...html.matchAll(/data-profession="([a-z]+)"/g)].map((m) => m[1])).toEqual([...INTAKE_PROFESSIONS]);
-    expect(html).toMatch(/aria-checked="true"[^>]*data-profession="slp"[^>]*style="background:var\(--arbor-subtab-active\)/);
+    expect(html).toMatch(/aria-checked="true"[^>]*data-profession="slp"/); // painted home, 28 Dec 2026: the navy fill is journalPages.css .jt-pill[aria-checked]
     expect([...html.matchAll(/data-testid="pro-packet-line" data-section="([a-z-]+)"/g)].map((m) => m[1])).toEqual(["intake-seen", "intake-not-yet", "intake-moments", "intake-practice", "intake-questions"]);
     expect(text(html)).toContain("Said big ball at the park");
     expect(text(html)).not.toContain("Climbed the ladder");

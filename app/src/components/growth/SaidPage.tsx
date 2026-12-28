@@ -16,6 +16,7 @@ import { genderedKey } from "../../lib/today/fromRecord";
 import type { KeepsakeDoc } from "../../lib/firstsKeepsake";
 import type { LangObservation } from "../../growth/vocabAgg";
 import { quoteLanguages } from "./ThingsSaid";
+import "./saidPage.css";
 
 /* ════════════════════════════════════════════════════════════════════════════
    B-GROWTH-37 — the "Things {name} said" page: ONE printable month page of the
@@ -112,18 +113,17 @@ export default function SaidPage() {
   const print = () => void openPrintableReport(saidPrintDoc(lines, { lang, title, subtitle: `${first}, ${age}`, month: underThree ? null : shownMonth }), first, lang);
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-[720px] space-y-5" data-testid="said-page">
+    <div className="sp" data-testid="said-page">
       <button
         type="button"
         onClick={() => goToRoute("language")}
-        className="inline-flex min-h-[44px] items-center text-[14px]"
-        style={{ color: "var(--arbor-ink-soft)" }}
+        className="sp-back touch-target"
       >
         {t("elev.words.page.back")}
       </button>
 
       {!underThree && saidMonths(quotes).length > 1 && (
-        <div role="radiogroup" aria-label={t("elev.words.page.months")} className="flex flex-wrap gap-2">
+        <div role="radiogroup" aria-label={t("elev.words.page.months")} className="sp-months">
           {saidMonths(quotes).map((m) => (
             <button
               key={m}
@@ -131,10 +131,7 @@ export default function SaidPage() {
               role="radio"
               aria-checked={m === shownMonth}
               onClick={() => setMonth(m)}
-              className="inline-flex min-h-[44px] items-center rounded-full px-4 text-[14px]"
-              style={m === shownMonth
-                ? { background: "var(--arbor-ink)", color: "var(--arbor-paper)" }
-                : { background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule-strong)" }}
+              className="sp-month touch-target"
             >
               {monthLabel(m, lang)}
             </button>
@@ -148,25 +145,24 @@ export default function SaidPage() {
         data-module="said-sheet"
         data-testid="said-sheet"
         data-frame="plain"
-        className="rounded-[20px] px-5 py-6 sm:px-8 sm:py-8"
-        style={{ background: "var(--arbor-paper-elevated)", border: "1px solid var(--arbor-rule)" }}
+        className="sp-sheet"
       >
-        <h1 className="leading-tight" style={{ fontFamily: "var(--font-display)", fontSize: "var(--fs-h2)", color: "var(--arbor-ink)" }}>{title}</h1>
-        <p className="mt-1 text-[14px]" style={{ color: "var(--arbor-muted)" }}>
+        <h1>{title}</h1>
+        <p className="sp-when">
           {first}, {age}{!underThree && shownMonth ? ` · ${monthLabel(shownMonth, lang)}` : ""}
         </p>
         {lines.length === 0 ? (
-          <p data-testid="said-page-empty" className="mt-6 text-[15px]" style={{ color: "var(--arbor-muted)" }}>{t("elev.words.page.empty")}</p>
+          <p data-testid="said-page-empty" className="sp-empty">{t("elev.words.page.empty")}</p>
         ) : (
-          <ul data-testid={underThree ? "said-poster" : "said-month"} className="mt-6 space-y-5">
+          <ul data-testid={underThree ? "said-poster" : "said-month"}>
             {lines.map((q) => {
               const lng = underThree ? poster.find((r) => r.id === q.id)?.language : langs.get(q.id);
               return (
                 <li key={q.id}>
-                  <p dir="auto" className="leading-snug" style={{ fontFamily: "var(--font-editorial)", fontSize: underThree ? 24 : 19, color: "var(--arbor-ink)" }}>
+                  <p dir="auto" className="sp-words">
                     “{q.note}”
                   </p>
-                  <p className="mt-1 text-[12px]" style={{ color: "var(--arbor-muted)" }}>
+                  <p className="sp-when">
                     {[dayLabel(q.noticedOn, lang), lng ? languageName(lng, t) : ""].filter(Boolean).join(" · ")}
                   </p>
                 </li>
@@ -176,7 +172,7 @@ export default function SaidPage() {
         )}
       </article>
 
-      <div data-module="said-actions" className="flex flex-wrap items-center gap-3">
+      <div data-module="said-actions" className="sp-acts">
         {/* B-SHELL-29: "Send to…" opens the ONE send sheet (editable text). */}
         <SendButton
           testId="said-send"
@@ -191,8 +187,7 @@ export default function SaidPage() {
           data-testid="said-print"
           onClick={print}
           disabled={lines.length === 0}
-          className="inline-flex min-h-[44px] items-center rounded-xl px-5 text-[15px] disabled:opacity-60"
-          style={{ color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule-strong)" }}
+          className="sp-print touch-target"
         >
           {t("elev.words.page.print")}
         </button>

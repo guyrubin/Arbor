@@ -32,10 +32,11 @@ const code = strip(body);
 const newCode = [code, strip(waiting), strip(noticed), strip(noticedModel)];
 
 describe("AB-Child-D Moments: one dated journal", () => {
-  it("opens on the eyebrow and title, then the ask card, the days, the area chips and the weeks — no views, stepper or guide", () => {
-    expect(body).toContain('<p className="mj-kicker">{kicker}</p>');
-    expect(body).toContain('<h1 className="mj-title">');
-    const order = ["{!reader && askCard}", "{!reader && stripCard}", "{!reader && filterChips}", "{journal}"].map(s => body.indexOf(s));
+  // Painted home, 28 Dec 2026: the family's words come first. The title is on the painted head, then which
+  // moments, then the weeks; the days and the ask card follow (was: ask, days, chips, weeks).
+  it("opens on the painted title, then the area chips and the weeks, then the days and the ask card — no views, stepper or guide", () => {
+    expect(body).toContain("<ChildStrip title={reader ? t(\"kept.title\", { name: firstName }) : c.title}");
+    const order = ["{!reader && filterChips}", "{journal}", "{!reader && stripCard}", "{!reader && askCard}"].map(s => body.indexOf(s));
     expect(order.every(i => i > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     for (const retired of ["data-moments-views", "role=\"tablist\"", "MOMENTS_VIEWS", "startHere", "howToRead", "ReadGuide", "IndexRow", "MomentsAreas", "moments-range"]) expect(code).not.toContain(retired);
@@ -49,7 +50,7 @@ describe("AB-Child-D Moments: one dated journal", () => {
     expect(body).toContain("aria-pressed={day === d.id}");
   });
 
-  it("each row is the parent's words on its area's tint, with area · place · who and Details (the evidence sheet)", () => {
+  it("each row is the parent's words, large, with its area's dot and name · place · who and Details (the evidence sheet)", () => {
     expect(body).toContain('className="mj-row" style={vars}');
     expect(body).toContain('{t("elev.loop.ms.quoted", { text: title(o) })}');
     expect(body).toContain("[place, byLine(o)].filter(Boolean)");
@@ -73,6 +74,8 @@ describe("AB-Child-D Moments: one dated journal", () => {
     const rail = body.slice(body.indexOf('<aside className="mj-rail">'));
     expect(rail.indexOf("{waiting}")).toBeLessThan(rail.indexOf("{noticed}"));
     expect(rail.indexOf("{noticed}")).toBeLessThan(rail.indexOf("{note}"));
+    // Painted home, 28 Dec 2026: a photo the family added is part of the row, large.
+    expect(body).toContain('className="mj-photo" src={photo}');
     expect(body).toContain('<WaitingQueue key={childProfile.id} variant="rail" now={now} />');
     expect(noticed).toContain("c.noticedFoot(name)");
   });
@@ -116,15 +119,14 @@ describe("AB-Child-D Moments: one dated journal", () => {
     const arrows = body.match(/<Icon name="(arrow_forward|chevron_right)"[^>]*>/g) ?? [];
     expect(arrows.length).toBeGreaterThan(0);
     for (const arrow of arrows) expect(arrow).toContain('className="rtl:-scale-x-100"');
-    // The spine card's area edge is on the inline start in both directions.
-    expect(journal).toContain('.ds[dir="rtl"] .mj-row');
   });
 
   it("44 px floor on every control", () => {
     expect(journal).toMatch(/\.ds \.wq-pick select \{[^}]*min-height: 44px/);
-    for (const rule of [".jchip", ".jfc", ".jbtn", ".mj-open", ".mj-more", ".mj-ask .mj-ask-in"]) {
+    for (const rule of [".jchip", ".jfc", ".jbtn", ".mj-open", ".mj-text", ".mj-ask .mj-ask-in"]) {
       expect(journal, rule).toMatch(new RegExp(`\\.ds ${rule.replace(/\./g, "\\.")} \\{[^}]*min-height: 44px`));
     }
+    expect(journal).toMatch(/\.ds \.mj-more \{[^}]*min-height: 48px/);
     expect(journal).toMatch(/\.ds \.mj-mic \{[^}]*min-height: 44px/);
     expect(journal).toMatch(/\.ds \.mj-day \{[^}]*min-height: 52px/);
     expect(css).toContain(".moments button, .moments-evidence button { min-height: var(--touch-min);");

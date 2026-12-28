@@ -134,18 +134,20 @@ describe("VIS-07 · My child: the first-time Portrait (H15)", () => {
     const html = renderToStaticMarkup(<ChildPortrait />);
     state.comp = "phone";
     const c = portraitRingsCopy(lang);
-    const rings = branch(html, /<figure class="pr-rings[^"]*" data-testid="growth-rings"[\s\S]*?<\/figure>/);
+    // Painted home, 28 Dec 2026: the figure is one line and eight tiles (was: the growth rings).
+    const figure = /<section class="pr-figure"[\s\S]*?<\/section>/;
+    const rings = branch(html, figure);
     expect(occurrences(rings, 'data-testid="dev-map-tile"')).toBe(8);
     expect(occurrences(rings, 'data-tone="quiet"')).toBe(8);
-    expect(occurrences(readText(rings), c.nothingYet)).toBe(8);
-    expect(readText(rings)).toContain(c.centreNone);
+    expect(occurrences(rings, `data-testid="dev-map-none">${c.nothingYet}<`)).toBe(8);
+    expect(readText(rings)).toContain(c.noticedNone);
     const area = branch(html, /<section class="pr-area" data-testid="ms-open-area"[\s\S]*?<\/section>/);
     expect(readText(area)).toContain(c.noneTitle);
     expectNoNumbers(readText(rings));
     expectNoNumbers(readText(area));
     // The phone's first-time rings say the same, in words, with nothing in numbers.
-    const phoneRings = branch(renderToStaticMarkup(<ChildPortrait />), /<figure class="pr-rings[^"]*" data-testid="growth-rings"[\s\S]*?<\/figure>/);
-    expect(occurrences(readText(phoneRings), c.nothingYet)).toBe(8);
+    const phoneRings = branch(renderToStaticMarkup(<ChildPortrait />), figure);
+    expect(occurrences(phoneRings, `data-testid="dev-map-none">${c.nothingYet}<`)).toBe(8);
     expectNoNumbers(readText(phoneRings));
   });
 });

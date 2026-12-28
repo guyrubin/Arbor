@@ -134,11 +134,13 @@ describe("W2 — a useful identity header", () => {
     expect(pending).not.toContain("{band}");
     expect(pending.match(/<h1[\s>]/g)).toHaveLength(1);
     expect(pending).toContain('id="about-title" tabIndex={-1} ref={notesHeading}');
-    expect(about.match(/<h1[\s>]/g)).toHaveLength(1);
+    // painted home, 28 Dec 2026: the h1 is the painted strip's (ChildStrip draws the page's one h1).
+    expect(about.match(/<h1[\s>]/g)).toBeNull();
+    expect(about.match(/<ChildStrip /g)).toHaveLength(1);
     expect(about.match(/\{band\}/g)).toHaveLength(1);
     expect(src).not.toContain("<PageHeader");
     expect(src).not.toContain('h-[90px]');
-    expect(heading).toContain('<h1 id="about-title" className="display-title">');
+    expect(about).toContain('<ChildStrip title={t("companion.about.memory.title", { name: first })} titleId="about-title"');
   });
   it("keeps edit and the existing drawer creation seam reachable from Details (the child's tile)", () => {
     const details = childTile;

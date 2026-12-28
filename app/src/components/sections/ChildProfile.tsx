@@ -19,7 +19,6 @@ import { PendingNote, RememberedNote, SHOWN_PENDING, StageCard, aboutAskedPendin
 import AboutChildTile from "../about/AboutChildTile";
 import AboutAreaIndex from "../about/AboutAreaIndex";
 import { useShellRowEnd } from "../../lib/shellSlots";
-import AboutHowToRead from "../about/AboutHowToRead";
 import AboutLastVisit from "../about/AboutLastVisit";
 import NowWorthKnowing from "../companion/now10/NowWorthKnowing";
 import { milestonesV10Copy } from "../companion/milestonesV10Copy";
@@ -31,8 +30,8 @@ import TellArborMore from "../describe/TellArborMore";
 import KeptDescription from "../describe/KeptDescription";
 import CoachDataContract from "../coach/CoachDataContract";
 import { Icon } from "../ui/Icon";
-import PlaceScene from "../scene/PlaceScene";
-import { DsRoot, Fig, Guide, Route, Scene, Snap, StartHere, Token, TokenLegend, type GuideStop } from "../../design/primitives";
+import ChildStrip from "../companion/portrait/ChildStrip";
+import { DsRoot } from "../../design/primitives";
 import { useComposition } from "../../design/useComposition";
 import { aboutCopy } from "../about/aboutViewCopy";
 import "../about/aboutV10.css";
@@ -154,26 +153,14 @@ export default function ChildProfile() {
     setTimeout(() => document.getElementById("memory-keepsakes")?.scrollIntoView({ block: "start" }), 300);
   };
 
-  const stops: GuideStop[] = desk
-    ? [
-        { id: "areas", title: copy.guideNotebook, sub: copy.guideNotebookSub },
-        { id: "area", title: copy.guideArea, sub: copy.guideAreaSub },
-        { id: "child", title: first, sub: copy.guideChildSub },
-      ]
-    : [
-        { id: "areas", title: copy.guideNotebookShort },
-        { id: "area", title: copy.guideAreaShort },
-        { id: "child", title: copy.guideNotesShort },
-      ];
-
-  /* ── stop 1: the header band and the index ─────────────────────────────── */
+  /* ── the page's first lines, what waits, and the areas ─────────────────────────────── */
 
   const tellButtons = (
     <div className="line about-tell-btns" data-testid="profile-hub-hero" role="group" aria-label={t("companion.about.title", { name: first })}>
-      <button type="button" className={`btn sm nowrap about-btn-tint touch-target${desk ? "" : " grow"}`} data-testid="about-voice" {...CAPTURE_MOVE} onClick={() => openSheet(null, "voice")}>
+      <button type="button" className={`about-btn main touch-target`} data-testid="about-voice" {...CAPTURE_MOVE} onClick={() => openSheet(null, "voice")}>
         <Icon name="graphic_eq" size={18} />{t("companion.about.voice")}
       </button>
-      <button type="button" className={`btn sm ghost nowrap about-btn-card touch-target${desk ? "" : " grow"}`} data-testid="about-write" onClick={() => openSheet(null, "write")}>
+      <button type="button" className={`about-btn touch-target`} data-testid="about-write" onClick={() => openSheet(null, "write")}>
         <Icon name="edit" size={18} />{t("companion.about.write")}
       </button>
     </div>
@@ -183,85 +170,47 @@ export default function ChildProfile() {
   const rememberedArea = nb.approved.length === 1 ? (aspects.find((a) => a.known?.memoryId === nb.approved[0].memoryId)?.id ?? aspectOfWords(nb.approved[0].fact)) : null;
   const rememberedSub = nb.approved.length === 0 ? undefined
     : rememberedArea ? copy.figRememberedUnder(nb.approved.length, t(`companion.about.aspect.${rememberedArea}`)) : copy.figRemembered(nb.approved.length);
-  const fig = nb.pending.length > 0
-    ? <Fig size="md" n={nb.pending.length} unit={copy.figWaiting} sub={rememberedSub} />
-    : nb.approved.length > 0 ? <Fig size="md" n={nb.approved.length} unit={copy.figRemembered(nb.approved.length)} /> : null;
+  const count = nb.pending.length > 0
+    ? <><b>{nb.pending.length}</b><span> {copy.figWaiting}{rememberedSub && <> · {rememberedSub}</>}</span></>
+    : nb.approved.length > 0 ? copy.figRemembered(nb.approved.length) : null;
 
   const band = (
-    <section className="rsec" id="areas" data-module="about-aspects" aria-labelledby="about-title">
-      <span className="rstop on" style={{ top: 14 }} aria-hidden="true">1</span>
-      <Scene field="now" orbs={desk ? [{ size: 440, left: -230, bottom: -290, opacity: 0.65 }, { size: 380, right: -190, top: -250, opacity: 0.65, b: true }] : [{ size: 250, left: -150, bottom: -160, opacity: 0.6 }, { size: 220, right: -130, top: -140, opacity: 0.6, b: true }]} className="about-band">
-        <div className={desk ? "mch" : "mch m"}>
-          <div className="mcl">
-            <span className="line about-kick">
-              <StartHere>{copy.startHere}</StartHere>
-            </span>
-            {!desk && <p>{t("companion.about.memory.sub")}</p>}
-          </div>
-          <div className="mcr">
-            <div className="mcf">
-              {desk ? <>{tellButtons}{fig}</> : <>{fig}</>}
-            </div>
-            {!desk && tellButtons}
-          </div>
+    <section className="about-stack" id="areas" data-module="about-aspects" aria-labelledby="about-title">
+      <div className="about-lede">
+        <p>{t("companion.about.memory.sub")}</p>
+        {tellButtons}
+        <p className="about-count">
+          {count && <span data-testid="about-notes-count">{count}</span>}
+          <span data-testid="about-told-line">{toldLine}</span>
+        </p>
+      </div>
+      {memoryReviewError ? (
+        <p className="about-card about-note" role="status" data-testid="about-memory-error">
+          {t("companion.about.memory.loadFailed")}{" "}
+          <button type="button" className="ds-link touch-target" onClick={retryMemoryReview}>{t("err.retry")}</button>
+        </p>
+      ) : stage && (
+        <div className="about-card about-wait">
+          <h2 className="about-h">{copy.waitingForYou}</h2>
+          <StageCard m={stage} stored={nb.storedOf(stage)} index={0} queueLength={nb.waiting.length} compact={!desk} onEdited={retryMemoryReview} />
+          {alsoWaiting.length > 0 && <h3 className="lab about-also">{copy.alsoWaiting}</h3>}
+          {alsoWaiting.map((m) => <PendingNote key={m.memoryId} m={m} />)}
         </div>
-        <AboutAreaIndex aspects={aspects} selected={selectedId} waiting={waitingAreas} onSelect={setPicked} phone={!desk} />
-        <div className="mcap">
-          {/* N-About-M draws no legend on the phone. */}
-          {desk && <TokenLegend items={[
-            { token: <Token kind="neutral" className="told" size="sm" label={copy.tokenToldOne} />, label: copy.tokenTold },
-            { token: <Token kind="neutral" state="ai" size="sm" label={copy.tokenWaitingOne} />, label: copy.tokenWaiting },
-          ]} />}
-          {desk && <span data-testid="about-told-line">{toldLine}</span>}
-        </div>
-      </Scene>
-      {!desk && <span className="small about-told-line" data-testid="about-told-line">{toldLine}</span>}
+      )}
+      <AboutAreaIndex aspects={aspects} selected={selectedId} waiting={waitingAreas} onSelect={setPicked} phone={!desk} />
     </section>
   );
+  /* ── stop 2: the selected area, what you told ─────────────── */
 
-  /** The page's head: My child's scene with the route's one h1, above the stops. */
-  const head = (
-    <PlaceScene scene="child" className="about-scene">
-      {/* The phone header's eyebrow already reads "About {name}"; the desk's scene names the place. */}
-      {desk && <p className="eyebrow">{t("nav.child")} · {t("nav.pill.profile.named", { name: first })}</p>}
-      {/* No dir on the h1: it keeps text-align:start in the PAGE direction; t() isolates the name. */}
-      <h1 id="about-title" className="display-title">{t("companion.about.memory.title", { name: first })}</h1>
-      {desk && <p>{t("companion.about.memory.sub")}</p>}
-    </PlaceScene>
-  );
-
-  /* ── stop 2: the selected area — what waits, what you told ─────────────── */
-
-  const answer = memoryReviewError ? (
-    <p className="about-note" role="status" data-testid="about-memory-error">
-      {t("companion.about.memory.loadFailed")}{" "}
-      <button type="button" className="ds-link touch-target" onClick={retryMemoryReview}>{t("err.retry")}</button>
-    </p>
-  ) : stage ? (
-    <StageCard m={stage} stored={nb.storedOf(stage)} index={0} queueLength={nb.waiting.length} compact={!desk} onEdited={retryMemoryReview} />
-  ) : (
+  const note = !memoryReviewError && !stage && (
     nb.pending.length > 0
       ? <p className="about-note" data-testid="about-memory-in-areas">{t("companion.about.memory.inAreas")}</p>
       : <p className="about-note" data-testid="about-memory-empty">{nb.approved.length > 0 ? t("companion.about.memory.allChecked") : t("companion.about.memory.empty")}</p>
   );
-  const also = alsoWaiting.length > 0 && (
-    <>
-      <div className="line between about-also"><h3 className="lab">{copy.alsoWaiting}</h3>{!desk && <span className="small">{copy.position(1, alsoWaiting.length)}</span>}</div>
-      {desk
-        ? <div className="about-also-grid">{alsoWaiting.map((m) => <PendingNote key={m.memoryId} m={m} />)}</div>
-        : <Snap label={copy.alsoWaiting} className="about-snap">{alsoWaiting.map((m) => <PendingNote key={m.memoryId} m={m} />)}</Snap>}
-    </>
-  );
 
   const panel = (
-    <div className="mcst about-panel" aria-labelledby="about-area-title">
-      <div className="mcsh">
-        <i className="tg" aria-hidden="true"><Icon name={ASPECT_ICONS[selectedId]} size={20} /></i>
-        <h2 className="tt" id="about-area-title">{t(`companion.about.aspect.${selectedId}`)}</h2>
-      </div>
-      <h3 className="lab">{copy.waitingForYou}</h3>
-      {answer}
-      {also}
+    <div className="about-card about-panel">
+      <h2 className="about-h" id="about-area-title">{t(`companion.about.aspect.${selectedId}`)}</h2>
       <AspectCard
         key={selectedId}
         state={selected}
@@ -271,6 +220,7 @@ export default function ChildProfile() {
         keptWords={keptHere}
         kept={<KeptDescription bare testId={`about-kept-${selectedId}`} filter={(item) => aspectOfKept(item) === selectedId} />}
       />
+      {note}
     </div>
   );
 
@@ -285,10 +235,9 @@ export default function ChildProfile() {
   const worthKicker = years >= 1 && years < msCopy.ageWords.length ? msCopy.worthKnowingAt.replace("{age}", msCopy.ageWords[years]) : msCopy.worthKnowing;
   const rail = (
     <>
-      <AboutHowToRead compact={!desk} />
       <CoachDataContract ledgerUnreadable={memoryReviewError} />
       {rememberedNote}
-      {desk && <AboutLastVisit className="mbtn about-visit-link" />}
+      {desk && <AboutLastVisit className="about-card about-visit-link" />}
       {desk && (
         <div className="about-know" data-testid="about-worth-knowing">
           <NowWorthKnowing lang={uiLang === "he" ? "he" : "en"} kicker={worthKicker} readMinutes={NOW_COPY[uiLang === "he" ? "he" : "en"].readMinutes}
@@ -305,7 +254,7 @@ export default function ChildProfile() {
   // same collection. The route's ONE disclosure; the log is the demoted module (R25).
   const measurements = (
     <details data-testid="profile-measurements" data-module-disclosure="about-details" className="about-measurements">
-      <summary className="btn sm ghost nowrap about-btn-card">{t("elev.growthTruth.profile.measurements.title")}</summary>
+      <summary className="about-go">{t("elev.growthTruth.profile.measurements.title")}<Icon name="expand_more" size={20} className="about-more" /></summary>
       <div data-module="about-measurements" data-module-demoted className="about-measurements-body">
         <PhysicalGrowthCard embedded />
       </div>
@@ -321,7 +270,7 @@ export default function ChildProfile() {
   );
 
   const childRow = (
-    <div className={desk ? "bento about-child-row" : "about-told-stack"} data-module="about-told">
+    <div className="about-stack" data-module="about-told">
       <AboutChildTile compact={!desk} onEditDetails={() => setEditingProfile(true)} measurements={measurements} onKeepsakes={openKeepsakes}
         onLedger={toggleLedger} ledgerOpen={ledgerOpen} onHowItWorks={() => setActiveTab("science")} />
       {/* The door to the ONE guided conversation, and the lines that name no area. */}
@@ -360,26 +309,18 @@ export default function ChildProfile() {
 
   return (
     <DsRoot composition={composition} className="ds-about" data-testid="profile-about" aria-labelledby="about-title">
-      {head}
-      <Guide stops={stops} mini={!desk} label={copy.onThisPage} />
-      <Route composition={composition}>
-        {band}
-        <section className="rsec" id="area" data-module="about-answer" aria-labelledby="about-area-title">
-          <span className="rstop" aria-hidden="true">2</span>
-          {desk ? (
-            <div className="rowa">
-              <div className="stg">{panel}</div>
-              <div className="rlc">{rail}</div>
-            </div>
-          ) : panel}
-        </section>
-        <section className="rsec" id="child" aria-labelledby="about-child-title">
-          <span className="rstop" aria-hidden="true">3</span>
-          {!desk && rail}
-          {childRow}
-          {ledger}
-        </section>
-      </Route>
+      <ChildStrip title={t("companion.about.memory.title", { name: first })} titleId="about-title" className="about-scene long" />
+      <div className="about-page">
+        <div className="about-main">
+          {band}
+          <section id="area" data-module="about-answer" aria-labelledby="about-area-title">{panel}</section>
+          <section className="about-stack" id="child" aria-labelledby="about-child-title">
+            {childRow}
+            {ledger}
+          </section>
+        </div>
+        <aside className="about-side">{rail}</aside>
+      </div>
       {sheets}
     </DsRoot>
   );

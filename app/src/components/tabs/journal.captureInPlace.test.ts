@@ -286,14 +286,18 @@ describe("critic r1 — the journal's primary move is the capture tiles", async 
     expect(JOURNAL).toMatch(/data-testid="journal-all-back"\s*onClick=\{\(\) => goToRoute\("journal"\)\}\s*\{\.\.\.primaryMoveProps\}/);
     const header = JOURNAL.slice(JOURNAL.indexOf('data-module="journal-header"'), JOURNAL.indexOf("</header>"));
     expect(header.indexOf('data-testid="journal-all-back"')).toBeLessThan(header.indexOf('data-testid="journal-moments-door"'));
-    expect(JOURNAL).toMatch(/data-module="journal-compose" className="[^"]*max-lg:order-last/);
+    // painted home, 28 Dec 2026: "the thread first on a phone" moved to journalPages.css.
+    expect(JOURNAL).toContain('data-module="journal-compose" className="jt-compose"');
+    expect(read("components/journal/journalPages.css")).toMatch(/max-width: 1023\.98px\) \{ \.jt-compose \{ order: 1; \}/);
   });
 
   it("tiles come before the prompt chips; no gradient — the Text tile is the one solid accent fill", () => {
     expect(JOURNAL.indexOf("data-capture-bar")).toBeLessThan(JOURNAL.indexOf('data-testid="journal-prompt-chips"'));
     // P1-NEXTLEVEL critic r2: B-ASKJB-34 acceptance is 0 gradients on #/journal.
     expect((JOURNAL.match(/--gradient-cta|--arbor-gradient-primary/g) || []).length).toBe(0);
-    expect(JOURNAL).toMatch(/key === "text"\s*\? \{ borderRadius: "var\(--r\)", background: "var\(--arbor-clay\)"/);
+    // painted home, 28 Dec 2026: the one solid fill lives in journalPages.css.
+    expect(JOURNAL).toMatch(/key === "text" \? "touch-target on" : "touch-target"/);
+    expect(read("components/journal/journalPages.css")).toMatch(/\.jt-modes button\.on \{ background: var\(--arbor-clay\)/);
     expect(JOURNAL).not.toContain('key === "voice" ? "var(--arbor-green-soft)"');
   });
 
@@ -345,7 +349,8 @@ describe("Journal: real modules, expandable entry context at every width, one se
     expect(TIMELINE).toContain('{ "data-module": "moments-view" }');
     const header = JOURNAL.slice(JOURNAL.indexOf('data-module="journal-header"'), JOURNAL.indexOf("</header>"));
     expect(header).toContain('data-testid="journal-moments-door"');
-    expect(header.indexOf('data-testid="journal-moments-door"')).toBeLessThan(header.indexOf('t("journal.title")'));
+    // painted home, 28 Dec 2026: the title stands on the painted strip, right above the module.
+    expect(JOURNAL).toMatch(/<ChildStrip title=\{t\("journal\.title"\)\}/);
   });
 
   it("the empty-record guidance appears only in teach-empty, with no duplicate aside or zero count", () => {
@@ -397,7 +402,7 @@ describe("Journal: real modules, expandable entry context at every width, one se
     const search = JOURNAL.slice(JOURNAL.indexOf("field-pill flex min-h-11"), JOURNAL.indexOf("journal-filter-empty"));
     expect(search).toMatch(/className="field-bare /);
     expect(search).not.toMatch(/bg-transparent/);
-    expect(search).toMatch(/className="field-pill min-h-11 rounded-xl px-3/);
+    expect(search).toMatch(/className="field-pill min-h-11 rounded-full px-4/);
     expect(search).not.toMatch(/background: "var\(--arbor-paper-elevated\)"/);
     // The scoped rule beats `.arbor-app input` (both !important; higher specificity).
     expect(CSS).toMatch(/\.arbor-app input\.field-bare,[\s\S]{0,200}\{\s*background-color: transparent !important;/);
@@ -418,8 +423,8 @@ describe("NEXTLEVEL r1 — Journal: the parent's words are the row; sentence cas
     const lead = JOURNAL.slice(JOURNAL.indexOf(": parentLead ? ("), JOURNAL.indexOf(") : (", JOURNAL.indexOf(": parentLead ? (")));
     expect(lead).toContain('data-testid="journal-row-words"');
     expect(lead).toContain("<FreeText text={detail} />");
-    expect(lead).toContain('fontFamily: "var(--font-sans)", fontSize: "var(--t-lg)"');
-    expect(lead).toContain("font-normal leading-relaxed");
+    // painted home, 28 Dec 2026: the family's words are the hero: display face, 24 px.
+    expect(read("components/journal/journalPages.css")).toMatch(/\.jt-words \{[^}]*700 1\.5rem/);
     expect(lead).toContain('data-testid="journal-row-caption"');
     expect(lead.indexOf("journal-row-words")).toBeLessThan(lead.indexOf("<bdi>{title}</bdi>"));
     expect(lead).not.toContain("{provLabel}");
@@ -442,7 +447,9 @@ describe("P1-NEXTLEVEL critic r2 — #/journal targets, chips and the compose qu
   });
   it("from sm the spark chips may shrink and wrap inside the 20rem rail (no chip past the card edge)", () => {
     const at = JOURNAL.indexOf('data-testid="journal-prompt-chips"');
-    expect(JOURNAL.slice(at, at + 1400)).toContain("sm:max-w-full sm:flex-shrink");
+    // painted home, 28 Dec 2026: the sparks are full-width rows, so they wrap at every width.
+    expect(JOURNAL.slice(at, at + 1400)).toContain("jt-prompt touch-target");
+    expect(read("components/journal/journalPages.css")).toMatch(/\.jt-prompts \{ display: flex; flex-direction: column/);
   });
   it("the compose card asks the question its tiles answer, naming the child; no 'New moment' eyebrow", () => {
     expect(JOURNAL).toContain('t("elev.journal.compose.ask", { name: childFirstName })');

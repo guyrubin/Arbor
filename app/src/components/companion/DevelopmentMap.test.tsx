@@ -35,8 +35,7 @@ import DevelopmentMap from "./DevelopmentMap";
 import DevelopmentCheckCard from "./DevelopmentCheckCard";
 import { milestonesV10Copy } from "./milestonesV10Copy";
 import AreaTimeline, { daysBetween, timelineCalendar } from "./AreaTimeline";
-import { DOMAIN_IDS, domainName } from "../../lib/domains/registry";
-import { DOMAIN_ICONS } from "../../lib/domains/icons";
+import { DOMAIN_IDS, domainName, domainShortName } from "../../lib/domains/registry";
 import { translate } from "../../lib/i18n";
 import { fmtDayV10 } from "../../lib/formatDate";
 import { ALL_MILESTONES } from "../../lib/milestoneData";
@@ -66,21 +65,24 @@ const render = (props: Partial<React.ComponentProps<typeof DevelopmentMap>> = {}
     <DevelopmentMap milestones={[]} observations={[]} openDomain={null} onToggle={vi.fn()} composition="desk" nowMs={NOW} {...props} />,
   );
 };
+/** Painted home, 28 Dec 2026: a pill shows its short name and its count; its unit, its newest day and "No record yet" are in its spoken name. */
+const spoken = (html: string, domain: DomainId) => (terOf(html, domain).match(/aria-label="([^"]*)"/) ?? [])[1] ?? "";
+const none = () => esc(milestonesV10Copy(state.lang).nothingYet);
 const seenFig = (html: string) => (html.match(/<b class="arbor-num" data-testid="dev-map-seen-area">(\d+)<\/b>/) ?? [])[1];
 
 beforeEach(() => { state.lang = "en"; state.buttons = []; });
 
 describe("v10.1 — DevelopmentMap, the index of eight areas", () => {
-  it.each(["en", "he"] as const)("eight equal segments in registry order, a list, each its glyph and name; nothing recorded says so (%s)", lang => {
+  it.each(["en", "he"] as const)("eight equal pills in registry order, a list, each its name; nothing recorded says so (%s)", lang => {
     state.lang = lang;
     const html = render();
-    expect(html).toMatch(/<ul class="mci" role="list" aria-label="[^"]+">/);
+    expect(html).toMatch(/<ul class="msl-areas" role="list" aria-label="[^"]+">/);
     expect([...html.matchAll(/data-testid="dev-map-tile" data-domain="([a-z]+)" data-tone="quiet" aria-pressed="false"/g)].map(m => m[1])).toEqual([...DOMAIN_IDS]);
     for (const d of DOMAIN_IDS) {
       const ter = terOf(html, d);
-      expect(ter).toContain(`>${DOMAIN_ICONS[d]}</span>`);
-      expect(ter).toContain(esc(domainName(d, (key: string) => translate(lang, key))));
-      expect(ter).toContain(esc(milestonesV10Copy(lang).nothingYet));
+      expect(words(`<i${ter}`).trim()).toBe(domainShortName(d, (key: string) => translate(lang, key)));
+      expect(spoken(html, d)).toContain(esc(domainName(d, (key: string) => translate(lang, key))));
+      expect(spoken(html, d)).toContain(none());
       expect(ter).not.toContain(esc(translate(lang, "companion.devMap.none")));
     }
     // V77: one hint under the tiles, the board's sentence (not production's two lines).
@@ -92,7 +94,7 @@ describe("v10.1 — DevelopmentMap, the index of eight areas", () => {
 
   it("on a phone the same eight scroll sideways in one row", () => {
     const html = render({ composition: "phone" });
-    expect(html).toMatch(/<ul class="mci m ds-snap-scroll" role="list"/);
+    expect(html).toContain('data-composition="phone"');
     expect(html.match(/data-testid="dev-map-tile"/g)).toHaveLength(8);
   });
 
@@ -103,13 +105,13 @@ describe("v10.1 — DevelopmentMap, the index of eight areas", () => {
     const html = render({ milestones: ms });
     const body = terOf(html, "body");
     expect(seenFig(body)).toBe("2");
-    expect(words(body)).toContain("things seen");
-    expect(body).not.toContain('data-testid="dev-map-none"');
+    expect(spoken(html, "body")).toContain("2 things seen");
+    expect(spoken(html, "body")).not.toContain(none());
     // Talking carries three Not yet answers and still reads as no record: never a not-yet number.
-    expect(terOf(html, "talking")).toContain('data-testid="dev-map-none"');
+    expect(spoken(html, "talking")).toContain(none());
     expect(terOf(html, "talking")).not.toContain("dev-map-seen-area");
     expect(html.match(/data-testid="dev-map-seen-area"/g)).toHaveLength(1);
-    expect(html.match(/data-testid="dev-map-none"/g)).toHaveLength(7);
+    expect(DOMAIN_IDS.filter(d => spoken(html, d).includes(none()))).toHaveLength(7);
     expect(words(html)).not.toMatch(/%|\//);
   });
 
@@ -117,7 +119,7 @@ describe("v10.1 — DevelopmentMap, the index of eight areas", () => {
     const by = groupMilestonesByShelf(catalogue());
     const html = render({ milestones: catalogue().map(m => (m.id === by.words[0].id ? seen(m) : m)) });
     expect(seenFig(terOf(html, "talking"))).toBe("1");
-    expect(words(terOf(html, "talking"))).toContain("thing seen");
+    expect(spoken(html, "talking")).toContain("1 thing seen");
   });
 
   it("with nothing seen there is no number at all", () => {
@@ -145,14 +147,15 @@ describe("v10.1 — DevelopmentMap, the index of eight areas", () => {
       moment("kid-move", ["moving"], "2026-05-01T10:00:00.000Z", "kid_practice"),
       moment("pro-hands", ["hands"], "2026-05-01T10:00:00.000Z", "professional_entered"),
     ];
-    const html = render({ observations });
-    expect(terOf(html, "talking")).toMatch(/<time datetime="2026-04-02T10:00:00\.000Z"/i);
-    expect(terOf(html, "feelings")).toMatch(/<time datetime="2026-04-02T10:00:00\.000Z"/i);
-    for (const d of ["moving", "hands", "thinking"] as const) expect(terOf(html, d)).not.toContain('data-testid="dev-map-last"');
-    expect(html.match(/data-testid="dev-map-last"/g)).toHaveLength(2);
+    const html = render({ observations, openDomain: "talking" });
+    // The open area's day is printed under the row; every pill speaks its own.
+    expect(html).toMatch(/data-testid="dev-map-last">[^<]+<time datetime="2026-04-02T10:00:00\.000Z"/i);
+    for (const d of ["talking", "feelings"] as const) expect(spoken(html, d)).toContain("Last 2 Apr");
+    for (const d of ["moving", "hands", "thinking"] as const) expect(spoken(html, d)).not.toContain("Last ");
+    expect(render({ observations, openDomain: "moving" })).not.toContain('data-testid="dev-map-last"');
     // A segment that dates a kept moment never says "No record yet" over it.
-    for (const d of ["talking", "feelings"] as const) expect(terOf(html, d)).not.toContain('data-testid="dev-map-none"');
-    expect(html.match(/data-testid="dev-map-none"/g)).toHaveLength(6);
+    for (const d of ["talking", "feelings"] as const) expect(spoken(html, d)).not.toContain(none());
+    expect(DOMAIN_IDS.filter(d => spoken(html, d).includes(none()))).toHaveLength(6);
   });
 
   it("a Seen-it skill is counted and dated only on the area that counts it", () => {
@@ -162,9 +165,9 @@ describe("v10.1 — DevelopmentMap, the index of eight areas", () => {
     const observations = toObservations({ milestones: [marked] }, { id: "child-a" });
     const html = render({ milestones: [marked], observations });
     expect(DOMAIN_IDS.filter(d => terOf(html, d).includes('data-testid="dev-map-seen-area"'))).toEqual(["moving"]);
-    expect(terOf(html, "moving")).toContain('data-testid="dev-map-last"');
-    expect(terOf(html, "hands")).not.toContain('data-testid="dev-map-last"');
-    expect(terOf(html, "hands")).toContain('data-testid="dev-map-none"');
+    expect(spoken(html, "moving")).toContain("Last ");
+    expect(spoken(html, "hands")).not.toContain("Last ");
+    expect(spoken(html, "hands")).toContain(none());
   });
 
   it("the picked area is pressed and lit, the only one; a tap asks for its own area", () => {
@@ -172,7 +175,7 @@ describe("v10.1 — DevelopmentMap, the index of eight areas", () => {
     const html = render({ openDomain: "hands", onToggle });
     expect(html).toContain('data-testid="dev-map-tile" data-domain="hands" data-tone="quiet" aria-pressed="true"');
     expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
-    expect(html).toMatch(/class="mcs[^"]*\bon\b[^"]*"[^>]*data-domain="hands"/);
+    expect(html).toMatch(/class="msl-area[^"]*\bon\b[^"]*"[^>]*data-domain="hands"/);
     for (const d of DOMAIN_IDS) state.buttons.find(b => b["data-testid"] === "dev-map-tile" && b["data-domain"] === d)!.onClick!();
     expect(onToggle.mock.calls.map(c => c[0])).toEqual([...DOMAIN_IDS]);
   });
@@ -340,9 +343,12 @@ describe("v10.1 — milestonesV10.css and the area body's developmentMap.css", (
       expect(line, line).toMatch(/\.ds/);
     }
   });
-  it("one row of eight equal segments on a desk; a sideways row on a phone", () => {
-    expect(rule(v10, ".ds .mci")).toContain("grid-template-columns: repeat(8, minmax(0, 1fr))");
-    expect(rule(v10, ".ds .mci.m")).toContain("overflow-x: auto");
+  it("eight equal pills on a desk; a sideways row on a phone", () => {
+    // Painted home, 28 Dec 2026: pills of one height that wrap on a desk (milestonesList.css).
+    const list = read("./milestonesList.css");
+    expect(rule(list, ".msl-areas")).toContain("flex-wrap: wrap");
+    expect(rule(list, ".msl-area, .msl-all")).toContain("min-block-size: 48px");
+    expect(list).toMatch(/max-width: 1023\.98px\) \{\s*\.msl-areas \{ flex-wrap: nowrap; overflow-x: auto;/);
   });
   it("an open area lays its skills in two columns, one on a phone", () => {
     expect(rule(area, ".area-detail-skills")).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
@@ -362,8 +368,10 @@ describe("v10.1 — milestonesV10.css and the area body's developmentMap.css", (
       expect(css).not.toMatch(/--arbor-(?:green|red|amber|yellow|peach|pink)/);
     }
     expect(v10).not.toMatch(/--ar-(?:talking|moving|hands|thinking|playing|feelings|body|family)|--arbor-domain|var\(--t[wim]\)/);
-    // The lit segment is the one accent (sapphire).
-    expect(rule(v10, ".ds .mcs.on")).toContain("var(--sapphire-deep)");
+    // The lit pill is ink, whatever its area holds.
+    const list = read("./milestonesList.css");
+    expect(list).toContain(".ds.ms-list :is(.msl-area, .msl-all).on { background: var(--arbor-ink); color: var(--arbor-paper-elevated); }");
+    expect(list).not.toMatch(/--arbor-domain|--arbor-tile|--arbor-(?:green|red|amber|yellow|peach|pink)|data-tone/);
   });
   it("the area's newest-moment line is ruled on the inline start", () => {
     expect(rule(area, ".area-detail-last")).toContain("border-inline-start:");
