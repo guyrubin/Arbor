@@ -134,7 +134,9 @@ describe("PaywallModal.tsx wiring (source contract)", () => {
 
   it("tokens only — no #fff / hex literals (the old CTAs carried color: '#fff')", () => {
     expect(modal.match(/#[0-9a-fA-F]{3,6}\b/g) ?? []).toEqual([]);
-    expect(modal).toContain("var(--arbor-on-accent)");
+    // painted home, 28 Dec 2026: the CTA's ink moved with its fill to ui/dialog.css.
+    expect(modal).toContain("dlg-pri");
+    expect(readFileSync(new URL("../ui/dialog.css", import.meta.url), "utf8")).toMatch(/\.dlg-pri \{[^}]*color: var\(--arbor-on-accent\)/);
   });
 
   it("negative control: the pre-fix pattern is what the hex scan catches", () => {

@@ -4,29 +4,24 @@ import { MarkdownBlock } from "../ui/MarkdownBlock";
 import { Sheet, useCompactSurface } from "../ui/Sheet";
 import { Modal } from "../ui/Modal";
 import { translate, type UiLang } from "../../lib/i18n";
-import { ANSWER_ROLE_TOKEN, type AnswerRole } from "./answerModel";
+import { type AnswerRole } from "./answerModel";
 import "./coachReport.css";
 
-/* H01 — the shared pieces of Arbor's answer: one section on the reading rail
-   (icon circle in the header's wash, the caps header in its colour, a 2 px
-   line to the next header's colour), the live scaffold that holds the
+/* H01 — the shared pieces of Arbor's answer: one section (a large plain header
+   and its words; painted home, 28 Dec 2026, dropped the icon rail), the live scaffold that holds the
    streaming words before the answer settles, and the short-form dialog every
    answer button opens (a sheet on a phone, a centred dialog on a desk). */
 
-/** One header family on the rail. The rail is drawn artwork (`data-art`),
- *  aria-hidden; the header is the section's one kicker. */
-export function AnswerSectionFrame({ role, title, next, testId, id, quiet = false, children }: {
+/** One header family: a sentence-case header over its words. */
+export function AnswerSectionFrame({ role, title, testId, id, quiet = false, children }: {
   role: AnswerRole;
   title: string;
-  /** The next section's role: the rail line runs from this colour to that one. */
-  next?: AnswerRole | null;
   testId?: string;
   id?: string;
   /** A placeholder header while the answer is still arriving. */
   quiet?: boolean;
   children?: React.ReactNode;
 }) {
-  const tok = ANSWER_ROLE_TOKEN[role];
   return (
     <section
       className={`answer-sec answer-sec--${role}${quiet ? " is-quiet" : ""}`}
@@ -34,16 +29,8 @@ export function AnswerSectionFrame({ role, title, next, testId, id, quiet = fals
       data-testid={testId}
       id={id}
     >
-      <div className="answer-sec__rail" data-art="" aria-hidden="true">
-        <span className="answer-sec__icon" style={{ background: tok.wash, color: tok.ink }}>
-          <Icon name={tok.icon} size={19} />
-        </span>
-        {next && (
-          <i className="answer-rail" data-answer-rail="" style={{ background: `linear-gradient(${tok.ink}, ${ANSWER_ROLE_TOKEN[next].ink})` }} />
-        )}
-      </div>
       <div className="answer-sec__body">
-        <h3 className="kicker answer-sec__hd" style={{ color: tok.ink }}>{title}</h3>
+        <h3 className="answer-sec__hd">{title}</h3>
         {children}
       </div>
     </section>

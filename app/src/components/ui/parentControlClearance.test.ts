@@ -34,6 +34,7 @@ function renderComponent(path: string, rows: Record<string, any>[] = []) {
     "../../lib/analytics": { track: vi.fn() },
     "../../lib/i18nElevation/searchnav": { searchnavText: (key: string) => key },
     "./Icon": { Icon: "Icon" },
+    "./dialog.css": {}, // painted home, 28 Dec 2026: the dialogs' shared look
     "../ui/Icon": { Icon: "Icon" },
     "../ui/Modal": { Modal: "Modal" },
     "./useSearchResults": { useSearchResults: () => ({ indexReady: true, ordered: rows, kindLabel: (kind: string) => kind }) },

@@ -335,13 +335,13 @@ export default function ArborLine({
       {open && (
         <div id={listId} role="listbox" aria-label={t("companion.line.results")} className="arbor-line-results" data-testid="line-results">
           {!typing ? (
-            <div role="group" aria-label={t("companion.line.quick")}>
+            <div role="group" aria-label={t("companion.line.quick")} className="arbor-line-quick">
               <p className="arbor-line-results-head" aria-hidden="true">{t("companion.line.quick")}</p>
               {quick.map((row, i) => (
                 <div key={row.id} id={optionId(i)} role="option" aria-selected={i === active} data-line-quick={row.id}
                   className={`arbor-line-row${i === active ? " is-active" : ""}`}
                   onPointerDown={(e) => e.preventDefault()} onClick={() => runQuick(row)} onMouseEnter={() => setActive(i)}>
-                  <Icon name={row.icon} size={20} className="arbor-line-row-icon" />
+                  <Icon name={row.icon} size={24} className="arbor-line-row-icon" />
                   <span className="arbor-line-row-text"><b>{row.label}</b></span>
                 </div>
               ))}
@@ -360,7 +360,7 @@ export default function ArborLine({
                     data-testid={row.kind === "ask" ? "line-ask-row" : row.kind === "keep" ? "line-keep-row" : undefined}
                     className={`arbor-line-row${i === active ? " is-active" : ""}`}
                     onPointerDown={(e) => e.preventDefault()} onClick={() => runSearchRow(row)} onMouseEnter={() => setActive(i)}>
-                    <Icon name={row.icon} size={18} className={`arbor-line-row-icon ${glyphMirror(row.icon) ?? ""}`.trim()} style={{ color: row.color }} />
+                    <Icon name={row.icon} size={22} className={`arbor-line-row-icon ${glyphMirror(row.icon) ?? ""}`.trim()} style={{ color: row.color }} />
                     <span className="arbor-line-row-text">
                       <b dir="auto">{row.label}</b>
                       {(row.crumb || row.sub) && <span>{row.crumb ? row.crumb.map((part, n) => <span key={n}>{n > 0 && <span className="sr-only">{CRUMB_SPOKEN_SEPARATOR}</span>}{n > 0 && <Icon name="chevron_right" size={14} className="rtl:-scale-x-100" />}{part}</span>) : row.sub}</span>}

@@ -242,8 +242,9 @@ describe.each(["en", "he"] as const)("an unfinished erase survives close and reo
     const icon = (e: any) => elements(e.props.children).find((c) => "name" in (c.props ?? {}))?.props.name;
     expect(icon(finish)).toBe("pending");
     expect(icon(byTestId(tree, "delete-child-btn"))).toBe("delete");
-    expect(finish.props.style.background).toBe("var(--arbor-green-ink)");
-    expect(byTestId(tree, "delete-child-btn").props.style.background).toBe("var(--arbor-pink-soft)");
+    // Painted home, 28 Dec 2026: the fills moved to ui/dialog.css; finishing leads, deleting stays apart.
+    expect(finish.props.className).toContain("dlg-pri");
+    expect(byTestId(tree, "delete-child-btn").props.className).toContain("dlg-danger");
 
     // The retry runs through the real handler with the kept receipt.
     h.deleteChild = vi.fn(async () => receipt(ledger({ "firestore:behaviorLogs": 0, "firestore:milestones": 0, profile: 0 }), { shares: 0, consents: 0, consultRequests: 0, storageFiles: 0, clientDocs: 0 }));

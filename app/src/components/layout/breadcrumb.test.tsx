@@ -540,7 +540,7 @@ describe("IA-06 · the crumb renders inside the open dialog, under its title", (
     ];
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(html.match(/data-testid="sheet-crumb"/g)).toHaveLength(1);
-    expect(html.match(/<div [^>]*role="dialog"[^>]*>/)?.[0]).toContain("bg-white");
+    expect(html.match(/<div [^>]*role="dialog"[^>]*>/)?.[0]).toMatch(/dialog-(sheet|card)/); // painted home, 28 Dec 2026: ui/dialog.css paints the elevated paper
   }
 
   it.each(["en", "he"] as const)("the question sheet (%s): dialog, title, close, crumb, then the body", (lang) => {

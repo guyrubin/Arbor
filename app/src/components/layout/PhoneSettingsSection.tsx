@@ -72,7 +72,7 @@ function Switch({ on, label, onChange, testId, describedBy }: { on: boolean; lab
 function Row({ icon, title, sub, children, testId, subId }: { icon: string; title: string; sub: string; children?: React.ReactNode; testId: string; subId?: string }) {
   return (
     <div className="set-row" data-testid={testId}>
-      <span className="gi set-gi" aria-hidden="true"><Icon name={icon} size={18} /></span>
+      <span className="set-gi" aria-hidden="true"><Icon name={icon} size={24} /></span>
       <div className="set-row-text">
         <p className="set-row-title">{title}</p>
         <p className="set-row-sub" id={subId}>{sub}</p>

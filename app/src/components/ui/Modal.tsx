@@ -2,6 +2,7 @@ import React, { useId } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { Icon } from "./Icon";
+import "./dialog.css";
 import { useLanguage } from "../../context/LanguageContext";
 
 import { useDialog } from "../../hooks/useDialog";
@@ -32,11 +33,14 @@ export function Modal({
   // a CSS transform, which would otherwise clip/offset a `position: fixed` child).
   // The `arbor-app` class keeps the design tokens + focus-ring rules in scope
   // even though the portal escapes the app root.
+  // The scope sits on a wrapper with no box (as in Sheet): on the scrim itself
+  // .arbor-app's own ground painted over the dimmed page.
   return createPortal(
+    <div className="arbor-app" style={{ display: "contents" }}>
     <AnimatePresence>
       {open && (
         <motion.div
-          className="arbor-app fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -49,29 +53,29 @@ export function Modal({
             aria-modal="true"
             aria-labelledby={title ? titleId : undefined}
             tabIndex={-1}
-            className={`w-full ${maxWidth} bg-white rounded-3xl p-6 max-h-[90vh] overflow-y-auto`}
-            style={{ border: "1px solid var(--arbor-rule)", boxShadow: "0 24px 60px rgba(41,51,63,0.18)" }}
+            className={`dialog-card w-full ${maxWidth} max-h-[90vh] overflow-y-auto`}
             initial={{ opacity: 0, scale: 0.95, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 12 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-3 mb-4">
-              {title && <h3 id={titleId} className="min-w-0 flex-1 break-words text-lg font-extrabold tracking-tight" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>{title}</h3>}
+            <div className="dialog-head gap-3">
+              {title && <h3 id={titleId} className="dialog-title min-w-0 flex-1 break-words">{title}</h3>}
               <button
                 onClick={requestClose}
-                className="touch-target shrink-0 ms-auto p-1.5 rounded-lg transition"
-                style={{ minWidth: "var(--touch-min)", minHeight: "var(--touch-min)", border: "1px solid var(--arbor-rule)", color: "var(--arbor-muted)" }}
+                className="dialog-close touch-target shrink-0"
+                style={{ minWidth: "var(--touch-min)", minHeight: "var(--touch-min)" }}
                 aria-label={t("aria.close")}
               >
-                <Icon name="close" size={16} />
+                <Icon name="close" size={22} />
               </button>
             </div>
             {children}
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>,
+    </AnimatePresence>
+    </div>,
     document.body
   );
 }

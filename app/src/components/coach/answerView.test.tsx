@@ -193,9 +193,10 @@ describe("S6 · the card's path", () => {
     expect(css).toMatch(/@container \(min-width: 600px\)[\s\S]*\.answer-say__speak \{[^}]*inline-size: 44px[^}]*block-size: 44px/);
   });
 
-  it("the card is e2 on a phone and e3 (the one focus card) at the desk container size", () => {
-    expect(rule(".coach-report.answer")).toMatch(/box-shadow: var\(--answer-e2\)/);
-    expect(css).toMatch(/@container \(min-width: 600px\)[\s\S]*\.coach-report\.answer \{[^}]*box-shadow: var\(--arbor-shadow-primary\)/);
+  // Painted home, 28 Dec 2026: a plain sheet; only floating things carry a shadow.
+  it("the answer is one flat sheet: elevated paper, no shadow, no outline", () => {
+    expect(rule(".coach-report.answer")).toMatch(/background: var\(--arbor-paper-elevated\)/);
+    expect(rule(".coach-report.answer")).not.toMatch(/box-shadow|border:/);
   });
 
   it("the receipt is the ink bar: white 14 px words, mint tick and Undo, no Open; its words link to the place", () => {

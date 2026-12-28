@@ -1,96 +1,82 @@
-/*
- * Settings (design v10.1, N-Settings-D/M). Scoped to the sheet's .ds root
- * (.ds-settings); canvas token names resolve inside .ds (src/design/ds.css).
- * The rows keep their production controls; this file gives them the board's
- * shape: white groups, a glyph chip, the name and its state, one outlined
- * action at the end.
- */
-.ds-settings { font-size: 14px; }
-.ds-settings .set-lead { margin: -8px 0 16px; font-size: var(--fs-sm); color: var(--ink-soft); }
-.ds-settings .set-cols { display: flex; flex-direction: column; gap: 16px; }
-.ds-settings .set-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.ds-settings.ds-desk .set-cols { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
-.ds-settings.ds-desk .set-col { gap: 20px; }
-.ds-settings .set-sec { gap: 0; padding: 18px 20px; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--rule); }
-.ds-settings .set-sec-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; padding-bottom: 6px; }
-.ds-settings .set-sec-title { margin: 0; font-family: var(--font-display) !important; font-weight: 600 !important; font-size: var(--fs-lede); line-height: 1.25; color: var(--ink); }
-.ds-settings .set-sec-sub { margin: 0; font-size: var(--fs-sm); color: var(--ink-soft); }
-.ds-settings .set-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--rule); }
-.ds-settings .set-sec-head + .set-row, .ds-settings .set-sec-head + * .set-row:first-child { border-top: 0; }
-.ds-settings .set-gi { width: 40px; height: 40px; border-radius: 14px; align-self: start; }
-.ds-settings .set-row-text { min-width: 0; }
-.ds-settings .set-row-title { margin: 0; font-weight: 600 !important; font-size: var(--fs-body); line-height: 1.3; color: var(--ink); }
-.ds-settings .set-row-sub { margin: 0; font-size: var(--fs-sm); line-height: 1.35; color: var(--ink-soft); }
-.ds-settings .set-row-act { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; min-width: 0; }
-.ds-settings.ds-phone .set-row { grid-template-columns: 36px minmax(0, 1fr); }
-.ds-settings.ds-phone .set-gi { width: 36px; height: 36px; }
+/* Settings (painted home, 28 Dec 2026): calm big rows. Each group is one white block with a large
+   name; a row is a glyph, a name, its state and its control. No chip boxes, no outlines, no block
+   inside a block. Scoped to the sheet's .ds root; tokens resolve inside .ds (src/design/ds.css). */
+.arbor-app .dialog-sheet:has(.ds-settings), .dialog-card:has(.ds-settings) { background: var(--arbor-paper); }
+.dialog-card:has(> .ds-settings.ds-desk) { max-inline-size: 1056px; }
+.dialog-card:has(> .ds-settings.ds-desk) > .dialog-head .dialog-title { font-size: var(--fs-h2); }
+:is(.dialog-card, .dialog-sheet):has(.ds-settings) .dialog-close { background: var(--arbor-paper-elevated); }
+.ds-settings { font-size: var(--fs-body); --set-switch-off: var(--arbor-rule-strong); }
+.ds-settings .set-cols, .ds-settings .set-col { display: flex; flex-direction: column; gap: 16px; min-inline-size: 0; }
+.ds-settings.ds-desk .set-cols { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.ds-settings .set-sec { gap: 0; padding: 24px 24px 12px; border-radius: var(--r-tile, 24px); background: var(--card); box-shadow: none; }
+.ds-settings.ds-phone .set-sec { margin-inline: -8px; padding: 22px 18px 10px; }
+.ds-settings .set-sec-head { padding-block-end: 8px; }
+.ds-settings .set-sec-title { margin: 0; font-family: var(--font-display) !important; font-weight: 700 !important; font-size: var(--fs-h3); line-height: 1.15; color: var(--ink); }
+.ds-settings .set-sec-sub { margin: 4px 0 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--ink-soft); }
+
+/* ── a row ── */
+.ds-settings .set-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 6px 14px; align-items: center; min-block-size: 72px; padding-block: 14px; }
+.ds-settings .set-sec > * + *:not(.set-sec-head + *):is(.set-row, .set-pause, :has(> .set-row:first-child)) { border-block-start: 1px solid var(--rule); }
+.ds-settings .set-gi { display: grid; place-items: center; align-self: start; inline-size: 28px; block-size: 28px; color: var(--sapphire-deep); }
+.ds-settings .set-row-text { min-inline-size: 0; }
+.ds-settings .set-row-title { margin: 0; font-weight: 600 !important; font-size: var(--fs-lede); line-height: 1.3; color: var(--ink); }
+.ds-settings .set-row-sub { margin: 2px 0 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--ink-soft); }
+.ds-settings .set-row-act { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; min-inline-size: 0; }
+/* on the phone one button or one switch keeps the row's end; anything wider drops under the words */
+.ds-settings.ds-phone .set-row { grid-template-columns: 28px minmax(0, 1fr); }
 .ds-settings.ds-phone .set-row-act { grid-column: 2; align-items: flex-start; }
-.ds-settings .set-act { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 14px; border: 0; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1px var(--rule-strong); font-size: var(--fs-sm); font-weight: 600 !important; color: var(--sapphire-deep); white-space: nowrap; cursor: pointer; text-decoration: none; }
-.ds-settings .set-act:hover { background: var(--tint-2); }
-.ds-settings .set-act.set-primary { width: 100%; min-height: 48px; background: var(--sapphire); color: #fff; box-shadow: none; font-size: var(--fs-body); }
-.ds-settings .set-act:focus-visible, .ds-settings .set-danger:focus-visible { outline: 3px solid var(--focus, var(--sapphire)); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, transparent); }
-.ds-settings .set-danger { display: inline-flex; align-items: center; padding: 0; border: 0; background: none; font-size: var(--fs-sm); font-weight: 600 !important; color: #b3261e; cursor: pointer; }
-/* V77: the plan card is the one scene field (sapphire ground, coral orb); lavender is retired */
-.ds-settings .set-plan { position: relative; overflow: hidden; isolation: isolate; margin-top: 4px; padding: 18px 20px; border-radius: 18px; background: var(--k-moment-w); box-shadow: inset 0 0 0 1px var(--rule); }
-.ds-settings .set-plan::before { content: ""; position: absolute; z-index: -1; width: 260px; height: 260px; inset-inline-end: -110px; top: -150px; border-radius: 50%; background: var(--o-coral, var(--k-hard-w)); }
-.ds-settings .set-legal { padding-top: 4px; }
-/* the PIN panel and other production blocks keep their own look inside a group */
-.ds-settings .set-sec > [data-testid="settings-pin-row"] { border-top: 1px solid var(--rule); }
-.ds-settings .set-act { max-width: 100%; }
-.ds-settings.ds-phone .set-act { white-space: normal; text-align: start; padding-block: 6px; }
-/* the board's sheet is 1056 px wide on a desktop: the shared Modal keeps its
-   own default width for every other dialog, so the Settings dialog widens itself */
-[role="dialog"]:has(> .ds-settings.ds-desk) { max-width: 1056px; }
-/* size pass (v10.3): the columns end together — the last group of each column takes the rest */
-.ds-settings.ds-desk .set-col > .set-sec:last-of-type { flex: 1; }
-/* the legal row's short words ("תמיכה") still take a 44 px wide target */
-.ds-settings .set-legal a, .ds-settings .set-legal button { min-width: 44px; justify-content: center; }
-/* V77 (N-Settings-D): the sheet's title at the display size; the pause choices
-   sit as three tiles in a row under their row, each a label over its length */
-[role="dialog"]:has(> .ds-settings.ds-desk) > div:first-child h3 { font-size: var(--fs-h2); font-weight: 500; line-height: 1.1; }
-.ds-settings.ds-desk [data-testid="settings-pause-arbor"] [role="group"] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-inline-start: 44px; }
-.ds-settings.ds-desk [data-testid="settings-pause-arbor"] [role="group"] > button { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding: 8px 12px; border-radius: 14px; font-size: var(--fs-sm); }
-.ds-settings.ds-desk [data-testid="settings-pause-arbor"] [role="group"] > button > span + span { font-size: var(--fs-sm); font-weight: 500; }
-/* V77 audit (N-Settings-M): on the phone a row keeps its control at the end,
-   as the board draws it, and the pause choices sit three across. */
-.ds-settings.ds-phone .set-row:has(> .set-row-act > .set-act:only-child) { grid-template-columns: 36px minmax(0, 1fr) auto; }
-.ds-settings.ds-phone .set-row:has(> .set-row-act > .set-act:only-child) > .set-row-act { grid-column: auto; align-items: flex-end; max-width: 45vw; }
-.ds-settings.ds-phone .set-row:has(> .set-row-act > .set-act:only-child) .set-act { white-space: normal; text-align: center; }
-.ds-settings.ds-phone [data-testid="settings-pause-arbor"] [role="group"] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.ds-settings.ds-phone [data-testid="settings-pause-arbor"] [role="group"] > button { flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 6px 8px; border-radius: 14px; font-size: var(--fs-sm); text-align: center; }
-.ds-settings.ds-phone [data-testid="settings-pause-arbor"] [role="group"] > button > span + span { font-size: var(--fs-cap); font-weight: 500; }
-/* H32: Settings › On your phone — small group labels, the voice choices, the
-   provider notice, sub-switches under a row and the app-only state. */
-.ds-settings .set-group-label { margin: 14px 0 2px; font-size: var(--fs-cap); font-weight: 700 !important; color: var(--ink-soft); }
-.ds-settings .set-phone .set-group-label:first-of-type { margin-top: 4px; }
-.ds-settings .set-voices { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 8px; padding-inline-start: 52px; }
-.ds-settings.ds-phone .set-voices { padding-inline-start: 48px; }
-.ds-settings .set-voice { display: inline-flex; align-items: center; gap: 4px; padding: 0 12px; border: 0; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1px var(--rule-strong); font-size: var(--fs-sm); font-weight: 600 !important; color: var(--ink); cursor: pointer; }
-.ds-settings .set-voice[aria-checked="true"] { background: var(--tint-2); box-shadow: inset 0 0 0 2px var(--sapphire); color: var(--sapphire-deep); }
-.ds-settings .set-voice:focus-visible, .ds-settings .set-link:focus-visible { outline: 3px solid var(--focus, var(--sapphire)); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, transparent); }
-.ds-settings .set-notice { margin: 0 0 8px; padding-inline-start: 52px; font-size: var(--fs-sm); line-height: 1.4; color: var(--ink-soft); }
-.ds-settings.ds-phone .set-notice { padding-inline-start: 48px; }
-.ds-settings .set-subs { display: flex; flex-direction: column; gap: 2px; padding: 0 0 10px; padding-inline-start: 52px; }
-.ds-settings.ds-phone .set-subs { padding-inline-start: 48px; }
-.ds-settings .set-sub-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.ds-settings .set-sub-label { display: block; font-size: var(--fs-sm); color: var(--ink); }
-.ds-settings .set-sub-note { display: block; margin: 0; font-size: var(--fs-sm); line-height: 1.35; color: var(--ink-soft); }
-.ds-settings .set-cal-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 6px; }
-/* Polish 2 Dec (CAP-Device §3): "What goes to your calendar" is one soft well (the board's
-   room colour, scoped here) holding a white pill per kind; switches off read #cfd8e3. */
-.ds-settings { --set-switch-off: #cfd8e3; --set-cal-well: #f4f6fb; }
-.ds-settings .set-subs.set-cal-card { gap: 8px; margin: 4px 0 12px; margin-inline-start: 52px; padding: 14px; border-radius: 20px; background: var(--set-cal-well); }
-.ds-settings.ds-phone .set-subs.set-cal-card { margin-inline-start: 0; }
-.ds-settings .set-cal-head { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-sm); font-weight: 700 !important; color: var(--ink); }
-.ds-settings .set-cal-head .msr { color: var(--sapphire); }
-.ds-settings .set-cal-card .set-sub-row { min-height: 48px; padding-block: 2px; padding-inline: 12px 6px; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1px var(--rule); }
-.ds-settings .set-cal-card .set-sub-label { font-weight: 600 !important; }
-.ds-settings .set-cal-card .set-cal-acts { padding-top: 2px; }
-.ds-settings .set-cal-card > .set-sub-note { font-size: var(--fs-cap); }
-.ds-settings .set-act:disabled, .ds-settings .set-link:disabled, .ds-settings .set-danger:disabled { opacity: .5; cursor: default; }
-.ds-settings .set-link { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; padding: 0; border: 0; background: none; font-size: var(--fs-sm); font-weight: 600 !important; color: var(--sapphire-deep); cursor: pointer; }
-.ds-settings .set-app-only { font-size: var(--fs-sm); color: var(--ink-soft); text-align: end; max-width: 14em; }
-.ds-settings.ds-phone .set-app-only { text-align: start; max-width: none; }
-/* H32: on the phone a switch keeps its place at the row's end, as an action does */
-.ds-settings.ds-phone .set-row:has(> .set-row-act > [role="switch"]:only-child) { grid-template-columns: 36px minmax(0, 1fr) auto; }
-.ds-settings.ds-phone .set-row:has(> .set-row-act > [role="switch"]:only-child) > .set-row-act { grid-column: auto; align-items: flex-end; }
+.ds-settings.ds-phone .set-row:has(> .set-row-act > :is(.set-act, [role="switch"]):only-child) { grid-template-columns: 28px minmax(0, 1fr) auto; }
+.ds-settings.ds-phone .set-row:has(> .set-row-act > :is(.set-act, [role="switch"]):only-child) > .set-row-act { grid-column: auto; align-items: flex-end; max-inline-size: 42vw; }
+
+.ds-settings.ds-phone .set-row:has(> .set-row-act > div > [aria-pressed]:only-child) { grid-template-columns: 28px minmax(0, 1fr) auto; }
+.ds-settings.ds-phone .set-row:has(> .set-row-act > div > [aria-pressed]:only-child) > .set-row-act { grid-column: auto; }
+/* a door on the phone is its row's round chevron; its words stay the button's name */
+.ds-settings.ds-phone .set-go { inline-size: 48px; padding: 0; gap: 0; font-size: 0; }
+.ds-settings.ds-phone .set-go .msr { font-size: 24px !important; }
+
+/* ── controls ── */
+.ds-settings .set-act { display: inline-flex; align-items: center; justify-content: center; gap: 4px; max-inline-size: 100%; min-block-size: 48px; padding: 6px 18px; border: 0; border-radius: 999px; background: var(--tint-2); color: var(--sapphire-deep); font-size: var(--fs-body); font-weight: 600 !important; line-height: 1.2; text-decoration: none; cursor: pointer; }
+.ds-settings .set-act:hover { background: var(--tint); }
+.ds-settings.ds-desk .set-go { padding-inline-end: 10px; }
+.ds-settings .set-fill, .ds-settings .set-primary { background: var(--sapphire); color: var(--arbor-on-accent); }
+.ds-settings :is(.set-fill, .set-primary):hover { background: var(--sapphire-deep); }
+.ds-settings .set-primary { inline-size: 100%; min-block-size: 56px; }
+.ds-settings .set-link, .ds-settings .set-danger { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; font-size: var(--fs-body); font-weight: 600 !important; color: var(--sapphire-deep); cursor: pointer; }
+.ds-settings .set-danger { color: var(--arbor-pink-ink); }
+.ds-settings :is(.set-act, .set-link, .set-danger):disabled { opacity: .5; cursor: default; }
+.ds-settings :is(.set-act, .set-link, .set-danger, .set-voice, .set-seg button, .set-pause-opts button):focus-visible { outline: 3px solid var(--focus, var(--sapphire)); outline-offset: 2px; }
+.ds-settings .set-seg { display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: var(--tint-2); }
+.ds-settings .set-seg button { padding-inline: 16px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font-size: var(--fs-body); font-weight: 600 !important; }
+.ds-settings .set-seg :is([aria-pressed="true"], [aria-checked="true"]) { background: var(--ink); color: var(--arbor-on-accent); }
+.ds-settings .set-select { padding-inline: 18px; border: 0; border-radius: 999px; background: var(--tint-2); color: var(--ink); font-size: var(--fs-body); font-weight: 600; }
+.ds-settings .set-pause { padding-block-end: 16px; }
+.ds-settings .set-pause > .set-act { margin-inline-start: 42px; }
+.ds-settings .set-pause-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ds-settings.ds-desk .set-pause-opts { padding-inline-start: 42px; }
+.ds-settings .set-pause-opts button { display: flex; flex-direction: column; align-items: center; justify-content: center; min-block-size: 68px; padding: 8px 6px; border: 0; border-radius: var(--r, 18px); background: var(--tint-2); color: var(--ink); font-size: var(--fs-body); font-weight: 600 !important; line-height: 1.2; text-align: center; }
+.ds-settings [data-testid="settings-pin-row"] { padding-block-end: 16px; }
+
+/* ── the plan ── */
+.ds-settings .set-plan { padding-block: 4px 14px; }
+.ds-settings .set-plan-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-lede); font-weight: 700; }
+.ds-settings .set-note { font-size: var(--fs-sm); line-height: 1.5; }
+.ds-settings .set-more { margin-block-start: 4px; }
+.ds-settings .set-more > summary { padding-block: 12px; font-weight: 600; line-height: 1.4; cursor: pointer; }
+.ds-settings .set-more p.font-bold { font-size: var(--fs-body); }
+.ds-settings .set-legal a, .ds-settings .set-legal button { min-inline-size: 44px; justify-content: center; }
+
+/* ── on your phone ── */
+.ds-settings .set-group-label { margin: 18px 0 0; font-size: var(--fs-body); font-weight: 700 !important; color: var(--ink); }
+.ds-settings .set-voices { display: flex; flex-wrap: wrap; gap: 8px; padding-block-end: 12px; padding-inline-start: 42px; }
+.ds-settings .set-voice { display: inline-flex; align-items: center; gap: 4px; min-block-size: 48px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--tint-2); color: var(--ink); font-size: var(--fs-body); font-weight: 600 !important; }
+.ds-settings .set-voice[aria-checked="true"] { background: var(--ink); color: var(--arbor-on-accent); }
+.ds-settings .set-notice { margin: 0 0 12px; padding-inline-start: 42px; font-size: var(--fs-sm); line-height: 1.45; color: var(--ink-soft); }
+.ds-settings .set-subs { display: flex; flex-direction: column; padding-block-end: 12px; padding-inline-start: 42px; }
+.ds-settings .set-sub-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-block-size: 52px; }
+.ds-settings .set-sub-label { display: block; font-size: var(--fs-body); font-weight: 500; color: var(--ink); }
+.ds-settings .set-sub-note { display: block; margin: 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--ink-soft); }
+.ds-settings .set-cal-head { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-body); font-weight: 700 !important; color: var(--ink); }
+.ds-settings .set-cal-head .msr { display: none; }
+.ds-settings .set-cal-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-block: 8px; }
+.ds-settings .set-app-only { max-inline-size: 14em; font-size: var(--fs-sm); color: var(--ink-soft); text-align: end; }
+.ds-settings.ds-phone .set-app-only { max-inline-size: none; text-align: start; }
