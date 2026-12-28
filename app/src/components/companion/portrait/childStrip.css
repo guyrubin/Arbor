@@ -6,6 +6,7 @@
   .place-scene.child-strip .place-scene-art img { object-position: 50% 66%; }
 }
 @media (min-width: 768px) {
+  .place-scene.child-strip .place-scene-art img { object-position: 100% 46%; }
   .arbor-app .place-scene.child-strip .display-title { max-inline-size: 13ch; font-size: clamp(2.5rem, 4.6vw, 4.25rem) !important; }
 }
 /* a longer sentence takes two smaller lines above the rug */

@@ -309,7 +309,11 @@ describe("critic r1 — behaviors capture reads first, one primary fill", async 
     expect(BEH).not.toMatch(/<form|<motion\.form/);
     const modal = strip(read("components/overview/QuickLogModal.tsx"));
     // B-ASKJB-47: the sheet's save is the solid accent fill, no gradient.
-    expect(modal).toMatch(/type="submit"[^\n]+background: "var\(--arbor-clay\)"/);
+    // Painted home, 28 Dec 2026: that fill lives in ui/dialog.css, shared by every dialog.
+    expect(modal).toMatch(/type="submit"[^\n]+className="dlg-btn dlg-pri /);
+    const fill = /\.dlg-pri[^{]*\{([^}]*)\}/.exec(read("components/ui/dialog.css"))?.[1] ?? "";
+    expect(fill).toMatch(/background: var\(--/);
+    expect(fill).not.toMatch(/gradient/);
   });
   it("the hero zero line is muted, regular weight", () => {
     const zero = HERO.slice(HERO.indexOf("{allZero && zeroLine && ("), HERO.indexOf("{zeroLine}"));

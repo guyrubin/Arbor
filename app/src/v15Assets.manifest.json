@@ -3,7 +3,6 @@
   "artApproval": "Integrity only. Art/visual approval of these assets is a human decision (owner/design review, BUILD_SPEC §1/§6); this manifest does not record or imply it.",
   "fontTokens": [
     "font-display",
-    "font-editorial",
     "font-kid",
     "font-sans"
   ],
@@ -16,7 +15,6 @@
     "Heebo",
     "IBM Plex Sans Hebrew",
     "Instrument Sans",
-    "Instrument Serif",
     "Nunito",
     "Rubik",
     "Times New Roman"
@@ -177,22 +175,6 @@
     "public/fonts/text/instrument-sans-normal-latin.woff2": {
       "sha256": "2ee17598a98d8a59e4df8152d015bec9ab8e4d5672cc0ab42bef806b568e3971",
       "why": "text face Instrument Sans (src/textFonts.css)"
-    },
-    "public/fonts/text/instrument-serif-italic-latin-ext.woff2": {
-      "sha256": "d0014821252a8a770bf7551641572f239a8ede83d75652d84fef0c3627751baf",
-      "why": "text face Instrument Serif (src/textFonts.css)"
-    },
-    "public/fonts/text/instrument-serif-italic-latin.woff2": {
-      "sha256": "5a51946dfffa82972bc98745359c46761515641fda557c25116459a9f83da4a7",
-      "why": "text face Instrument Serif (src/textFonts.css)"
-    },
-    "public/fonts/text/instrument-serif-normal-latin-ext.woff2": {
-      "sha256": "290e6267dd833bf5f899eba4c29ad0a9b09dbe53f6075b18af38057159e1ff20",
-      "why": "text face Instrument Serif (src/textFonts.css)"
-    },
-    "public/fonts/text/instrument-serif-normal-latin.woff2": {
-      "sha256": "5eb09b5ac0e28b67c2f041c8ba6d244604ca0c0980d65912ab2d47fed84ddc31",
-      "why": "text face Instrument Serif (src/textFonts.css)"
     },
     "public/fonts/text/nunito-italic-cyrillic-ext.woff2": {
       "sha256": "5287e985053adfc68d30ea35a5feab9f2686c179cfd41a684a86d3c21970af9a",
