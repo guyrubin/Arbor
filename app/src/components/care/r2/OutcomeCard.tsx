@@ -144,7 +144,7 @@ export default function OutcomeCard({ roleLabel, last, followUp, questions, next
           )}
           {outcome.recs.length > 0 && (
             <div className="flex flex-col gap-1">
-              <h4 className="c2-hd"><i aria-hidden="true" />{c.recs}</h4>
+              <h4 className="c2-t4">{c.recs}</h4>
               <ul className="flex flex-col gap-1" style={{ listStyle: "none", margin: 0, padding: 0 }}>
                 {outcome.recs.map((r, i) => <li key={i} className="c2-from"><span className="c2-small">{c.recPrefix}</span><p dir="auto">{r}</p></li>)}
               </ul>
@@ -152,7 +152,7 @@ export default function OutcomeCard({ roleLabel, last, followUp, questions, next
           )}
           {asked.length > 0 && (
             <div className="flex flex-col gap-1" data-testid="care-outcome-questions">
-              <h4 className="c2-hd"><i aria-hidden="true" />{c.questions}</h4>
+              <h4 className="c2-t4">{c.questions}</h4>
               {asked.map((q) => (
                 <div key={q.id} className="c2-from">
                   <span className={`c2-chip ${q.answeredAt ? "done" : "open"}`} style={{ alignSelf: "flex-start" }}>{q.answeredAt ? c.qAnswered : c.qOpen}</span>
@@ -164,7 +164,7 @@ export default function OutcomeCard({ roleLabel, last, followUp, questions, next
           )}
           {outcome.steps.length > 0 && (
             <div className="flex flex-col gap-2">
-              <h4 className="c2-hd c2-hd-steps"><i aria-hidden="true" />{c.steps}</h4>
+              <h4 className="c2-t4">{c.steps}</h4>
               <ul className="c2-steps">
                 {outcome.steps.map((s) => (
                   <li key={s.id} className="c2-step" data-testid="care-outcome-step" data-place={s.place} data-state={s.state}>

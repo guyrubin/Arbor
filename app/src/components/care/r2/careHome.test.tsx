@@ -116,18 +116,19 @@ describe("H21 Care: the circle and one visit screen", () => {
     expect(html.match(/data-primary-move=/g)).toHaveLength(1);
   });
   // CARE-01 (AB-Care-Phone): one path in three steps. Before is chips, next visit,
-  // strip, their snippet, questions and Prepare — last. No safety card (the shell's
+  // strip, their snippet and questions; Prepare stands in the next visit (painted home). No safety card (the shell's
   // Safety entry is the emergency route), ledger, calendar card, Worried or practice parts.
-  it.each(["en", "he"] as const)("%s: the phone's Before step ends at Prepare and carries none of the desk's side cards", (lang) => {
+  it.each(["en", "he"] as const)("%s: the phone's Before step leads with Prepare and carries none of the desk's side cards", (lang) => {
     h.composition = "phone"; h.locale = lang;
     const html = renderToStaticMarkup(<CareHome />);
     const at = (id: string) => html.indexOf(`data-testid="${id}"`);
-    const order = ["care-circle", "care-person", "care-strip", "care-from", "care-questions-summary", "care-prepare-screen"].map(at);
+    // painted home, 28 Dec 2026: the next visit is the hero, so its Prepare stands inside it, ahead of the rest.
+    const order = ["care-circle", "care-person", "care-prepare-screen", "care-strip", "care-from", "care-questions-summary"].map(at);
     for (const i of order) expect(i).toBeGreaterThan(-1);
     expect([...order].sort((x, y) => x - y)).toEqual(order);
     for (const id of ["care-safety-now", "care-ledger", "care-calendar", "care-worried", "care-since-last", "care-home-cards", "care-home-none", "care-clip-coach", "care-phase-before", "care-phase-after"]) expect(html, id).not.toContain(`data-testid="${id}"`);
-    // nothing renders after the Prepare button but the page's close
-    expect(html.slice(at("care-prepare-screen")).match(/data-testid="/g)).toHaveLength(1);
+    // nothing renders after your questions but the page's lede and its close
+    expect(html.slice(at("care-questions-summary")).match(/data-testid="/g)).toHaveLength(1);
     // the outcome is reached from the last visit
     expect(html).toContain('data-testid="care-open-outcome"');
     expect(html).toContain(careR2Copy(lang).practice.lastVisit("").split(" ")[0]);

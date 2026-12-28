@@ -12,7 +12,7 @@ import { ReceiptNoteLine, undoThen, useReceiptNote } from "../../ui/Receipt";
 import { api } from "../../../lib/api";
 import { appointmentRoleLabel, PROFESSION_KEY } from "../../../lib/appointmentLabel";
 import { appointmentStartMs, PROFESSION_ROLE_EN, type Appointment } from "../../../lib/careTrack";
-import { fmtDayTimeV10, fmtDayV10 } from "../../../lib/formatDate";
+import { fmtDayV10, fmtTimeV10 } from "../../../lib/formatDate";
 import { careSafetyLines } from "../../../safety/safetyLines";
 import { CIRCLE_EVENT, circlePeople, editContact, makeContact, readCircle, removeContact, writeCircle, type CircleContact } from "../../../lib/care/circle";
 import { betweenStrip, homeProfessionForRole, practiceDays, stepPlacesForRole, visitScreenLines } from "../../../lib/care/visitScreen";
@@ -297,14 +297,14 @@ export function CareHome() {
   );
   const worried = (
     <section className="c2-card" aria-labelledby="c2-worried-t" data-testid="care-worried">
-      <h2 id="c2-worried-t" className="c2-hd kicker"><i aria-hidden="true" />{c.worried.title(name)}</h2>
+      <h2 id="c2-worried-t" className="c2-t">{c.worried.title(name)}</h2>
       <p className="c2-body">{c.worried.body}</p>
-      <button type="button" className="c2-btn line" style={{ alignSelf: "flex-start" }} onClick={() => setActiveTab("handoff")} data-testid="care-gather">{c.worried.cta}</button>
+      <button type="button" className="btn sm" onClick={() => setActiveTab("handoff")} data-testid="care-gather">{c.worried.cta}</button>
     </section>
   );
   const safety = (
     <section className="c2-card c2-safe" aria-labelledby="c2-safety-t" data-testid="care-safety-now">
-      <h2 id="c2-safety-t" className="c2-hd kicker"><i aria-hidden="true" />{c.safety.title}</h2>
+      <h2 id="c2-safety-t" className="c2-t">{c.safety.title}</h2>
       {emergency && <p className="c2-body">{c.safety.body(`${emergency.number} (${t(`elev.safety.helpline.${emergency.id}`)})`)}</p>}
       <div className="c2-row">
         <button type="button" className="c2-btn safe" onClick={() => setActiveTab("safety")} data-testid="care-safety-open">{c.safety.open}</button>
@@ -328,20 +328,35 @@ export function CareHome() {
       {chev}
     </button>
   );
-  /* AB-Care-D: the person is a navy band (who, their role line; the next visit and who takes the child at the end). */
+  /* The one primary-move stamp of this leaf (surfaceContract "consult"). It sits
+     on a single control, never the page: Show in the room (or the teacher's
+     PDF) on the visit screen, and the Before tab back to it while After is open. */
+  const moveStamp = { "data-primary-move": "show-visit-screen" } as const;
+
+  /* The next visit leads the page (painted home, 28 Dec 2026): who, the date in display type,
+     who takes the child, and Prepare. The phone's Prepare opens the visit screen step and carries
+     the leaf's stamp; the desk's goes to the visit screen below, which keeps it. */
+  const prepare = () => {
+    if (phone) { setStep("screen"); return; }
+    setPhase("before");
+    requestAnimationFrame(() => {
+      const el = document.getElementById("c2-screen-t");
+      el?.scrollIntoView?.({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      el?.focus({ preventScroll: true });
+    });
+  };
   const head = person && (
-    <section className="c2-band" aria-labelledby="c2-person-t" data-testid="care-person" data-role={person.role}>
-      <span className="av" aria-hidden="true"><Icon name={ROLE_ICON[person.role]} size={24} /></span>
-      <div className="min-w-0">
-        <h2 id="c2-person-t" dir="auto">{personName(person, t)}</h2>
-        <p>{c.circle.access}{person.last?.whenIso ? ` · ${c.person.since(fmtDayV10(person.last.whenIso, lang, new Date(nowMs)))}` : ""}</p>
-      </div>
-      <div className="nx" data-testid="care-person-next">
-        <span className="k">{c.person.next}</span>
-        <b>{nextIso ? fmtDayTimeV10(nextIso, lang, new Date(nowMs)) : c.circle.noVisit}</b>
+    <section className="c2-hero on-night" aria-labelledby="c2-person-t" data-testid="care-person" data-role={person.role}>
+      <div className="w">
+        <h2 id="c2-person-t">{nextIso ? <>{c.phone.nextVisit}<span aria-hidden="true"> · </span></> : null}<span dir="auto">{personName(person, t)}</span></h2>
+        <b className="d" data-testid="care-person-next">{nextIso ? <><span>{nextLabel},</span> <span>{fmtTimeV10(nextIso, lang)}</span></> : c.circle.noVisit}</b>
         {ownerLine
-          ? <button type="button" onClick={() => setActiveTab("family-plan")} data-testid="care-person-owner">{ownerLine}</button>
-          : <button type="button" onClick={() => setActiveTab("appointments")}>{c.person.addVisit}</button>}
+          ? <button type="button" className="o" onClick={() => setActiveTab("family-plan")} data-testid="care-person-owner">{ownerLine}</button>
+          : <button type="button" className="o" onClick={() => setActiveTab("appointments")}>{c.person.addVisit}</button>}
+        <p>{c.circle.access}{!phone && person.last?.whenIso ? ` · ${c.person.since(fmtDayV10(person.last.whenIso, lang, new Date(nowMs)))}` : ""}</p>
+      </div>
+      <div className="go">
+        <button type="button" className="btn primary" onClick={prepare} data-testid="care-prepare-screen" {...(phone ? moveStamp : {})}>{c.phone.prepare}</button>
         {calendarLink}
       </div>
     </section>
@@ -349,9 +364,7 @@ export function CareHome() {
   const stripCard = person && (
     <section className="c2-card" aria-labelledby="c2-strip-t" data-testid="care-strip">
       <div className="c2-between">
-        {phone
-          ? <h3 id="c2-strip-t" className="c2-strip-t" aria-label={c.strip.title(fromLabel, toLabel)}>{c.phone.between}</h3>
-          : <h3 id="c2-strip-t" className="c2-hd kicker"><i aria-hidden="true" />{c.strip.title(fromLabel, toLabel)}</h3>}
+        <h3 id="c2-strip-t" className="c2-t" aria-label={c.strip.title(fromLabel, toLabel)}>{c.phone.between}</h3>
         <span className="c2-small" data-testid="care-strip-note">{c.strip.note(strip.practiced, strip.toGo)}</span>
       </div>
       <ol className="c2-strip" aria-label={c.strip.label}>
@@ -380,11 +393,6 @@ export function CareHome() {
       )}
     </section>
   );
-  /* The one primary-move stamp of this leaf (surfaceContract "consult"). It sits
-     on a single control, never the page: Show in the room (or the teacher's
-     PDF) on the visit screen, and the Before tab back to it while After is open. */
-  const moveStamp = { "data-primary-move": "show-visit-screen" } as const;
-
   const phaseRow = person && (
     <div className="c2-phase">
       <div className="c2-seg" role="group" aria-label={c.phase.label}>
@@ -400,7 +408,7 @@ export function CareHome() {
     <section className="c2-card" aria-labelledby="c2-from-t" data-testid="care-from">
       <div className="c2-two tight">
         <div className="flex flex-col gap-2 min-w-0">
-          <h3 id="c2-from-t" className="c2-hd kicker"><i aria-hidden="true" style={{ background: "var(--arbor-lav-ink)" }} />{c.from.title}</h3>
+          <h3 id="c2-from-t" className="c2-t">{c.from.title}</h3>
           {active?.home.source && (
             <div className="c2-from pro">
               <span className="c2-row" style={{ gap: 6 }}><span className="c2-chip pro">{c.from.pro}</span><span className="c2-small"><b>{c.from.sheet(fmtDayV10(active.home.source.confirmedAt, lang, new Date(nowMs)))}</b></span></span>
@@ -446,7 +454,7 @@ export function CareHome() {
   const approved = prevOutcome?.outcome?.steps.filter((s) => s.state === "approved") ?? [];
   const since = person?.last && (
     <section className="c2-card" aria-labelledby="c2-since-t" data-testid="care-since-last">
-      <h2 id="c2-since-t" className="c2-hd kicker"><i aria-hidden="true" style={{ background: "var(--arbor-green-ink)" }} />{c.sinceLast.title(fmtDayV10(person.last.whenIso ?? new Date(nowMs).toISOString(), lang, new Date(nowMs)))}</h2>
+      <h2 id="c2-since-t" className="c2-t">{c.sinceLast.title(fmtDayV10(person.last.whenIso ?? new Date(nowMs).toISOString(), lang, new Date(nowMs)))}</h2>
       <p className="c2-small">{c.sinceLast.sub}</p>
       {approved.length === 0 ? <p className="c2-body">{c.sinceLast.none}</p> : (
         <ul className="flex flex-col gap-2" style={{ listStyle: "none", margin: 0, padding: 0 }}>
@@ -476,21 +484,7 @@ export function CareHome() {
   const h1 = <h1 className="display-title" id="consult-h1" tabIndex={-1} data-testid="care-h1">{c.title}</h1>;
   const header = phone && (phase === "after" || step === "screen")
     ? <header className="c2-head">{h1}</header>
-    : <PlaceScene scene="care" className="c2-scene">{h1}<p className="c2-lede">{c.lede}</p></PlaceScene>;
-  /* polish 2 Dec — AB-Care-Phone step 1 (Before): the next visit as a navy card, the fortnight,
-     their sheet and your questions in short, then one filled move to the visit screen. */
-  const phoneHead = person && (
-    <section className="c2-band c2-band-phone" aria-labelledby="c2-person-t" data-testid="care-person" data-role={person.role}>
-      <h2 id="c2-person-t" className="sr-only" dir="auto">{personName(person, t)}</h2>
-      <span className="k">{c.phone.nextVisit}</span>
-      <b className="d" data-testid="care-person-next">{nextIso ? fmtDayTimeV10(nextIso, lang, new Date(nowMs)) : c.circle.noVisit}</b>
-      {ownerLine
-        ? <button type="button" onClick={() => setActiveTab("family-plan")} data-testid="care-person-owner">{ownerLine}</button>
-        : <button type="button" onClick={() => setActiveTab("appointments")}>{c.person.addVisit}</button>}
-      <p>{c.circle.access}</p>
-      {calendarLink}
-    </section>
-  );
+    : <PlaceScene scene="care" className="c2-scene">{h1}{!phone && <p className="c2-lede">{c.lede}</p>}</PlaceScene>;
   const openQs = roleQuestions.filter((q) => !q.answeredAt);
   const phoneSummary = person && role && (
     <>
@@ -515,10 +509,10 @@ export function CareHome() {
       phone onBack={() => setStep("prep")} />
   ) : (
     <>
-      {phoneHead}
+      {head}
       {stripCard}
       {phoneSummary}
-      <button type="button" className="c2-btn fill wide c2-prep" onClick={() => setStep("screen")} data-testid="care-prepare-screen" {...moveStamp}>{c.phone.prepare}</button>
+      <p className="c2-lede">{c.lede}</p>
     </>
   ));
 
@@ -542,13 +536,16 @@ export function CareHome() {
         onConfirm={saveHomeProgram} onCancel={closeSheet} />
     </section>
   );
+  /* A long title: on the phone it stands on the sheet, clear of the painting. */
+  const practiceH1 = <h1 className={phone ? "c2-h1" : "display-title"} id="consult-h1" tabIndex={-1} data-testid="care-h1">{homeOpen ? c.practice.sheetTitle : c.home.title(nextLabel)}</h1>;
   const practiceView = (
     <div className="c2-practice" data-testid="care-practice">
+      <PlaceScene scene="care" size="strip" className="c2-scene c2-scene-practice">{phone ? null : practiceH1}</PlaceScene>
       <button type="button" className="c2-crumb" onClick={() => goToRoute("consult")} data-testid="care-practice-back">
         <Icon name={lang === "he" ? "chevron_right" : "chevron_left"} size={18} />
         <span>{[c.practice.back(roleLabel || c.title), sinceLabel ? c.person.since(sinceLabel) : ""].filter(Boolean).join(" · ")}</span>
       </button>
-      <h1 className="hero c2-practice-h1" id="consult-h1" tabIndex={-1} data-testid="care-h1">{homeOpen ? c.practice.sheetTitle : c.home.title(nextLabel)}</h1>
+      {phone && practiceH1}
       {hasPractice ? (
         <div className={phone ? "c2-practice-col" : "c2-practice-grid"}>
           <div className="c2-main">
@@ -564,11 +561,12 @@ export function CareHome() {
                 onFeeds={() => goToRoute("consult")} />
             )}
             {role === "slp" && <TalkTogetherPath programs={programsCol.items} />}
+            {role === "slp" && !active && !homeOpen && <ClipCoach />}
           </div>
           <div className="c2-side">
-            {role === "slp" && <ClipCoach />}
+            {role === "slp" && (active || homeOpen) && <ClipCoach />}
             <section className="c2-card c2-note" aria-labelledby="c2-nt-t" data-testid="care-not-therapy">
-              <h2 id="c2-nt-t" className="c2-hd kicker">{c.practice.notTherapyTitle}</h2>
+              <h2 id="c2-nt-t" className="c2-t">{c.practice.notTherapyTitle}</h2>
               <p className="c2-body">{c.practice.notTherapy}</p>
             </section>
           </div>
