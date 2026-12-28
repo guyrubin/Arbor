@@ -11,6 +11,7 @@
     "Assistant",
     "Frank Ruhl Libre",
     "Fraunces",
+    "Fredoka",
     "Heebo",
     "IBM Plex Sans Hebrew",
     "Instrument Sans",
@@ -58,6 +59,18 @@
     "public/fonts/text/fraunces-normal-vietnamese.woff2": {
       "sha256": "2f8cfcbae57e5c5748015422bc860ced079628abfe48c649a8e65e7888ea912b",
       "why": "text face Fraunces (src/textFonts.css)"
+    },
+    "public/fonts/text/fredoka-normal-hebrew.woff2": {
+      "sha256": "d6152150761fa04b7442509376f9915bfa73840b8e764f74482fb3e97e3456d4",
+      "why": "text face Fredoka (src/textFonts.css)"
+    },
+    "public/fonts/text/fredoka-normal-latin-ext.woff2": {
+      "sha256": "6c7a825547c8df7b31f97a501cba3e16bfa76e2a36baef3efc61813e1541f792",
+      "why": "text face Fredoka (src/textFonts.css)"
+    },
+    "public/fonts/text/fredoka-normal-latin.woff2": {
+      "sha256": "9f1c631708e918bf4c23c429ae2d1087e220532ab938e47aefa64a2ac0fe9eab",
+      "why": "text face Fredoka (src/textFonts.css)"
     },
     "public/fonts/text/heebo-normal-hebrew.woff2": {
       "sha256": "f1f7cfaef59431c7b391df81fb05520273303840bbe917213a2ab9f41b839675",
