@@ -89,7 +89,7 @@ describe.each(["en", "he"] as const)("Ask Arbor entries carry their object (%s)"
   });
 
   it("Records landscape: a selected sub-area → area + sub chip, the lane's draft kept", () => {
-    renderToStaticMarkup(<AreaLandscape domain="talking" leaves={[]} sub="expressive" onSelect={() => undefined} onShowRecords={() => undefined} areaName="Talking" lang={lang} phone={false} />);
+    renderToStaticMarkup(<AreaLandscape domain="talking" leaves={[]} sub="expressive" onSelect={() => undefined} onShowRecords={() => undefined} areaName="Talking" lang={lang} />);
     const seed = click("inspector-ask");
     expect(seed.about).toMatchObject({ kind: "area", id: "talking", sub: "expressive" });
     expect(seed.source).toBe("area-landscape");

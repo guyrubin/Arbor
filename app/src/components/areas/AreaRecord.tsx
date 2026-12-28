@@ -7,7 +7,7 @@ import { routeHash } from "../../lib/routes";
 import { SUB_AREA_NAME } from "../../content/areaContent";
 import { Icon } from "../ui/Icon";
 import { leafStory } from "../companion/portrait/LeafSource";
-import { HARD_MARK, areaHue, type PortraitLeaf } from "../companion/portrait/portraitRings";
+import { type PortraitLeaf } from "../companion/portrait/portraitRings";
 import { portraitRingsCopy } from "../companion/portrait/portraitRingsCopy";
 import type { AreaCopy } from "./areaCopy";
 import "./areaPage.css";
@@ -134,7 +134,7 @@ export default function AreaRecord({ domain, leaves, copy, name, sub: subProp, o
   return (
     <section className="ar-lane ar-record" data-lane="record" aria-labelledby="ar-record-h" data-testid="area-record" data-primary-read="area-record">
       <div className="ar-record-head">
-        <h2 id="ar-record-h" className="ar-lane-h"><Icon name="edit_note" size={16} aria-hidden />{copy.record.title}</h2>
+        <h2 id="ar-record-h" className="ar-item-title">{copy.record.title}</h2>
         {aside}
       </div>
       <p className="ar-note">{copy.record.note(name)}</p>
@@ -160,13 +160,11 @@ export default function AreaRecord({ domain, leaves, copy, name, sub: subProp, o
             return (
               <li key={leaf.id}>
                 <a ref={(el) => { if (el) itemRefs.current.set(leaf.id, el); else itemRefs.current.delete(leaf.id); }}
-                  className={`ar-record-item${hard ? " hard" : ""}`} href={recordHref(leaf, ret)} data-testid="area-record-item" data-leaf={leaf.id}
+                  className="ar-record-item" href={recordHref(leaf, ret)} data-testid="area-record-item" data-leaf={leaf.id}
                   aria-label={copy.record.open(day, what)} onClick={() => writeReturnLeaf(childProfile.id, leaf.id)}>
-                  <span className="ar-record-dot" aria-hidden="true" style={{ background: hard ? HARD_MARK : areaHue(domain) }} />
-                  <time className="ar-record-d" dateTime={leaf.at}>{day}</time>
                   <span className="ar-record-main">
                     <span className="ar-record-t" dir="auto">{what}</span>
-                    <span className="ar-record-s">{hard ? prc.hardMoment : story.how}{leaf.observation.subArea && subs.includes(leaf.observation.subArea) ? ` · ${subName(leaf.observation.subArea)}` : ""}</span>
+                    <span className="ar-record-s"><time dateTime={leaf.at}>{day}</time> · {hard ? prc.hardMoment : story.how}{leaf.observation.subArea && subs.includes(leaf.observation.subArea) ? ` · ${subName(leaf.observation.subArea)}` : ""}</span>
                   </span>
                   <Icon name="chevron_right" size={18} aria-hidden className="rtl:-scale-x-100" />
                 </a>

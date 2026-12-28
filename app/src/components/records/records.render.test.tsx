@@ -63,7 +63,7 @@ const q = (s: string) => recState(new URLSearchParams(s), "talking");
 describe("Lane B1 · landscape render", () => {
   it("shows every part with its own count or 'No records', area-level kept apart", () => {
     state.lang = "en";
-    const html = renderToStaticMarkup(<AreaLandscape domain="talking" leaves={leaves.talking} sub={null} onSelect={() => undefined} onShowRecords={() => undefined} areaName="Talking" lang="en" phone={false} />);
+    const html = renderToStaticMarkup(<AreaLandscape domain="talking" leaves={leaves.talking} sub={null} onSelect={() => undefined} onShowRecords={() => undefined} areaName="Talking" lang="en" />);
     expect((html.match(/data-testid="landscape-region"/g) ?? []).length).toBe(7);
     expect(text(html)).toContain("1 record");
     expect((text(html).match(/No records/g) ?? []).length).toBe(6);
@@ -74,7 +74,7 @@ describe("Lane B1 · landscape render", () => {
   });
 
   it("the selected part's inspector: what it is, what is recorded, honest about area-level records", () => {
-    const html = renderToStaticMarkup(<AreaLandscape domain="talking" leaves={leaves.talking} sub="expressive" onSelect={() => undefined} onShowRecords={() => undefined} areaName="Talking" lang="en" phone />);
+    const html = renderToStaticMarkup(<AreaLandscape domain="talking" leaves={leaves.talking} sub="expressive" onSelect={() => undefined} onShowRecords={() => undefined} areaName="Talking" lang="en" />);
     expect(html).toMatch(/data-sub="expressive"[^>]*>|aria-pressed="true"[^>]*data-sub="expressive"/);
     expect(html).toContain('data-testid="inspector-name">Words<');
     expect(text(html)).toContain("1 record filed to this part directly.");
@@ -85,8 +85,10 @@ describe("Lane B1 · landscape render", () => {
   });
 
   it("phone, nothing selected: the compact strip of equal segments", () => {
-    const html = renderToStaticMarkup(<AreaLandscape domain="talking" leaves={leaves.talking} sub={null} onSelect={() => undefined} onShowRecords={() => undefined} areaName="Talking" lang="en" phone />);
-    expect(html).toContain('data-testid="landscape-strip"');
+    const html = renderToStaticMarkup(<AreaLandscape domain="talking" leaves={leaves.talking} sub={null} onSelect={() => undefined} onShowRecords={() => undefined} areaName="Talking" lang="en" />);
+    // Painted home, 28 Dec 2026: closed, it is one line and its button (the record's own filter names the parts).
+    expect(html).toMatch(/data-testid="landscape-toggle"/);
+    expect(html).toMatch(/class="rc-land-body"[^>]*hidden/);
     expect(html).toContain('aria-expanded="false"');
   });
 });
@@ -197,7 +199,7 @@ describe("Lane B1 · browse is read-only", () => {
   it("rendering every object writes nothing and navigates nowhere", () => {
     writes.calls = 0;
     nav.mockClear();
-    renderToStaticMarkup(<AreaLandscape domain="talking" leaves={leaves.talking} sub="expressive" onSelect={() => undefined} onShowRecords={() => undefined} areaName="Talking" lang="en" phone={false} />);
+    renderToStaticMarkup(<AreaLandscape domain="talking" leaves={leaves.talking} sub="expressive" onSelect={() => undefined} onShowRecords={() => undefined} areaName="Talking" lang="en" />);
     renderToStaticMarkup(<RecordsTimeline domain="talking" state={q("rec=timeline&ta=all")} nav={nav} entries={entries} areaName="Talking" />);
     renderToStaticMarkup(<RecordsCompare domain="talking" state={q("rec=compare&ta=all&pick=behaviorLogs:h1,langObs:w1")} nav={nav} entries={entries} name="Sam" />);
     expect(writes.calls).toBe(0);

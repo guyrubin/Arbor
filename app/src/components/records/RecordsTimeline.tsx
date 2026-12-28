@@ -218,7 +218,7 @@ function CompareTray({ picks, facts, lang, onRemove, onClear, onCompare }: {
   const hint = picks.length === 0 ? c.trayNone : picks.length === 1 ? c.trayOne : null;
   return (
     <aside className={`rc-tray${picks.length ? " has" : ""}`} aria-labelledby="rc-tray-h" data-testid="compare-tray" data-picks={picks.length}>
-      <h3 id="rc-tray-h" className="rc-eyebrow"><Icon name="compare" size={16} aria-hidden />{c.trayTitle}</h3>
+      <h3 id="rc-tray-h" className="rc-eyebrow">{c.trayTitle}</h3>
       <ol className="rc-slots" role="list">
         {[0, 1].map((i) => {
           const e = picks[i];

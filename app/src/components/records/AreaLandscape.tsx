@@ -10,8 +10,6 @@ import { landscapeOf } from "./recordsModel";
 import { ReadList, useConnectedReads } from "./RecordReads";
 import "./records.css";
 
-/** At most this many leaf marks per tile (a presence mark, never a measure). */
-const TILE_MARKS = 5;
 
 /**
  * Arbor 3.0 V15 · Lane B1 — LANDSCAPE: an area's parts as a selectable region
@@ -23,7 +21,7 @@ const TILE_MARKS = 5;
  * Compact: one row of equal segments (a part is a segment whatever it holds).
  * Expanded: the region grid and the inspector.
  */
-export default function AreaLandscape({ domain, leaves, sub, onSelect, onShowRecords, areaName, lang, phone }: {
+export default function AreaLandscape({ domain, leaves, sub, onSelect, onShowRecords, areaName, lang }: {
   domain: DomainId;
   leaves: readonly PortraitLeaf[];
   sub: string | null;
@@ -31,13 +29,12 @@ export default function AreaLandscape({ domain, leaves, sub, onSelect, onShowRec
   onShowRecords: () => void;
   areaName: string;
   lang: "en" | "he";
-  phone: boolean;
 }) {
   const askAbout = useAskAbout();
   const c = recordsCopy(lang).landscape;
   const land = useMemo(() => landscapeOf(leaves, domain), [leaves, domain]);
   const subs = domainDef(domain).subAreas;
-  const [open, setOpen] = useState<boolean>(!phone || !!sub);
+  const [open, setOpen] = useState<boolean>(!!sub);
   const expanded = open || !!sub;
   const bodyId = useId();
   const subName = (id: string) => SUB_AREA_NAME[id]?.[lang] ?? id;
@@ -50,7 +47,7 @@ export default function AreaLandscape({ domain, leaves, sub, onSelect, onShowRec
     return (
       <section className="rc-land" aria-labelledby="rc-land-h" data-testid="area-landscape" data-regions="0">
         <div className="rc-land-head">
-          <h2 id="rc-land-h" className="rc-eyebrow"><Icon name="grid_view" size={16} aria-hidden />{c.compact}</h2>
+          <h2 id="rc-land-h" className="rc-land-title">{c.compact}</h2>
         </div>
         <div className="rc-region rc-region-whole" data-testid="landscape-whole">
           <span className="rc-region-name">{c.wholeArea(areaName)}</span>
@@ -65,7 +62,6 @@ export default function AreaLandscape({ domain, leaves, sub, onSelect, onShowRec
     <section className={`rc-land${expanded ? " is-open" : ""}`} aria-labelledby="rc-land-h" data-testid="area-landscape" data-regions={subs.length} data-selected={sub ?? ""}>
       <div className="rc-land-head">
         <div className="rc-land-titles">
-          <p className="rc-eyebrow"><Icon name="grid_view" size={16} aria-hidden />{c.compact}</p>
           <h2 id="rc-land-h" className="rc-land-title">{c.title(areaName)}</h2>
           <p className="rc-land-sum" data-testid="landscape-summary">{c.withRecords(String(land.withRecords), String(subs.length))}</p>
         </div>
@@ -75,21 +71,6 @@ export default function AreaLandscape({ domain, leaves, sub, onSelect, onShowRec
           </button>
         )}
       </div>
-
-      {!expanded && (
-        <ul className="rc-strip" role="list" aria-label={c.regionsLabel(areaName)} data-testid="landscape-strip">
-          {land.regions.map((r) => (
-            <li key={r.id}>
-              <button type="button" className={`rc-seg${r.count ? " has" : ""}`} onClick={() => { setOpen(true); onSelect(r.id); }} data-sub={r.id}
-                aria-label={`${subName(r.id)}: ${r.count ? c.count(String(r.count)) : c.none}`}>
-                <span className="rc-seg-bar" aria-hidden="true" />
-                <span className="rc-seg-name">{subName(r.id)}</span>
-                <span className="rc-seg-n" aria-hidden="true">{r.count || "–"}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
 
       <div className="rc-land-body" id={bodyId} hidden={!expanded}>
         <div className="rc-land-grid">
@@ -106,9 +87,6 @@ export default function AreaLandscape({ domain, leaves, sub, onSelect, onShowRec
                     </span>
                     <span className="rc-region-line">{SUB_AREA_LINE[r.id]?.[lang] ?? ""}</span>
                     <span className="rc-region-foot">
-                      <span className="rc-marks" aria-hidden="true">
-                        {Array.from({ length: Math.min(r.count, TILE_MARKS) }, (_, i) => <i key={i} />)}
-                      </span>
                       <span className={`rc-region-count${r.count ? " has" : ""}`}>{r.count ? c.count(String(r.count)) : c.none}</span>
                       {r.last && <span className="rc-region-last">{c.last(fmtDayMonth(r.last, lang))}</span>}
                     </span>
@@ -128,7 +106,6 @@ export default function AreaLandscape({ domain, leaves, sub, onSelect, onShowRec
           <aside className={`rc-inspector${selected ? " is-sel" : ""}`} aria-live="polite" data-testid="landscape-inspector">
             {selected ? (
               <>
-                <p className="rc-eyebrow rc-eyebrow-sel">{c.selected}</p>
                 <h3 className="rc-insp-title" data-testid="inspector-name">{subName(selected.id)}</h3>
                 <dl className="rc-facts">
                   <div><dt>{c.whatItIs}</dt><dd>{SUB_AREA_LINE[selected.id]?.[lang] ?? ""}</dd></div>
@@ -140,11 +117,11 @@ export default function AreaLandscape({ domain, leaves, sub, onSelect, onShowRec
                 <div className="rc-insp-actions">
                   {selected.count > 0 && (
                     <button type="button" className="rc-btn primary" onClick={onShowRecords} data-testid="inspector-show">
-                      {c.showRecords(subName(selected.id))}<Icon name="expand_more" size={18} aria-hidden />
+                      {c.showRecords(subName(selected.id))}
                     </button>
                   )}
                   <button type="button" className="rc-btn" onClick={ask} data-testid="inspector-ask">
-                    <Icon name="chat_bubble" size={18} aria-hidden />{c.ask(subName(selected.id))}
+                    {c.ask(subName(selected.id))}
                   </button>
                 </div>
                 <div className="rc-insp-reads">
@@ -164,7 +141,6 @@ export default function AreaLandscape({ domain, leaves, sub, onSelect, onShowRec
               </>
             ) : (
               <>
-                <p className="rc-eyebrow">{c.selected}</p>
                 <p className="rc-insp-empty">{c.pick}</p>
                 <p className="rc-muted">{c.lead(areaName)}</p>
                 {reads && reads.area.length > 0 && (

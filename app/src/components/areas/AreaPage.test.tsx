@@ -55,6 +55,9 @@ import { verdictTextTokens } from "../../../scripts/capture/verdict-tokens.mjs";
 const render = () => renderToStaticMarkup(<AreaPage />);
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/g, " ");
 
+/** The count an area pill prints (0 when it prints none). */
+const pill = (html: string, d: string) => Number(html.match(new RegExp(`data-testid="area-tab-${d}">[^<]*(?:<b class="ar-area-count">(\\d+)</b>)?`))?.[1] ?? 0);
+
 describe("H17 · My child › an area", () => {
   it("every area opens the same six lanes, in the same order, in both languages", () => {
     for (const lang of ["en", "he"] as const) for (const area of DOMAIN_IDS) {
@@ -135,40 +138,29 @@ describe("H17 · My child › an area", () => {
     expect(html).toContain("עוד לא נכתבו");
     state.dob = "2023-08-01";
   });
-  it("ANSWER-12 (CAP-Areas desk): a compact wheel sits above the area list with this area open, drawing the list's own counts; phone has none", () => {
+  it("desk: the eight areas are pills in registry order with their own counts, this one pressed; no wheel (painted home, 28 Dec 2026); phone has none", () => {
     // Invented record: three kept in Talking, one in Feelings, none elsewhere.
     const kept = (domain: "talking" | "feelings", i: number) => ({ id: `o${domain}${i}`, childId: "child-1", at: `2026-11-1${i}T10:00:00Z`, domains: [domain], shelf: areaShelves(domain)[0], kind: "moment", value: { type: "moment", behaviorType: "Moment" }, source: "parent_typed", origin: "behaviorLogs" });
     state.obs = [kept("talking", 1), kept("talking", 2), kept("talking", 3), kept("feelings", 4)];
     for (const lang of ["en", "he"] as const) {
       state.lang = lang; state.area = "feelings"; state.comp = "desk";
       const html = render();
-      const wheel = html.indexOf('data-testid="area-wheel"');
-      expect(wheel).toBeGreaterThan(-1);
-      expect(wheel).toBeLessThan(html.indexOf('class="ar-areas"'));
-      // One wedge and one small icon node per area, registry order; this area's wedge is the lit one.
-      expect([...html.matchAll(/data-wedge="([a-z]+)"/g)].map((m) => m[1])).toEqual([...DOMAIN_IDS]);
-      expect(DOMAIN_IDS.every((d) => html.includes(`data-testid="area-wheel-node-${d}"`))).toBe(true);
-      expect([...html.matchAll(/data-wedge="[a-z]+"[^>]*data-open="true"/g)]).toHaveLength(1);
-      expect(html).toMatch(/data-wedge="feelings"[^>]*data-open="true"/);
-      // The wheel and the list say the same number for every area.
-      for (const d of DOMAIN_IDS) {
-        const wedge = html.match(new RegExp(`data-wedge="${d}" data-count="(\\d+)"`));
-        const list = html.match(new RegExp(`data-testid="area-tab-${d}"[\\s\\S]*?(?:ar-area-count" aria-hidden="true">(\\d+)<|ar-area-none)`));
-        expect(Number(wedge?.[1]), `${lang} ${d}`).toBe(Number(list?.[1] ?? 0));
-      }
-      expect(html).toMatch(/data-testid="area-wheel-pill"[^>]*>[^<]*·<span class="arbor-num">1<\/span>/);
-      // The wheel is the pointer's shortcut: the list stays the one keyboard and screen-reader control.
-      expect(html).toMatch(/class="ar-wheel-in" aria-hidden="true"/);
+      expect([...html.matchAll(/data-testid="area-tab-([a-z]+)"/g)].map((m) => m[1])).toEqual([...DOMAIN_IDS]);
+      expect([...html.matchAll(/<button[^>]*aria-pressed="true"[^>]*data-testid="area-tab-([a-z]+)"/g)].map((m) => m[1])).toEqual(["feelings"]);
+      expect(pill(html, "talking")).toBe(3);
+      expect(pill(html, "feelings")).toBe(1);
+      expect(pill(html, "hands")).toBe(0);
+      // An empty area says so in its spoken name, never as a zero.
+      expect(html).toMatch(new RegExp(`aria-label="[^"]*, ${lang === "he" ? "עוד" : "nothing yet"}[^"]*"[^>]*data-testid="area-tab-hands"`));
+      expect(html).not.toContain("area-wheel");
       expect(verdictTextTokens([text(html)])).toBe(0);
     }
-    state.lang = "en"; state.area = "hands";
-    expect(render()).toMatch(/data-testid="area-wheel-pill"[^>]*>[^<]*nothing yet/);
     state.comp = "phone";
-    expect(render()).not.toContain('data-testid="area-wheel"');
+    expect(render()).not.toContain('data-testid="area-tab-');
     state.comp = "desk"; state.lang = "en"; state.area = "talking"; state.obs = [];
   });
 
-  it("S5C2-01: the wheel, the list and the head count show the Portrait's own count per area (one filing, no third number)", async () => {
+  it("S5C2-01: the pills and the head count show the Portrait's own count per area (one filing, no third number)", async () => {
     const { portraitLeaves, keptByArea } = await import("../companion/portrait/portraitRings");
     const kept = (domain: "talking" | "feelings", i: number, over: Record<string, unknown> = {}) => ({ id: `o${domain}${i}`, childId: "child-1", at: `2026-11-1${i}T10:00:00Z`, domains: [domain], shelf: areaShelves(domain)[0], kind: "moment", value: { type: "moment", behaviorType: "Moment" }, source: "parent_typed", origin: "behaviorLogs", ...over });
     // Invented: two words, a moment with no shelf (still Talking on the Portrait), a child's own practice (never counted).
@@ -179,8 +171,7 @@ describe("H17 · My child › an area", () => {
       state.lang = lang; state.area = "talking"; state.comp = "desk";
       const html = render();
       for (const d of DOMAIN_IDS) {
-        const wedge = html.match(new RegExp(`data-wedge="${d}" data-count="(\\d+)"`));
-        expect(Number(wedge?.[1]), `${lang} ${d}`).toBe(portrait[d]);
+        expect(pill(html, d), `${lang} ${d}`).toBe(portrait[d]);
       }
       expect(html).toMatch(/data-testid="area-count"[\s\S]*?ar-count-n">3</);
     }
