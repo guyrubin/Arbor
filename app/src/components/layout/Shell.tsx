@@ -42,7 +42,7 @@ import PaywallModal from "../billing/PaywallModal";
 import HardMomentNowSheet from "../behaviors/HardMomentNowSheet";
 import QuickLogModal from "../overview/QuickLogModal";
 import { useBillingReturn } from "../../hooks/useBillingReturn";
-import { PLAIN_PAPER, paintStatusBar, selectionHaptic } from "../../lib/native";
+import { paintStatusBar, selectionHaptic } from "../../lib/native";
 // AP-048: Kid Mode overlay + context provider
 import { KidModeProvider } from "../kidmode/KidModeContext";
 import KidModeOverlay from "../kidmode/KidModeOverlay";
@@ -324,7 +324,7 @@ export default function Shell() {
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    void paintStatusBar(kidLocked ? PLAIN_PAPER : getComputedStyle(root).getPropertyValue("--wall").trim(), !kidLocked && ground.startsWith("now"));
+    void paintStatusBar(kidLocked ? null : getComputedStyle(root).getPropertyValue("--wall").trim(), !kidLocked && ground.startsWith("now"));
   }, [ground, kidLocked]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
