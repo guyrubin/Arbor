@@ -44,7 +44,7 @@ describe("words parents use are readable instructions, not decorative quotations
     expect(css).not.toMatch(/\.answer-say__words \{[^}]*font-family: var\(--font-sans\)/);
     const bubble = /\.answer-say__bubble \{([^}]+)\}/.exec(css)?.[1] ?? "";
     expect(bubble).toMatch(/border-end-start-radius: 6px/);
-    expect(bubble).toMatch(/background: var\(--arbor-a-say-w\)/);
+    expect(bubble).toMatch(/background: var\(--paint-butter\)/); // painted home, 28 Dec 2026
     const html = renderToStaticMarkup(React.createElement(SayThis, { text: "איזה ספר נקרא יחד?", lang: "he", title: "אפשר להגיד", copyLabel: "העתקה", copiedLabel: "הועתק", presentation: "bubble" }));
     expect(html).toContain('data-presentation="bubble"');
     expect(html).toContain('class="answer-say__words" dir="auto"');
