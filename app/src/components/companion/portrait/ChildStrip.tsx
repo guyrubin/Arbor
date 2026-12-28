@@ -15,7 +15,7 @@ export default function ChildStrip({ title, titleId, children, className = "", .
 } & Omit<React.HTMLAttributes<HTMLElement>, "title" | "children">) {
   return (
     <PlaceScene scene="child" size="strip" className={`child-strip ${className}`.trim()} {...rest}>
-      <h1 className="display-title" id={titleId} dir="auto">{title}</h1>
+      <h1 className="display-title" id={titleId}>{title}</h1>
       {children}
     </PlaceScene>
   );

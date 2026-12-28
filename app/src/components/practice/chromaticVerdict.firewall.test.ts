@@ -327,7 +327,7 @@ describe("clinical firewall — #/journal shelf washes are identity, never a sta
     expect(washVerdicts(read("ShelfGrid.tsx"))).toEqual([]);
     expect(washVerdicts(read("ShelfPage.tsx"))).toEqual([]);
     expect(read("ShelfGrid.tsx")).toContain("style={shelfTileStyle(def.id)}");
-    expect(read("ShelfPage.tsx")).toContain("const tone = shelfTone(shelf);");
+    expect(read("ShelfPage.tsx")).not.toContain("shelfTone"); // painted home, 28 Dec 2026: the page wears no tone
   });
   it("the wash tokens are the shelves' fixed tints — never a state/verdict token (danger, success, warning)", () => {
     const glyph = readFileSync(path.join(componentsRoot, "ui", "ShelfGlyph.tsx"), "utf8");

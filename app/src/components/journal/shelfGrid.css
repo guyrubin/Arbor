@@ -1,18 +1,72 @@
-/* 25 Dec · Moments by shelf: the family's newest words lap over the scene, then nine
-   illustrated shelves. The form names the shelf, never what it holds. Tokens only. */
-.jg-latest { display: flex; align-items: center; gap: 14px; inline-size: 100%; padding: 14px 16px; border-radius: var(--r-tile, 22px); background: var(--arbor-paper-elevated); box-shadow: var(--arbor-shadow-card); }
-.jg-latest-b { display: flex; flex: 1; flex-direction: column; gap: 6px; min-inline-size: 0; }
-.jg-latest-art { flex: none; inline-size: 64px; block-size: 64px; object-fit: contain; }
-/* The master has clear air around the form, so the picture may reach past its cell. */
-.jg-tile-art { flex: none; inline-size: 56px; block-size: 56px; max-inline-size: none; object-fit: contain; transform: scale(1.18); }
-@media (min-width: 640px) {
-  .jg-tile-art { inline-size: 88px; block-size: 88px; }
-  .jg-latest { padding: 14px 24px; gap: 20px; }
-  .jg-latest-art { inline-size: 80px; block-size: 80px; }
+/* Moments by shelf and one shelf's page, painted home (28 Dec 2026): the family's words large, nine
+   equal painted shelves, one white card of rows. A tile's block names the shelf, never what it
+   holds. Tokens and logical properties only. */
+.jg-page { display: flex; flex-direction: column; gap: 32px; inline-size: 100%; min-inline-size: 0; }
+.jg-head { display: flex; flex-direction: column; min-inline-size: 0; }
+.jg-page :is(button, a):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.jg-page :is(.jg-latest, .jg-tile, .jg-door, .jg-row, .jg-back, .jg-go) { border: 0; cursor: pointer; text-align: start; color: var(--arbor-ink); }
+.jg-page :is(h2, h3).jg-h { margin: 0 0 14px; font: 700 1.5rem/1.15 var(--font-display) !important; letter-spacing: -.02em; color: var(--arbor-ink); }
+.jg-quiet, .jg-latest-by, .jg-lede, .jg-count, .jg-tile-count, .jg-tile-date, .jg-door-s { color: var(--arbor-ink-soft); }
+.jg-quiet, .jg-lede, .jg-count { margin: 0; font-size: var(--t-base); line-height: 1.5; }
+
+/* the family's newest words */
+.jg-latest { display: flex; flex-direction: column; gap: 8px; inline-size: 100%; padding: 0; background: none; }
+.jg-latest-q { font: 700 clamp(1.75rem, 1.1rem + 2.4vw, 2.75rem)/1.12 var(--font-display); letter-spacing: -.025em; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+
+/* the nine shelves */
+.jg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.jg-tile { display: flex; flex-direction: column; min-inline-size: 0; padding: 0; overflow: hidden; border-radius: var(--r-xl); }
+.jg-tile-art { display: block; flex: none; inline-size: 100%; block-size: auto; aspect-ratio: 16 / 11; object-fit: cover; }
+.jg-tile-b { display: flex; flex: 1; flex-direction: column; gap: 4px; inline-size: 100%; padding: 14px 16px 16px; }
+.jg-tile-name { font: 700 1.125rem/1.2 var(--font-display); letter-spacing: -.01em; }
+.jg-tile-count, .jg-tile-date, .jg-door-s { font-size: var(--t-sm); line-height: 1.4; }
+.jg-tile-next { display: flex; flex-direction: column; gap: 2px; margin-block-start: 6px; font-size: var(--t-base); line-height: 1.4; }
+.jg-tile-q { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.jg-lede { margin-block: 14px 24px; }
+
+/* rows of one white card */
+.jg-doors, .jg-card { border-radius: var(--r-xl); background: var(--arbor-paper-elevated); }
+.jg-doors { overflow: hidden; }
+.jg-door, .jg-row { display: flex; align-items: center; gap: 14px; inline-size: 100%; background: none; text-align: start; }
+.jg-door { padding: 14px 20px; }
+.jg-door + .jg-door { border-block-start: 1px solid var(--arbor-rule); }
+.jg-door-b, .jg-row-b { display: flex; flex: 1; flex-direction: column; gap: 4px; min-inline-size: 0; }
+.jg-door-t { font: 700 1.125rem/1.3 var(--font-display); }
+.jg-page .msr { flex: none; color: var(--arbor-muted); }
+
+/* one shelf: Back and the count on one line */
+.jg-head:has(.jg-back) { flex-flow: row wrap; align-items: center; justify-content: space-between; }
+.jg-head:has(.jg-back) > :is(.place-scene, .jg-empty) { flex: 1 0 100%; }
+.jg-back { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 0; background: none; font: 600 var(--t-base)/1.2 var(--font-sans); }
+.jg-empty { margin: 8px 0 0; max-inline-size: 60ch; font-size: var(--t-base); line-height: 1.5; color: var(--arbor-ink-soft); }
+.jg-two { display: grid; gap: 32px; min-inline-size: 0; }
+.jg-now { display: flex; flex-direction: column; gap: 16px; min-inline-size: 0; }
+.jg-card { padding: 24px 20px; }
+.jg-page .jg-prac-h { margin: 0 0 4px; font: 700 1.5rem/1.2 var(--font-display) !important; letter-spacing: -.02em; }
+.jg-page .jg-now-h { font: 400 var(--t-base)/1.4 var(--font-sans) !important; }
+.jg-say { margin: 16px 0 8px; font: 500 1.25rem/1.4 var(--font-display); color: var(--arbor-ink); }
+.jg-page .jg-go { display: inline-flex; align-items: center; min-block-size: 52px; margin-block-start: 16px; padding-inline: 26px; border-radius: 999px; background: var(--arbor-clay); color: var(--arbor-on-accent); font: 700 var(--t-base)/1 var(--font-sans); }
+.jg-done { display: inline-flex; align-items: center; gap: 8px; margin: 12px 0 0; font-weight: 700; }
+.jg-hearing { padding-block: 18px 0; margin-block-start: 8px; }
+.jg-card > .jg-hearing:first-child { padding-block-start: 0; margin: 0; }
+.jg-list { padding: 4px 20px 12px; }
+.jg-row { padding: 14px 0; }
+.jg-day { border-block-start: 1px solid var(--arbor-rule); padding-block-start: 16px; }
+.jg-page .jg-day-h { margin: 0; font: 600 var(--t-base)/1.4 var(--font-sans) !important; color: var(--arbor-muted); }
+.jg-words { font: 700 1.375rem/1.25 var(--font-display); letter-spacing: -.015em; text-wrap: pretty; }
+.jg-empty-art { margin: 20px 0 0; overflow: hidden; border-radius: var(--r-xl); }
+.jg-empty-art img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 16 / 10; object-fit: cover; }
+
+@media (max-width: 1023.98px) {
+  .jg-tile.wide { grid-column: span 2; }
+  .jg-tile.wide .jg-tile-art { aspect-ratio: 5 / 2; }
 }
-.jg-shelves-head { display: grid; gap: 2px; margin-block-end: 12px; }
-.jg-shelves-head p { margin: 0; }
-@media (max-width: 400px) {
-  .jg-latest { gap: 10px; padding: 14px 12px; }
-  .jg-latest-art { inline-size: 56px; block-size: 56px; }
+@media (min-width: 1024px) {
+  .jg-page { gap: 44px; }
+  .jg-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .jg-tile-b { padding: 18px 22px 22px; }
+  .jg-tile-name { font-size: 1.375rem; }
+  .jg-two { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px; align-items: start; }
+  .jg-card { padding: 28px 32px; }
+  .jg-list { padding: 8px 32px 16px; }
 }

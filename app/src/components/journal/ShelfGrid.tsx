@@ -4,7 +4,7 @@ import { useLanguage } from "../../context/LanguageContext";
 import { SHELVES, shelfLabel, type ShelfId } from "../../lib/shelves/registry";
 import { shelfTone } from "../ui/ShelfGlyph";
 import { SHELF_ART } from "../../lib/parentArt";
-import PlaceScene from "../scene/PlaceScene";
+import ChildStrip from "../companion/portrait/ChildStrip";
 import "./shelfGrid.css";
 
 /** The tile's count line: "{n} noticed", or the one-thing-to-try line for 0 — never "0", never "empty". */
@@ -81,40 +81,26 @@ function VerbLine({ line, verb }: { line: string; verb: string }) {
   );
 }
 
-/** B-DESIGN-04: the tile box — 44 px targets everywhere, ≥ 88 px tall, padding
- *  12. P7-DESIGN fix r1 (journal P1-1): below sm every tile is ONE height,
- *  116 px — its content is bounded (name <= 2 lines, count 1 line, detail 1
- *  line; ShelfGrid.test line model on the demo seed, EN + HE), so min-h IS the
- *  height and the rows are equal; from sm the old 96 floor. The detail line
- *  sits at the tile's foot (mt-auto), aligned across a row. */
-const TILE = "flex w-full min-h-[116px] sm:min-h-[96px] flex-col items-start gap-2 p-3 text-start transition active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1";
-
 /** B-DESIGN-04 (P7-DESIGN [B] element 2, framer ruling 7 Oct): a tile sits on
- *  its SHELF's fixed-strength wash (the -wash token; hands = the paper well)
- *  with a ring in the shelf's -ink. The tone is read from the shelf id ALONE —
+ *  its SHELF's fixed-strength wash (the -wash token; hands = the paper well).
+ *  Painted home, 28 Dec 2026: flat, with no ring and no shadow. The tone is read from the shelf id ALONE —
  *  never from the count, the words or an answer — so a wash names the shelf
  *  and never grades the child (chromaticVerdict.firewall pins it). */
 export function shelfTileStyle(shelf: ShelfId): React.CSSProperties {
   const tone = shelfTone(shelf);
   return {
     background: tone.wash,
-    borderRadius: "var(--r-lg)",
-    boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${tone.ink} 9%, transparent), 0 1px 2px color-mix(in srgb, var(--arbor-ink) 4%, transparent)`,
   };
 }
 
 /**
- * B-LOOP-11 → B-DESIGN-04 — the journal is nine shelves, not a list. Design of
- * record: the 7 Oct design direction's A+B blend, private product tree (frames
- * 02 and 05). The header (eyebrow, display H1, one honest lede, the family's
- * newest line as the screen's ONE warm accent — editorial --t-say on the 2 px
- * ink rule — and the flip to the professional view as an underlined sapphire
- * text control) and the grid: equal tiles in registry order (two columns at
- * 375, three at lg), each on its shelf's fixed wash with the shelf's own
- * Living Form (lib/parentArt SHELF_ART), the shelf name in the display face, ONE count line
- * and ONE verb-led detail line on the shelf's hairline; Family is a wide row
- * below lg; "Everything by date" is the dashed door to the full day-grouped
- * thread.
+ * B-LOOP-11 — the journal is nine shelves, not a list. Painted home (28 Dec
+ * 2026): the rug on the wall, the family's newest words large on the sheet,
+ * then nine equal shelves in registry order (two columns on a phone, three on
+ * a desk). Each is its shelf's own painting edge to edge over a flat block of
+ * the shelf's fixed wash, with the name, ONE count line and ONE line of the
+ * family's words, the next thing to notice or a thing to try. Family is a wide
+ * row on a phone; "Everything by date" is the door to the full dated thread.
  *
  * FIREWALL: every tile is drawn the same way whatever its count; the wash is
  * the shelf's identity, never a state; the order is the registry's `order`,
@@ -122,50 +108,28 @@ export function shelfTileStyle(shelf: ShelfId): React.CSSProperties {
  * never "0", "empty", a colour or a comparison.
  */
 export default function ShelfGrid({ childName, counts, onOpenShelf, onOpenPro, onOpenAll, primaryMoveProps, latest = null, tileWords = {}, tileTry = {}, tileNotice = {}, captureDock, plansSection }: ShelfGridProps) {
-  const { t, uiLang } = useLanguage();
+  const { t } = useLanguage();
   const ordered = [...SHELVES].sort((a, b) => a.order - b.order);
   return (
-    <div className="mx-auto flex w-full min-w-0 flex-col gap-4">
-      <header data-module="journal-shelves-header" className="min-w-0">
-        <PlaceScene scene="child" lap={!!latest} className="jg-scene">
-          <h1 className="display-title">{t("elev.shelfJournal.h1", { name: childName })}</h1>
-        </PlaceScene>
+    <div className="jg-page">
+      <header data-module="journal-shelves-header" className="jg-head">
+        <ChildStrip title={t("elev.shelfJournal.h1", { name: childName })} />
         {latest && (
-          <button
-            type="button"
-            data-testid="journal-latest-words"
-            onClick={() => onOpenShelf(latest.shelf)}
-            className="jg-latest place-scene-lap min-h-11 text-start focus:outline-none focus-visible:ring-2"
-          >
-            <img className="jg-latest-art" src={SHELF_ART[latest.shelf].src} srcSet={SHELF_ART[latest.shelf].srcSet} width={SHELF_ART[latest.shelf].width} height={SHELF_ART[latest.shelf].height} alt="" decoding="async" />
-            <span className="jg-latest-b">
-            {/* The screen's ONE warm accent (B-DESIGN-04): the family's words,
-                editorial, on the 2 px ink rule; shelf + day on their own line. */}
-            {/* P7-DESIGN fix r1: no `block` beside a clamp — the built CSS orders
-                .block after .line-clamp-*, which cancelled the clamp. */}
-            <span dir="auto" data-testid="journal-latest-quote" className="w-full arbor-accent-rule arbor-type-say line-clamp-2" style={{ color: "var(--arbor-ink)" }}>
-              {t("elev.loop.ms.quoted", { text: latest.text })}
-            </span>
-            <span className="block ps-4 t-sm" style={{ color: "var(--arbor-muted)" }}>
-              <bdi>{shelfLabel(latest.shelf, t)}</bdi> · <bdi>{latest.day}</bdi>
-            </span>
-            </span>
+          <button type="button" data-testid="journal-latest-words" onClick={() => onOpenShelf(latest.shelf)} className="jg-latest min-h-11">
+            <span dir="auto" data-testid="journal-latest-quote" className="jg-latest-q">{t("elev.loop.ms.quoted", { text: latest.text })}</span>
+            <span className="jg-latest-by"><bdi>{shelfLabel(latest.shelf, t)}</bdi> · <bdi>{latest.day}</bdi></span>
           </button>
         )}
       </header>
 
       <section data-module="journal-shelves" aria-label={t("elev.shelfJournal.gridAria", { name: childName })} className="min-w-0">
-        <div className="jg-shelves-head">
-          <p className="t-base font-semibold" style={{ color: "var(--arbor-ink)" }}>{t("elev.shelfJournal.eyebrow")}</p>
-          <p className="t-sm" style={{ color: "var(--arbor-muted)" }}>{t("elev.shelfJournal.lede")}</p>
-        </div>
-        <div data-testid="shelf-grid" className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <h2 className="jg-h">{t("elev.shelfJournal.eyebrow")}</h2>
+        <div data-testid="shelf-grid" className="jg-grid">
           {ordered.map((def, i) => {
             const n = counts[def.id] ?? 0;
             const next = tileNext(n, tileWords[def.id], tileNotice[def.id], tileTry[def.id]);
             const line = n <= 0 && next ? { key: "elev.shelfJournal.nothingYetShort", vars: undefined } : shelfCountKey(n);
             const family = def.id === "family";
-            const tone = shelfTone(def.id);
             return (
               <button
                 key={def.id}
@@ -174,73 +138,51 @@ export default function ShelfGrid({ childName, counts, onOpenShelf, onOpenPro, o
                 data-shelf={def.id}
                 {...(i === 0 ? primaryMoveProps ?? {} : {})}
                 onClick={() => onOpenShelf(def.id)}
-                className={`${TILE}${family ? " col-span-2 lg:col-span-1" : ""}`}
+                className={family ? "jg-tile wide" : "jg-tile"}
                 style={shelfTileStyle(def.id)}
               >
-                <span className="flex w-full min-w-0 items-center gap-1.5 sm:gap-3">
-                  <img data-testid="shelf-tile-art" className="jg-tile-art" src={SHELF_ART[def.id].src} srcSet={SHELF_ART[def.id].srcSet} width={SHELF_ART[def.id].width} height={SHELF_ART[def.id].height} alt="" loading="lazy" decoding="async" />
-                  <span className="min-w-0 flex-1">
-                    <span data-testid="shelf-tile-name" className="t-tile-name font-semibold leading-tight line-clamp-2" style={{ color: "var(--arbor-ink)", fontFamily: "var(--font-display)" }}>{shelfLabel(def.id, t)}</span>
-                    <span data-testid="shelf-tile-count" className={`arbor-num mt-0.5 t-sm leading-snug ${family ? "line-clamp-2" : "block truncate"}`} style={{ color: "var(--arbor-muted)" }}>
-                      {family ? `${t("elev.shelfJournal.family.sub", { name: childName })} · ` : ""}
-                      {t(line.key, line.vars)}
+                <img data-testid="shelf-tile-art" className="jg-tile-art" src={SHELF_ART[def.id].src} srcSet={SHELF_ART[def.id].srcSet} sizes="(min-width: 1024px) 400px, 50vw" width={SHELF_ART[def.id].width} height={SHELF_ART[def.id].height} alt="" loading="lazy" decoding="async" />
+                <span className="jg-tile-b">
+                  <span data-testid="shelf-tile-name" className="jg-tile-name">{shelfLabel(def.id, t)}</span>
+                  <span data-testid="shelf-tile-count" className="jg-tile-count arbor-num">
+                    {family ? `${t("elev.shelfJournal.family.sub", { name: childName })} · ` : ""}
+                    {t(line.key, line.vars)}
+                  </span>
+                  {/* ONE second line per tile, two rows at most: the family's words, else the
+                      next thing to notice, else a thing to try, its verb first in ink. */}
+                  {next && (
+                    <span data-testid="shelf-tile-next" data-next={next.kind} title={next.kind === "words" ? next.text : undefined} className="jg-tile-next">
+                      {next.kind === "words" ? (
+                        <><span dir="auto" data-testid="shelf-tile-quote" className="jg-tile-q">{t("elev.loop.ms.quoted", { text: next.text })}</span><span data-testid="shelf-tile-date" className="jg-tile-date"><bdi>{next.date}</bdi></span></>
+                      ) : (
+                        <span className="jg-tile-q"><VerbLine line={t(next.kind === "notice" ? "elev.shelfJournal.nextNotice" : "elev.shelfJournal.tryLine", { title: next.title })} verb={t(next.kind === "notice" ? "elev.shelfJournal.nextNoticeVerb" : "elev.shelfJournal.tryVerb")} /></span>
+                      )}
                     </span>
-                  </span>
+                  )}
                 </span>
-                {/* B-LOOP-NEW-1c (1) → c2 r2 (B-LOOP-NEW-2c): ONE second line per
-                    tile — the family's words (editorial), else the next thing to
-                    notice, else the practice, verb first in ink. Each tile reads
-                    only its own shelf. One line at 375 (journal design P2-2). */}
-                {/* P7-DESIGN fix r1 (journal P1-1): ONE line at 375 — the clamp
-                    without `block` (which cancelled it in the built CSS); the words
-                    line is a truncating quote + a date that cannot wrap, so the
-                    "·" never strands. font-normal so the verb's 600 leads (P2-19). */}
-                {next && (
-                  <span
-                    data-testid="shelf-tile-next"
-                    data-next={next.kind}
-                    title={next.kind === "words" ? next.text : undefined}
-                    className={`mt-auto w-full min-w-0 pt-2 t-sm font-normal leading-snug ${next.kind === "words" ? "flex items-baseline gap-1" : "line-clamp-1 sm:line-clamp-2"}`}
-                    style={{ color: "var(--arbor-ink-soft)", borderTop: `1px solid color-mix(in srgb, ${tone.ink} 10%, transparent)` }}
-                  >
-                    {next.kind === "words" ? (
-                      <><span dir="auto" data-testid="shelf-tile-quote" className="min-w-0 truncate" style={{ fontFamily: "var(--font-editorial)", color: "var(--arbor-ink)", fontSize: uiLang === "he" ? undefined : "var(--t-base)" }}>{t("elev.loop.ms.quoted", { text: next.text })}</span><span data-testid="shelf-tile-date" className="flex-none whitespace-nowrap">{"· "}<bdi>{next.date}</bdi></span></>
-                    ) : (
-                      <VerbLine line={t(next.kind === "notice" ? "elev.shelfJournal.nextNotice" : "elev.shelfJournal.tryLine", { title: next.title })} verb={t(next.kind === "notice" ? "elev.shelfJournal.nextNoticeVerb" : "elev.shelfJournal.tryVerb")} />
-                    )}
-                  </span>
-                )}
               </button>
             );
           })}
+        </div>
+        <p className="jg-lede">{t("elev.shelfJournal.lede")}</p>
+        <div className="jg-doors">
           <button
             type="button"
             data-testid="shelf-all-by-date"
             onClick={onOpenAll}
-            className="col-span-2 flex min-h-16 w-full items-center gap-3 px-3 py-2.5 text-start transition active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 lg:col-span-3"
-            style={{ background: "transparent", border: "1px dashed var(--arbor-rule-strong)", borderRadius: "var(--r-lg)" }}
+            className="jg-door min-h-16"
           >
-            <span aria-hidden="true" className="inline-grid flex-none place-items-center" style={{ width: 36, height: 36, borderRadius: "var(--r)", background: "var(--arbor-paper-deep)" }}>
-              <Icon name="calendar_month" size={19} fill={1} weight={400} style={{ gridArea: "1 / 1", color: "color-mix(in srgb, var(--arbor-clay) 30%, transparent)" }} />
-              <Icon name="calendar_month" size={19} fill={0} weight={500} style={{ gridArea: "1 / 1", color: "var(--arbor-ink)" }} />
+            <span className="jg-door-b">
+              <span className="jg-door-t">{t("elev.shelfJournal.all")}</span>
+              <span className="jg-door-s">{t("elev.shelfJournal.all.sub")}</span>
             </span>
-            <span className="min-w-0 flex-1">
-              <span className="block t-base font-bold leading-snug" style={{ color: "var(--arbor-ink)" }}>{t("elev.shelfJournal.all")}</span>
-              <span className="mt-0.5 block t-sm leading-snug" style={{ color: "var(--arbor-muted)" }}>{t("elev.shelfJournal.all.sub")}</span>
-            </span>
-            <Icon name="chevron_right" size={18} aria-hidden className="rtl:-scale-x-100" style={{ color: "var(--arbor-muted)" }} />
+            <Icon name="chevron_right" size={22} aria-hidden className="rtl:-scale-x-100" />
+          </button>
+          <button type="button" data-testid="journal-flip-pro" onClick={onOpenPro} className="jg-door min-h-11">
+            <span className="jg-door-b"><span className="jg-door-t">{t("elev.shelfJournal.flip")}</span></span>
+            <Icon name="chevron_right" size={22} aria-hidden className="rtl:-scale-x-100" />
           </button>
         </div>
-        <button
-          type="button"
-          data-testid="journal-flip-pro"
-          onClick={onOpenPro}
-          className="mt-1 inline-flex min-h-11 items-center gap-1.5 t-sm font-bold underline underline-offset-4 focus:outline-none focus-visible:ring-2"
-          style={{ color: "var(--arbor-clay)" }}
-        >
-          <Icon name="swap_horiz" size={16} aria-hidden />
-          {t("elev.shelfJournal.flip")}
-        </button>
       </section>
       {captureDock && (
         <section data-module="journal-capture" aria-label={t("elev.shelfJournal.captureAria", { name: childName })} className="min-w-0">

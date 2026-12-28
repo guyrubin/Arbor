@@ -130,8 +130,10 @@ describe("touch floor · the sub-44 shapes stay out of these files", () => {
 describe("B-DESIGN-04 · the journal keeps its 44 px floors after the blend", () => {
   const grid = read("components/journal/ShelfGrid.tsx");
   const page = read("components/journal/ShelfPage.tsx");
-  it("the tile is min-h-[96px]; the door min-h-16; the latest line and the flip min-h-11", () => {
-    expect(grid).toMatch(/const TILE = "[^"]*\bmin-h-\[96px\]/);
+  it("the tile is a painting; the door min-h-16; the latest line and the flip min-h-11", () => {
+    // Painted home, 28 Dec 2026: a tile is a full-width painting over its words, far past the floor.
+    expect(grid).toContain('className={family ? "jg-tile wide" : "jg-tile"}');
+    expect(read("components/journal/shelfGrid.css")).toMatch(/\.jg-tile-art \{[^}]*inline-size: 100%;[^}]*aspect-ratio: 16 \/ 11;/);
     expect(grid).toMatch(/data-testid="shelf-all-by-date"[\s\S]{0,120}?className="[^"]*\bmin-h-16\b/);
     expect(grid).toMatch(/data-testid="journal-latest-words"[\s\S]{0,120}?className="[^"]*\bmin-h-11\b/);
     expect(grid).toMatch(/data-testid="journal-flip-pro"[\s\S]{0,120}?className="[^"]*\bmin-h-11\b/);

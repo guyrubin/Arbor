@@ -49,6 +49,8 @@ const text = (html: string) => decode(html.replace(/<[^>]+>/g, " ")).replace(/\s
 const tiles = (html: string) => [...html.matchAll(/<button[^>]*data-testid="shelf-tile"[^>]*data-shelf="([a-z]+)"[^>]*>/g)];
 const REGISTRY_ORDER = [...SHELVES].sort((a, b) => a.order - b.order).map((s) => s.id);
 
+const CSS = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "shelfGrid.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+
 describe("ShelfGrid — nine tiles, registry order, counts never verdicts", () => {
   it("nine tiles in registry order regardless of counts", () => {
     const rising = render(Object.fromEntries(REGISTRY_ORDER.map((id, i) => [id, i])) as Partial<Record<ShelfId, number>>);
@@ -92,9 +94,11 @@ describe("ShelfGrid — nine tiles, registry order, counts never verdicts", () =
     expect(tiles(a).map((m) => /data-primary-move=/.test(m[0]))).toEqual(tiles(b).map((m) => /data-primary-move=/.test(m[0])));
   });
 
-  it("tiles are ≥ 88 px tall (116 below sm, min-h 96 from sm) and every control is a 44 px target", () => {
+  it("every tile is a painting over its words (well past 44 px) and every control is a 44 px target", () => {
     const html = render({});
-    for (const m of tiles(html)) expect(m[0]).toMatch(/min-h-\[116px\] sm:min-h-\[96px\]/);
+    // Painted home, 28 Dec 2026: the tile's height is its painting's (half a phone wide at 16:11) plus its words.
+    for (const m of tiles(html)) expect(m[0]).toMatch(/class="jg-tile(?: wide)?"/);
+    expect(CSS).toMatch(/\.jg-tile-art \{[^}]*inline-size: 100%;[^}]*aspect-ratio: 16 \/ 11; object-fit: cover;/);
     expect(html).toMatch(/data-testid="journal-flip-pro"[^>]*min-h-11|min-h-11[^>]*data-testid="journal-flip-pro"/);
     // B-DESIGN-04 (journal design P2-7): the door is a 44 px+ row (min-h-16), not a 96 px tile
     expect(html).toMatch(/<button[^>]*data-testid="shelf-all-by-date"[^>]*min-h-16/);
@@ -158,13 +162,15 @@ describe("ShelfGrid — the parent's words, what to try, and the capture dock", 
   };
 
   for (const lang of ["en", "he"] as const) {
-    it(`${lang}: the latest own entry sits in the header — verbatim, the ONE warm accent (ink rule, editorial --t-say), shelf in <bdi> + the day, a 44 px target`, () => {
+    it(`${lang}: the latest own entry sits in the header — verbatim, large in the display face, shelf in <bdi> + the day, a 44 px target`, () => {
       const html = full(lang);
       const header = html.slice(html.indexOf('data-module="journal-shelves-header"'), html.indexOf('data-module="journal-shelves"'));
       const btn = header.match(/<button[^>]*data-testid="journal-latest-words"[^>]*>/)![0];
       expect(btn).toMatch(/min-h-11/);
       expect(header).toContain("Sang the whole bath song on his own");
-      expect(header).toMatch(/data-testid="journal-latest-quote" class="w-full arbor-accent-rule arbor-type-say line-clamp-2" style="color:var\(--arbor-ink\)"/);
+      // Painted home, 28 Dec 2026: the words themselves are the accent, no ink rule beside them.
+      expect(header).toMatch(/data-testid="journal-latest-quote" class="jg-latest-q"/);
+      expect(CSS).toMatch(/\.jg-latest-q \{ font: 700 clamp\(1\.75rem[^}]*var\(--font-display\)/);
       expect(header).toContain(`<bdi>${translate(lang, "elev.shelves.words")}</bdi>`);
       // absent on first open — never a placeholder
       expect(full(lang, { latest: null })).not.toContain('data-testid="journal-latest-words"');
@@ -279,8 +285,7 @@ describe("ShelfGrid — one line per tile, the quote appears once (c2 r2)", () =
       expect(tileOf(html, "feelings")).toContain("Hugged his sister after the fight");
       // tile lines: t-sm sans in --arbor-ink-soft; tiles equal; no comparison words
       for (const m of html.matchAll(/<span data-testid="shelf-tile-next"[^>]*>/g)) {
-        expect(m[0]).toContain("t-sm");
-        expect(m[0]).toContain("color:var(--arbor-ink-soft)");
+        expect(m[0]).toContain('class="jg-tile-next"');
       }
       expect(loopFirewallHits(text(html))).toEqual([]);
       expect(text(html)).not.toMatch(/%|more than|fewer than|most|least|יותר מ|פחות מ/i);
@@ -301,16 +306,14 @@ describe("ShelfGrid — one line per tile, the quote appears once (c2 r2)", () =
    its 2-line clamp · p-3.5 (14). A row is as tall as its taller cell, and
    both cells clamp the same way, so the bound holds for the row. */
 describe("ShelfGrid — the stamped tile clears the capture dock at 375 (B-OCCL-04)", () => {
-  const FOLD_LIMIT = 640;
-  /* P7-DESIGN fix r1 (R3): the grid H1 moved from t-2xl (26.25 × 1.25 = 32.8) to
-     the hero step (34 × 1.08 = 36.7), counted at TWO lines (a generous bound:
-     "Dylan, shelf by shelf" may wrap at 375) = +40.6 on the measured tops; the
-     tile is the fixed 116 px of the fix (one height below sm). */
-  const HERO_DELTA = 2 * 34 * 1.08 - 26.25 * 1.25;
-  const GRID_TOP_375 = { en: 345 + HERO_DELTA, he: 321 + HERO_DELTA } as const;
-  const QUOTE_WRAP = 18 * 1.375;
-  const tileH = 116;
-  const bottom = (lang: "en" | "he") => Math.round(GRID_TOP_375[lang] + QUOTE_WRAP + tileH);
+  /* Painted home, 28 Dec 2026: the measured shape is the strip, the newest words (two lines), one
+     heading of two lines, then the first tile: its painting (half the phone at 16:11) and its words.
+     The limit is the top of the dock, the thing the stamp must clear. */
+  const FOLD_LIMIT = 749;
+  const GRID_TOP_375 = { en: 455, he: 430 } as const;
+  const TILE_W = (375 - 2 * 16 - 12) / 2;
+  const tileH = TILE_W * (11 / 16) + 14 + 22 + 4 + 18 + 10 + 2 * 21 + 2 + 18 + 16;
+  const bottom = (lang: "en" | "he") => Math.round(GRID_TOP_375[lang] + tileH);
 
   for (const lang of ["en", "he"] as const) {
     it(`${lang}: the stamp is the first tile (first control of the grid module), bottom ${bottom(lang)} ≤ ${FOLD_LIMIT}`, () => {
@@ -468,7 +471,7 @@ describe("B-DESIGN-04 · the shelf tiles", () => {
         // 25 Dec: the shelf's own Living Form, one per tile, decorative (alt="") and read from the shelf id alone.
         expect(tile.match(/<img /g), id).toHaveLength(1);
         expect(tile, id).toMatch(new RegExp(`<img data-testid="shelf-tile-art"[^>]*src="${SHELF_ART[id].src}"[^>]*alt=""`));
-        expect(tile, id).toMatch(/data-testid="shelf-tile-name"[^>]*font-family:var\(--font-display\)/);
+        expect(tile, id).toMatch(/data-testid="shelf-tile-name" class="jg-tile-name"/);
       }
       expect(h).not.toContain('data-testid="shelf-glyph"');
       expect(h).not.toMatch(/--gradient-cta|--arbor-gradient-primary/);
@@ -482,15 +485,14 @@ describe("B-DESIGN-04 · the shelf tiles", () => {
       expect(washOf(a, "sleep")).toBe("var(--arbor-domain-body-soft)");
       expect(washOf(a, "hands")).toBe("var(--arbor-domain-hands-soft)");
     });
-    it(`${lang}: the detail line leads with its verb in ink; the localized line renders whole; one line at 375`, () => {
+    it(`${lang}: the detail line leads with its verb in ink; the localized line renders whole`, () => {
       const h = html(lang, { words: 8, food: 3 });
       const sleep = tileOf(h, "sleep");
       expect(sleep).toMatch(new RegExp(`data-testid="shelf-tile-verb"[^>]*>${translate(lang, "elev.shelfJournal.tryVerb")}<`));
       expect(text(sleep)).toContain(translate(lang, "elev.shelfJournal.tryLine", { title: "Say the bedtime steps out loud" }));
       const food = tileOf(h, "food");
       expect(food).toMatch(new RegExp(`data-testid="shelf-tile-verb"[^>]*>${translate(lang, "elev.shelfJournal.nextNoticeVerb")}<`));
-      expect(h).toMatch(/data-testid="shelf-tile-next"[^>]*class="[^"]*\bline-clamp-1\b/);
-      expect(tileOf(h, "words")).toMatch(/data-testid="shelf-tile-quote"[^>]*font-family:var\(--font-editorial\)/);
+      expect(tileOf(h, "words")).toMatch(/data-testid="shelf-tile-quote" class="jg-tile-q"/);
     });
     it(`${lang}: each verb key is the exact prefix of its line (the split never drops a word)`, () => {
       expect(translate(lang, "elev.shelfJournal.tryLine", { title: "X" }).startsWith(translate(lang, "elev.shelfJournal.tryVerb"))).toBe(true);
@@ -500,37 +502,14 @@ describe("B-DESIGN-04 · the shelf tiles", () => {
 });
 
 
-/* P7-DESIGN fix r1 (journal product P1-1 + design P1-1, 8 Oct). The built CSS
-   orders `.block` AFTER `.line-clamp-*`, so `block` beside a clamp cancelled it
-   (tiles 139–160 px at 375, details on 2–3 rows, a stranded "·"). The guard:
-   (1) no element in the grid carries `block` together with `line-clamp-*`;
-   (2) the words line is a truncating quote + a date that cannot wrap;
-   (3) a line model of every 375 tile on the REAL demo seed (JournalShelves'
-   own cascade), EN + HE, the way PracticeCard.fold measures: the tile's
-   content stays under its 116 px floor, so every tile — every row — renders at
-   exactly that height, and the height is <= 124.
-   Widths: the 375 tile is (375 − 2 × 16 − 12) / 2 = 165.5 px; inside p-3 it is
-   141.5; beside the 44 px glyph + 10 px gap the name/count column is 87.5 px
-   (Family, two columns wide: 265). Advance per character is generous (display
-   0.55 em, body 0.5 em); words wrap whole. OWED to the rendered sweep: journal
-   375 EN + HE stampHeight (the Sleep tile) = 116 and equal rows. */
-describe("P7-DESIGN fix r1 · the 375 tile is one height (<= 124 px), its detail one line", () => {
+/* P7-DESIGN fix r1, re-pinned for the painted home (28 Dec 2026). The tiles used to be small cards of
+   one 116 px height with a cut-off quote. They are now a painting over the words: every painting has one
+   shape, the grid stretches a row's two tiles to one height, and a quote gets two rows before it is cut.
+   Still pinned on the REAL demo seed (JournalShelves' own cascade), EN + HE: the name and the count are
+   never cut, each tile has at most one detail line, the date stands on its own row and cannot strand a
+   separator, and one quote pair per locale. */
+describe("the shelf tile · one painting shape, nothing cut but a long quote", () => {
   const NOW = new Date("2026-10-07T09:00:00Z");
-  const TILE_375 = 116;
-  const COL = 87.5;
-  const FAMILY_COL = 265;
-  const T_BASE = 14.0625, T_SM = 12.1875;
-  /** Lines a text takes at `width`, wrapping whole words. */
-  const wrap = (txt: string, px: number, width: number, em: number) => {
-    const adv = px * em;
-    let lines = 1, run = 0;
-    for (const word of txt.split(/\s+/).filter(Boolean)) {
-      const w = word.length * adv;
-      const next = run === 0 ? w : run + adv + w;
-      if (next > width && run > 0) { lines += 1; run = w; } else run = next;
-    }
-    return lines;
-  };
   const seededHtml = (lang: "en" | "he") => {
     const fam = buildDemoFamily({ now: NOW.getTime(), lang });
     const c = fam.collections;
@@ -557,59 +536,38 @@ describe("P7-DESIGN fix r1 · the 375 tile is one height (<= 124 px), its detail
   };
   const tileParts = (html: string) => REGISTRY_ORDER.map((id) => {
     const i = html.indexOf(`data-shelf="${id}"`);
-    const tile = html.slice(i, html.indexOf("</button>", i));
-    const name = text(/data-testid="shelf-tile-name"[^>]*>([^<]*)</.exec(tile)![1]);
-    const count = text(/data-testid="shelf-tile-count"[^>]*>([\s\S]*?)<\/span>/.exec(tile)![1]);
-    return { id, tile, name, count, hasNext: tile.includes('data-testid="shelf-tile-next"') };
+    return { id, tile: html.slice(i, html.indexOf("</button>", i)) };
   });
-  /** The model: p-3 · max(glyph 44, name + 2 + count) · gap-2 · (pt-2 + hairline + one t-sm line) · p-3. */
-  const contentHeight = (t: ReturnType<typeof tileParts>[number]) => {
-    const family = t.id === "family";
-    const nameLines = Math.min(2, wrap(t.name, T_BASE, family ? FAMILY_COL : COL, 0.55));
-    const countLines = family ? Math.min(2, wrap(t.count, T_SM, FAMILY_COL, 0.5)) : 1;
-    const top = Math.max(44, nameLines * T_BASE * 1.25 + 2 + countLines * T_SM * 1.375);
-    return 12 + top + (t.hasNext ? 8 + 8 + 1 + T_SM * 1.375 : 0) + 12;
-  };
-  const SRC = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "ShelfGrid.tsx"), "utf8");
 
-  it("source: no `block` beside a `line-clamp-*` anywhere in the grid (the built CSS lets block win)", () => {
-    const blockWithClamp = (c: string) => /\bline-clamp-\d/.test(c) && /(^|\s)block(\s|$)/.test(c);
-    const classes = [...SRC.matchAll(/className=(?:"([^"]*)"|\{`([^`]*)`\})/g)].map((m) => m[1] ?? m[2]);
-    expect(classes.length).toBeGreaterThan(10);
-    expect(classes.filter(blockWithClamp)).toEqual([]);
-    expect(SRC).toContain('const TILE = "flex w-full min-h-[116px] sm:min-h-[96px] flex-col');
-    // NEGATIVE CONTROL: the shipped detail span trips the check
-    expect(blockWithClamp("block w-full min-w-0 pt-2 t-sm leading-snug line-clamp-1 sm:line-clamp-2")).toBe(true);
+  it("the name and the count have no clamp; the detail alone has two rows; no Tailwind clamp beside `block`", () => {
+    const rule = (sel: string) => new RegExp(`(?:^|\\n)\\.${sel} \\{([^}]*)\\}`).exec(CSS)?.[1] ?? "";
+    for (const sel of ["jg-tile-name"]) expect(rule(sel)).not.toMatch(/clamp|ellipsis|nowrap/);
+    expect(CSS).not.toMatch(/\.jg-tile-count[^{]*\{[^}]*(?:line-clamp|ellipsis|nowrap)/);
+    expect(rule("jg-tile-q")).toContain("-webkit-line-clamp: 2");
+    expect(rule("jg-grid")).not.toMatch(/align-items/); // stretch: a row's tiles are one height
+    expect(readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "ShelfGrid.tsx"), "utf8")).not.toMatch(/line-clamp-\d/);
   });
 
   for (const lang of ["en", "he"] as const) {
-    it(`${lang}: every tile on the demo seed (filled + first open) fits the ${TILE_375} px floor, so every row is ${TILE_375} px (<= 124)`, () => {
+    it(`${lang}: every tile on the demo seed (filled + first open) is one painting, one name, one count, at most one detail`, () => {
       const { full, empty } = seededHtml(lang);
       for (const html of [full, empty]) {
         const parts = tileParts(html);
         expect(parts).toHaveLength(9);
         for (const t of parts) {
-          expect(t.tile, t.id).toMatch(/min-h-\[116px\]/);
-          expect(t.tile).toMatch(/data-testid="shelf-tile-name"[^>]*class="[^"]*\bline-clamp-2\b/);
-          expect(Math.round(contentHeight(t)), `${lang} ${t.id} "${t.name}" / "${t.count}"`).toBeLessThanOrEqual(TILE_375);
-          // a shelf name never needs the clamp's ellipsis: two whole-word lines at most
-          expect(wrap(t.name, T_BASE, t.id === "family" ? FAMILY_COL : COL, 0.55), `${lang} ${t.id}`).toBeLessThanOrEqual(2);
-          if (t.id !== "family") expect(t.tile).toMatch(/data-testid="shelf-tile-count"[^>]*class="[^"]*\btruncate\b/);
-          // the count line never needs its ellipsis either (no meaning lost to the truncate)
-          if (t.id !== "family") expect(wrap(t.count, T_SM, COL, 0.5), `${lang} ${t.id} "${t.count}"`).toBe(1);
+          for (const id of ["shelf-tile-art", "shelf-tile-name", "shelf-tile-count"]) expect(t.tile.split(`data-testid="${id}"`), `${t.id} ${id}`).toHaveLength(2);
+          expect(t.tile.split('data-testid="shelf-tile-next"').length, t.id).toBeLessThanOrEqual(2);
         }
       }
-      expect(TILE_375).toBeLessThanOrEqual(124);
     });
 
-    it(`${lang}: the words line = a truncating quote + a "· date" that cannot wrap (the separator never strands); one quote pair per locale`, () => {
+    it(`${lang}: the words = the quote and its date on its own row; one quote pair per locale`, () => {
       const { full } = seededHtml(lang);
       const words = tileParts(full).filter((t) => /data-next="words"/.test(t.tile));
       expect(words.length).toBeGreaterThan(0);
       for (const t of words) {
-        expect(t.tile).toMatch(/data-testid="shelf-tile-next"[^>]*class="[^"]*\bflex\b/);
-        expect(t.tile).toMatch(/data-testid="shelf-tile-quote"[^>]*class="min-w-0 truncate"/);
-        expect(t.tile).toMatch(/data-testid="shelf-tile-date" class="flex-none whitespace-nowrap">· /);
+        expect(t.tile).toMatch(/data-testid="shelf-tile-quote" class="jg-tile-q"/);
+        expect(t.tile).toMatch(/data-testid="shelf-tile-date" class="jg-tile-date"><bdi>/);
         if (lang === "he") {
           expect(t.tile).not.toMatch(/[\u201C\u201D]/);
           expect(t.tile).toContain("\u05F4");
