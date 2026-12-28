@@ -3,20 +3,20 @@
   "artApproval": "Integrity only. Art/visual approval of these assets is a human decision (owner/design review, BUILD_SPEC §1/§6); this manifest does not record or imply it.",
   "fontTokens": [
     "font-display",
+    "font-editorial",
     "font-kid",
     "font-sans"
   ],
   "fontFamilies": [
     "Assistant",
-    "Bricolage Grotesque",
-    "Figtree",
     "Frank Ruhl Libre",
     "Fraunces",
+    "Fredoka",
     "Heebo",
     "IBM Plex Sans Hebrew",
     "Instrument Sans",
+    "Instrument Serif",
     "Nunito",
-    "Rubik",
     "Times New Roman"
   ],
   "assets": {
@@ -33,24 +33,8 @@
       "why": "icon font (index.html @font-face)"
     },
     "public/fonts/text/LICENSE.txt": {
-      "sha256": "571385b455d71ed777ac15b3d962b0d3a5d949c4c7e0c12fe48e619a5eb9263d",
+      "sha256": "7a6e4c6be5fba56e952c63c2442dbe49ad09d546ff9b92548d3f8a7db0124fdc",
       "why": "text face licence (OFL-1.1)"
-    },
-    "public/fonts/text/bricolage-grotesque-normal-latin-ext.woff2": {
-      "sha256": "3779a01166a723a04ecb2a514cab9c5e590482887a25e6ffd012685dbfe23c68",
-      "why": "text face Bricolage Grotesque (src/textFonts.css)"
-    },
-    "public/fonts/text/bricolage-grotesque-normal-latin.woff2": {
-      "sha256": "cd93b1f9d747fb6ad4806f99747fe6b98cd3e161f28b390da2c4e6f3a7d5dfa1",
-      "why": "text face Bricolage Grotesque (src/textFonts.css)"
-    },
-    "public/fonts/text/figtree-normal-latin-ext.woff2": {
-      "sha256": "fac68380bc09a878cffd6b3f6fdc69999204ba9e1ca6e97346cc3711928374cf",
-      "why": "text face Figtree (src/textFonts.css)"
-    },
-    "public/fonts/text/figtree-normal-latin.woff2": {
-      "sha256": "85d7f36bea5381fb9d47b8bf214dcac04a358c7f8676cb186cf0ecbc4ca3968f",
-      "why": "text face Figtree (src/textFonts.css)"
     },
     "public/fonts/text/frank-ruhl-libre-normal-hebrew.woff2": {
       "sha256": "acdf9ed0a3fc287df8401d796892c1f72118f291e510e38328396f48e200b08c",
@@ -75,6 +59,18 @@
     "public/fonts/text/fraunces-normal-vietnamese.woff2": {
       "sha256": "2f8cfcbae57e5c5748015422bc860ced079628abfe48c649a8e65e7888ea912b",
       "why": "text face Fraunces (src/textFonts.css)"
+    },
+    "public/fonts/text/fredoka-normal-hebrew.woff2": {
+      "sha256": "d6152150761fa04b7442509376f9915bfa73840b8e764f74482fb3e97e3456d4",
+      "why": "text face Fredoka (src/textFonts.css)"
+    },
+    "public/fonts/text/fredoka-normal-latin-ext.woff2": {
+      "sha256": "6c7a825547c8df7b31f97a501cba3e16bfa76e2a36baef3efc61813e1541f792",
+      "why": "text face Fredoka (src/textFonts.css)"
+    },
+    "public/fonts/text/fredoka-normal-latin.woff2": {
+      "sha256": "9f1c631708e918bf4c23c429ae2d1087e220532ab938e47aefa64a2ac0fe9eab",
+      "why": "text face Fredoka (src/textFonts.css)"
     },
     "public/fonts/text/heebo-normal-hebrew.woff2": {
       "sha256": "f1f7cfaef59431c7b391df81fb05520273303840bbe917213a2ab9f41b839675",
@@ -176,6 +172,22 @@
       "sha256": "2ee17598a98d8a59e4df8152d015bec9ab8e4d5672cc0ab42bef806b568e3971",
       "why": "text face Instrument Sans (src/textFonts.css)"
     },
+    "public/fonts/text/instrument-serif-italic-latin-ext.woff2": {
+      "sha256": "d0014821252a8a770bf7551641572f239a8ede83d75652d84fef0c3627751baf",
+      "why": "text face Instrument Serif (src/textFonts.css)"
+    },
+    "public/fonts/text/instrument-serif-italic-latin.woff2": {
+      "sha256": "5a51946dfffa82972bc98745359c46761515641fda557c25116459a9f83da4a7",
+      "why": "text face Instrument Serif (src/textFonts.css)"
+    },
+    "public/fonts/text/instrument-serif-normal-latin-ext.woff2": {
+      "sha256": "290e6267dd833bf5f899eba4c29ad0a9b09dbe53f6075b18af38057159e1ff20",
+      "why": "text face Instrument Serif (src/textFonts.css)"
+    },
+    "public/fonts/text/instrument-serif-normal-latin.woff2": {
+      "sha256": "5eb09b5ac0e28b67c2f041c8ba6d244604ca0c0980d65912ab2d47fed84ddc31",
+      "why": "text face Instrument Serif (src/textFonts.css)"
+    },
     "public/fonts/text/nunito-italic-cyrillic-ext.woff2": {
       "sha256": "5287e985053adfc68d30ea35a5feab9f2686c179cfd41a684a86d3c21970af9a",
       "why": "text face Nunito (src/textFonts.css)"
@@ -215,18 +227,6 @@
     "public/fonts/text/nunito-normal-vietnamese.woff2": {
       "sha256": "61e5958cf3c731423456b31739aa454317ea3bdcb205dd87090e94f632c3642b",
       "why": "text face Nunito (src/textFonts.css)"
-    },
-    "public/fonts/text/rubik-normal-hebrew.woff2": {
-      "sha256": "58b3df2caa42a7622e7319206af0bf228b25b0112177c6d8480eedbefadbec31",
-      "why": "text face Rubik (src/textFonts.css)"
-    },
-    "public/fonts/text/rubik-normal-latin-ext.woff2": {
-      "sha256": "2e26e4b19932e6895f5bc81645a3339d2ed2ff755e4d88cec3e8d86836b90648",
-      "why": "text face Rubik (src/textFonts.css)"
-    },
-    "public/fonts/text/rubik-normal-latin.woff2": {
-      "sha256": "174597b3164a860da107e8d264fc280f5d0067158c62254c5294b638a6e2e96f",
-      "why": "text face Rubik (src/textFonts.css)"
     }
   }
 }
