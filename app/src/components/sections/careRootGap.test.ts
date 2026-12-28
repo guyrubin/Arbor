@@ -45,8 +45,10 @@ describe("Appointments — empty state teaches the lifecycle; type on the fixed 
   it("no bracket px font sizes", () => {
     expect(src.match(/text-\[\d+(\.\d+)?px\]/g) ?? []).toEqual([]);
   });
-  it("the column is capped (no stretched 936 px phone column)", () => {
-    expect(rootClass(src)).toMatch(/max-w-\[720px\]/);
+  // painted home, 28 Dec 2026: the page fills Care's own column under the painting, with the next visit as one full-width block.
+  it("the page is composed from Care's shared head and cards, not a stretched phone column", () => {
+    expect(src).toContain("<CareStage");
+    expect(src).toContain('"care-lead on-night"');
   });
   for (const lang of ["en", "he"] as const) {
     it(`${lang}: the empty state names the child and the prepare-before / keep-after lifecycle`, () => {

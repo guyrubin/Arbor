@@ -1,6 +1,5 @@
 import React from "react";
 import { Token, type TokenKind, type TokenState } from "../../../design/primitives";
-import type { Composition } from "../../../design/useComposition";
 import type { ActiveTab } from "../../../lib/routes";
 import type { ActionPlan, BehaviorLog, Milestone, MemoryReviewItem } from "../../../types";
 import { appointmentStartMs, type Appointment } from "../../../lib/careTrack";
@@ -147,54 +146,40 @@ export function recordLedgerRows(input: {
   ];
 }
 
-export default function RecordLedger({ composition, rows, copy, uiLang, labelledBy, onOpen }: {
-  composition: Composition;
+export default function RecordLedger({ rows, copy, uiLang, labelledBy, onOpen }: {
   rows: LedgerRow[];
   copy: CareV10Copy["records"];
   uiLang: UiLang;
   labelledBy: string;
   onOpen: (route: ActiveTab) => void;
 }) {
-  const desk = composition === "desk";
   return (
-    <div className="care-ledger" data-testid="records-ledger">
-      <ul className={desk ? "shelf care-ledger-shelf" : "care-ledger-list"} aria-labelledby={labelledBy}>
-        {rows.map((row) => {
-          const name = copy.ledgerName[row.kind];
-          const date = row.latestIso ? fmtDayV10(row.latestIso, uiLang) : null;
-          const when = date ? (row.latestIsNext ? copy.ledgerNext(date) : copy.ledgerLatest(date)) : null;
-          return (
-            <li key={row.kind} className={desk ? "ledge care-ledge" : "care-ledger-row"} data-testid="records-ledger-row" data-kind={row.kind} data-count={row.count}>
-              <button
-                type="button"
-                className="care-ledger-open"
-                onClick={() => onOpen(row.route)}
-                aria-label={[`${name}: ${row.count}`, row.sub, when, copy.ledgerOpen].filter(Boolean).join(", ")}
-              >
-                {!desk && <b className="care-ledger-n" aria-hidden="true">{row.count}</b>}
-                <span className="care-ledger-body">
-                  <span className={desk ? "on" : "pile line care-ledger-marks"} aria-hidden="true">
-                    {row.marks.map((m, i) => (
-                      <Token key={i} kind={m.kind} state={m.state} size={desk && m.kind !== "plan" ? "md" : "sm"} isNew={m.isNew} label="">
-                        {m.day}
-                      </Token>
-                    ))}
-                  </span>
-                  {desk ? (
-                    <span className="nm" aria-hidden="true">{name}<b>{row.count}</b></span>
-                  ) : (
-                    // Phone: one line under the marks — the name, its clause and its latest date (keeps Save above the dock).
-                    <span className="care-ledger-name" aria-hidden="true">{name} <span className="care-ledger-sub">· {row.sub}{when ? <> · <span className="care-ledger-when" data-testid="records-ledger-latest">{when}</span></> : null}</span></span>
-                  )}
-                  {desk && <small className="care-ledger-sub" aria-hidden="true">{row.sub}</small>}
-                  {desk && when && <small className="care-ledger-when" data-testid="records-ledger-latest" aria-hidden="true">{when}</small>}
-                </span>
-                {!desk && <Icon name="chevron_right" size={18} className="rtl:-scale-x-100 care-ledger-chev" />}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+    <ul className="care-ledger" data-testid="records-ledger" aria-labelledby={labelledBy}>
+      {rows.map((row) => {
+        const name = copy.ledgerName[row.kind];
+        const date = row.latestIso ? fmtDayV10(row.latestIso, uiLang) : null;
+        const when = date ? (row.latestIsNext ? copy.ledgerNext(date) : copy.ledgerLatest(date)) : null;
+        return (
+          <li key={row.kind} data-testid="records-ledger-row" data-kind={row.kind} data-count={row.count}>
+            <button
+              type="button"
+              className="care-ledger-open"
+              onClick={() => onOpen(row.route)}
+              aria-label={[`${name}: ${row.count}`, row.sub, when, copy.ledgerOpen].filter(Boolean).join(", ")}
+            >
+              <b className="care-ledger-n" aria-hidden="true">{row.count}</b>
+              <span className="care-ledger-body" aria-hidden="true">
+                <b>{name}</b>
+                <span>{row.sub}{when ? <> · <span className="care-ledger-when" data-testid="records-ledger-latest">{when}</span></> : null}</span>
+              </span>
+              <span className="care-ledger-marks" aria-hidden="true">
+                {row.marks.map((m, i) => <Token key={i} kind={m.kind} state={m.state} size="sm" isNew={m.isNew} label="">{m.day}</Token>)}
+              </span>
+              <Icon name="chevron_right" size={22} className="rtl:-scale-x-100" />
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

@@ -401,7 +401,7 @@ export default function SchoolBrief({ embedded = false, teacherNote, primaryMove
   const primaryMove = { "data-primary-move": routeMove ?? "build-school-brief" };
 
   return (
-    <motion.div {...motionProps} className="space-y-5 max-w-[760px]">
+    <motion.div {...motionProps} className="space-y-5">
       {/* B-CAREPRO-36: inline under Consult's teacher preset the page owns the
           one H1 and the teacher line, so the editor opens on its actions. */}
       {!embedded && (
@@ -427,15 +427,14 @@ export default function SchoolBrief({ embedded = false, teacherNote, primaryMove
               moved into the card header as a 44 px pencil, and the green
               non-diagnostic card folded into a card-header caption, so the
               overview and strengths reach the fold at 375/390. */}
-          <div data-testid="school-brief-actions" className="flex flex-nowrap items-center gap-2 min-w-0">
+          <div data-testid="school-brief-actions" className="flex flex-wrap items-center gap-2 min-w-0">
             {/* Opening the review is NOT an export — export only fires after approve. */}
             <button
               {...primaryMove}
               data-testid="school-brief-review-open"
               onClick={openReview}
               disabled={!egress.isCurrent()}
-              className="inline-flex items-center gap-2 text-white font-bold text-sm rounded-xl px-4 py-3 min-h-[44px] whitespace-nowrap flex-shrink-0"
-              style={{ background: "var(--arbor-gradient-primary)", boxShadow: "var(--arbor-clay-glow)" }}
+              className="btn primary whitespace-nowrap flex-shrink-0"
             >
               <Icon name="description" size={16} /> {t("elev.learnCare.brief.print")}
             </button>
@@ -458,7 +457,7 @@ export default function SchoolBrief({ embedded = false, teacherNote, primaryMove
           <ReceiptNoteLine note={printReceipt.note} testId="school-brief-receipt" size="sm" />
 
           {/* The rendered brief — curated sections only (editable when `editing`). */}
-          <div data-module="brief-draft" className="rounded-2xl p-5 md:p-6 space-y-5" style={{ background: "var(--arbor-paper-elevated)", border: `1px solid ${RULE}` }}>
+          <div data-module="brief-draft" className="p-5 md:p-8 space-y-6" style={{ background: "var(--arbor-paper-elevated)", borderRadius: "var(--r-xl)" }}>
             {/* Card header: the non-diagnostic promise (kept, as a caption),
                 where the draft came from, and the per-section edit toggle. */}
             <div data-testid="school-brief-card-header" className="flex items-start gap-2">
@@ -487,7 +486,7 @@ export default function SchoolBrief({ embedded = false, teacherNote, primaryMove
                 paragraph of `overview` (edited there, printed first). */}
             {openingShown && (
               // W2-CAREPRO c2 r1: a FLAT wash — the page's one gradient is Save as PDF.
-              <div data-testid="school-brief-opening" className="p-4 border-s-[3px]" style={{ background: "var(--arbor-peach-wash)", borderColor: "var(--arbor-peach-ink)", borderRadius: "var(--r)" }}>
+              <div data-testid="school-brief-opening" className="p-5" style={{ background: "var(--arbor-peach-wash)", borderRadius: "var(--r-lg)" }}>
                 <p className="t-xs font-bold" style={{ color: "var(--arbor-peach-ink)" }}>{t("elev.learnCare.brief.startHere")}</p>
                 <p dir={uiLang === "he" ? "rtl" : "ltr"} className="t-lg leading-snug mt-1" style={{ fontFamily: uiLang === "he" ? "var(--font-display)" : "var(--font-editorial)", color: "var(--arbor-ink)" }}>{openingLine}</p>
                 {/* W2-CAREPRO c2 r2 (B-CAREPRO-NEW-2d): the parent's own working
@@ -592,7 +591,7 @@ export default function SchoolBrief({ embedded = false, teacherNote, primaryMove
 function Section({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-1.5">
-      <h2 className="text-[15px] font-extrabold inline-flex items-center gap-2" style={{ color: INK }}>
+      <h2 className="text-lg font-extrabold inline-flex items-center gap-2" style={{ color: INK }}>
         <span style={{ color: GREEN }}>{icon}</span> {title}
       </h2>
       {children}

@@ -774,8 +774,7 @@ export default function AskSpecialist({ primaryMoveStamp, anchorAudience, intake
             {...primaryMoveStamp}
             // W2-CAREPRO c2 r1: the stamp holder carries the page's ONE
             // gradient (Copy is a solid secondary); full width below 640 px.
-            className="w-full sm:w-auto sm:self-start inline-flex items-center justify-center gap-2 t-sm font-extrabold rounded-xl px-5 min-h-[44px] mt-1 transition hover:brightness-105"
-            style={{ background: "var(--gradient-cta)", color: "var(--arbor-on-accent)" }}
+            className="btn primary"
           >
             {t("elev.carehonesty.consult.build")}
           </button>
@@ -802,7 +801,6 @@ export default function AskSpecialist({ primaryMoveStamp, anchorAudience, intake
      summary template) instead of repeating it. */
   const briefBack = (
     <button type="button" data-testid="consult-template" data-template="visit" onClick={() => chooseTemplate("visit")} className="care-brief-back">
-      <span className="care-gi" aria-hidden="true"><Icon name="backpack" size={18} /></span>
       <span className="care-brief-back-text">
         <b>{t("elev.consult.template.teacher")}</b>
         <span className="small">{careCopy(uiLang).brief.backSub}</span>
@@ -987,7 +985,7 @@ export default function AskSpecialist({ primaryMoveStamp, anchorAudience, intake
   const sinceMomentSeed = sinceMoment && reason.trim() === "" ? (
     <figure data-testid="consult-since-moment" className="mt-2">
       <figcaption className="sr-only">{t("elev.carehonesty.consult.sinceMoment.label")} “{sinceMoment.quote}”</figcaption>
-      <button type="button" data-testid="consult-since-moment-seed" onClick={() => setReason(sinceMoment.quote)} className="mbtn care-seed">
+      <button type="button" data-testid="consult-since-moment-seed" onClick={() => setReason(sinceMoment.quote)} className="btn sm care-seed">
         <Icon name="edit_note" size={18} /> {t("elev.carehonesty.consult.sinceMoment.seed")}
       </button>
     </figure>
@@ -1368,10 +1366,9 @@ export default function AskSpecialist({ primaryMoveStamp, anchorAudience, intake
   );
 
   const shareHeading = (
-            <h2 tabIndex={-1} className={`flex items-center gap-2 t-lg font-extrabold focus:outline-none${layout ? " care-cardhead" : ""}`} style={{ fontFamily: "var(--font-display)", color: INK }}>
+            <h2 tabIndex={-1} className={`flex items-center gap-2 t-lg font-extrabold focus:outline-none${layout ? " care-t" : ""}`} style={{ fontFamily: "var(--font-display)", color: INK }}>
               {!layout && <span aria-hidden="true" className="inline-flex items-center justify-center w-7 h-7 rounded-full t-sm font-extrabold" style={{ background: "var(--arbor-paper-deep)", color: INK }}>3</span>}
               {/* design V77: in a screen's layout the Share card's head carries its glyph tile */}
-              {layout && <span aria-hidden="true" className="care-gi"><Icon name="ios_share" size={22} /></span>}
               {landing ? t("elev.consult.step.share") : t("elev.carehonesty.consult.step.leaves")}
             </h2>
   );

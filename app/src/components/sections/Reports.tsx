@@ -15,7 +15,7 @@ import { getLastExportedAt, recordExport } from "../../consult/exportHistory";
 import { fmtDayV10 } from "../../lib/formatDate";
 import { requestOpenSettings } from "../layout/settingsBus";
 import { parentWords, recordStartIso, reportsLeadCounts } from "../../lib/recordCounts";
-import { DsRoot, Guide, Route, RouteSection, RouteHead, SideRail } from "../../design/primitives";
+import { DsRoot } from "../../design/primitives";
 import CareStage from "../care/v10/CareStage";
 import RecordLedger, { recordLedgerRows } from "../care/v10/RecordLedger";
 import { PastExports, pastExportRows } from "../care/CareShared";
@@ -209,150 +209,79 @@ export default function Reports() {
       type="button"
       data-primary-move="export-report"
       onClick={saveLead}
-      className="touch-target self-start inline-flex items-center justify-center gap-2 t-sm font-extrabold rounded-xl px-5 min-h-11 transition hover:brightness-105"
-      style={{ background: "var(--gradient-cta)", color: "var(--arbor-on-accent)" }}
+      className="btn primary"
       aria-label={t("elev.reports.exportAria", { title: t("elev.reports.record.title", { name: first }) })}
     >
       <Icon name="download" size={16} /> {t("elev.reports.lead.cta", { name: first })}
     </button>
   );
-  const stops = [
-    { id: "records-record", title: c.stopRecord, sub: startIso ? c.stopRecordSub(fmtDayV10(startIso, uiLang)) : undefined },
-    { id: "records-docs", title: c.stopDocs, sub: c.stopDocsSub },
-    // V77 N-Records-M: the phone guide's short third stop ("Kept").
-    { id: "records-kept", title: desk ? c.stopKept : c.stopKeptShort, sub: c.stopKeptSub },
-  ];
   return (
-    /* Design v10.1 (Care › Records): a guide; 1 · the record as a scene (the
-       page's H1, the whole record's counts, the parent's own words and the
-       one Save); 2 · the documents you can save, and the one door to a visit
-       summary; 3 · your data, kept in Settings, and how a report opens. */
+    /* Care › Records (painted home, 28 Dec 2026): the child's record leads, one row per kind with its
+       count, and the one Save; then the documents you can save. The way to a visit summary, past
+       exports and your data stand beside it on desktop and after it on a phone. */
     <DsRoot composition={composition} className="care-v10 care-records">
       <div className="care-visits">
-      <Guide stops={stops} mini={!desk} label={careCopy(uiLang).onThisPage} className="care-guide" />
-      <Route composition={composition}>
-      <RouteSection id="records-record" n={1} on>
-      {/* Item 11 (IA-02): `data-module` marks the top-level sibling module
-          (what moduleBudget counts). W2-CAREPRO r1: `data-primary-move` sits
-          on the ONE control that performs the move — the lead record's Save
-          button — never on a display:contents wrapper around the catalogue. */}
-      <div data-module="reports-catalogue" className={desk ? "g12 care-records-row" : "stack care-records-row"}>
         <CareStage
           composition={composition}
-          labelledBy="reports-h1"
-          className="care-records-scene"
-          // V77: desktop kicker "Your full record · since …"; the phone's is the page's name, the date under the heading.
-          kicker={startIso && desk ? c.since(fmtDayV10(startIso, uiLang)) : desk ? t("elev.reports.eyebrow") : t("sec.reports.title")}
-          art="/visuals/parent/v3/area-words-960.webp"
-          artOnPhone
-          // Design V77 (N-Records): the kicker names the page ("Your full record · since …"); the heading is the record itself.
-          heading={<div className="stack care-heading"><h1 id="reports-h1" data-testid="reports-lead-title" className="hero care-h1">{t("elev.reports.record.title", { name: first })}</h1>{desk || !startIso ? <p className="care-sub">{c.lede(first)}</p> : <p data-testid="reports-lead-since" className="care-sub">{c.ledgerSince(fmtDayV10(startIso, uiLang))}</p>}</div>}
-        >
-          <div className="flex flex-col gap-3 care-records-lead">
-          {/* Design V77 (N-Records): the record by kind — each kind's count,
-              its latest date and the way to where it lives. It replaces the
-              counts sentence and the quote card (the quote is offered once,
-              in Visits). B-CAREPRO-NEW-2e: a second fact appears ONLY when new
-              moments exist since the parent last opened the PDF. */}
-          {/* V77 phone composition (thumb order, as Play's and Stories' one action under their
-              header band): Save leads the ledger. Desktop keeps N-Records-D's order. Rendered once. */}
-          {!desk && saveButton}
-          <RecordLedger composition={composition} rows={ledger} copy={c} uiLang={uiLang} labelledBy="reports-h1" onOpen={setActiveTab} />
-          {lastSaved && counts.moments > 0 ? (
-            <p data-testid="reports-lead-new" className="t-xs leading-relaxed" style={{ color: "var(--arbor-muted)" }}>
-              {t(counts.moments === 1 ? "elev.reports.lead.new.one" : "elev.reports.lead.new.other", { n: counts.moments, date: fmtDayV10(lastSaved, uiLang) })}
-            </p>
-          ) : null}
-          {desk ? (
-            <div className="line care-records-save">
-              {saveButton}
-              <span className="small care-ledger-note">{c.ledgerMarksNote}</span>
-            </div>
-          ) : (
-            <span className="small care-ledger-note">{c.ledgerMarksNote}</span>
-          )}
-        </div>
-        </CareStage>
-        <SideRail id="records-docs" n={2} title={c.docsHead} titleId="records-docs-title" className={desk ? "x4 care-rail" : "care-rail"}>
-          <div className="rcard fit care-records-docs">
-        {/* The other parent-record documents: one layer of chrome — hairline
-            rows inside the one SectionCard, never cards inside a card. */}
-        <ul className="care-records-list">
-          {PARENT_RECORD_REPORTS.map((r) => (
-            <li key={r.type} className="py-3 flex items-center gap-3" style={{ borderBlockEnd: "1px solid var(--arbor-rule)" }}>
-              <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl flex-shrink-0" style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-muted)" }}><Icon name="description" size={18} /></span>
-              <div className="min-w-0 flex-1">
-                {/* W2-CAREPRO r2: every row title in ONE family (the body face,
-                    t-sm bold) — an h3 picked up the display face, and in HE
-                    Frank Ruhl's small x-height read smaller than its own desc. */}
-                <p data-testid="reports-row-title" className="t-sm font-bold" style={{ color: "var(--arbor-ink)", fontFamily: "var(--font-sans)" }}>{t(r.titleKey)}</p>
-                <p className="t-xs mt-0.5 leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{/* V77 N-Records-M: on a phone a counted row reads its count alone. */}{(desk || !rowCount[r.type]) && <>{t(r.descKey, { name: first })}</>}{rowCount[r.type] ? <>{desk ? " · " : null}<span data-testid="reports-row-count">{rowCount[r.type]}</span></> : null}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => exportReport(r.type)}
-                className="touch-target flex-shrink-0 inline-flex items-center justify-center gap-1 t-xs font-bold rounded-lg px-3 min-h-11 min-w-11 transition hover:brightness-95"
-                style={{ background: "transparent", color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule)" }}
-                aria-label={t("elev.reports.exportAria", { title: t(r.titleKey) })}
-              >
-                <Icon name="download" size={14} /> PDF
-              </button>
-            </li>
-          ))}
-            </ul>
+          heading={<h1 id="reports-h1" data-testid="reports-lead-title" className="display-title care-h1">{t("elev.reports.record.title", { name: first })}</h1>}
+          lead={desk || !startIso ? <p className="care-sub">{c.lede(first)}</p> : <p data-testid="reports-lead-since" className="care-sub">{c.ledgerSince(fmtDayV10(startIso, uiLang))}</p>}
+        />
+        <div className="care-cols">
+          {/* Item 11 (IA-02): `data-module` marks the top-level sibling module (what moduleBudget
+              counts); `data-primary-move` sits on the ONE control that performs the move. */}
+          <div data-module="reports-catalogue" className="care-main">
+            <section id="records-record" className="care-card" aria-labelledby="reports-h1">
+              {startIso && desk && <p className="small">{c.since(fmtDayV10(startIso, uiLang))}</p>}
+              {!desk && saveButton}
+              <RecordLedger rows={ledger} copy={c} uiLang={uiLang} labelledBy="reports-h1" onOpen={setActiveTab} />
+              {/* B-CAREPRO-NEW-2e: a second fact appears ONLY when new moments exist since the parent last opened the PDF. */}
+              {lastSaved && counts.moments > 0 ? (
+                <p data-testid="reports-lead-new" className="small">
+                  {t(counts.moments === 1 ? "elev.reports.lead.new.one" : "elev.reports.lead.new.other", { n: counts.moments, date: fmtDayV10(lastSaved, uiLang) })}
+                </p>
+              ) : null}
+              {ledger.length > 0 && <p className="care-ledger-note small">{c.ledgerMarksNote}</p>}
+              {desk && saveButton}
+            </section>
+            <section id="records-docs" className="care-card" aria-labelledby="records-docs-title">
+              <h2 id="records-docs-title" className="care-t">{c.docsHead}</h2>
+              <ul className="care-rows">
+                {PARENT_RECORD_REPORTS.map((r) => (
+                  <li key={r.type} className="care-row">
+                    <span className="g">
+                      <b data-testid="reports-row-title">{t(r.titleKey)}</b>
+                      <span>{(desk || !rowCount[r.type]) && <>{t(r.descKey, { name: first })}</>}{rowCount[r.type] ? <>{desk ? " · " : null}<span data-testid="reports-row-count">{rowCount[r.type]}</span></> : null}</span>
+                    </span>
+                    <button type="button" className="btn sm" onClick={() => exportReport(r.type)} aria-label={t("elev.reports.exportAria", { title: t(r.titleKey) })}>
+                      <Icon name="download" size={18} /> PDF
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <p className="small">{t("elev.reports.printHint")}</p>
+            </section>
           </div>
-          <div className="rcard fit care-records-door">
-        {/* B-CAREPRO-23: ONE door for a professional summary — Consult, where
-            the parent redacts, adds the reason and ticks the reviewed gate.
-            W2-CAREPRO r1: a quiet text row directly under the lead (above the
-            fold at 375), outside the stamped move, no card chrome. */}
-        <button
-          type="button"
-          onClick={openConsult}
-          data-testid="reports-consult-door"
-          className="w-full py-3 flex items-center gap-3 min-h-11 text-start transition hover:brightness-95"
-          
-        >
-          <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl flex-shrink-0" style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-muted)" }}><Icon name="forum" size={18} /></span>
-          <span className="min-w-0 flex-1">
-            <span className="block t-sm font-bold" style={{ color: "var(--arbor-ink)", fontFamily: "var(--font-sans)" }}>{c.doorTitle}</span>
-            <span className="block t-xs mt-0.5 leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{c.doorSub}</span>
-          </span>
-          <Icon name="arrow_forward" size={16} className="rtl:-scale-x-100 flex-shrink-0" style={{ color: "var(--arbor-muted)" }} />
-        </button>
-          </div>
-        </SideRail>
-      </div>
-      </RouteSection>
-      <RouteSection id="records-kept" n={3} aria-labelledby="records-kept-title">
-        <RouteHead id="records-kept-title" title={c.stopKept} sub={c.stopKeptSub} />
-          {/* V77 N-Records §3: this device's past exports (the record you save lands here), beside your data. */}
-          <div className={desk ? "g12 care-records-kept" : "stack care-records-kept"}>
-          <div className={desk ? "x8" : ""}>{/* B-CAREPRO-28: the door from Records names no audience; "prepare again" opens Visits, where step 1 chooses. */}
-          <PastExports rows={pastRows} showRecordLink={false} onPrepareAgain={() => setActiveTab("consult")} /></div>
-          {/* W2-CAREPRO r2: the complete record keeps its ONE home (Settings >
-              Your data, B-CAREPRO-35); this page carries the door to it. */}
-          <div className={desk ? "x4 vt care-records-data" : "vt care-records-data"}>
-            <button
-              type="button"
-              data-testid="reports-your-data"
-              onClick={() => requestOpenSettings({ focus: "data" })}
-              className="w-full py-3 flex items-center gap-3 min-h-11 text-start transition hover:brightness-95"
-            >
-              <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl flex-shrink-0" style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-muted)" }}><Icon name="folder_open" size={18} /></span>
-              <span className="min-w-0 flex-1">
-                <span className="block t-sm font-bold" style={{ color: "var(--arbor-ink)", fontFamily: "var(--font-sans)" }}>{t("elev.reports.yourData", { name: first })}</span>
-                <span className="block t-xs mt-0.5" style={{ color: "var(--arbor-muted)" }}>{c.yourDataWhere}</span>
-                <span className="block t-xs mt-0.5" style={{ color: "var(--arbor-muted)" }}>{c.yourDataWhat}</span>
+          <div id="records-kept" className="care-side">
+            {/* B-CAREPRO-23: ONE door for a professional summary — Consult, where the parent redacts,
+                adds the reason and ticks the reviewed gate. */}
+            <button type="button" onClick={openConsult} data-testid="reports-consult-door" className="care-card care-door min-h-11">
+              <span className="g"><b>{c.doorTitle}</b><span>{c.doorSub}</span></span>
+              <Icon name="arrow_forward" size={20} className="rtl:-scale-x-100" />
+            </button>
+            {/* B-CAREPRO-28: the door from Records names no audience; "prepare again" opens Visits, where step 1 chooses. */}
+            <PastExports rows={pastRows} showRecordLink={false} onPrepareAgain={() => setActiveTab("consult")} />
+            {/* W2-CAREPRO r2: the complete record keeps its ONE home (Settings > Your data, B-CAREPRO-35). */}
+            <button type="button" data-testid="reports-your-data" onClick={() => requestOpenSettings({ focus: "data" })} className="care-card care-door min-h-11">
+              <span className="g">
+                <b>{t("elev.reports.yourData", { name: first })}</b>
+                <span>{c.yourDataWhere}</span>
+                <span>{c.yourDataWhat}</span>
+                <span className="care-door-cta">{t("elev.reports.yourData.cta")}</span>
               </span>
-              <span className="t-xs font-bold flex-shrink-0" style={{ color: "var(--arbor-clay)" }}>{t("elev.reports.yourData.cta")}</span>
-              <Icon name="arrow_forward" size={16} className="rtl:-scale-x-100 flex-shrink-0" style={{ color: "var(--arbor-muted)" }} />
+              <Icon name="arrow_forward" size={20} className="rtl:-scale-x-100" />
             </button>
           </div>
-          </div>
-        <p className="small care-records-hint">{t("elev.reports.printHint")}</p>
-      </RouteSection>
-      </Route>
+        </div>
       </div>
     </DsRoot>
   );

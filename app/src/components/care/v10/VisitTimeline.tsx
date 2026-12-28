@@ -63,7 +63,7 @@ export default function VisitTimeline({ appointments, followUps, nowMs = Date.no
 
   if (appointments.length === 0) {
     return (
-      <div className="vt care-appts" data-testid="care-appointments-empty">
+      <div className="care-card care-appts-none" data-testid="care-appointments-empty">
         <p className="care-appts-empty">{t("elev.consult.visit.none")}</p>
         <button type="button" className="ds-link" onClick={() => openAddAppointment(setActiveTab)}>
           <Icon name="add" size={18} /> {t("elev.careNet.appt.add")}
@@ -81,7 +81,7 @@ export default function VisitTimeline({ appointments, followUps, nowMs = Date.no
       {/* The parent's own note from a visit that is not the last card's. */}
       {lastNote && (!last || lastNote.apptId !== last.id) && (
         <figure className="care-lastnote" data-testid="care-last-visit-note">
-          <figcaption className="kicker">{careCopy(uiLang).visits.lastNote} · {fmtDayV10(lastNote.at, uiLang)}</figcaption>
+          <figcaption className="small">{careCopy(uiLang).visits.lastNote} · {fmtDayV10(lastNote.at, uiLang)}</figcaption>
           <blockquote dir="auto" className="ds-said">{lastNote.note}</blockquote>
         </figure>
       )}
@@ -144,11 +144,11 @@ function VisitCard({ appt, next = false, note = null, children }: { appt: Appoin
   };
 
   return (
-    <section className={next ? "vcard next care-vcard" : "vcard care-vcard"} aria-label={title} data-testid="care-visit-card" data-next={next ? "true" : undefined}>
+    <section className={next ? "care-card care-vcard next" : "care-card care-vcard"} aria-label={title} data-testid="care-visit-card" data-next={next ? "true" : undefined}>
       <div className="care-vcard-head">
         {!desk && iso && <Token kind="date" size="md" label={day}>{new Date(start!).getDate()}</Token>}
         <div className="care-vcard-what">
-          <h3 className="care-vcard-title" dir="auto">{title}</h3>
+          <h3 className="care-t" dir="auto">{title}</h3>
           {!desk && <p className="small">{meta}</p>}
         </div>
         {desk && <span className={next ? "tagc ink" : "tagc"}>{next || !iso ? statusLabel : `${statusLabel} · ${day}`}</span>}
@@ -163,12 +163,12 @@ function VisitCard({ appt, next = false, note = null, children }: { appt: Appoin
       {next && (
         <div className="care-vcard-acts">
           {iso && (
-            <button type="button" className="btn primary care-vcard-cal" onClick={() => void saveIcs()}>
+            <button type="button" className="btn sm care-vcard-cal" onClick={() => void saveIcs()}>
               <Icon name="calendar_month" size={18} /> {t("elev.learnCare.appt.ics")}
             </button>
           )}
           <RehearseQuestions lang={uiLang === "he" ? "he" : "en"} onKeep={keepRehearsal} />
-          <button type="button" className="mbtn care-vcard-summary" onClick={addToSummary}>
+          <button type="button" className="btn sm" onClick={addToSummary}>
             <Icon name="add" size={18} /> {c.addToSummary}
           </button>
         </div>

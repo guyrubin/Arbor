@@ -78,14 +78,14 @@ describe("V77 · who sees what", () => {
       harness.locale = locale;
       const c = careCopy(locale).people;
       const lanes = <PeopleLanes composition="desk" lanes={peopleLanes([coParent, week], c, role)} copy={c} childName="Dylan" />;
-      const shared = renderToStaticMarkup(<PeopleScene composition="desk" title="T" sub="S" liveCount={2} loading={false} childName="Dylan">{lanes}</PeopleScene>);
+      const shared = renderToStaticMarkup(<PeopleScene composition="desk" title="T" liveCount={2} loading={false} childName="Dylan">{lanes}</PeopleScene>);
       expect(shared).toContain("<b>3</b>");
       expect(shared).toContain(c.adultsSee("Dylan").replace(/'/g, "&#x27;"));
       expect(shared).toContain('data-testid="people-lanes"');
-      const none = renderToStaticMarkup(<PeopleScene composition="desk" title="T" sub="S" liveCount={0} loading={false} childName="Dylan">{lanes}</PeopleScene>);
+      const none = renderToStaticMarkup(<PeopleScene composition="desk" title="T" liveCount={0} loading={false} childName="Dylan">{lanes}</PeopleScene>);
       expect(none).not.toContain('data-testid="people-lanes"');
       expect(none).toContain(c.stopWhoNone);
-      const loading = renderToStaticMarkup(<PeopleScene composition="desk" title="T" sub="S" liveCount={2} loading childName="Dylan">{lanes}</PeopleScene>);
+      const loading = renderToStaticMarkup(<PeopleScene composition="desk" title="T" liveCount={2} loading childName="Dylan">{lanes}</PeopleScene>);
       expect(loading).not.toContain('data-testid="people-lanes"');
     });
   }
