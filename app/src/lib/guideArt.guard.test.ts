@@ -16,7 +16,7 @@ const provenancePath = path.resolve(__dirname, "../../../docs/design/guide-art-v
 /** 120 KB, inclusive. Stricter than parent art's 160 KB on purpose. */
 const MAX_BYTES = 120 * 1024;
 const HEIGHT_AT: Readonly<Record<number, number>> = { 480: 270, 960: 540 };
-const NO_PEOPLE = /no people, no faces, no hands, no text/i;
+const NO_PEOPLE = /no people, no hands[\s\S]*no text/i;
 
 /** Width and height from a WebP's first chunk (VP8X, VP8 or VP8L); undefined when it is not a WebP. */
 function webpSize(buf: Buffer): { width: number; height: number } | undefined {

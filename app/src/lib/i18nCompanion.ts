@@ -605,6 +605,7 @@ export const companionEn = {
   "companion.input.foot": "Arbor is an AI companion, not a doctor. Files are analysed only when sent.",
   // B-VOICE-08: Now's one-tap voice door (its visible words are companion.input.talk).
   // H03 (Arbor 2.0): the Arbor Line — one bar at the foot of every adult screen.
+  "companion.ask.button": "Ask Arbor",
   "companion.line.aria": "Ask Arbor or keep something",
   "companion.line.placeholder.now": "Ask or keep something…",
   "companion.line.placeholder.child": "Ask or keep something about {name}…",
@@ -1237,6 +1238,7 @@ export const companionHe = {
   "companion.together-view.set-a-pin": "להגדיר קוד",
   // F-TALK-1: Talk is a panel over the place (see the English block).
   "companion.input.foot": "ארבור הוא מלווה בינה מלאכותית, לא רופא. קבצים מנותחים רק בשליחה.",
+  "companion.ask.button": "לשאול את ארבור",
   "companion.line.aria": "לשאול את ארבור או לשמור משהו",
   "companion.line.placeholder.now": "לשאול או לשמור משהו…",
   "companion.line.placeholder.child": "לשאול או לשמור משהו על {name}…",

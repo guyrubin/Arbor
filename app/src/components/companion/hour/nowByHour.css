@@ -8,7 +8,7 @@
 .ds .nh-head { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .ds .nh-when { margin: 0; font-size: var(--fs-sm, 13px); font-weight: 600 !important; line-height: 1.3; color: var(--ink-soft); font-variant-numeric: tabular-nums lining-nums; }
 .ds .nh-hello { margin: 0; font-family: var(--font-display) !important; font-weight: 500 !important; font-size: var(--fs-h3, 22px); line-height: 1.15; color: var(--ink); letter-spacing: 0; text-transform: none; }
-.ds .nh-hello i { font-family: var(--font-display) !important; font-style: italic; font-weight: 400 !important; color: var(--ink-soft); }
+.ds .nh-hello i { font-family: var(--font-display) !important; font-style: normal; font-weight: 400 !important; color: var(--ink-soft); }
 @media (min-width: 900px) { .ds .nh-hello { font-size: var(--fs-h2, 32px); } }
 
 /* The Focus card: the routine board and the plan book night trail. */
@@ -43,7 +43,7 @@
 .ds .nh-tonight .now-right-now-head { margin: 0; font-size: var(--fs-body, 15px); font-weight: 600 !important; line-height: 1.35; }
 
 /* "That’s everything for tonight." — the list's own end, not the page's. */
-.ds .nh-end { margin: 0; padding-block: 4px; font-family: var(--font-display) !important; font-style: italic; font-size: var(--fs-lede, 17px); line-height: 1.4; color: var(--ink-soft); }
+.ds .nh-end { margin: 0; padding-block: 4px; font-family: var(--font-display) !important; font-style: normal; font-size: var(--fs-lede, 17px); line-height: 1.4; color: var(--ink-soft); }
 
 /* The children, one line each: a glance that opens the portrait. */
 .ds .nh-children { display: flex; flex-direction: column; gap: 8px; padding-block-start: 12px; border-block-start: 1px solid var(--rule); }

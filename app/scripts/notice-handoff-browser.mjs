@@ -130,7 +130,7 @@ try {
       assert.equal(await care.getByTestId("consult-copy").isDisabled(), true); await shot("care-source-changed");
       cell.checks.push("Changed source withdraws Care item selections and final approval");
       cell.fonts = await page.evaluate(() => [...document.fonts].filter(face => face.status === "loaded").map(face => face.family));
-      assert(cell.fonts.includes(size.lang === "he" ? "Frank Ruhl Libre" : "Fraunces")); assert(cell.fonts.includes(size.lang === "he" ? "IBM Plex Sans Hebrew" : "Instrument Sans"));
+      assert(cell.fonts.includes(size.lang === "he" ? "Rubik" : "Bricolage Grotesque")); assert(cell.fonts.includes(size.lang === "he" ? "Rubik" : "Figtree"));
       assert.equal(cell.pageErrors.length, 0, cell.pageErrors.join("\n")); saveReport();
       process.stdout.write(`Handoff: ${size.id} passed (${cell.shots.length} rendered states)\n`);
     } catch (error) { cell.failure = String(error); await shot("failure"); throw error; }

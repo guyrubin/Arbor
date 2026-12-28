@@ -72,6 +72,9 @@ async function mountedRouteProof() {
     "../../lib/navigation": { sectionForTab: () => ({}), pillRowFor: () => empty, pageDrawsScope: () => false },
     // SHELL-06 / CHILD-05: the one tablist and its head slot (no place draws tabs in its head here).
     "./PlaceTabs": { PillTabs: () => null, usePlaceTabsState: () => ({ inHead: 0, counts: {} }) },
+    // Painted home: the wall follows the place and the hour.
+    "../companion/useNowClock": { useNowClock: () => new Date(0) },
+    "../../lib/placeScenes": { groundFor: () => "now-morning" },
     "../../lib/surfaceContract": { contractFor: () => undefined },
     "../../lib/shellSlots": { useShellSlots: () => ({ crumb: null, rowEnd: null }) },
     "../../lib/kidModeGate": { isKidModeActive: () => false, subscribeKidMode: () => noOp },

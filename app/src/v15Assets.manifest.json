@@ -9,6 +9,8 @@
   ],
   "fontFamilies": [
     "Assistant",
+    "Bricolage Grotesque",
+    "Figtree",
     "Frank Ruhl Libre",
     "Fraunces",
     "Heebo",
@@ -16,6 +18,7 @@
     "Instrument Sans",
     "Instrument Serif",
     "Nunito",
+    "Rubik",
     "Times New Roman"
   ],
   "assets": {
@@ -32,8 +35,24 @@
       "why": "icon font (index.html @font-face)"
     },
     "public/fonts/text/LICENSE.txt": {
-      "sha256": "6b63db33c4d27094b1a1395e0a01a819188d0bb9a60590b110c07a49365e14b4",
+      "sha256": "571385b455d71ed777ac15b3d962b0d3a5d949c4c7e0c12fe48e619a5eb9263d",
       "why": "text face licence (OFL-1.1)"
+    },
+    "public/fonts/text/bricolage-grotesque-normal-latin-ext.woff2": {
+      "sha256": "3779a01166a723a04ecb2a514cab9c5e590482887a25e6ffd012685dbfe23c68",
+      "why": "text face Bricolage Grotesque (src/textFonts.css)"
+    },
+    "public/fonts/text/bricolage-grotesque-normal-latin.woff2": {
+      "sha256": "cd93b1f9d747fb6ad4806f99747fe6b98cd3e161f28b390da2c4e6f3a7d5dfa1",
+      "why": "text face Bricolage Grotesque (src/textFonts.css)"
+    },
+    "public/fonts/text/figtree-normal-latin-ext.woff2": {
+      "sha256": "fac68380bc09a878cffd6b3f6fdc69999204ba9e1ca6e97346cc3711928374cf",
+      "why": "text face Figtree (src/textFonts.css)"
+    },
+    "public/fonts/text/figtree-normal-latin.woff2": {
+      "sha256": "85d7f36bea5381fb9d47b8bf214dcac04a358c7f8676cb186cf0ecbc4ca3968f",
+      "why": "text face Figtree (src/textFonts.css)"
     },
     "public/fonts/text/frank-ruhl-libre-normal-hebrew.woff2": {
       "sha256": "acdf9ed0a3fc287df8401d796892c1f72118f291e510e38328396f48e200b08c",
@@ -214,6 +233,18 @@
     "public/fonts/text/nunito-normal-vietnamese.woff2": {
       "sha256": "61e5958cf3c731423456b31739aa454317ea3bdcb205dd87090e94f632c3642b",
       "why": "text face Nunito (src/textFonts.css)"
+    },
+    "public/fonts/text/rubik-normal-hebrew.woff2": {
+      "sha256": "58b3df2caa42a7622e7319206af0bf228b25b0112177c6d8480eedbefadbec31",
+      "why": "text face Rubik (src/textFonts.css)"
+    },
+    "public/fonts/text/rubik-normal-latin-ext.woff2": {
+      "sha256": "2e26e4b19932e6895f5bc81645a3339d2ed2ff755e4d88cec3e8d86836b90648",
+      "why": "text face Rubik (src/textFonts.css)"
+    },
+    "public/fonts/text/rubik-normal-latin.woff2": {
+      "sha256": "174597b3164a860da107e8d264fc280f5d0067158c62254c5294b638a6e2e96f",
+      "why": "text face Rubik (src/textFonts.css)"
     }
   }
 }

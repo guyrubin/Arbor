@@ -19,7 +19,7 @@
 .atl-h2{margin:0;font-family:var(--font-display);font-weight:500;font-size:var(--fs-h3);line-height:1.2}
 .atl .atl-h3{margin:0 0 6px;font:700 var(--fs-cap) var(--font-sans);font-family:var(--font-sans) !important;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
 .atl-lede{margin:0;font-size:var(--fs-body);line-height:1.55;color:var(--ink-soft);max-width:68ch}
-.atl-question{margin:0;font-family:var(--font-display);font-size:var(--fs-lede);font-style:italic;color:var(--ti,var(--k-step))}
+.atl-question{margin:0;font-family:var(--font-display);font-size:var(--fs-lede);font-style:normal;color:var(--ti,var(--k-step))}
 .atl-p{margin:0;font-size:var(--fs-sm);line-height:1.55;color:var(--ink-soft)}
 .atl-small{font-size:var(--fs-cap);line-height:1.45;color:var(--muted)}
 .atl-meta{font-size:var(--fs-cap);color:var(--muted)}

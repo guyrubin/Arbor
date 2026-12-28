@@ -241,7 +241,7 @@ html[lang="he"] .first-run-kicker, .first-run[dir="rtl"] .first-run-kicker { tex
 .first-run-answer .first-run-try li > span:first-child { width: 26px; height: 26px; border: 0; background: transparent; box-shadow: inset 0 0 0 1.5px var(--arbor-k-step-w); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--arbor-k-step) 35%, var(--arbor-paper-elevated)); color: var(--arbor-k-step); font-size: var(--fs-cap); }
 .first-run-answer .first-run-try li[data-first] { font-weight: 600; }
 .first-run-answer .first-run-try li[data-first] > span:first-child { background: var(--arbor-k-step); box-shadow: none; color: var(--arbor-on-accent); }
-.first-run-say-panel { margin: 0; padding: 12px 14px; border-radius: 18px 18px 18px 6px; background: var(--arbor-k-kid-w); font-family: var(--font-display); font-style: italic; font-size: var(--fs-lede); line-height: 1.35; color: var(--fr-navy); }
+.first-run-say-panel { margin: 0; padding: 12px 14px; border-radius: 18px 18px 18px 6px; background: var(--arbor-k-kid-w); font-family: var(--font-display); font-style: normal; font-size: var(--fs-lede); line-height: 1.35; color: var(--fr-navy); }
 .first-run[dir="rtl"] .first-run-say-panel { border-radius: 18px 18px 6px 18px; font-style: normal; }
 .first-run-why { font-size: var(--fs-sm); }
 .first-run-answer .first-run-general { font-size: var(--fs-cap); }

@@ -1,8 +1,8 @@
 {
-  "created": "2026-11-10",
+  "created": "2026-12-28",
   "status": "shipped",
-  "model": "Built-in image generation (model identifier not exposed)",
-  "method": "12 topic compositions reuse 9 approved Living Forms masters; transparent 16:9 WebP exports.",
+  "model": "Higgsfield auto (nano_banana_3)",
+  "method": "Twelve painted still lifes; the start half is one flat colour, kept clear for words.",
   "assets": [
     {
       "file": "mornings",
@@ -12,14 +12,28 @@
         "mornings-480.webp",
         "mornings-960.webp"
       ],
-      "model": "Built-in image generation (model identifier not exposed)",
-      "date": "2026-11-10",
-      "reviewer": "Codex visual QA on Arbor paper; user-approved Living Forms direction",
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "reviewer": "Claude visual QA; direction chosen by the product owner (Painted home)",
       "references": [
-        "public/visuals/parent/v2/empty-plans-960.webp"
+        "public/visuals/parent/painted/scene-child-phone.webp"
       ],
-      "sourceAsset": "empty-plans",
-      "prompt": "Composition brief, not a separate generation: reuse the approved empty-plans Living Forms sculpture. Place the complete sculpture in the right 55% of a transparent 16:9 frame, leaving the left 45% clear for interface text. Preserve satin leaf ribbons, sapphire, pearl, mint, periwinkle and restrained coral. No people, no faces, no hands, no text. Source generation prompts are in parent-art-v2.json; no family photos or avatars used."
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. The left half is one empty flat colour; the objects sit on the right half: a small coral coat hanging on a wall hook above a stool with a plate of toast. Ground: butter yellow (#fcdf89), edge to edge. No text, no letters, no numbers.",
+      "masterSha256": "8d123adcd02459c811131ef1ec053660182fc59d4de0bccab9fbd71e45c54c77",
+      "exports": [
+        {
+          "path": "public/visuals/guides/mornings-480.webp",
+          "bytes": 4768,
+          "width": 480,
+          "height": 270
+        },
+        {
+          "path": "public/visuals/guides/mornings-960.webp",
+          "bytes": 13260,
+          "width": 960,
+          "height": 540
+        }
+      ]
     },
     {
       "file": "drop-off",
@@ -29,14 +43,28 @@
         "drop-off-480.webp",
         "drop-off-960.webp"
       ],
-      "model": "Built-in image generation (model identifier not exposed)",
-      "date": "2026-11-10",
-      "reviewer": "Codex visual QA on Arbor paper; user-approved Living Forms direction",
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "reviewer": "Claude visual QA; direction chosen by the product owner (Painted home)",
       "references": [
-        "public/visuals/parent/v2/area-family-960.webp"
+        "public/visuals/parent/painted/scene-child-phone.webp"
       ],
-      "sourceAsset": "area-family",
-      "prompt": "Composition brief, not a separate generation: reuse the approved area-family Living Forms sculpture. Place the complete sculpture in the right 55% of a transparent 16:9 frame, leaving the left 45% clear for interface text. Preserve satin leaf ribbons, sapphire, pearl, mint, periwinkle and restrained coral. No people, no faces, no hands, no text. Source generation prompts are in parent-art-v2.json; no family photos or avatars used."
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. The left half is one empty flat colour; the objects sit on the right half: a small cobalt backpack and lunch box on a low bench beside an open garden gate. Ground: soft mint (#a9d9c6), edge to edge. No text, no letters, no numbers.",
+      "masterSha256": "3259dc7c1fc461c020fabc8754883a3a7b12770a785b289b8aef8e5be6b11c3c",
+      "exports": [
+        {
+          "path": "public/visuals/guides/drop-off-480.webp",
+          "bytes": 7194,
+          "width": 480,
+          "height": 270
+        },
+        {
+          "path": "public/visuals/guides/drop-off-960.webp",
+          "bytes": 20574,
+          "width": 960,
+          "height": 540
+        }
+      ]
     },
     {
       "file": "big-feelings",
@@ -46,14 +74,28 @@
         "big-feelings-480.webp",
         "big-feelings-960.webp"
       ],
-      "model": "Built-in image generation (model identifier not exposed)",
-      "date": "2026-11-10",
-      "reviewer": "Codex visual QA on Arbor paper; user-approved Living Forms direction",
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "reviewer": "Claude visual QA; direction chosen by the product owner (Painted home)",
       "references": [
-        "public/visuals/parent/v2/area-feelings-960.webp"
+        "public/visuals/parent/painted/scene-child-phone.webp"
       ],
-      "sourceAsset": "area-feelings",
-      "prompt": "Composition brief, not a separate generation: reuse the approved area-feelings Living Forms sculpture. Place the complete sculpture in the right 55% of a transparent 16:9 frame, leaving the left 45% clear for interface text. Preserve satin leaf ribbons, sapphire, pearl, mint, periwinkle and restrained coral. No people, no faces, no hands, no text. Source generation prompts are in parent-art-v2.json; no family photos or avatars used."
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. The left half is one empty flat colour; the objects sit on the right half: an open coral umbrella resting in a puddle under one small soft raincloud. Ground: light sky blue (#9cc6ea), edge to edge. No text, no letters, no numbers.",
+      "masterSha256": "0b019a5e93711d9f46ee446af59bb017923d0bb447c1da06dbd26501e07a7f83",
+      "exports": [
+        {
+          "path": "public/visuals/guides/big-feelings-480.webp",
+          "bytes": 4932,
+          "width": 480,
+          "height": 270
+        },
+        {
+          "path": "public/visuals/guides/big-feelings-960.webp",
+          "bytes": 13586,
+          "width": 960,
+          "height": 540
+        }
+      ]
     },
     {
       "file": "sharing",
@@ -63,14 +105,28 @@
         "sharing-480.webp",
         "sharing-960.webp"
       ],
-      "model": "Built-in image generation (model identifier not exposed)",
-      "date": "2026-11-10",
-      "reviewer": "Codex visual QA on Arbor paper; user-approved Living Forms direction",
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "reviewer": "Claude visual QA; direction chosen by the product owner (Painted home)",
       "references": [
-        "public/visuals/parent/v2/area-play-960.webp"
+        "public/visuals/parent/painted/scene-child-phone.webp"
       ],
-      "sourceAsset": "area-play",
-      "prompt": "Composition brief, not a separate generation: reuse the approved area-play Living Forms sculpture. Place the complete sculpture in the right 55% of a transparent 16:9 frame, leaving the left 45% clear for interface text. Preserve satin leaf ribbons, sapphire, pearl, mint, periwinkle and restrained coral. No people, no faces, no hands, no text. Source generation prompts are in parent-art-v2.json; no family photos or avatars used."
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. The left half is one empty flat colour; the objects sit on the right half: one blue bowl of strawberries with two small spoons. Ground: soft pink (#f7b8c0), edge to edge. No text, no letters, no numbers.",
+      "masterSha256": "5908ab2810bf0c37a004fa7a5445c375b2323ecc6d5cb5b7f31f6ab792470935",
+      "exports": [
+        {
+          "path": "public/visuals/guides/sharing-480.webp",
+          "bytes": 6976,
+          "width": 480,
+          "height": 270
+        },
+        {
+          "path": "public/visuals/guides/sharing-960.webp",
+          "bytes": 20422,
+          "width": 960,
+          "height": 540
+        }
+      ]
     },
     {
       "file": "bedtime",
@@ -80,14 +136,28 @@
         "bedtime-480.webp",
         "bedtime-960.webp"
       ],
-      "model": "Built-in image generation (model identifier not exposed)",
-      "date": "2026-11-10",
-      "reviewer": "Codex visual QA on Arbor paper; user-approved Living Forms direction",
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "reviewer": "Claude visual QA; direction chosen by the product owner (Painted home)",
       "references": [
-        "public/visuals/parent/v2/area-sleep-960.webp"
+        "public/visuals/parent/painted/scene-child-phone.webp"
       ],
-      "sourceAsset": "area-sleep",
-      "prompt": "Composition brief, not a separate generation: reuse the approved area-sleep Living Forms sculpture. Place the complete sculpture in the right 55% of a transparent 16:9 frame, leaving the left 45% clear for interface text. Preserve satin leaf ribbons, sapphire, pearl, mint, periwinkle and restrained coral. No people, no faces, no hands, no text. Source generation prompts are in parent-art-v2.json; no family photos or avatars used."
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. The left half is one empty flat colour; the objects sit on the right half: a glowing bedside lamp on a small table with a plain closed book, small slippers on the floor. Ground: deep night blue (#173a86), edge to edge. No text, no letters, no numbers.",
+      "masterSha256": "a89f53d7b14c9ff83519de9062c7442a9fc49995e3b685ddea5fd25641a977d4",
+      "exports": [
+        {
+          "path": "public/visuals/guides/bedtime-480.webp",
+          "bytes": 5282,
+          "width": 480,
+          "height": 270
+        },
+        {
+          "path": "public/visuals/guides/bedtime-960.webp",
+          "bytes": 14588,
+          "width": 960,
+          "height": 540
+        }
+      ]
     },
     {
       "file": "screens",
@@ -97,14 +167,28 @@
         "screens-480.webp",
         "screens-960.webp"
       ],
-      "model": "Built-in image generation (model identifier not exposed)",
-      "date": "2026-11-10",
-      "reviewer": "Codex visual QA on Arbor paper; user-approved Living Forms direction",
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "reviewer": "Claude visual QA; direction chosen by the product owner (Painted home)",
       "references": [
-        "public/visuals/parent/v2/empty-plans-960.webp"
+        "public/visuals/parent/painted/scene-child-phone.webp"
       ],
-      "sourceAsset": "empty-plans",
-      "prompt": "Composition brief, not a separate generation: reuse the approved empty-plans Living Forms sculpture. Place the complete sculpture in the right 55% of a transparent 16:9 frame, leaving the left 45% clear for interface text. Preserve satin leaf ribbons, sapphire, pearl, mint, periwinkle and restrained coral. No people, no faces, no hands, no text. Source generation prompts are in parent-art-v2.json; no family photos or avatars used."
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. The left half is one empty flat colour; the objects sit on the right half: a dark blank tablet lying in a wicker basket next to a striped ball. Ground: periwinkle blue (#a9b8ea), edge to edge. No text, no letters, no numbers.",
+      "masterSha256": "b20e835ccdd64c507b75b5962abafd7e22090badd94ca95697e3b7974e514b6a",
+      "exports": [
+        {
+          "path": "public/visuals/guides/screens-480.webp",
+          "bytes": 6986,
+          "width": 480,
+          "height": 270
+        },
+        {
+          "path": "public/visuals/guides/screens-960.webp",
+          "bytes": 19220,
+          "width": 960,
+          "height": 540
+        }
+      ]
     },
     {
       "file": "meals",
@@ -114,14 +198,28 @@
         "meals-480.webp",
         "meals-960.webp"
       ],
-      "model": "Built-in image generation (model identifier not exposed)",
-      "date": "2026-11-10",
-      "reviewer": "Codex visual QA on Arbor paper; user-approved Living Forms direction",
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "reviewer": "Claude visual QA; direction chosen by the product owner (Painted home)",
       "references": [
-        "public/visuals/parent/v2/area-food-960.webp"
+        "public/visuals/parent/painted/scene-child-phone.webp"
       ],
-      "sourceAsset": "area-food",
-      "prompt": "Composition brief, not a separate generation: reuse the approved area-food Living Forms sculpture. Place the complete sculpture in the right 55% of a transparent 16:9 frame, leaving the left 45% clear for interface text. Preserve satin leaf ribbons, sapphire, pearl, mint, periwinkle and restrained coral. No people, no faces, no hands, no text. Source generation prompts are in parent-art-v2.json; no family photos or avatars used."
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. The left half is one empty flat colour; the objects sit on the right half: a child's plate with bread and tomatoes, a small cup and a jug. Ground: warm coral (#ff9a80), edge to edge. No text, no letters, no numbers.",
+      "masterSha256": "7bad9a536f1397a982be3e07416616341bd279c486a8abe7888a8139db3ef9aa",
+      "exports": [
+        {
+          "path": "public/visuals/guides/meals-480.webp",
+          "bytes": 6702,
+          "width": 480,
+          "height": 270
+        },
+        {
+          "path": "public/visuals/guides/meals-960.webp",
+          "bytes": 19034,
+          "width": 960,
+          "height": 540
+        }
+      ]
     },
     {
       "file": "tidy-up",
@@ -131,14 +229,28 @@
         "tidy-up-480.webp",
         "tidy-up-960.webp"
       ],
-      "model": "Built-in image generation (model identifier not exposed)",
-      "date": "2026-11-10",
-      "reviewer": "Codex visual QA on Arbor paper; user-approved Living Forms direction",
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "reviewer": "Claude visual QA; direction chosen by the product owner (Painted home)",
       "references": [
-        "public/visuals/parent/v2/area-hands-960.webp"
+        "public/visuals/parent/painted/scene-child-phone.webp"
       ],
-      "sourceAsset": "area-hands",
-      "prompt": "Composition brief, not a separate generation: reuse the approved area-hands Living Forms sculpture. Place the complete sculpture in the right 55% of a transparent 16:9 frame, leaving the left 45% clear for interface text. Preserve satin leaf ribbons, sapphire, pearl, mint, periwinkle and restrained coral. No people, no faces, no hands, no text. Source generation prompts are in parent-art-v2.json; no family photos or avatars used."
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. The left half is one empty flat colour; the objects sit on the right half: a wicker basket half full of wooden blocks with a few blocks still on the floor. Ground: butter yellow (#fcdf89), edge to edge. No text, no letters, no numbers.",
+      "masterSha256": "9a919979cffdc477df551c26da0878681da01b56939a0ebd503f77298a97d380",
+      "exports": [
+        {
+          "path": "public/visuals/guides/tidy-up-480.webp",
+          "bytes": 9240,
+          "width": 480,
+          "height": 270
+        },
+        {
+          "path": "public/visuals/guides/tidy-up-960.webp",
+          "bytes": 27172,
+          "width": 960,
+          "height": 540
+        }
+      ]
     },
     {
       "file": "siblings",
@@ -148,14 +260,28 @@
         "siblings-480.webp",
         "siblings-960.webp"
       ],
-      "model": "Built-in image generation (model identifier not exposed)",
-      "date": "2026-11-10",
-      "reviewer": "Codex visual QA on Arbor paper; user-approved Living Forms direction",
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "reviewer": "Claude visual QA; direction chosen by the product owner (Painted home)",
       "references": [
-        "public/visuals/parent/v2/area-family-960.webp"
+        "public/visuals/parent/painted/scene-child-phone.webp"
       ],
-      "sourceAsset": "area-family",
-      "prompt": "Composition brief, not a separate generation: reuse the approved area-family Living Forms sculpture. Place the complete sculpture in the right 55% of a transparent 16:9 frame, leaving the left 45% clear for interface text. Preserve satin leaf ribbons, sapphire, pearl, mint, periwinkle and restrained coral. No people, no faces, no hands, no text. Source generation prompts are in parent-art-v2.json; no family photos or avatars used."
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. The left half is one empty flat colour; the objects sit on the right half: two pairs of rain boots side by side, a larger navy pair and a tiny yellow pair. Ground: pale peach (#ffd9c4), edge to edge. No text, no letters, no numbers.",
+      "masterSha256": "205dc5767754e77ba7dc554a40498ac7f1d07e0f05ee59925a93246f047f9fc5",
+      "exports": [
+        {
+          "path": "public/visuals/guides/siblings-480.webp",
+          "bytes": 5188,
+          "width": 480,
+          "height": 270
+        },
+        {
+          "path": "public/visuals/guides/siblings-960.webp",
+          "bytes": 14218,
+          "width": 960,
+          "height": 540
+        }
+      ]
     },
     {
       "file": "new-words",
@@ -165,14 +291,28 @@
         "new-words-480.webp",
         "new-words-960.webp"
       ],
-      "model": "Built-in image generation (model identifier not exposed)",
-      "date": "2026-11-10",
-      "reviewer": "Codex visual QA on Arbor paper; user-approved Living Forms direction",
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "reviewer": "Claude visual QA; direction chosen by the product owner (Painted home)",
       "references": [
-        "public/visuals/parent/v2/area-words-960.webp"
+        "public/visuals/parent/painted/scene-child-phone.webp"
       ],
-      "sourceAsset": "area-words",
-      "prompt": "Composition brief, not a separate generation: reuse the approved area-words Living Forms sculpture. Place the complete sculpture in the right 55% of a transparent 16:9 frame, leaving the left 45% clear for interface text. Preserve satin leaf ribbons, sapphire, pearl, mint, periwinkle and restrained coral. No people, no faces, no hands, no text. Source generation prompts are in parent-art-v2.json; no family photos or avatars used."
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. The left half is one empty flat colour; the objects sit on the right half: two paper cups, coral and yellow, joined by a looping string. Ground: cobalt blue (#1c53ab), edge to edge. No text, no letters, no numbers.",
+      "masterSha256": "fda50f96b9b3542cb0d5f4dce6aadf6e11713fd43882fc270e311ed165e578e6",
+      "exports": [
+        {
+          "path": "public/visuals/guides/new-words-480.webp",
+          "bytes": 5438,
+          "width": 480,
+          "height": 270
+        },
+        {
+          "path": "public/visuals/guides/new-words-960.webp",
+          "bytes": 15186,
+          "width": 960,
+          "height": 540
+        }
+      ]
     },
     {
       "file": "outdoor-play",
@@ -182,14 +322,28 @@
         "outdoor-play-480.webp",
         "outdoor-play-960.webp"
       ],
-      "model": "Built-in image generation (model identifier not exposed)",
-      "date": "2026-11-10",
-      "reviewer": "Codex visual QA on Arbor paper; user-approved Living Forms direction",
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "reviewer": "Claude visual QA; direction chosen by the product owner (Painted home)",
       "references": [
-        "public/visuals/parent/v2/area-moving-960.webp"
+        "public/visuals/parent/painted/scene-child-phone.webp"
       ],
-      "sourceAsset": "area-moving",
-      "prompt": "Composition brief, not a separate generation: reuse the approved area-moving Living Forms sculpture. Place the complete sculpture in the right 55% of a transparent 16:9 frame, leaving the left 45% clear for interface text. Preserve satin leaf ribbons, sapphire, pearl, mint, periwinkle and restrained coral. No people, no faces, no hands, no text. Source generation prompts are in parent-art-v2.json; no family photos or avatars used."
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. The left half is one empty flat colour; the objects sit on the right half: a coral and yellow kite with a long tail lying on a small patch of grass beside a pail. Ground: leaf green (#8dbb78), edge to edge. No text, no letters, no numbers.",
+      "masterSha256": "52c52340704130a0e6d37c1c3eada8cce9a410ba5cc0155b3294d0e9c49fb5e7",
+      "exports": [
+        {
+          "path": "public/visuals/guides/outdoor-play-480.webp",
+          "bytes": 5756,
+          "width": 480,
+          "height": 270
+        },
+        {
+          "path": "public/visuals/guides/outdoor-play-960.webp",
+          "bytes": 16244,
+          "width": 960,
+          "height": 540
+        }
+      ]
     },
     {
       "file": "calm-corner",
@@ -199,14 +353,28 @@
         "calm-corner-480.webp",
         "calm-corner-960.webp"
       ],
-      "model": "Built-in image generation (model identifier not exposed)",
-      "date": "2026-11-10",
-      "reviewer": "Codex visual QA on Arbor paper; user-approved Living Forms direction",
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "reviewer": "Claude visual QA; direction chosen by the product owner (Painted home)",
       "references": [
-        "public/visuals/parent/v2/guidance-960.webp"
+        "public/visuals/parent/painted/scene-child-phone.webp"
       ],
-      "sourceAsset": "guidance",
-      "prompt": "Composition brief, not a separate generation: reuse the approved guidance Living Forms sculpture. Place the complete sculpture in the right 55% of a transparent 16:9 frame, leaving the left 45% clear for interface text. Preserve satin leaf ribbons, sapphire, pearl, mint, periwinkle and restrained coral. No people, no faces, no hands, no text. Source generation prompts are in parent-art-v2.json; no family photos or avatars used."
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. The left half is one empty flat colour; the objects sit on the right half: a small fabric play tent with two cushions and a glowing lantern inside. Ground: soft mint (#a9d9c6), edge to edge. No text, no letters, no numbers.",
+      "masterSha256": "2bed282fc587ebb266846b684b9d2e3aed74bf9f58edb3a2531a8f3b2ebc2d7b",
+      "exports": [
+        {
+          "path": "public/visuals/guides/calm-corner-480.webp",
+          "bytes": 8210,
+          "width": 480,
+          "height": 270
+        },
+        {
+          "path": "public/visuals/guides/calm-corner-960.webp",
+          "bytes": 22870,
+          "width": 960,
+          "height": 540
+        }
+      ]
     }
   ]
 }

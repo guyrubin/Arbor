@@ -13,7 +13,7 @@ import { careCopy } from "./careV10Copy";
    roster loads, or when nobody holds a share, no figure and no lanes —
    production's empty state stands. */
 
-const ART = "/visuals/parent/v2/area-family-960.webp";
+const ART = "/visuals/parent/v3/area-family-960.webp";
 
 export default function PeopleScene({ composition, title, sub, kicker, liveCount, loading, childName, children }: {
   composition: Composition;

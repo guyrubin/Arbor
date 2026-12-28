@@ -46,7 +46,7 @@ describe("B-DESIGN-09 R9: no hex literal in the V3 ports", () => {
     });
   }
   it("every token the two ports use is defined", () => {
-    const ds = fs.readFileSync(path.resolve(__dirname, "ds.css"), "utf8") + fs.readFileSync(path.resolve(__dirname, "..", "index.css"), "utf8");
+    const ds = fs.readFileSync(path.resolve(__dirname, "ds.css"), "utf8") + fs.readFileSync(path.resolve(__dirname, "..", "index.css"), "utf8") + fs.readFileSync(path.resolve(__dirname, "painted.css"), "utf8");
     for (const rel of ["components/together/together.css", "components/companion/now10/nowV10.css"]) {
       const css = fs.readFileSync(path.resolve(__dirname, "..", rel), "utf8");
       const used = [...new Set([...css.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]))];

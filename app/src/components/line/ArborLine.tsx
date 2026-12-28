@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useArbor } from "../../context/ArborContext";
 import { translate } from "../../lib/i18n";
 import { track } from "../../lib/analytics";
@@ -242,7 +243,8 @@ export default function ArborLine({
 
   // Ctrl/Cmd-K and every old search door land here.
   useEffect(() => {
-    const focus = () => { setOpen(true); inputRef.current?.focus(); inputRef.current?.select(); };
+    // flushSync: the field is on screen before it takes focus, inside the same tap (the iOS keyboard rule).
+    const focus = () => { flushSync(() => setOpen(true)); inputRef.current?.focus(); inputRef.current?.select(); };
     window.addEventListener(LINE_FOCUS_EVENT, focus);
     return () => window.removeEventListener(LINE_FOCUS_EVENT, focus);
   }, [inputRef]);
@@ -311,8 +313,11 @@ export default function ArborLine({
   if (scope.vars.area) vars.area = isolate(areaWords(scope.vars.area as DomainId));
   const placeholder = !online ? t("elev.sync.answersOffline")
     : key.startsWith("line:") ? lc(key.slice(5) as LineCopyKey, vars) : t(key, vars);
+  // Painted home (28 Dec 2026): the Line is out of sight until it is wanted (the Ask button, Ctrl/Cmd-K,
+  // a search door), and stays while it has something to say: results, a suggestion, a receipt, helplines.
+  const asking = open || !!crisis || !!listening || phase.kind !== "ready";
   return (
-    <div ref={setWrap} className="arbor-line-wrap" data-testid="arbor-line-wrap" dir={uiLang === "he" ? "rtl" : "ltr"}>
+    <div ref={setWrap} className={`arbor-line-wrap${asking ? " is-asking" : ""}`} data-testid="arbor-line-wrap" dir={uiLang === "he" ? "rtl" : "ltr"}>
       {crisis && (
         <div className="arbor-line-crisis" data-testid="line-crisis">
           <UrgentSupport

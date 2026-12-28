@@ -6,8 +6,7 @@ import { normalizeSearchText } from "./searchNormalize";
 /**
  * VIS-05 — guide illustrations for the v3 Now guide card (11 Oct 2026).
  *
- * Twelve topics reuse the approved Living Forms masters as wide compositions.
- * Satin sculpted ribbons share the parent artwork palette.
+ * Painted home (28 Dec 2026): twelve painted still lifes of the things each topic is about.
  * Style brief: public/visuals/guides/README.md. Prompt, model and review per
  * picture: docs/design/guide-art-v1.json at the repo root.
  *
@@ -59,91 +58,91 @@ export const GUIDE_ART: Readonly<Record<GuideTopic, GuideTopicDef>> = {
     domains: ["hands", "family"],
     routineId: "morning",
     alt: {
-      en: "An unfolding ribbon with small coral accents",
-      he: "סרט נפתח עם נגיעות קטנות בגוון אלמוג",
+      en: "A small coral coat on a hook above a stool with toast",
+      he: "מעיל אלמוג קטן על וו מעל שרפרף עם טוסט",
     },
   },
   "drop-off": {
     domains: ["feelings", "family"],
     routineId: "goodbye",
     alt: {
-      en: "Two curved forms leaning toward a small coral sphere",
-      he: "שתי צורות מעוגלות נוטות אל כדור קטן בגוון אלמוג",
+      en: "A blue backpack and a lunch box on a bench by an open gate",
+      he: "תרמיל כחול וקופסת אוכל על ספסל ליד שער פתוח",
     },
   },
   "big-feelings": {
     domains: ["feelings"],
     alt: {
-      en: "A soft folded ribbon surrounding a coral center",
-      he: "סרט מקופל ורך סביב מרכז בגוון אלמוג",
+      en: "An open coral umbrella in a puddle under a small raincloud",
+      he: "מטרייה פתוחה בגוון אלמוג בשלולית מתחת לענן גשם קטן",
     },
   },
   sharing: {
     domains: ["playing", "feelings"],
     alt: {
-      en: "Interlocking curved forms with a small coral accent",
-      he: "צורות מעוגלות משתלבות עם נגיעה קטנה בגוון אלמוג",
+      en: "One blue bowl of strawberries with two small spoons",
+      he: "קערה כחולה אחת של תותים עם שתי כפיות",
     },
   },
   bedtime: {
     domains: ["body", "family"],
     routineId: "bedtime",
     alt: {
-      en: "A curved blue shelter with a pearl inner fold",
-      he: "קשת כחולה מגוננת עם קפל פנימי בגוון פנינה",
+      en: "A glowing lamp by a closed book, with small slippers below",
+      he: "מנורה דולקת ליד ספר סגור, ולמטה נעלי בית קטנות",
     },
   },
   screens: {
     domains: ["family", "thinking"],
     routineId: "screens",
     alt: {
-      en: "An unfolding ribbon with small coral accents",
-      he: "סרט נפתח עם נגיעות קטנות בגוון אלמוג",
+      en: "A dark tablet resting in a basket next to a striped ball",
+      he: "טאבלט כבוי מונח בסל ליד כדור עם פסים",
     },
   },
   meals: {
     domains: ["body", "family"],
     routineId: "meal",
     alt: {
-      en: "A rounded folded form with a coral center",
-      he: "צורה מעוגלת ומקופלת עם מרכז בגוון אלמוג",
+      en: "A plate of bread and tomatoes with a small cup and a jug",
+      he: "צלחת עם לחם ועגבניות, כוס קטנה וקנקן",
     },
   },
   "tidy-up": {
     domains: ["hands", "thinking"],
     routineId: "tidy",
     alt: {
-      en: "Interwoven ribbons in blue and pearl",
-      he: "סרטים שזורים בכחול ובגוון פנינה",
+      en: "A wicker basket half full of wooden blocks",
+      he: "סל קש מלא עד חציו בקוביות עץ",
     },
   },
   siblings: {
     domains: ["family", "playing"],
     alt: {
-      en: "Two curved forms leaning toward a small coral sphere",
-      he: "שתי צורות מעוגלות נוטות אל כדור קטן בגוון אלמוג",
+      en: "Two pairs of rain boots side by side, one large and one tiny",
+      he: "שני זוגות מגפיים זה ליד זה, אחד גדול ואחד קטנטן",
     },
   },
   "new-words": {
     domains: ["talking"],
     alt: {
-      en: "Two open ribbon loops facing a coral accent",
-      he: "שתי לולאות סרט פתוחות מול נגיעה בגוון אלמוג",
+      en: "Two paper cups joined by a looping string",
+      he: "שתי כוסות נייר מחוברות בחוט מתפתל",
     },
   },
   "outdoor-play": {
     domains: ["moving", "playing"],
     alt: {
-      en: "A rising blue ribbon with a floating coral accent",
-      he: "סרט כחול מתרומם עם נגיעה מרחפת בגוון אלמוג",
+      en: "A kite with a long tail on the grass beside a pail",
+      he: "עפיפון עם זנב ארוך על הדשא ליד דלי",
     },
   },
   "calm-corner": {
     domains: ["feelings"],
     routineId: "calm",
     alt: {
-      en: "An open sculpted arch sheltering a coral sphere",
-      he: "קשת פיסולית פתוחה המקיפה כדור בגוון אלמוג",
+      en: "A small play tent with two cushions and a lantern inside",
+      he: "אוהל משחק קטן עם שתי כריות ופנס בתוכו",
     },
   },
 };

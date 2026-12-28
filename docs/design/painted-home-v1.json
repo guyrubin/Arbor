@@ -1,0 +1,268 @@
+{
+  "created": "2026-12-28",
+  "direction": "Painted home: gouache rooms",
+  "people": "Every figure is invented by the image model. No family photo, no real person and no third-party artwork was used as a reference; the only reference is the set's own first painting.",
+  "meaning": "Decorative only. Never reads a record and never stands for a child's state.",
+  "assets": [
+    {
+      "file": "scene-now-morning",
+      "prompt": "Repaint this same scene so the paint fills the entire canvas edge to edge with no white paper border. Move the adult, child and open door lower so the upper 45 percent is one large empty flat cobalt blue wall (#1c53ab). Same style, same people, same colours. No text.",
+      "promptWide": "Contemporary editorial gouache illustration, wide scene: an adult crouching at an open front door helping a small child into a red coat, morning light spilling in, tiny boots and a small backpack on the floor, placed on the right third of the picture. Seen from slightly behind, faces simplified to almost nothing, warm brown skin. Bold flat shapes, visible dry brush texture, confident imperfect edges, limited palette: strong cobalt blue #1558c0, deep navy, tomato coral, butter yellow, soft pink, leaf green. The left two thirds is a large flat cobalt blue wall, empty. Modern award-winning picture book art, no outlines, no text, no letters.",
+      "model": "Higgsfield auto (seedream_5_5)",
+      "date": "2026-12-28",
+      "reviewer": "Claude visual QA at phone and desktop crops; direction chosen by the product owner (Painted home)",
+      "masterSha256": [
+        "a178f41e4c8152bea2a2416a850a06f85905f6e8c09e905538859f7a0f84b3ce",
+        "e053e44b4dd13b28e0bcc01f3c7f66f61854003423f88f11214fae84569640c7"
+      ],
+      "exports": [
+        {
+          "path": "public/visuals/parent/painted/scene-now-morning-wide.webp",
+          "bytes": 83924,
+          "width": 2000,
+          "height": 1125
+        },
+        {
+          "path": "public/visuals/parent/painted/scene-now-morning-phone.webp",
+          "bytes": 55814,
+          "width": 1080,
+          "height": 1440
+        }
+      ]
+    },
+    {
+      "file": "scene-now-midday",
+      "prompt": "New scene in exactly the same gouache painting style and palette as the reference: bold flat shapes, visible dry brush texture, simplified faces. The paint fills the whole canvas edge to edge, no border, no white margin. Scene: a mother with a headscarf and a small child at a kitchen counter at midday, the child on a step stool stirring a bowl, tomatoes and bread on the counter. The upper 45 percent of the picture is one large empty flat cobalt blue wall (#1c53ab). Figures sit in the lower half. No text, no letters.",
+      "promptWide": "New wide scene in exactly the same gouache painting style and palette as the reference: bold flat shapes, visible dry brush texture, simplified faces. Paint fills the whole canvas edge to edge, no border. Scene on the right third only: a mother with a headscarf and a small child at a kitchen counter at midday, the child on a step stool stirring a bowl, tomatoes and bread on the counter. The left 60 percent is one large empty flat cobalt blue wall (#1c53ab). No text, no letters.",
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "reviewer": "Claude visual QA at phone and desktop crops; direction chosen by the product owner (Painted home)",
+      "masterSha256": [
+        "3850281021daeacdfd1bba6b2f77f4ae5ab2208f078f31e805ce512771745c24",
+        "50ccf1f66cd2d4765a5548064a8322717aeb54e75b3bd53f2af6896d474e20a9"
+      ],
+      "exports": [
+        {
+          "path": "public/visuals/parent/painted/scene-now-midday-wide.webp",
+          "bytes": 144804,
+          "width": 2000,
+          "height": 1125
+        },
+        {
+          "path": "public/visuals/parent/painted/scene-now-midday-phone.webp",
+          "bytes": 112408,
+          "width": 1080,
+          "height": 1440
+        }
+      ]
+    },
+    {
+      "file": "scene-now-afternoon",
+      "prompt": "New scene in exactly the same gouache painting style and palette as the reference: bold flat shapes, visible dry brush texture, simplified faces. The paint fills the whole canvas edge to edge, no border, no white margin. Scene: a grandfather and a small child walking home in the late afternoon hand in hand past a low wall, the child in yellow rain boots stepping over a puddle, long warm shadows. The upper 45 percent of the picture is one large empty flat cobalt blue sky (#1c53ab). Figures sit in the lower half. No text, no letters.",
+      "promptWide": "New wide scene in exactly the same gouache painting style and palette as the reference: bold flat shapes, visible dry brush texture, simplified faces. Paint fills the whole canvas edge to edge, no border. Scene on the right third only: a grandfather and a small child walking home in the late afternoon hand in hand, the child in yellow rain boots stepping over a puddle, long warm shadows. The left 60 percent is one large empty flat cobalt blue sky (#1c53ab). No text, no letters.",
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "reviewer": "Claude visual QA at phone and desktop crops; direction chosen by the product owner (Painted home)",
+      "masterSha256": [
+        "d7fa4612398ac53f780763346ab8b61832b4568853fd4b4789803a3c7aa8332b",
+        "71c6a08a3e80155bc4e0adf0c7b326632561c2887054bb5dbeae0b142865f5d8"
+      ],
+      "exports": [
+        {
+          "path": "public/visuals/parent/painted/scene-now-afternoon-wide.webp",
+          "bytes": 120922,
+          "width": 2000,
+          "height": 1125
+        },
+        {
+          "path": "public/visuals/parent/painted/scene-now-afternoon-phone.webp",
+          "bytes": 120420,
+          "width": 1080,
+          "height": 1440
+        }
+      ]
+    },
+    {
+      "file": "scene-now-evening",
+      "prompt": "New scene in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture, simplified faces. The paint fills the whole canvas edge to edge, no border, no white margin. Scene: bedtime, a father sitting on the floor leaning against a low child's bed reading a picture book to a small child in striped pyjamas tucked under a coral blanket, one warm yellow bedside lamp. The upper 45 percent of the picture is one large empty flat deep night blue wall (#173a86). Figures sit in the lower half. No text, no letters.",
+      "promptWide": "New wide scene in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture, simplified faces. Paint fills the whole canvas edge to edge, no border. Scene on the right third only: bedtime, a father sitting on the floor leaning against a low child's bed reading a picture book to a small child in striped pyjamas tucked under a coral blanket, one warm yellow bedside lamp. The left 60 percent is one large empty flat deep night blue wall (#173a86). No text, no letters.",
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "reviewer": "Claude visual QA at phone and desktop crops; direction chosen by the product owner (Painted home)",
+      "masterSha256": [
+        "ca7109c0d5197179b9608c050f7109e3499bd9e83f7cfe786937d703ec3cd0d5",
+        "d4620819c56a252a8127d0bc746a2df9c2e3e16435ca64dd25eeb35c8d325e65"
+      ],
+      "exports": [
+        {
+          "path": "public/visuals/parent/painted/scene-now-evening-wide.webp",
+          "bytes": 95522,
+          "width": 2000,
+          "height": 1125
+        },
+        {
+          "path": "public/visuals/parent/painted/scene-now-evening-phone.webp",
+          "bytes": 114734,
+          "width": 1080,
+          "height": 1440
+        }
+      ]
+    },
+    {
+      "file": "scene-week",
+      "prompt": "New scene in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture, simplified faces. The paint fills the whole canvas edge to edge, no border. Scene: a washing line across a garden with a week of small colourful clothes, tiny socks, a red coat, a striped shirt, a parent pegging up the last sock and a small child handing up a peg from a basket. The upper 40 percent is one large empty flat light sky blue (#9cc6ea). Everything else in the lower part. No text, no letters.",
+      "promptWide": "New wide scene in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture, simplified faces. Paint fills the whole canvas edge to edge, no border. Scene on the right 40 percent only: a washing line in a garden with a week of small colourful clothes, tiny socks, a red coat, a striped shirt, a parent pegging up the last sock and a small child handing up a peg from a basket. The left 60 percent is one large empty flat light sky blue (#9cc6ea). No text, no letters.",
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "reviewer": "Claude visual QA at phone and desktop crops; direction chosen by the product owner (Painted home)",
+      "masterSha256": [
+        "880bb98310bcfdeedcc489380b947f56e94776a009e0e9a8c41f3f544ffee3fa",
+        "aa2cd4c34b1344166dde10c28493e9374113b31dfccd98d9536814df311def90"
+      ],
+      "exports": [
+        {
+          "path": "public/visuals/parent/painted/scene-week-wide.webp",
+          "bytes": 103978,
+          "width": 2000,
+          "height": 1125
+        },
+        {
+          "path": "public/visuals/parent/painted/scene-week-phone.webp",
+          "bytes": 110062,
+          "width": 1080,
+          "height": 1440
+        }
+      ]
+    },
+    {
+      "file": "scene-child",
+      "prompt": "Repaint this same scene with the child, rug, blocks and cat all placed lower and fully visible, so the upper 45 percent is one large empty flat butter yellow floor (#fcdf89). Same style, same child, same colours, edge to edge paint. No text.",
+      "promptWide": "New wide scene in exactly the same gouache painting style as the reference. Paint fills the whole canvas edge to edge, no border. Scene on the right 40 percent only: the same small curly haired child in a pink shirt lying on their tummy on a colourful rug lining up wooden blocks and toy animals, an orange cat asleep beside. The left 60 percent is one large empty flat butter yellow floor (#fcdf89). No text, no letters.",
+      "model": "Higgsfield auto (seedream_5_5)",
+      "date": "2026-12-28",
+      "reviewer": "Claude visual QA at phone and desktop crops; direction chosen by the product owner (Painted home)",
+      "masterSha256": [
+        "756d7c1efa7aa69244c6836fe0075f9e041a3a66ad7b4818c922d2ee9618f946",
+        "4dde1065a9071775084584ef158aeb859976ceb5e292150c2b4be4e3d0580756"
+      ],
+      "exports": [
+        {
+          "path": "public/visuals/parent/painted/scene-child-wide.webp",
+          "bytes": 106548,
+          "width": 2000,
+          "height": 1125
+        },
+        {
+          "path": "public/visuals/parent/painted/scene-child-phone.webp",
+          "bytes": 75336,
+          "width": 1080,
+          "height": 1440
+        }
+      ]
+    },
+    {
+      "file": "scene-together",
+      "prompt": "Repaint this same scene so the paint fills the entire canvas edge to edge with no white paper border. Move the people and the blanket den lower so the upper 45 percent is one large empty flat soft leaf green wall (#8dbb78). Same style, same people, same colours. No text.",
+      "promptWide": "New wide scene in exactly the same gouache painting style as the reference. Paint fills the whole canvas edge to edge, no border, no white margin. Scene on the right 40 percent only: a parent in a blue shirt and a small child building a blanket den between two blue chairs with a glowing lamp inside, laughing. The left 60 percent is one large empty flat soft leaf green wall (#8dbb78). No text, no letters.",
+      "model": "Higgsfield auto (seedream_5_5)",
+      "date": "2026-12-28",
+      "reviewer": "Claude visual QA at phone and desktop crops; direction chosen by the product owner (Painted home)",
+      "masterSha256": [
+        "cde7b4dd7eeca1322fb262272b89726a51bdf251da55b1e5958f64bcd0414cb0",
+        "c41b296dce7956a3f75149e7ce968ad3575e4947cf39df438453348ead8cb8d5"
+      ],
+      "exports": [
+        {
+          "path": "public/visuals/parent/painted/scene-together-wide.webp",
+          "bytes": 128080,
+          "width": 2000,
+          "height": 1125
+        },
+        {
+          "path": "public/visuals/parent/painted/scene-together-phone.webp",
+          "bytes": 88560,
+          "width": 1080,
+          "height": 1440
+        }
+      ]
+    },
+    {
+      "file": "scene-family",
+      "prompt": "New scene in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture, simplified faces. The paint fills the whole canvas edge to edge, no border. Scene: a family around a round dinner table seen from the side, a grandmother, two parents of different skin tones, a baby in a high chair and a small child passing a bowl. The upper 45 percent is one large empty flat soft coral wall (#ff9a80). Figures sit in the lower half. Cobalt blue, navy, butter yellow, leaf green accents. No text, no letters.",
+      "promptWide": "New wide scene in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture, simplified faces. Paint fills the whole canvas edge to edge, no border. Scene on the right 40 percent only: a family around a round dinner table, a grandmother, two parents of different skin tones, a baby in a high chair and a small child passing a bowl. The left 60 percent is one large empty flat soft coral wall (#ff9a80). Cobalt blue, navy, butter yellow, leaf green accents. No text, no letters.",
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "reviewer": "Claude visual QA at phone and desktop crops; direction chosen by the product owner (Painted home)",
+      "masterSha256": [
+        "82831d6cc1e89f427f84e81734bf357ee1e86debed32160f17727a5d20e877a5",
+        "e695cc72660d16a6c25aa648991034166afbe82e7cb0e3963ffcd68ee53a354b"
+      ],
+      "exports": [
+        {
+          "path": "public/visuals/parent/painted/scene-family-wide.webp",
+          "bytes": 119294,
+          "width": 2000,
+          "height": 1125
+        },
+        {
+          "path": "public/visuals/parent/painted/scene-family-phone.webp",
+          "bytes": 126122,
+          "width": 1080,
+          "height": 1440
+        }
+      ]
+    },
+    {
+      "file": "scene-foryou",
+      "prompt": "New scene in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture, simplified faces. The paint fills the whole canvas edge to edge, no border. Scene: a parent alone in a quiet moment, sitting sideways in an armchair with feet up, a mug in hand and an open book on the lap, a plant beside, child's toy on the floor. The upper 45 percent is one large empty flat soft pink wall (#f7b8c0). Cobalt blue, navy, butter yellow, leaf green accents. No text, no letters.",
+      "promptWide": "New wide scene in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture, simplified faces. Paint fills the whole canvas edge to edge, no border. Scene on the right third only: a parent alone in a quiet moment, sitting sideways in an armchair with feet up, a mug in hand and an open book on the lap, a plant beside, child's toy on the floor. The left 60 percent is one large empty flat soft pink wall (#f7b8c0). Cobalt blue, navy, butter yellow, leaf green accents. No text, no letters.",
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "reviewer": "Claude visual QA at phone and desktop crops; direction chosen by the product owner (Painted home)",
+      "masterSha256": [
+        "02167c6ca923ea415ea89f04d906a6dd33f2bfc42ca7bf22cfcfbb073b142b67",
+        "03ac96904e79ff0dd732c4a8dd25c3b9c7346d663c3c90947b9209e97af764f3"
+      ],
+      "exports": [
+        {
+          "path": "public/visuals/parent/painted/scene-foryou-wide.webp",
+          "bytes": 66798,
+          "width": 2000,
+          "height": 1125
+        },
+        {
+          "path": "public/visuals/parent/painted/scene-foryou-phone.webp",
+          "bytes": 86648,
+          "width": 1080,
+          "height": 1440
+        }
+      ]
+    },
+    {
+      "file": "scene-care",
+      "prompt": "New scene in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture, simplified faces. The paint fills the whole canvas edge to edge, no border. Scene: a friendly professional in ordinary clothes sitting cross legged on a rug rolling a ball to a small child who leans against a seated parent, warm and relaxed, no medical equipment. The upper 45 percent is one large empty flat soft mint wall (#a9d9c6). Cobalt blue, navy, coral, butter yellow accents. No text, no letters.",
+      "promptWide": "New wide scene in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture, simplified faces. Paint fills the whole canvas edge to edge, no border. Scene on the right 40 percent only: a friendly professional in ordinary clothes sitting cross legged on a rug rolling a ball to a small child who leans against a seated parent, warm and relaxed, no medical equipment. The left 60 percent is one large empty flat soft mint wall (#a9d9c6). Cobalt blue, navy, coral, butter yellow accents. No text, no letters.",
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "reviewer": "Claude visual QA at phone and desktop crops; direction chosen by the product owner (Painted home)",
+      "masterSha256": [
+        "95b1f96b6cb74669739cc6a493f34b628b68d45259f9d84d0d7a15ad70f68615",
+        "46d23672f78a4d1e0d2cc728f605d019c84763a0645051fbab23b6b4cc31c901"
+      ],
+      "exports": [
+        {
+          "path": "public/visuals/parent/painted/scene-care-wide.webp",
+          "bytes": 81328,
+          "width": 2000,
+          "height": 1125
+        },
+        {
+          "path": "public/visuals/parent/painted/scene-care-phone.webp",
+          "bytes": 84158,
+          "width": 1080,
+          "height": 1440
+        }
+      ]
+    }
+  ]
+}

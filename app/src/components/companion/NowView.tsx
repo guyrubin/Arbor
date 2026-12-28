@@ -573,7 +573,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
     // The face (the lead's tag, title, quote) is set inside the arc's bowl, as N-Now draws it on both compositions.
     renderArc: (face, art) => <NowDayArc composition={composition} now={now} quietStart={nudgePrefs.quietStart} quietEnd={nudgePrefs.quietEnd} evening={evening.inBand > 0} copy={v10}>
       <div className={desk ? "nw-face-row" : "nw-face-col"}>
-        {!desk && <LivingForm src={art?.src ?? "/visuals/parent/v2/guidance-480.webp"} srcSet={art?.srcSet} width={desk ? 150 : 88} height={desk ? 115 : 68}
+        {!desk && <LivingForm src={art?.src ?? "/visuals/parent/v3/guidance-480.webp"} srcSet={art?.srcSet} width={desk ? 150 : 88} height={desk ? 115 : 68}
           crop={art ? undefined : desk ? { w: 270.8, h: 152.3, x: -122, y: -24 } : { w: 158.9, h: 89.4, x: -71.6, y: -14 }} className="nw-face-art" />}
         {face}
       </div>
@@ -902,26 +902,40 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
       : visitFirst && visitDay ? (lead === "visit" || items.includes("visit") ? null
         : v10.nextUp(`${visitDay.toLocaleDateString(he ? "he-IL" : "en-GB", { weekday: "short" })} ${visitDay.getDate()}`, copy.visit))
         : firstDate && !shownInHour.has(firstDate.id) ? v10.nextUp(`${firstDate.weekday} ${firstDate.day}`, firstDate.title) : null;
+    // Painted home (28 Dec 2026): today's practice IS the first screen. The words to say stand on the wall, what to
+    // do and the one butter primary on the painting's floor; on desktop today's question stands there too.
+    const staged = hourPractice;
+    const stageAsk = staged ? practiceRail.find(step => step.key === "now") : undefined;
+    const sheetRail = practiceRail.filter(step => step !== stageAsk);
+    const focusSheet = <section className={staged ? "nw-stage-focus" : hourBook ? "nh-sheet nh-sheet-book" : hourRoutine ? "nh-sheet nh-sheet-routine" : "nh-sheet"} id="now-tonight" aria-label={hc.why[hour]}>
+      <NowStageContext.Provider value={plainStage}>{leadChain}</NowStageContext.Provider>
+    </section>;
     return <DsRoot composition={composition} className={`companion-page now-page now-v10 ${desk ? "nh-desk" : "nh-phone"}`} dir={he ? "rtl" : "ltr"}>
       {lead === "urgent" ? <div className="nh-head nw-plain-head">{greeting}</div>
+        : staged ? <PlaceScene size="stage" scene={sceneForHour(now.getHours())} lap className="nw-scene nw-scene-stage" data-testid="now-scene"
+          floor={<>
+            {focusSheet}
+            {stageAsk && <div className="nw-stage-ask">{stageAsk.body}</div>}
+          </>}>
+          {greeting}
+        </PlaceScene>
         : <PlaceScene scene={sceneForHour(now.getHours())} lap className="nw-scene" data-testid="now-scene"
           aside={phoneStrip && phoneStrip.stops.length > 1 ? <EveningChips strip={phoneStrip} copy={hc} name={isolate(name, lang)} /> : undefined}>
           {greeting}
           <NowDayLine now={now} quietStart={nudgePrefs.quietStart} quietEnd={nudgePrefs.quietEnd} next={nextUp} copy={v10} part={desk ? "all" : "clock"} />
         </PlaceScene>}
-      <div className={lead === "urgent" ? "nh-desk-grid" : "nh-desk-grid place-scene-lap"} data-practice-layout={desk && hourPractice ? (practiceRail.length ? "paired" : "wide") : undefined}>
+      <div className={lead === "urgent" ? "nh-desk-grid" : "nh-desk-grid place-scene-lap"} data-practice-layout={desk && hourPractice ? (sheetRail.length ? "paired" : "wide") : undefined}>
         <div className="nh-desk-main">
-          <section className={hourBook ? "nh-sheet nh-sheet-book" : hourRoutine ? "nh-sheet nh-sheet-routine" : "nh-sheet"} id="now-tonight" aria-label={hc.why[hour]}>
-            <NowStageContext.Provider value={plainStage}>{leadChain}</NowStageContext.Provider>
-          </section>
+          {!staged && focusSheet}
+          {staged && <NowDayLine now={now} quietStart={nudgePrefs.quietStart} quietEnd={nudgePrefs.quietEnd} next={nextUp} copy={v10} part="all" />}
           {coParentCard}
-          {!desk && lead !== "urgent" && <NowDayLine now={now} quietStart={nudgePrefs.quietStart} quietEnd={nudgePrefs.quietEnd} next={nextUp} copy={v10} part="rest" />}
+          {!desk && !staged && lead !== "urgent" && <NowDayLine now={now} quietStart={nudgePrefs.quietStart} quietEnd={nudgePrefs.quietEnd} next={nextUp} copy={v10} part="rest" />}
           <NowByHour hour={hour} focus={lead as HourFocus} items={hourSpecs} copy={hc} now={now} showChildren={!desk && lead !== "urgent"} />
         </div>
         {desk && lead !== "urgent" && <div className="nh-desk-children">
-          {practiceRail.length > 0 && <aside className="siderail cards nw-rail" id="now-waiting" aria-labelledby={waitingTitleId}>
+          {sheetRail.length > 0 && <aside className="siderail cards nw-rail" id="now-waiting" aria-labelledby={waitingTitleId}>
             <div className="rh"><h2 className="h3" id={waitingTitleId}>{v10.stops.waiting}</h2></div>
-            <NowWaiting composition={composition} steps={practiceRail} />
+            <NowWaiting composition={composition} steps={sheetRail} />
           </aside>}
           <NowChildLines now={now} />
         </div>}

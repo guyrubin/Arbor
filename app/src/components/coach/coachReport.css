@@ -164,7 +164,7 @@
 .coach-used-text b { font-size: var(--fs-sm); font-weight: 600; color: var(--arbor-ink); }
 .coach-used-text small { font-size: var(--fs-sm); color: var(--arbor-muted); overflow-wrap: anywhere; }
 .coach-used-facts { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 4px; }
-.coach-used-fact { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border: 0; border-radius: 14px; background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1px var(--arbor-rule); font-size: var(--fs-sm); font-style: italic; color: var(--arbor-ink); text-align: start; cursor: pointer; }
+.coach-used-fact { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border: 0; border-radius: 14px; background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1px var(--arbor-rule); font-size: var(--fs-sm); font-style: normal; color: var(--arbor-ink); text-align: start; cursor: pointer; }
 .coach-used-fact:hover { background: var(--arbor-k-moment-w); }
 .coach-used-fact:focus-visible { outline: 2px solid var(--arbor-clay); outline-offset: 2px; }
 .coach-used-glyph.k-plan { background: var(--arbor-k-plan-w); color: var(--arbor-k-plan-i); }
@@ -287,7 +287,7 @@ button.answer-step__row:hover { background: var(--arbor-a-do-w); }
 .answer-lines--soft { color: var(--arbor-ink-soft); }
 /* Say this: a speech bubble, teal wash, the display italic, one short corner. */
 .answer-say__bubble { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-start-start-radius: 20px; border-start-end-radius: 20px; border-end-end-radius: 20px; border-end-start-radius: 6px; background: var(--arbor-a-say-w); }
-.answer-say__words { flex: 1; min-inline-size: 0; margin: 0; font-family: var(--font-display); font-style: italic; font-size: var(--fs-lede); line-height: 1.38; color: var(--arbor-ink); overflow-wrap: anywhere; }
+.answer-say__words { flex: 1; min-inline-size: 0; margin: 0; font-family: var(--font-display); font-style: normal; font-size: var(--fs-lede); line-height: 1.38; color: var(--arbor-ink); overflow-wrap: anywhere; }
 @container (min-width: 600px) { .answer-say__words { font-size: var(--fs-h3); } .answer-say__bubble { padding: 14px 16px; } }
 /* ANSWER-06: one filled teal circle, 36 on a phone, 44 from 600 px; the word is its accessible name only.
    The 36 px circle keeps a 44 px hit area through its margin-free touch overhang. */

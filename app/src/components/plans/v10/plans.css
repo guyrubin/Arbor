@@ -115,7 +115,7 @@
 .ds-plans.ds-desk .nx-sy h4{margin:0;font-size:var(--fs-sm);font-weight:600 !important;line-height:1.25}
 .ds-plans.ds-desk .nx-sy .sl{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;font-size:var(--fs-sm);line-height:1.35}
 .ds-plans.ds-desk .nx-sy .sl>b{font-size:var(--fs-cap);font-weight:700 !important;color:var(--ink-soft);padding-top:3px}
-.ds-plans.ds-desk .nx-sy .sq1{font-family:var(--font-display) !important;font-style:italic;font-size:var(--fs-body);line-height:1.28;color:var(--ink)}
+.ds-plans.ds-desk .nx-sy .sq1{font-family:var(--font-display) !important;font-style:normal;font-size:var(--fs-body);line-height:1.28;color:var(--ink)}
 .ds-plans.ds-desk .nx-sy .av1{color:var(--ink-soft)}
 .ds-plans.ds-desk .snap>.nx-sy{flex:0 0 286px}
 .ds-plans.ds-desk .nx-ra{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;margin:-4px 0 -6px -12px;border:0;background:none;font:600 13px var(--font-sans) !important;color:var(--sapphire-deep)}
@@ -236,7 +236,7 @@
 .ds-plans.ds-phone .nx-sy h4{margin:0;font-size:var(--fs-sm);font-weight:600 !important;line-height:1.25}
 .ds-plans.ds-phone .nx-sy .sl{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;font-size:var(--fs-sm);line-height:1.35}
 .ds-plans.ds-phone .nx-sy .sl>b{font-size:var(--fs-cap);font-weight:700 !important;color:var(--ink-soft);padding-top:3px}
-.ds-plans.ds-phone .nx-sy .sq1{font-family:var(--font-display) !important;font-style:italic;font-size:var(--fs-body);line-height:1.28;color:var(--ink)}
+.ds-plans.ds-phone .nx-sy .sq1{font-family:var(--font-display) !important;font-style:normal;font-size:var(--fs-body);line-height:1.28;color:var(--ink)}
 .ds-plans.ds-phone .nx-sy .av1{color:var(--ink-soft)}
 .ds-plans.ds-phone .snap>.nx-sy{flex:0 0 286px}
 .ds-plans.ds-phone .nx-ra{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;margin:-4px 0 -6px -12px;border:0;background:none;font:600 13px var(--font-sans) !important;color:var(--sapphire-deep)}
@@ -262,7 +262,7 @@
 .ds-plans .ds-plans-phase { font-size: var(--fs-body); font-weight: 600 !important; line-height: 1.25; }
 .ds-plans .ds-plans-hard { font-family: var(--font-display) !important; font-weight: 500 !important; font-size: var(--fs-lede); line-height: 1.15; }
 .ds-plans .ds-plans-cat { font-family: var(--font-display) !important; font-weight: 600 !important; font-size: var(--fs-body); line-height: 1.15; margin: 0; color: var(--ink); }
-.ds-plans .ds-plans-cat-book { font-family: var(--font-display) !important; font-style: italic; font-size: var(--fs-sm); color: var(--ink); margin: 0; }
+.ds-plans .ds-plans-cat-book { font-family: var(--font-display) !important; font-style: normal; font-size: var(--fs-sm); color: var(--ink); margin: 0; }
 .ds-plans .ds-plans-cat-book span { font-family: var(--font-sans) !important; font-style: normal; font-size: var(--fs-cap); color: var(--ink-soft); white-space: nowrap; font-variant-numeric: lining-nums; }
 .ds-plans .ds-plans-draft { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-cap); font-weight: 600 !important; color: var(--sapphire-deep); }
 .ds-plans .ds-plans-phases { display: grid; padding-top: 4px; }
@@ -284,7 +284,7 @@
 .ds-plans .ds-plans-suggest { cursor: pointer; min-height: 44px; text-align: start; }
 .ds-plans .ds-plans-try [data-testid="coach-try-it"] { border-top: 0 !important; margin-top: 0 !important; padding-top: 0 !important; }
 /* SayThis' quote inside a script card: the canvas' italic display face, no frame. */
-.ds-plans .nx-sy [data-presentation="quote"] blockquote { font-family: var(--font-display) !important; font-style: italic; font-size: var(--fs-body) !important; line-height: 1.28 !important; border-inline-start: 0 !important; padding-inline-start: 0 !important; color: var(--ink); }
+.ds-plans .nx-sy [data-presentation="quote"] blockquote { font-family: var(--font-display) !important; font-style: normal; font-size: var(--fs-body) !important; line-height: 1.28 !important; border-inline-start: 0 !important; padding-inline-start: 0 !important; color: var(--ink); }
 .ds-plans .nx-sy [data-presentation="quote"] > div { padding-inline-start: 0 !important; margin-inline-start: -4px; }
 .ds-plans .nx-sy [data-presentation="quote"] button { color: var(--sapphire-deep) !important; font-size: var(--fs-sm); }
 /* Phone snap rows of tiles: the same 286 px card the boards use. */
@@ -408,4 +408,4 @@
 /* Plan and step names (planNames). */
 .ds-plans .cp-pl > .cp-sh { display: block; margin-bottom: 2px; }
 .ds-plans .cp-bookline { font-size: var(--fs-cap); line-height: 1.35; color: var(--ink-soft); }
-.ds-plans .cp-bookline i { font-family: var(--font-editorial); font-style: italic; }
+.ds-plans .cp-bookline i { font-family: var(--font-editorial); font-style: normal; }

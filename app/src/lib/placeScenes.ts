@@ -1,14 +1,14 @@
 /**
- * Place scenes: one wide Living Forms landscape per place, drawn in the parent art's satin leaf
- * ribbons. One coral sun runs through all of them. On Now it is the real time of day (it rises,
- * stands high, sets behind the hill and sleeps in the crescent); in every other place it is held
- * by that place's form.
+ * Place scenes: one gouache painting per place (Painted home, 28 Dec 2026). Now is painted four
+ * times, one for each part of the day, and follows the clock.
  *
  * Decorative only: a scene never reads a record, a count or an answer, and never stands for a
- * child's state. No people. Backgrounds stay light at every hour (D6, no night mode).
- * Provenance and prompts: docs/design/place-scenes-v1.json.
+ * child's state. The people in it are invented; none is the family's own.
+ * Provenance and prompts: docs/design/painted-home-v1.json.
  */
 import { dayPart, type DayPart } from "../components/companion/rightNowModel";
+import { homeIdForTab } from "./navigation";
+import type { ActiveTab } from "./routes";
 
 export const PLACE_SCENE_IDS = [
   "now-morning", "now-midday", "now-afternoon", "now-evening",
@@ -17,13 +17,13 @@ export const PLACE_SCENE_IDS = [
 export type PlaceSceneId = (typeof PLACE_SCENE_IDS)[number];
 
 export interface PlaceSceneArt {
-  /** 5:1, from 768 px. */
+  /** 16:9, from 768 px. */
   wide: string;
-  /** about 3:1, below 768 px. */
+  /** 3:4, below 768 px. */
   phone: string;
 }
 
-const BASE = "/visuals/parent/scenes";
+const BASE = "/visuals/parent/painted";
 
 export function placeSceneArt(id: PlaceSceneId): PlaceSceneArt {
   return { wide: `${BASE}/scene-${id}-wide.webp`, phone: `${BASE}/scene-${id}-phone.webp` };
@@ -33,4 +33,12 @@ export function placeSceneArt(id: PlaceSceneId): PlaceSceneArt {
 export function sceneForHour(hour: number): PlaceSceneId {
   const part: DayPart = dayPart(hour);
   return `now-${part}`;
+}
+
+/** The room a route stands in: the shell paints its wall with this (design/painted.css data-ground). */
+export function groundFor(tab: ActiveTab, hour: number): PlaceSceneId {
+  if (tab === "weekly") return "week";
+  const home = homeIdForTab(tab);
+  if (home === "now" || home === "talk") return sceneForHour(hour);
+  return home === "learn" ? "foryou" : home;
 }

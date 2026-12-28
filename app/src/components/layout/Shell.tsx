@@ -10,6 +10,8 @@ import { useHashQuery } from "../../hooks/useHashQuery";
 import { sectionForTab, pillRowFor, pageDrawsScope } from "../../lib/navigation";
 import { useComposition } from "../../design/useComposition";
 import { useNowClock } from "../companion/useNowClock";
+import { groundFor } from "../../lib/placeScenes";
+import AskButton from "../line/AskButton";
 import { useShellSlots } from "../../lib/shellSlots";
 import { ShellRowEndView } from "./ShellRowEnd";
 import { contractFor } from "../../lib/surfaceContract";
@@ -298,6 +300,17 @@ export default function Shell() {
     mainRef.current?.scrollTo({ top: 0, left: 0 });
     window.scrollTo(0, 0);
   }, [childProfile.id]);
+  // Painted home: a place's painting runs edge to edge. <main>'s own inner width (without a
+  // scrollbar, beside a docked conversation) is measured here; CSS falls back to the viewport.
+  useLayoutEffect(() => {
+    const main = mainRef.current;
+    if (!main || typeof ResizeObserver === "undefined") return;
+    const measure = () => main.style.setProperty("--main-w", `${main.clientWidth}px`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(main);
+    return () => observer.disconnect();
+  }, []);
   // IA-07: the ACTIVE pill must be on screen after every navigation — arriving
   // on a hub by deep link, by sidebar or by MobileNav all land on a tab whose
   // pill may sit past either edge of the band. Scrolled to nearest, not
@@ -381,7 +394,7 @@ export default function Shell() {
     // KidModeProvider is pure UI state — no Firestore write, no child-data mutation.
     <KidModeProvider>
     {/* select-none removed: parents must be able to select/copy scripts and guidance (a11y + core utility) */}
-    <div className="arbor-app h-dvh text-sans antialiased overflow-hidden relative">
+    <div className="arbor-app h-dvh text-sans antialiased overflow-hidden relative" data-ground={groundFor(activeTab, now.getHours())}>
       {/* B-SHELL-23: the first Tab stop is a skip link to <main>. Hash routing
           owns #/<tab>, so the link focuses <main> instead of changing the hash. */}
       <a
@@ -396,7 +409,7 @@ export default function Shell() {
       <div
         // B-SHELL-01: two columns at every width — the third (AI rail) track is gone.
         // SHELL-11 (DS-Spec §4): from md the icon rail (72 px) holds the places; from lg it is 100 px with names.
-        className="page-shell grid grid-cols-1 md:grid-cols-[72px_minmax(0,1fr)] lg:grid-cols-[100px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] h-full min-h-0 relative transition-all duration-300 max-w-full overflow-x-hidden"
+        className="page-shell grid grid-cols-1 md:grid-cols-[72px_minmax(0,1fr)] lg:grid-cols-[104px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] h-full min-h-0 relative transition-all duration-300 max-w-full overflow-x-hidden"
       >
         <Sidebar />
 
@@ -560,6 +573,8 @@ export default function Shell() {
             just above the launcher rail and is centred on the content column
             (not the viewport) at every width; it never covers the launcher. */}
         <PostCaptureCoachStrip />
+        {/* Painted home: from md the Ask button floats at the foot of the page; the phone's is in the tab bar. */}
+        {!kidLocked && <AskButton where="page" />}
         </CompanionWorkspace>
         </div>{/* end right column (AP-044: topbar + main) */}
 

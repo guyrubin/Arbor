@@ -65,6 +65,13 @@ export default function CompanionWorkspace({ children, kidLocked }: { children: 
   if (!routeIsConversation) placeChildren.current = children;
   // H03: the Arbor Line's field — where focus returns after the conversation closes.
   const launchRef = useRef<HTMLInputElement>(null);
+  // Painted home: the Line is out of sight at rest, so focus returns to the Ask button on screen.
+  const askDoorRef = useRef<{ readonly current: HTMLElement | null }>({
+    get current() {
+      const doors = typeof document === "undefined" || !document.querySelectorAll ? [] : Array.from(document.querySelectorAll<HTMLElement>('[data-testid^="ask-button-"]'));
+      return doors.find((el) => el.getClientRects().length > 0) ?? launchRef.current;
+    },
+  }).current;
   const closeFocus = useRef<{ childId: string; tab: typeof activeTab } | null>(null);
   const workspaceRef = useRef<HTMLDivElement>(null);
   const launcherRef = useRef<HTMLDivElement>(null);
@@ -141,11 +148,11 @@ export default function CompanionWorkspace({ children, kidLocked }: { children: 
       // while it is still on screen; otherwise to the launcher, as before.
       const door = opener.current;
       opener.current = null;
-      if (!isKidModeActive()) (door?.isConnected && door.getClientRects().length ? door : launchRef.current)?.focus({ preventScroll: true });
+      if (!isKidModeActive()) (door?.isConnected && door.getClientRects().length ? door : askDoorRef.current)?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
   }, [open, kidLocked, childProfile.id, activeTab]);
-  const { ref: panelRef } = useDialog<HTMLElement>({ open: modal, onClose: close, returnFocusRef: launchRef, persistentLayer: true });
+  const { ref: panelRef } = useDialog<HTMLElement>({ open: modal, onClose: close, returnFocusRef: askDoorRef, persistentLayer: true });
   // F-TALK-2 / MOB-03: full-screen on a phone, the composer stays above the keyboard.
   useVisualViewportInset(modal);
   useEffect(() => {

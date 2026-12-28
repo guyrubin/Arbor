@@ -474,7 +474,6 @@
 .ds.c2 .c2-scene { margin-block-end: 0; }
 .c2 .c2-scene .c2-lede { max-width: 48ch; }
 @media (min-width: 1024px) {
-  .c2 .c2-scene { min-block-size: 184px; }
   .c2 .c2-grid, .c2 .c2-grid > .c2-side:last-child { gap: 20px; }
   .c2 .c2-grid { grid-template-columns: minmax(0, 1fr) 300px; }
   .c2 .c2-grid > .c2-side:last-child { display: flex; grid-column: auto; gap: 14px; }
@@ -507,8 +506,6 @@
 .c2 .c2-circle .c2-pp[aria-pressed="true"] { background: var(--arbor-paper-deep); box-shadow: none; }
 .c2 .c2-circle .c2-pp .av { background: var(--arbor-paper-deep); }
 @media (max-width: 1023px) {
-  .c2 .c2-scene .c2-lede { display: none; }
   /* Prepare closes the step, so what stands before it stays compact. */
   .c2 .c2-prep { margin-block: 0; }
-  .c2 .c2-scene { min-block-size: 96px; }
 }

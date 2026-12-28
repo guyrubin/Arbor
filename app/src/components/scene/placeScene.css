@@ -1,50 +1,70 @@
-/* The place scene (components/scene/PlaceScene). Tokens and logical properties only.
-   The words sit on the picture's open sky at the inline start; the forms hold the inline end. */
+/* The place scene (components/scene/PlaceScene): a painted room, edge to edge. Tokens and logical
+   properties only. The wall's own colour (--wall) runs down from the header and the painting's top
+   edge melts into it; the foot is the rounded top of the page's sheet.
+   --main-w is <main>'s inner width, measured by the Shell (scrollbars, docked conversation). */
 .place-scene {
+  --col-w: var(--main-w, calc(100vw - var(--rail-w, 0px)));
+  --arbor-ink: var(--wall-ink); --arbor-ink-soft: var(--wall-soft); --arbor-muted: var(--wall-soft);
+  --ink: var(--wall-ink); --ink-soft: var(--wall-soft); --muted: var(--wall-soft);
   position: relative;
   isolation: isolate;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 8px;
-  min-block-size: 116px;
-  margin-block-end: 12px;
-  padding: 14px 16px;
-  border-radius: var(--r-glass, 24px);
-  background: var(--arbor-paper-deep);
-  box-shadow: var(--arbor-shadow-card);
+  gap: 10px;
+  inline-size: var(--col-w);
+  margin-inline: calc((100% - var(--col-w)) / 2);
+  margin-block: calc(-1 * var(--arbor-main-pt, 0px)) 0;
+  min-block-size: min(94vw, 47dvh, 440px);
+  padding: 8px 20px calc(var(--r-sheet) + 12px);
+  background: var(--wall);
+  color: var(--wall-ink);
 }
-.place-scene-art { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.place-scene-art img { display: block; inline-size: 100%; block-size: 100%; max-inline-size: none; object-fit: cover; object-position: right center; animation: place-scene-arrive 900ms var(--ease-out, ease-out) both; }
-html[dir="rtl"] .place-scene-art, html[lang="he"] .place-scene-art { transform: scaleX(-1); }
-.place-scene-words { max-inline-size: 58%; min-inline-size: 0; overflow-wrap: break-word; }
-/* On the scene the title takes two short lines: the lead, then its second half. */
-.arbor-app .place-scene .display-title { text-wrap: balance; }
-.place-scene-words p { margin: 0; color: var(--arbor-ink-soft); }
-.place-scene .eyebrow { color: var(--arbor-ink-soft); }
-.place-scene-aside { max-inline-size: 100%; }
+.place-scene.is-strip { min-block-size: min(56vw, 30dvh, 260px); }
+/* the sheet's lip */
+.place-scene::after { content: ""; position: absolute; inset-inline: 0; inset-block-end: -1px; block-size: calc(var(--r-sheet) + 1px); border-start-start-radius: var(--r-sheet); border-start-end-radius: var(--r-sheet); background: var(--arbor-paper); }
 
-.place-scene.has-lap { padding-block-end: 40px; margin-block-end: 0; }
-.place-scene-lap { position: relative; z-index: 1; margin-block-start: -28px; }
+.place-scene-art { position: absolute; inset: 0; z-index: -1; pointer-events: none; -webkit-mask-image: linear-gradient(transparent, black 72px); mask-image: linear-gradient(transparent, black 72px); }
+.place-scene-art img { display: block; inline-size: 100%; block-size: 100%; max-inline-size: none; object-fit: cover; object-position: 50% 78%; animation: place-scene-arrive 700ms var(--ease-out, ease-out) both; }
+html[dir="rtl"] .place-scene-art, html[lang="he"] .place-scene-art { transform: scaleX(-1); }
+.place-scene-words { min-inline-size: 0; max-inline-size: 20ch; font-size: inherit; overflow-wrap: break-word; }
+.place-scene-words:has(p, .eyebrow) { max-inline-size: 100%; }
+.arbor-app .place-scene .display-title { color: var(--wall-ink); text-wrap: balance; max-inline-size: 12ch; }
+.place-scene-words p { margin: 6px 0 0; color: var(--wall-soft); font-size: var(--fs-body); font-weight: 500; }
+.arbor-app .place-scene .eyebrow { color: var(--wall-soft); }
+.place-scene-aside { max-inline-size: 100%; }
+.place-scene-lap { position: relative; z-index: 1; }
+
+/* ── the stage: Now's first screen ── */
+.place-scene.is-stage { min-block-size: calc(100dvh - var(--stage-chrome, 138px)); padding-block-end: calc(var(--r-sheet) + 4px); background: linear-gradient(var(--wall) 40%, var(--paint-navy) 60%); }
+.place-scene.is-stage .place-scene-art { inset-block: 0 auto; block-size: auto; aspect-ratio: 3 / 4; -webkit-mask-image: linear-gradient(transparent, black 72px, black 74%, transparent 99%); mask-image: linear-gradient(transparent, black 72px, black 74%, transparent 99%); }
+.place-scene.is-stage .place-scene-art img { object-position: 50% 100%; }
+.place-scene.is-stage::before { content: ""; position: absolute; z-index: -2; inset: 0; background: linear-gradient(var(--wall) 40%, var(--paint-navy) min(62%, 118vw)); }
+.place-scene-floor { margin-block-start: auto; }
 
 @media (min-width: 768px) {
-  .place-scene { min-block-size: clamp(184px, 17vw, 264px); margin-block-end: 20px; padding: 24px 32px; border-radius: var(--r-focus, 28px); }
-  .place-scene-words { max-inline-size: 54%; }
-  .place-scene.has-lap { padding-block-end: 64px; }
-  .place-scene-lap { margin-block-start: -44px; }
+  .place-scene { gap: 14px; min-block-size: clamp(340px, 50dvh, 560px); padding: 20px 40px calc(var(--r-sheet) + 28px); }
+  .place-scene.is-strip { min-block-size: clamp(230px, 32dvh, 340px); }
+  .place-scene-art img { object-position: 100% 62%; }
+  .place-scene-words { max-inline-size: 46%; }
+  .place-scene-words:has(p, .eyebrow) { max-inline-size: 46%; }
+  .place-scene-words p { font-size: var(--fs-lede); margin-block-start: 12px; }
+  .place-scene.is-stage { min-block-size: calc(100dvh - var(--stage-chrome, 64px)); padding-block-end: calc(var(--r-sheet) + 28px); background: var(--wall); }
+  .place-scene.is-stage::before { background: var(--wall); }
+  .place-scene.is-stage .place-scene-art { inset: 0; block-size: 100%; aspect-ratio: auto; -webkit-mask-image: linear-gradient(transparent, black 72px); mask-image: linear-gradient(transparent, black 72px); }
+  .place-scene.is-stage .place-scene-art img { object-position: 100% 70%; }
+  .place-scene.is-stage .place-scene-floor { margin-block-start: 0; max-inline-size: 44%; }
 }
-/* The narrowest phones: a smaller title, and the picture slides outward to keep the sky open. */
+/* The narrowest phones: a smaller title. */
 @media (max-width: 359.98px) {
-  .place-scene { padding-inline: 12px; }
-  .place-scene-art img { object-position: 0% center; }
-  .arbor-app .place-scene .display-title { font-size: var(--fs-h3, 22px) !important; }
+  .place-scene { padding-inline: 16px; }
+  .arbor-app .place-scene .display-title { font-size: 2.125rem !important; }
 }
 /* A short window (a phone on its side) keeps the page's first action in view. */
 @media (max-height: 480px) {
-  .place-scene { min-block-size: 96px; padding-block: 12px; }
+  .place-scene, .place-scene.is-strip { min-block-size: 132px; }
 }
 
-@keyframes place-scene-arrive { from { opacity: 0; transform: scale(1.035); } to { opacity: 1; transform: none; } }
+@keyframes place-scene-arrive { from { opacity: 0; transform: scale(1.03); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .place-scene-art img { animation: none; } }
 @media print { .place-scene-art { display: none; } }

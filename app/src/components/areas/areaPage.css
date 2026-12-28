@@ -29,7 +29,7 @@
 .ds .ar-area-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .ds .ar-area-name { font-size: var(--fs-body); font-weight: 600 !important; line-height: 1.25; }
 .ds .ar-area-leaves { display: flex; gap: 2px; min-block-size: 13px; color: var(--ar-ink); }
-.ds .ar-area-none { font-size: var(--fs-cap); font-weight: 500 !important; font-style: italic; color: var(--muted); }
+.ds .ar-area-none { font-size: var(--fs-cap); font-weight: 500 !important; font-style: normal; color: var(--muted); }
 .ds .ar-area-count { flex: none; margin-inline-start: auto; font-family: var(--font-display) !important; font-size: var(--fs-h3); font-weight: 500 !important; line-height: 1; color: var(--ink); font-variant-numeric: lining-nums; }
 .ds .ar-area-btn[aria-pressed="true"] .ar-area-count { color: var(--sapphire); }
 .ds .ar-area-btn:focus-visible, .ds .ar-back:focus-visible, .ds .ar-btn:focus-visible, .ds .ar-pill:focus-visible, .ds .ar-link:focus-visible, .ds .ar-link-btn:focus-visible, .ds .ar-undo:focus-visible, .ds .ar-src:focus-visible { outline: 3px solid var(--focus, var(--sapphire)); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, transparent); }
@@ -74,7 +74,7 @@ html[lang="he"] .ds .ar-kicker, .ds[dir="rtl"] .ar-kicker { letter-spacing: 0; t
 .ds .ar-heard-text { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 3px; }
 .ds .ar-heard-label { margin: 0; font-size: var(--fs-cap); font-weight: 700 !important; letter-spacing: .09em; text-transform: uppercase; color: var(--arbor-lav-ink); }
 .ds[dir="rtl"] .ar-heard-label { letter-spacing: 0; text-transform: none; font-size: var(--fs-sm); }
-.ds .ar-heard-q { margin: 0; font-family: var(--font-display) !important; font-style: italic; font-size: var(--fs-lede); line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
+.ds .ar-heard-q { margin: 0; font-family: var(--font-display) !important; font-style: normal; font-size: var(--fs-lede); line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
 .ds .ar-heard-line { margin: 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--ink-soft); }
 .ds .ar-heard-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 6px; }
 .ds .ar-heard-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -165,13 +165,13 @@ html[lang="he"] .ds .ar-kicker, .ds[dir="rtl"] .ar-kicker { letter-spacing: 0; t
 .ds .ar-say, .ds .ar-field, .ds .ar-tried-row .ar-next { background: var(--green-wash, var(--k-plan-w)); box-shadow: inset 3px 0 0 var(--k-plan); }
 [dir="rtl"] .ds .ar-say, .ds[dir="rtl"] .ar-say, .ds[dir="rtl"] .ar-field, .ds[dir="rtl"] .ar-tried-row .ar-next { box-shadow: inset -3px 0 0 var(--k-plan); }
 .ds .ar-say { margin-block-start: 4px; padding: 10px 12px; border-radius: 12px; }
-.ds .ar-say p { margin: 2px 0 0; font-family: var(--font-display) !important; font-style: italic; font-size: var(--fs-body); line-height: 1.4; color: var(--ink); }
+.ds .ar-say p { margin: 2px 0 0; font-family: var(--font-display) !important; font-style: normal; font-size: var(--fs-body); line-height: 1.4; color: var(--ink); }
 .ds .ar-fields { margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .ds .ar-field { display: flex; flex-direction: column; gap: 3px; padding: 9px 12px; border-radius: 12px; }
 .ds .ar-field dt { font-size: var(--fs-cap); font-weight: 700 !important; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
 .ds[dir="rtl"] .ar-field dt, .ds[dir="rtl"] .ar-field-k { letter-spacing: 0; font-size: var(--fs-cap); }
 .ds .ar-field dd { margin: 0; display: flex; flex-direction: column; gap: 3px; font-size: var(--fs-sm); line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }
-.ds .ar-field dd.gap { color: var(--ink-soft); font-style: italic; }
+.ds .ar-field dd.gap { color: var(--ink-soft); font-style: normal; }
 .ds .ar-field-note { font-size: var(--fs-sm); color: var(--ink-soft); }
 .ds .ar-tried { display: flex; flex-direction: column; gap: 6px; padding-block-start: 12px; border-block-start: 1px solid var(--rule); }
 .ds .ar-tried-row { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -85,7 +85,7 @@ describe("H03 · one search surface at every width: the Arbor Line", () => {
     expect(guardAt).toBeGreaterThan(comboAt);
     expect(focusAt).toBeGreaterThan(guardAt);
     expect(line).toContain('export const LINE_FOCUS_EVENT = "arbor:line:focus";');
-    expect(line).toMatch(/const focus = \(\) => \{ setOpen\(true\); inputRef\.current\?\.focus\(\);/);
+    expect(line).toMatch(/const focus = \(\) => \{ flushSync\(\(\) => setOpen\(true\)\); inputRef\.current\?\.focus\(\);/);
     expect(line).toContain("window.addEventListener(LINE_FOCUS_EVENT, focus);");
     expect(line).toContain("window.removeEventListener(LINE_FOCUS_EVENT, focus);");
   });

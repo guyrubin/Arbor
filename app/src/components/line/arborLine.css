@@ -2,6 +2,8 @@
    properties only (the whole row mirrors in Hebrew). The bar floats at the foot of the
    page: a white pill on the phone, glass over the page on desktop. One filled button: the
    microphone. Every control is a 44 px target; nothing moves under reduced motion. */
+/* Painted home (28 Dec 2026): out of sight at rest; the Ask button, Ctrl/Cmd-K or a search door brings it. */
+.arbor-line-wrap:not(.is-asking) > .arbor-line { display: none; }
 .arbor-line-wrap { position: relative; inline-size: 100%; max-inline-size: 740px; margin-inline: auto; display: flex; flex-direction: column; gap: 8px; }
 .arbor-line { display: flex; align-items: center; gap: 6px; min-block-size: 54px; padding-block: 5px; padding-inline: 14px 5px; border-radius: 999px; background: var(--arbor-paper-elevated); box-shadow: 0 0 0 1px var(--arbor-rule-strong), var(--arbor-shadow-card); transition: box-shadow 150ms ease; }
 .arbor-line.is-open, .arbor-line:focus-within { box-shadow: 0 0 0 2px var(--arbor-clay), var(--arbor-shadow-card); }
@@ -98,3 +100,17 @@
 .arbor-line-undo:hover { background: color-mix(in srgb, var(--arbor-on-accent) 12%, transparent); }
 .arbor-line-undo:focus-visible { outline-color: var(--arbor-on-accent); }
 @media (prefers-reduced-motion: reduce) { .arbor-line-keep { transition: none; } }
+
+/* ── the Ask button: one door to Arbor on every page ── */
+.ask-button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; flex: none; border: 0; border-radius: 999px; background: var(--ask-fill, var(--paint-cobalt)); color: var(--ask-ink, var(--arbor-on-accent)); font-family: var(--font-sans); font-size: var(--fs-body); font-weight: 700; cursor: pointer; transition: transform 150ms ease; }
+.ask-button:active { transform: scale(0.95); }
+.ask-button:focus-visible { outline: 3px solid var(--wall-ink); outline-offset: 3px; }
+.ask-button.is-tabs { inline-size: 56px; block-size: 56px; }
+.ask-button.is-page { display: none; }
+@media (min-width: 768px) {
+  .ask-button.is-page { display: inline-flex; position: absolute; z-index: 24; inset-inline-end: 32px; inset-block-end: 28px; min-block-size: 60px; padding-inline: 24px 28px; box-shadow: var(--arbor-e2); }
+}
+/* On Now the wall is cobalt, so the door is tomato. */
+[data-ground^="now"] .ask-button { --ask-fill: var(--paint-tomato); --ask-ink: var(--paint-navy); }
+.companion-workspace:has(.arbor-line-wrap.is-asking) > .ask-button.is-page, .companion-workspace.is-open > .ask-button.is-page { display: none; }
+@media (prefers-reduced-motion: reduce) { .ask-button { transition: none; } .ask-button:active { transform: none; } }

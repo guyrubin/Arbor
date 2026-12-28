@@ -31,7 +31,7 @@
 .ds-desk .tok.stp.open{--c:var(--wk-not)}
 
 .ds-desk .route.gut{gap:14px}.ds-desk .route.gut .rsec{gap:10px}.ds-desk .vt{padding:16px 18px}
-.ds-desk .nx-q{font-family:var(--font-display) !important;font-style:italic;font-weight:400 !important;color:var(--ink)}
+.ds-desk .nx-q{font-family:var(--font-display) !important;font-style:normal;font-weight:400 !important;color:var(--ink)}
 .ds-desk .wk-ahead{background:repeating-linear-gradient(135deg,var(--wk-ahead-line) 0 1.5px,transparent 1.5px 8px),var(--wk-ahead)}
 .ds-desk .wk-a{position:absolute}
 .ds-desk .wk-plot{position:relative;flex:none}
@@ -108,7 +108,7 @@
 .ds-phone .tok.stp.open{--c:var(--wk-not)}
 
 .ds-phone .route.gut{gap:14px}.ds-phone .route.gut .rsec{gap:10px}.ds-phone .vt{padding:16px 18px}
-.ds-phone .nx-q{font-family:var(--font-display) !important;font-style:italic;font-weight:400 !important;color:var(--ink)}
+.ds-phone .nx-q{font-family:var(--font-display) !important;font-style:normal;font-weight:400 !important;color:var(--ink)}
 .ds-phone .wk-ahead{background:repeating-linear-gradient(135deg,var(--wk-ahead-line) 0 1.5px,transparent 1.5px 8px),var(--wk-ahead)}
 .ds-phone .wk-a{position:absolute}
 .ds-phone .wk-plot{position:relative;flex:none}
@@ -489,7 +489,7 @@
 .ds-desk button.wk-q { font-size: var(--fs-sm); }
 .ds-desk .wk10-chiprow { flex-wrap: wrap; row-gap: 6px; }
 /* Words you used on <day>: the board's quote, the day already in the title. */
-.ds .wk10-words.dayed [data-testid="weekly-what-worked-line"] > p:first-child { border: 0; padding-inline-start: 0; font-family: var(--font-display) !important; font-style: italic; font-size: var(--fs-lede); }
+.ds .wk10-words.dayed [data-testid="weekly-what-worked-line"] > p:first-child { border: 0; padding-inline-start: 0; font-family: var(--font-display) !important; font-style: normal; font-size: var(--fs-lede); }
 html[lang="he"] .ds .wk10-words.dayed [data-testid="weekly-what-worked-line"] > p:first-child { font-style: normal; }
 .ds .wk10-words.dayed [data-testid="weekly-what-worked-line"] > p + p { display: none; }
 .ds .nx-area.hard { background: var(--wk-hard-wash); }

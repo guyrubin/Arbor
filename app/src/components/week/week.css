@@ -24,7 +24,7 @@
 .ds .wk14-headrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .ds .wk14-title { margin: 0; font-size: var(--display-title-size); line-height: var(--display-title-leading); letter-spacing: -.02em; font-variation-settings: "opsz" 144; }
 .ds .wk14-eyebrow { font-size: var(--fs-cap, 12px); font-weight: 700 !important; letter-spacing: .09em; color: var(--wk14-muted); }
-.ds .wk14-title i { font-family: var(--font-display) !important; font-style: italic; font-weight: 400 !important; }
+.ds .wk14-title i { font-family: var(--font-display) !important; font-style: normal; font-weight: 400 !important; }
 @media (min-width: 1024px) { .ds .wk14-title { font-size: var(--display-title-size-desk); } }
 
 .ds .wk14-range { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--card) 85%, transparent); box-shadow: var(--shadow-tile); }
@@ -175,7 +175,7 @@
 .ds .wk14-head { margin-block-end: 0; gap: 12px; }
 .ds .wk14-head .wk14-range { background: var(--card); }
 .ds .wk14-seven.place-scene-lap { margin-inline: 0; }
-.ds .wk14-seven.place-scene-lap { margin-block-start: -46px; }
+.ds .wk14-seven.place-scene-lap { margin-block-start: 0; }
 .ds .wk14-seven { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px 20px 18px; border-radius: 22px; background: var(--card); box-shadow: var(--shadow-card); }
 .ds .wk14-days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
 .ds .wk14-d { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; min-block-size: 108px; padding: 12px; border-radius: 16px; background: var(--well); }
@@ -192,7 +192,7 @@
 .ds .wk14-d.today .wk14-d-mark.open i { background: transparent; border-color: var(--arbor-on-accent); }
 .ds .wk14-d-mark bdi { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 767.98px) {
-  .ds .wk14-seven.place-scene-lap { margin-block-start: -46px; }
+  .ds .wk14-seven.place-scene-lap { margin-block-start: 0; }
   .ds .wk14-seven { padding: 14px 12px; gap: 10px; }
   .ds .wk14-days { gap: 4px; }
   .ds .wk14-d { align-items: center; gap: 4px; min-block-size: 74px; padding: 8px 2px; border-radius: 14px; }

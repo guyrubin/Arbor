@@ -213,7 +213,7 @@ export default function PracticeCard({
           </div>
         );
   const example = sayText.trim() && (
-        <blockquote data-testid="practice-say" className={actionFirst ? "practice-example" : `${hasQuotes ? "mt-3 " : ""}arbor-type-say`} style={{ color: "var(--arbor-ink)" }}>
+        <blockquote data-testid="practice-say" data-long={actionFirst && sayText.length > 64 ? "true" : undefined} className={actionFirst ? "practice-example" : `${hasQuotes ? "mt-3 " : ""}arbor-type-say`} style={{ color: "var(--arbor-ink)" }}>
           <span data-testid="practice-say-label" className="t-sm font-semibold" style={{ color: "var(--arbor-muted)", fontFamily: "var(--font-sans)" }}>
             {actionFirst ? copy.practiceSay : t(mode === "tonight" ? "elev.loop.practice.sayTonight" : "elev.loop.practice.say")}
           </span>{" "}
@@ -334,8 +334,9 @@ export default function PracticeCard({
       {actionFirst ? <div ref={guide} id={guideId} data-testid={showingGuide ? "practice-guide" : undefined}
         role={showingGuide ? "group" : undefined} tabIndex={showingGuide ? -1 : undefined}
         aria-label={showingGuide ? copy.practiceTry : undefined} className="practice-instruction">
-        <h2 data-testid="practice-title" className="practice-title-one"><span data-testid="practice-do">{doText}</span></h2>
+        {/* Painted home: the words to say come first, the largest thing on Now's stage; then what to do. */}
         {example}
+        <h2 data-testid="practice-title" className="practice-title-one"><span data-testid="practice-do">{doText}</span></h2>
         {showingGuide && <p className="practice-guide-hint">{copy.practiceGuide}</p>}
       </div> : <h2 data-testid="practice-title" className="mt-2.5 arbor-type-title" style={{ color: "var(--arbor-ink)" }}>{titleText}</h2>}
       {!actionFirst && <>{words}{doLine}</>}

@@ -17,6 +17,8 @@ import path from "node:path";
 const app = path.resolve(__dirname, "..", "..");
 const read = (rel: string) => readFileSync(path.join(app, rel), "utf8");
 const css = read("src/index.css");
+/** Painted home (28 Dec 2026): the parent register names its faces in painted.css, over the base in index.css. */
+const tokenCss = `${css}\n${read("src/design/painted.css")}`;
 const faces = read("src/textFonts.css");
 const FONT_DIR = path.join(app, "public", "fonts", "text");
 
@@ -114,6 +116,12 @@ describe("B-SHELL-24 · no request to fonts.googleapis.com or gstatic on load", 
     }
   });
 
+  it("Rubik carries the painted parent app's Hebrew offline", () => {
+    const hebrew = [...faces.matchAll(/\/\* hebrew \*\/\n@font-face \{([^}]*)\}/g)].map((m) => m[1]).filter((b) => b.includes("'Rubik'"));
+    expect(hebrew).toHaveLength(1);
+    expect(hebrew[0]).toContain("U+5D0-5EA");
+  });
+
   it("every face keeps font-display: swap", () => {
     const blocks = faces.match(/@font-face \{[^}]*\}/g) ?? [];
     expect(blocks.length).toBeGreaterThan(40);
@@ -123,7 +131,7 @@ describe("B-SHELL-24 · no request to fonts.googleapis.com or gstatic on load", 
 
 describe("B-SHELL-24 · the faces are exactly the token-named families", () => {
   const declared = declaredFamilies(faces);
-  const named = tokenFamilies(css);
+  const named = tokenFamilies(tokenCss);
 
   it("every declared family is named by a --font-* token", () => {
     expect([...declared].filter((f) => !named.has(f))).toEqual([]);

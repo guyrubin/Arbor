@@ -74,8 +74,8 @@ try {
     await page.getByTestId("notice-area-art").evaluate(img => img.decode());
     await shot("unanswered");
     cell.fonts = await page.evaluate(() => [...document.fonts].filter(face => face.status === "loaded").map(face => face.family));
-    assert(cell.fonts.includes(size.lang === "he" ? "Frank Ruhl Libre" : "Fraunces"), "DISPLAY_FONT_NOT_LOADED");
-    assert(cell.fonts.includes(size.lang === "he" ? "IBM Plex Sans Hebrew" : "Instrument Sans"), "BODY_FONT_NOT_LOADED");
+    assert(cell.fonts.includes(size.lang === "he" ? "Rubik" : "Bricolage Grotesque"), "DISPLAY_FONT_NOT_LOADED");
+    assert(cell.fonts.includes(size.lang === "he" ? "Rubik" : "Figtree"), "BODY_FONT_NOT_LOADED");
     for (const button of await detail.locator('[data-answer]').all()) assert((await button.boundingBox()).height >= 44, "ANSWER_TOUCH_TARGET");
     await detail.locator('[data-answer="yes"]').focus();
     await page.keyboard.press(size.lang === "he" ? "ArrowLeft" : "ArrowRight");

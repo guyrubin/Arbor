@@ -1,0 +1,433 @@
+{
+  "created": "2026-12-28",
+  "direction": "Painted home: still lifes of family things",
+  "model": "Higgsfield auto (nano_banana_3)",
+  "method": "Generated raster masters, cropped inside the painted edge, resized and encoded as WebP. Objects only.",
+  "assets": [
+    {
+      "file": "area-sleep",
+      "outputs": [
+        "area-sleep-480.webp",
+        "area-sleep-960.webp"
+      ],
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. One simple centred group on one flat colour that fills the canvas edge to edge, generous empty space around. Objects: folded striped pyjamas with a small glowing night lamp. Ground: deep night blue (#173a86). No text, no letters, no numbers.",
+      "masterSha256": "67200c38e5b7a0355aac678d7d7a886ce96378659f65de258abc44447fde1b67",
+      "exports": [
+        {
+          "path": "public/visuals/parent/v3/area-sleep-480.webp",
+          "bytes": 15066,
+          "width": 480,
+          "height": 480
+        },
+        {
+          "path": "public/visuals/parent/v3/area-sleep-960.webp",
+          "bytes": 47360,
+          "width": 960,
+          "height": 960
+        }
+      ]
+    },
+    {
+      "file": "area-food",
+      "outputs": [
+        "area-food-480.webp",
+        "area-food-960.webp"
+      ],
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. One simple centred group on one flat colour that fills the canvas edge to edge, generous empty space around. Objects: a blue bowl of tomatoes and orange slices with a small wooden spoon. Ground: warm coral (#ff9a80). No text, no letters, no numbers.",
+      "masterSha256": "6c80f84e5e09ae526e3eed96e2029f6f93d86165d1fb7e6198ea9f95b18c0985",
+      "exports": [
+        {
+          "path": "public/visuals/parent/v3/area-food-480.webp",
+          "bytes": 12984,
+          "width": 480,
+          "height": 480
+        },
+        {
+          "path": "public/visuals/parent/v3/area-food-960.webp",
+          "bytes": 39740,
+          "width": 960,
+          "height": 960
+        }
+      ]
+    },
+    {
+      "file": "area-words",
+      "outputs": [
+        "area-words-480.webp",
+        "area-words-960.webp"
+      ],
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. One simple centred group on one flat colour that fills the canvas edge to edge, generous empty space around. Objects: two paper cups, one coral and one yellow, joined by a looping string, a toy telephone. Ground: cobalt blue (#1c53ab). No text, no letters, no numbers.",
+      "masterSha256": "7212b8333271beed9495de29363d8c1cf6879fdaab240780811f5491dadeb8c9",
+      "exports": [
+        {
+          "path": "public/visuals/parent/v3/area-words-480.webp",
+          "bytes": 14666,
+          "width": 480,
+          "height": 480
+        },
+        {
+          "path": "public/visuals/parent/v3/area-words-960.webp",
+          "bytes": 42158,
+          "width": 960,
+          "height": 960
+        }
+      ]
+    },
+    {
+      "file": "area-feelings",
+      "outputs": [
+        "area-feelings-480.webp",
+        "area-feelings-960.webp"
+      ],
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. One simple centred group on one flat colour that fills the canvas edge to edge, generous empty space around. Objects: an open coral umbrella resting on the floor beside a small navy cushion. Ground: soft pink (#f7b8c0). No text, no letters, no numbers.",
+      "masterSha256": "f20c19c44a5b5d68885c5957e3a0056f8e69e9d7e67ee6581a7c1eadab4a1158",
+      "exports": [
+        {
+          "path": "public/visuals/parent/v3/area-feelings-480.webp",
+          "bytes": 9468,
+          "width": 480,
+          "height": 480
+        },
+        {
+          "path": "public/visuals/parent/v3/area-feelings-960.webp",
+          "bytes": 34088,
+          "width": 960,
+          "height": 960
+        }
+      ]
+    },
+    {
+      "file": "area-play",
+      "outputs": [
+        "area-play-480.webp",
+        "area-play-960.webp"
+      ],
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. One simple centred group on one flat colour that fills the canvas edge to edge, generous empty space around. Objects: a wobbly tower of painted wooden blocks and a small toy car. Ground: butter yellow (#fcdf89). No text, no letters, no numbers.",
+      "masterSha256": "b3cb6d935bba1593c5e477eecc3b97e70145808a070a35f153e869be20052980",
+      "exports": [
+        {
+          "path": "public/visuals/parent/v3/area-play-480.webp",
+          "bytes": 6818,
+          "width": 480,
+          "height": 480
+        },
+        {
+          "path": "public/visuals/parent/v3/area-play-960.webp",
+          "bytes": 19100,
+          "width": 960,
+          "height": 960
+        }
+      ]
+    },
+    {
+      "file": "area-moving",
+      "outputs": [
+        "area-moving-480.webp",
+        "area-moving-960.webp"
+      ],
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. One simple centred group on one flat colour that fills the canvas edge to edge, generous empty space around. Objects: a striped ball and a coiled skipping rope beside a pair of small coral shoes. Ground: leaf green (#8dbb78). No text, no letters, no numbers.",
+      "masterSha256": "30f63727ce35f6c305d37973e8dfd72e3363efee2cb244da5d967283a7c18bc0",
+      "exports": [
+        {
+          "path": "public/visuals/parent/v3/area-moving-480.webp",
+          "bytes": 7772,
+          "width": 480,
+          "height": 480
+        },
+        {
+          "path": "public/visuals/parent/v3/area-moving-960.webp",
+          "bytes": 20988,
+          "width": 960,
+          "height": 960
+        }
+      ]
+    },
+    {
+      "file": "area-hands",
+      "outputs": [
+        "area-hands-480.webp",
+        "area-hands-960.webp"
+      ],
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. One simple centred group on one flat colour that fills the canvas edge to edge, generous empty space around. Objects: chunky crayons, a round paintbrush and torn strips of coloured paper. Ground: light sky blue (#9cc6ea). No text, no letters, no numbers.",
+      "masterSha256": "d7831fec7f563e12d63fe3a72c3059b9881475b9f46e452937b9d22388efc745",
+      "exports": [
+        {
+          "path": "public/visuals/parent/v3/area-hands-480.webp",
+          "bytes": 13366,
+          "width": 480,
+          "height": 480
+        },
+        {
+          "path": "public/visuals/parent/v3/area-hands-960.webp",
+          "bytes": 40326,
+          "width": 960,
+          "height": 960
+        }
+      ]
+    },
+    {
+      "file": "area-school",
+      "outputs": [
+        "area-school-480.webp",
+        "area-school-960.webp"
+      ],
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. One simple centred group on one flat colour that fills the canvas edge to edge, generous empty space around. Objects: a small cobalt backpack with a red apple beside it. Ground: soft mint (#a9d9c6). No text, no letters, no numbers.",
+      "masterSha256": "05346e8608d41c8352707913277a0de6472c89f791f2bcb1af485002344ef55b",
+      "exports": [
+        {
+          "path": "public/visuals/parent/v3/area-school-480.webp",
+          "bytes": 8380,
+          "width": 480,
+          "height": 480
+        },
+        {
+          "path": "public/visuals/parent/v3/area-school-960.webp",
+          "bytes": 24294,
+          "width": 960,
+          "height": 960
+        }
+      ]
+    },
+    {
+      "file": "area-family",
+      "outputs": [
+        "area-family-480.webp",
+        "area-family-960.webp"
+      ],
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. One simple centred group on one flat colour that fills the canvas edge to edge, generous empty space around. Objects: a row of four pairs of shoes from large to tiny, in navy, brown, yellow and coral. Ground: pale peach (#ffd9c4). No text, no letters, no numbers.",
+      "masterSha256": "1c0d07e96bd9e03cc526aac4f6218cfa198b6a4332832149bd6ddf6d4f115354",
+      "exports": [
+        {
+          "path": "public/visuals/parent/v3/area-family-480.webp",
+          "bytes": 12208,
+          "width": 480,
+          "height": 480
+        },
+        {
+          "path": "public/visuals/parent/v3/area-family-960.webp",
+          "bytes": 34152,
+          "width": 960,
+          "height": 960
+        }
+      ]
+    },
+    {
+      "file": "domain-body",
+      "outputs": [
+        "domain-body-480.webp",
+        "domain-body-960.webp"
+      ],
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. One simple centred group on one flat colour that fills the canvas edge to edge, generous empty space around. Objects: a small yellow cup with a child's toothbrush and a folded striped bath towel. Ground: periwinkle blue (#a9b8ea). No text, no letters, no numbers.",
+      "masterSha256": "ee0ab42bb1bbf1ae8f99262f4992c8d4df035bb2342e454a94503859292fac04",
+      "exports": [
+        {
+          "path": "public/visuals/parent/v3/domain-body-480.webp",
+          "bytes": 8140,
+          "width": 480,
+          "height": 480
+        },
+        {
+          "path": "public/visuals/parent/v3/domain-body-960.webp",
+          "bytes": 26496,
+          "width": 960,
+          "height": 960
+        }
+      ]
+    },
+    {
+      "file": "empty-journal",
+      "outputs": [
+        "empty-journal-480.webp",
+        "empty-journal-960.webp"
+      ],
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. One simple centred group on one flat colour that fills the canvas edge to edge, generous empty space around. Objects: an open blank notebook with a pressed flower and a pencil. Ground: butter yellow (#fcdf89). No text, no letters, no numbers, no writing on the page.",
+      "masterSha256": "fe692f01793f8a7d12d2c9c55592b94c67c227a28621fa22573cf48bacb09921",
+      "exports": [
+        {
+          "path": "public/visuals/parent/v3/empty-journal-480.webp",
+          "bytes": 4834,
+          "width": 480,
+          "height": 320
+        },
+        {
+          "path": "public/visuals/parent/v3/empty-journal-960.webp",
+          "bytes": 13486,
+          "width": 960,
+          "height": 640
+        }
+      ]
+    },
+    {
+      "file": "empty-plans",
+      "outputs": [
+        "empty-plans-480.webp",
+        "empty-plans-960.webp"
+      ],
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. One simple centred group on one flat colour that fills the canvas edge to edge, generous empty space around. Objects: five flat stepping stones curving across calm water with two leaves floating. Ground: light sky blue water (#9cc6ea). No text, no letters, no numbers.",
+      "masterSha256": "ccdc8ac0196d9478a1bfaccbc70be9b4779c1d35350cd9b9b51f0a83022403f0",
+      "exports": [
+        {
+          "path": "public/visuals/parent/v3/empty-plans-480.webp",
+          "bytes": 6796,
+          "width": 480,
+          "height": 320
+        },
+        {
+          "path": "public/visuals/parent/v3/empty-plans-960.webp",
+          "bytes": 19466,
+          "width": 960,
+          "height": 640
+        }
+      ]
+    },
+    {
+      "file": "empty-learn",
+      "outputs": [
+        "empty-learn-480.webp",
+        "empty-learn-960.webp"
+      ],
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. One simple centred group on one flat colour that fills the canvas edge to edge, generous empty space around. Objects: a stack of plain cloth books with a mug of tea and reading glasses on top. Ground: soft pink (#f7b8c0). No text, no letters, no numbers.",
+      "masterSha256": "d4d867a5ac79c11beb2f00ddba5ec66f4e3c10cab4dd39a093e6832a93aac59e",
+      "exports": [
+        {
+          "path": "public/visuals/parent/v3/empty-learn-480.webp",
+          "bytes": 7786,
+          "width": 480,
+          "height": 320
+        },
+        {
+          "path": "public/visuals/parent/v3/empty-learn-960.webp",
+          "bytes": 21294,
+          "width": 960,
+          "height": 640
+        }
+      ]
+    },
+    {
+      "file": "empty-weekly",
+      "outputs": [
+        "empty-weekly-480.webp",
+        "empty-weekly-960.webp"
+      ],
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. Objects: a washing line with seven small odd socks in different colours. Flat pale sky ground (#cfe3f6) fills the canvas edge to edge, generous empty space. No text, no letters, no numbers.",
+      "masterSha256": "8ce29114039c4cc50145168e22715cc4c379f9f92d210caa5ff0f3616cfcb5b4",
+      "exports": [
+        {
+          "path": "public/visuals/parent/v3/empty-weekly-480.webp",
+          "bytes": 9488,
+          "width": 480,
+          "height": 320
+        },
+        {
+          "path": "public/visuals/parent/v3/empty-weekly-960.webp",
+          "bytes": 25070,
+          "width": 960,
+          "height": 640
+        }
+      ]
+    },
+    {
+      "file": "empty-portrait",
+      "outputs": [
+        "empty-portrait-480.webp",
+        "empty-portrait-960.webp"
+      ],
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. One simple centred group on one flat colour that fills the canvas edge to edge, generous empty space around. Objects: an empty wooden picture frame leaning on the wall next to a jar of wild flowers. Ground: soft mint (#a9d9c6). No text, no letters, no numbers.",
+      "masterSha256": "a74eb4e1265a9af720e937ac0e59c67be015bf53402f7510b68751a587fe1604",
+      "exports": [
+        {
+          "path": "public/visuals/parent/v3/empty-portrait-480.webp",
+          "bytes": 5356,
+          "width": 480,
+          "height": 320
+        },
+        {
+          "path": "public/visuals/parent/v3/empty-portrait-960.webp",
+          "bytes": 15126,
+          "width": 960,
+          "height": 640
+        }
+      ]
+    },
+    {
+      "file": "together",
+      "outputs": [
+        "together-480.webp",
+        "together-960.webp"
+      ],
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. Two blue chairs, one large and one small, facing each other with a striped blanket draped between them like a tiny den. Flat leaf green ground (#8dbb78) fills the canvas edge to edge. No text, no letters, no numbers.",
+      "masterSha256": "e93a76204dddad972653f8f1643d87eabed6b0792ecf953517fb717ecbd9448f",
+      "exports": [
+        {
+          "path": "public/visuals/parent/v3/together-480.webp",
+          "bytes": 17312,
+          "width": 480,
+          "height": 320
+        },
+        {
+          "path": "public/visuals/parent/v3/together-960.webp",
+          "bytes": 54494,
+          "width": 960,
+          "height": 640
+        }
+      ]
+    },
+    {
+      "file": "guidance",
+      "outputs": [
+        "guidance-480.webp",
+        "guidance-960.webp"
+      ],
+      "model": "Higgsfield auto (nano_banana_3)",
+      "date": "2026-12-28",
+      "prompt": "Still life in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture. Objects only, no people, no hands, no animals. Objects: an empty blue armchair with a folded blanket beside a warm standing lamp. Flat soft coral ground (#ffb49f) fills the canvas edge to edge, generous empty space. No text, no letters, no numbers.",
+      "masterSha256": "c75e9eec937e9a51034cc7c85fac3642a75ee1f94497adc8ab02777baeabb693",
+      "exports": [
+        {
+          "path": "public/visuals/parent/v3/guidance-480.webp",
+          "bytes": 6250,
+          "width": 480,
+          "height": 270
+        },
+        {
+          "path": "public/visuals/parent/v3/guidance-960.webp",
+          "bytes": 16826,
+          "width": 960,
+          "height": 540
+        }
+      ]
+    }
+  ]
+}

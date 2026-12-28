@@ -59,7 +59,7 @@
 .ds .hasw .lc button.fp-tok:focus-visible, .ds .nx-lane .it:focus-visible, .ds .nx-co:focus-visible { outline: 3px solid var(--focus, var(--sapphire)); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, transparent); }
 .ds .fp-ribbon-scroll { overflow-x: auto; }
 .ds .fp-thread { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 12px; border-radius: 14px; background: var(--card); }
-.ds .fp-thread q { font-family: var(--font-editorial, var(--font-display)) !important; font-style: italic; font-size: var(--fs-body); line-height: 1.35; color: var(--ink); quotes: "“" "”"; }
+.ds .fp-thread q { font-family: var(--font-editorial, var(--font-display)) !important; font-style: normal; font-size: var(--fs-body); line-height: 1.35; color: var(--ink); quotes: "“" "”"; }
 [dir="rtl"] .ds .fp-thread q { font-style: normal; }
 .ds .fp-thread mark { background: var(--mark-hi); color: inherit; border-radius: 3px; padding: 0 2px; }
 .ds .fp-row { display: flex; flex-direction: column; gap: 10px; }
@@ -293,7 +293,7 @@
 .ds .fi-item.pencil { background: var(--card); box-shadow: none; border: 1.5px dashed #9fb6e0; }
 .ds .fi-item.pencil.merged { border-style: solid; border-color: var(--rule); background: #f8f9fc; }
 .ds .fi-item .fi-sug { font-weight: 600; color: var(--sapphire-deep); text-align: end; }
-.ds .fi-q { font-size: var(--fs-sm); color: var(--ink-soft); font-style: italic; quotes: "“" "”"; }
+.ds .fi-q { font-size: var(--fs-sm); color: var(--ink-soft); font-style: normal; quotes: "“" "”"; }
 [dir="rtl"] .ds .fi-q { font-style: normal; }
 .ds .fi-lands { padding: 16px 18px; border-radius: 22px; }
 .ds .fi-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }

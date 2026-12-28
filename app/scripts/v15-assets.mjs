@@ -109,7 +109,7 @@ export function imageRefs(src) {
 
 /** Families the given --font-* tokens resolve to in src/index.css (every declaration, EN and HE). */
 export function tokenFamilies(tokens) {
-  const css = read("src/index.css");
+  const css = read("src/index.css") + read("src/design/painted.css");
   const fams = new Set();
   for (const t of tokens) {
     for (const m of css.matchAll(new RegExp(`--${t}\\s*:([^;]+);`, "g"))) {

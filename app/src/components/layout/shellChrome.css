@@ -54,7 +54,6 @@
 .phone-tabs { display: flex; gap: 2px; inline-size: 100%; padding: 4px; margin-block-end: 6px; border-radius: 24px; background: color-mix(in srgb, var(--arbor-paper-elevated) 94%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--arbor-ink) 6%, transparent), 0 10px 24px -14px color-mix(in srgb, var(--arbor-ink) 35%, transparent); }
 .phone-tab { border-radius: 19px; color: var(--arbor-muted); white-space: nowrap; transition: background-color 150ms ease, color 150ms ease; }
 .phone-tab-label { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
-.phone-tab.is-on { background: var(--arbor-ink); color: var(--arbor-on-accent); }
 .phone-tab:focus-visible { outline: 2px solid var(--arbor-clay); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .phone-tab { transition: none; } }
 
@@ -68,7 +67,7 @@
 .shell-band-pills .ds-pillrow { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--arbor-paper-elevated) 75%, transparent); box-shadow: var(--arbor-shadow-card); }
 .shell-band-pills .pill { display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; padding-inline: 16px; border-radius: 999px; background: transparent; box-shadow: none; font-size: var(--fs-body); font-weight: 600; color: var(--arbor-ink-soft, var(--arbor-ink)); }
 .shell-band-pills .pill.on { background: var(--arbor-ink); color: var(--arbor-on-accent); }
-.shell-band-pills .pill:not(.on):hover { background: var(--arbor-paper-deep); box-shadow: none; }
+.arbor-app .shell-band-pills.ds .ds-pillrow .pill:not(.on):hover { box-shadow: none; background: var(--arbor-paper-deep); box-shadow: none; }
 .shell-scope-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; flex: none; }
 /* NOW-10: the day and time is the DS .eyebrow (index.css): 12/700 tracked capitals, muted. */
 /* The day and time gives way first on a narrow desk; a page's own link or action never does. */
@@ -143,3 +142,48 @@
 .scope-faces > :nth-child(1) { z-index: 3; }
 .scope-faces > :nth-child(2) { z-index: 2; }
 .scope-faces > :nth-child(3) { z-index: 1; }
+
+/* ═══ Painted home (28 Dec 2026) ═══════════════════════════════════════════
+   The chrome is painted on the room: the header has no band of its own, the rail is navy,
+   the phone's tab bar is the foot of the sheet with the Ask button at its end. */
+.arbor-app .scope-chip, .arbor-app .scope-chip.is-dark { background: transparent; box-shadow: none; color: var(--wall-ink); font-size: var(--fs-body); }
+.arbor-app .scope-chip:hover, .arbor-app .scope-chip.is-dark:hover { background: color-mix(in srgb, var(--wall-ink) 10%, transparent); }
+.arbor-app .scope-chip [data-identity-slot] * { color: var(--wall-ink) !important; }
+.arbor-app .scope-chip [data-identity-slot] [data-age-unit] { color: var(--wall-soft) !important; }
+.arbor-app .scope-chip:focus-visible, .place-eyebrow.is-button:focus-visible, .shell-band .pill:focus-visible { outline-color: var(--wall-ink); }
+
+.arbor-app .place-eyebrow, .arbor-app .place-eyebrow.is-button { color: var(--wall-ink); font-size: var(--fs-body); font-weight: 600; }
+.arbor-app .place-eyebrow.is-button:hover, .arbor-app .place-eyebrow.is-button[aria-expanded="true"] { color: var(--wall-ink); background: color-mix(in srgb, var(--wall-ink) 10%, transparent); }
+.arbor-app .place-views-pop { background: var(--arbor-paper-elevated); box-shadow: var(--arbor-e2); }
+
+/* the rail */
+.arbor-app aside.shell-rail { background-color: var(--paint-navy) !important; border-inline-end-color: transparent !important; }
+.rail-place { color: var(--paint-mist); }
+.rail-place:hover { background: color-mix(in srgb, var(--paint-white) 10%, transparent); color: var(--paint-white); }
+.rail-place.is-on { background: transparent; color: var(--paint-butter); box-shadow: none; }
+.rail-place.is-on .rail-name { font-weight: 700; }
+.rail-divider { background: color-mix(in srgb, var(--paint-white) 22%, transparent); }
+.rail-safety { color: var(--paint-peach); }
+.rail-safety:hover, .rail-safety.is-on { color: var(--paint-navy); background: var(--paint-peach); }
+.rail-place:focus-visible { outline-color: var(--paint-butter); }
+
+/* the band */
+.shell-band { padding-inline: 28px 32px; color: var(--wall-ink); }
+.shell-band-pills .ds-pillrow { background: transparent; box-shadow: none; padding: 0; }
+.arbor-app .shell-band-pills.ds .ds-pillrow .pill { background: transparent; box-shadow: none; color: var(--wall-ink); }
+.arbor-app .shell-band-pills.ds .ds-pillrow .pill.on { background: var(--wall-ink); color: var(--wall-on); }
+.arbor-app .shell-band-pills.ds .ds-pillrow .pill:not(.on):hover { box-shadow: none; background: color-mix(in srgb, var(--wall-ink) 10%, transparent); }
+.arbor-app .shell-band-when .eyebrow, .arbor-app .shell-band-when { color: var(--wall-soft); }
+.kids-studio-button { background: var(--ks-night-a); box-shadow: none; }
+.kids-studio-button.is-round .kids-studio-sprout { background: var(--ks-night-a); box-shadow: none; }
+
+/* the phone's tab bar */
+.arbor-app nav.phone-tabs-bar { background: var(--tabs-ground, var(--arbor-paper)) !important; align-items: center; gap: 4px; padding-inline: 6px 12px; padding-block-start: 6px; }
+.phone-tabs { flex: 1; min-inline-size: 0; gap: 0; padding: 0; margin: 0; background: transparent; box-shadow: none; border-radius: 0; }
+.phone-tab { color: var(--arbor-muted); font-weight: 500; letter-spacing: -0.01em; }
+.phone-tab.is-on { background: transparent; color: var(--arbor-ink); font-weight: 700; }
+.arbor-app nav.phone-tabs-bar .ask-button { margin-block: 2px 8px; }
+[data-ground^="now"] nav.phone-tabs-bar { --tabs-ground: var(--paint-navy); }
+[data-ground^="now"] .phone-tab { color: var(--paint-mist); }
+[data-ground^="now"] .phone-tab.is-on { color: var(--paint-white); }
+@media (min-width: 768px) and (max-width: 1023.98px) { .rail-place .rail-name { background: var(--paint-white); color: var(--paint-navy); } .rail-safety .rail-name { color: var(--paint-navy); } }

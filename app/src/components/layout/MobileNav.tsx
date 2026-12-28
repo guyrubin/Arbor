@@ -4,6 +4,7 @@ import { useLanguage } from "../../context/LanguageContext";
 import { COMPANION_PLACES, homeForTab, chromeLitHome, type CompanionPlace } from "../../lib/companionPlaces";
 import { PlaceIcon } from "../ui/PlaceIcon";
 import { selectionHaptic } from "../../lib/native";
+import AskButton from "../line/AskButton";
 import "./shellChrome.css";
 
 /**
@@ -61,6 +62,8 @@ export default function MobileNav() {
           );
         })}
       </div>
+      {/* Painted home (28 Dec 2026): the Arbor Line folds into this one round button. */}
+      <AskButton where="tab-bar" />
     </nav>
   );
 }

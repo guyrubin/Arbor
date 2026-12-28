@@ -165,7 +165,7 @@
 
 /* polish 2 Dec (AB-ForYou-D / AB-ForYou-Phone) ─────────────────────────────── */
 /* the script: Arbor's draft in pencil (dashed, italic) until kept; kept is ink */
-.ds .fyw-script .fyw-quote{font-style:italic}
+.ds .fyw-script .fyw-quote{font-style:normal}
 .ds .fyw-script.kept{border-style:solid;border-color:var(--rule-strong);background:var(--card)}
 .ds .fyw-script.kept .fyw-quote{font-style:normal}
 .ds .fyw-script-from{margin-inline-start:auto}
@@ -314,4 +314,3 @@
 .ds.fyw[data-composition="phone"] .fyw-shelf-row::-webkit-scrollbar{display:none}
 .ds.fyw[data-composition="phone"] .fyw-shelf-row>li{flex:0 0 132px;scroll-snap-align:start;scroll-margin-inline:16px}
 .ds.fyw[data-composition="phone"] .fyw-scene .display-title i{display:block}
-.ds.fyw[data-composition="phone"] .fyw-scene .place-scene-words{max-inline-size:50%}

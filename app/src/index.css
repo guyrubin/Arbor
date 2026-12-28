@@ -258,7 +258,7 @@
 .arbor-muted-tone    { color: var(--arbor-muted); }
 
 /* ── UC-1 layout utilities (structural only — no color, no opinion) ───────── */
-.page-shell  { width: 100%; max-width: var(--page-max); margin-inline: auto; }
+.page-shell  { width: 100%; }
 .content-col { width: 100%; max-width: var(--content-max); margin-inline: auto; }
 
 /* ─── Base ───────────────────────────────────────────────────────────────── */

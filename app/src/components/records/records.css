@@ -75,7 +75,7 @@
 .ds .rc-region-name { font-size: var(--fs-body); font-weight: 700 !important; line-height: 1.3; }
 .ds .rc-region-chev { flex: none; color: var(--ink-soft); }
 .ds .rc-region-line { font-size: var(--fs-cap); line-height: 1.4; color: var(--ink-soft); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.ds .rc-region-note { font-style: italic; }
+.ds .rc-region-note { font-style: normal; }
 .ds .rc-region-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-block-start: auto; padding-block-start: 6px; }
 .ds .rc-marks { display: inline-flex; gap: 3px; }
 .ds .rc-marks i { inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--ar-hue, var(--sapphire)); }
@@ -91,7 +91,7 @@
 .ds .rc-eyebrow-sel { color: var(--ar-ink, var(--sapphire-deep)); }
 .ds .rc-insp-title { margin: 0; font-family: var(--font-display) !important; font-weight: 500 !important; font-size: var(--fs-h3); line-height: 1.15; color: var(--ink); }
 .ds .rc-insp-empty { margin: 0; font-size: var(--fs-body); font-weight: 600 !important; color: var(--ink); }
-.ds .rc-honest { display: block; margin-block-start: 4px; font-size: var(--fs-cap); font-style: italic; color: var(--ink-soft); }
+.ds .rc-honest { display: block; margin-block-start: 4px; font-size: var(--fs-cap); font-style: normal; color: var(--ink-soft); }
 .ds .rc-insp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ds .rc-insp-actions .rc-btn { flex: 1 1 auto; }
 .ds .rc-insp-reads { display: flex; flex-direction: column; gap: 6px; padding-block-start: 8px; border-block-start: 1px solid var(--rule); }
@@ -229,7 +229,7 @@
 .ds .rc-th-t i { inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--rc-k); }
 .ds .rc-table tbody th { inline-size: 22%; font-size: var(--fs-sm); font-weight: 600 !important; color: var(--ink-soft); background: color-mix(in srgb, var(--well) 50%, var(--card)); }
 .ds .rc-table td { color: var(--ink); overflow-wrap: break-word; }
-.ds .rc-table td.rc-unknown { color: var(--muted); font-style: italic; }
+.ds .rc-table td.rc-unknown { color: var(--muted); font-style: normal; }
 .ds .rc-table tr[data-row="interpretation"] td { color: var(--ink-soft); }
 .ds .rc-cmp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ds .rc-cmp-reads { display: flex; flex-direction: column; gap: 8px; }

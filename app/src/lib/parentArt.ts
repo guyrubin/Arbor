@@ -2,11 +2,12 @@ import type { DomainId } from "./domains/registry";
 import type { ShelfId } from "./shelves/registry";
 
 /**
- * Living Forms v2: satin sculpted leaf ribbons in Arbor's shared palette.
- * Generated with built-in image generation; provenance and prompts live in
- * docs/design/parent-art-v2.json and docs/design/living-forms-v2/.
+ * Painted home (28 Dec 2026): gouache still lifes of family things, one per area.
+ * Provenance and prompts: docs/design/parent-art-v3.json (v2, the Living Forms ribbons, stays on
+ * disk for the marketing pages). Opaque: each picture carries its own ground, so let it fill its
+ * frame (object-fit: cover), never float it on a card.
  * Decorative only: never evidence about a child. Family photos take priority.
- * Small controls keep readable symbols; these forms belong in visual areas.
+ * Small controls keep readable symbols; these pictures belong in visual areas.
  */
 export interface ParentArt {
   src: string;
@@ -15,7 +16,7 @@ export interface ParentArt {
   height: number;
 }
 
-const BASE = "/visuals/parent/v2";
+const BASE = "/visuals/parent/v3";
 
 const square = (name: string): ParentArt => ({
   src: `${BASE}/${name}-480.webp`,
@@ -44,7 +45,7 @@ export const SHELF_ART: Readonly<Record<ShelfId, ParentArt>> = {
   family: square("area-family"),
 };
 
-/** Eight domains; Body has a neutral form distinct from Sleep and Food. */
+/** Eight domains; Body has its own picture, distinct from Sleep and Food. */
 export const DOMAIN_ART: Readonly<Record<DomainId, ParentArt>> = {
   talking: SHELF_ART.words,
   moving: SHELF_ART.moving,
@@ -70,10 +71,10 @@ export type EmptyArtId = keyof typeof EMPTY_ART;
 /** A written moment with no area yet (unfiled): the journal emblem. */
 export const MOMENT_ART: ParentArt = EMPTY_ART.journal;
 
-/** Interlocking forms: the Now door, Together hero and family-ritual door. */
+/** Together: the Now door and the family-ritual door. */
 export const TOGETHER_ART: ParentArt = wide("together");
 
-/** Wide abstract shelter, also reused by the marketing parenting introduction. */
+/** The wide picture of a guide without a topic of its own. */
 export const GUIDANCE_ART: ParentArt = { ...wide("guidance"), height: 270 };
 
 /** Every art file the app may request, for the on-disk guard. */

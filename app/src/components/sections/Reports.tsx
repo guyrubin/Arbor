@@ -243,7 +243,7 @@ export default function Reports() {
           className="care-records-scene"
           // V77: desktop kicker "Your full record · since …"; the phone's is the page's name, the date under the heading.
           kicker={startIso && desk ? c.since(fmtDayV10(startIso, uiLang)) : desk ? t("elev.reports.eyebrow") : t("sec.reports.title")}
-          art="/visuals/parent/v2/area-words-960.webp"
+          art="/visuals/parent/v3/area-words-960.webp"
           artOnPhone
           // Design V77 (N-Records): the kicker names the page ("Your full record · since …"); the heading is the record itself.
           heading={<div className="stack care-heading"><h1 id="reports-h1" data-testid="reports-lead-title" className="hero care-h1">{t("elev.reports.record.title", { name: first })}</h1>{desk || !startIso ? <p className="care-sub">{c.lede(first)}</p> : <p data-testid="reports-lead-since" className="care-sub">{c.ledgerSince(fmtDayV10(startIso, uiLang))}</p>}</div>}

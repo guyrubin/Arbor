@@ -41,7 +41,7 @@ describe("Now's opt-in action-first practice", () => {
       onAnswer={onAnswer} quotes={[{ text: "A complete parent observation", date: "8 Oct" }]} whyText="The reason for this particular idea."
       stampMove="choose-next-step" actionFirstDetailsLabel={NOW_COPY[lang].practiceDetails} />);
     const at = (id: string) => html.indexOf(`data-testid="${id}"`);
-    const order = ["practice-title", "practice-do", "practice-say", "practice-try", "practice-answers", "practice-details", "practice-quotes", "practice-meta", "practice-why"].map(at);
+    const order = ["practice-say", "practice-title", "practice-do", "practice-try", "practice-answers", "practice-details", "practice-quotes", "practice-meta", "practice-why"].map(at);
     expect(order.every(index => index >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(html.match(/data-primary-move=/g)).toHaveLength(1);

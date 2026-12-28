@@ -1,0 +1,198 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   PAINTED HOME — the parent app's identity (28 Dec 2026, chosen by Guy).
+
+   Every place is a painted room. Its wall colour runs from the header into the
+   painting; the page lies on a pale sheet of the same colour. Navy ink, flat paint
+   shapes, one bright primary, big plain type. Contract: app/DESIGN.md.
+
+   This file is the token layer over index.css and ds.css (the frozen base). Kids
+   Studio keeps the base through kidLegacy.css, so nothing here reaches .arbor-play.
+   Guards: painted.test.ts (contrast, kid reset), tokens.test.ts (base freeze).
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+html .arbor-app,
+html .arbor-parent {
+  /* ── the paint box ── */
+  --paint-cobalt: #1c53ab;
+  --paint-night: #173a86;
+  --paint-navy: #0f1b4d;
+  --paint-navy-deep: #0b1440;
+  --paint-butter: #ffd86b;
+  --paint-tomato: #ff6b4a;
+  --paint-coral: #ff9a80;
+  --paint-pink: #f7b8c0;
+  --paint-mint: #a9d9c6;
+  --paint-sky: #9cc6ea;
+  --paint-periwinkle: #a9b8ea;
+  --paint-peach: #ffd9c4;
+  --paint-leaf: #4d7d41;
+  --paint-cream: #fff3cf;
+  --paint-white: #ffffff;
+  --paint-mist: #c3cff0;          /* quiet words on navy */
+
+  /* ── sheets and ink ── */
+  --arbor-paper: #eaf1fb;
+  --arbor-paper-elevated: #ffffff;
+  --arbor-paper-deep: #edf3fc;
+  --arbor-paper-sunk: #dfe8f6;
+  --arbor-paper-tinted: #edf3fc;
+  --arbor-ink: #0f1b4d;
+  --arbor-ink-soft: #2a3667;
+  --arbor-ink-deep: #0b1440;
+  --arbor-muted: #465273;
+  --arbor-rule: #0f1b4d1a;
+  --arbor-rule-strong: #0f1b4d38;
+  --arbor-outline: #0f1b4d40;
+
+  /* ── cobalt is the hand that acts ── */
+  --arbor-clay: #1c53ab;
+  --arbor-clay-deep: #17438c;
+  --arbor-clay-soft: #dfeafb;
+  --arbor-clay-dim: #1c53ab1a;
+  --arbor-clay-border: #1c53ab2e;
+  --arbor-sapphire-bright: #2f6fd6;
+  --arbor-gradient-primary: linear-gradient(#1c53ab, #1c53ab);
+  --gradient-cta: linear-gradient(#1c53ab, #1c53ab);
+  --arbor-tint: #e3ecfa;
+  --arbor-tint-2: #dfeafb;
+  --arbor-pencil: #7c93d6;
+  --focus: #2f6fd6; --focus-halo: #2f6fd647;
+
+  /* ── washes: the paint box, thinned ── */
+  --arbor-peach-wash: #ffe5dc; --arbor-peach-soft: #ffe5dc; --arbor-peach-ink: #8a2c12;
+  --arbor-lav-wash: #e8ebfb;   --arbor-lav-soft: #e8ebfb;   --arbor-lav-ink: #3d46a8;
+  --arbor-pink-wash: #fde6ea;  --arbor-pink-soft: #fde6ea;  --arbor-pink-ink: #94305a;
+  --arbor-sky-wash: #dcebf9;   --arbor-sky-soft: #dcebf9;   --arbor-sky-ink: #14508a;
+  --arbor-green-wash: #e2f0da; --arbor-green-soft: #e2f0da; --arbor-green-ink: #2f5a26;
+  --arbor-yellow-wash: #fff0c4; --arbor-yellow-soft: #fff0c4; --arbor-yellow-ink: #6d4a00;
+  --arbor-note: #fff0c4; --arbor-note-ink: #5f4000; --arbor-mark-hi: #ffe59a;
+
+  /* ── the eight areas: identity, never a state; every area equally strong ── */
+  --arbor-domain-talking: #1c53ab;  --arbor-domain-talking-ink: #1c53ab;  --arbor-domain-talking-soft: #dfeafb;
+  --arbor-domain-feelings: #d9431f; --arbor-domain-feelings-ink: #a93213; --arbor-domain-feelings-soft: #ffe5dc;
+  --arbor-domain-body: #0f1b4d;     --arbor-domain-body-ink: #0f1b4d;     --arbor-domain-body-soft: #e2e6f5;
+  --arbor-domain-playing: #4d7d41;  --arbor-domain-playing-ink: #38642d;  --arbor-domain-playing-soft: #e2f0da;
+  --arbor-domain-moving: #c8506f;   --arbor-domain-moving-ink: #94305a;   --arbor-domain-moving-soft: #fde6ea;
+  --arbor-domain-hands: #a86f00;    --arbor-domain-hands-ink: #7a4f00;    --arbor-domain-hands-soft: #fff0c4;
+  --arbor-domain-thinking: #5561c4; --arbor-domain-thinking-ink: #3d46a8; --arbor-domain-thinking-soft: #e8ebfb;
+  --arbor-domain-family: #1f7a66;   --arbor-domain-family-ink: #175f50;   --arbor-domain-family-soft: #dcf0e8;
+  /* the painted tile of each area (a flat block of paint) and the ink that sits on it */
+  --arbor-tile-talking: #1c53ab;  --arbor-tile-talking-on: #ffffff;
+  --arbor-tile-feelings: #ff6b4a; --arbor-tile-feelings-on: #0f1b4d;
+  --arbor-tile-body: #0f1b4d;     --arbor-tile-body-on: #ffffff;
+  --arbor-tile-playing: #4d7d41;  --arbor-tile-playing-on: #ffffff;
+  --arbor-tile-moving: #f7b8c0;   --arbor-tile-moving-on: #0f1b4d;
+  --arbor-tile-hands: #ffd86b;    --arbor-tile-hands-on: #0f1b4d;
+  --arbor-tile-thinking: #a9b8ea; --arbor-tile-thinking-on: #0f1b4d;
+  --arbor-tile-family: #a9d9c6;   --arbor-tile-family-on: #0f1b4d;
+
+  /* ── kinds of record ── */
+  --arbor-k-moment: #1c53ab; --arbor-k-moment-w: #dfeafb; --arbor-k-moment-i: #17438c;
+  --arbor-k-hard: #d9431f;   --arbor-k-hard-w: #ffe5dc;   --arbor-k-hard-i: #8a2c12;
+  --arbor-k-step: #5561c4;   --arbor-k-step-w: #e8ebfb;   --arbor-k-step-i: #3d46a8;
+  --arbor-k-plan: #4d7d41;   --arbor-k-plan-w: #e2f0da;   --arbor-k-plan-i: #2f5a26;
+  --arbor-k-kid: #1f7a66;    --arbor-k-kid-w: #dcf0e8;    --arbor-k-kid-i: #175f50;
+  --arbor-k-date: #0f1b4d;   --arbor-k-date-w: #e2e6f5;   --arbor-k-date-i: #0f1b4d;
+  --arbor-k-note: #a86f00;   --arbor-k-note-w: #fff0c4;   --arbor-k-note-i: #5f4000;
+  --arbor-a-explain: #1c53ab; --arbor-a-explain-w: #dfeafb;
+  --arbor-a-do: #3d46a8;      --arbor-a-do-w: #e8ebfb;
+  --arbor-a-say: #175f50;     --arbor-a-say-w: #dcf0e8;
+  --arbor-a-ask: #14508a;     --arbor-a-ask-w: #dcebf9;
+
+  /* ── flat paint: shape and colour separate things, not shadow ── */
+  --arbor-shadow-card: 0 0 #0000;
+  --arbor-shadow-primary: 0 0 #0000;
+  --arbor-shadow-tile: 0 0 #0000;
+  --arbor-e1: 0 0 #0000;
+  --arbor-e2: 0 14px 34px -18px #0f1b4d59;      /* only what floats: menus, sheets, the ask button */
+  --arbor-e3: 0 0 #0000;
+  --shadow-xs: 0 0 #0000; --shadow-sm: 0 0 #0000; --shadow-md: 0 0 #0000;
+  --shadow-lg: 0 14px 34px -18px #0f1b4d59; --shadow-xl: 0 18px 40px -20px #0f1b4d66;
+  --glass-border: 1px solid #0f1b4d1a;
+
+  /* ── round, generous shapes ── */
+  --r-sm: 14px; --r: 18px; --r-lg: 24px; --r-xl: 28px;
+  --r-control: 18px; --r-tile: 24px; --r-glass: 28px; --r-focus: 32px;
+  --r-sheet: 32px;
+
+  /* ── type: Bricolage Grotesque speaks, Figtree explains, Rubik is Hebrew ── */
+  --font-display: 'Bricolage Grotesque', 'Rubik', system-ui, sans-serif;
+  --font-sans: 'Figtree', 'Rubik', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-editorial: 'Bricolage Grotesque', 'Rubik', system-ui, sans-serif;
+  --arbor-editorial-adjust: none;
+  --arbor-w-hero: 700; --arbor-w-title: 700;
+  --t-title: 1.5rem; --t-say: 1.5rem; --t-kicker: 0.875rem;
+  --fs-cap: 13px; --fs-sm: 14px; --fs-body: 16px; --fs-lede: 18px; --fs-h3: 24px; --fs-h2: 34px; --fs-h1: 60px;
+  --display-title-size: 2.625rem;
+  --display-title-size-desk: clamp(3.5rem, 5.6vw, 5.25rem);
+  --display-title-weight: 700;
+  --display-title-leading: 0.96;
+  --display-title-tracking: -0.04em;
+
+  /* ── the wall: overridden per place below ── */
+  --wall: #1c53ab; --wall-ink: #ffffff; --wall-soft: #e4ecfb; --wall-on: #0f1b4d;
+  --arbor-topbar-band: transparent;
+  --arbor-subtab-active: #0f1b4d;
+  --arbor-chrome-glass: #eaf1fb;
+  --arbor-chrome-blur: none;
+  --rail-w: 0px;
+}
+html[lang="he"] .arbor-app,
+html[lang="he"] .arbor-parent {
+  --font-display: 'Rubik', 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-sans: 'Rubik', 'Figtree', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-editorial: 'Rubik', 'Bricolage Grotesque', system-ui, sans-serif;
+  --t-say: 1.375rem;
+  --display-title-weight: 800;
+  --display-title-leading: 1.04;
+}
+
+/* ── each place owns a wall and its own pale sheet (Shell sets data-ground) ── */
+html .arbor-app[data-ground^="now"], html .arbor-app[data-ground^="now"] .arbor-parent { --wall: #1d53ad; --wall-ink: #ffffff; --wall-soft: #e4ecfb; --wall-on: #0f1b4d; --arbor-paper: #eaf1fb; }
+html .arbor-app[data-ground="now-midday"], html .arbor-app[data-ground="now-midday"] .arbor-parent { --wall: #184eaa; }
+html .arbor-app[data-ground="now-afternoon"], html .arbor-app[data-ground="now-afternoon"] .arbor-parent { --wall: #1b53ab; }
+html .arbor-app[data-ground="now-evening"], html .arbor-app[data-ground="now-evening"] .arbor-parent { --wall: #143d85; }
+html .arbor-app[data-ground="week"], html .arbor-app[data-ground="week"] .arbor-parent { --wall: #9ac5e7; --wall-ink: #0f1b4d; --wall-soft: #1f2b5c; --wall-on: #ffffff; --arbor-paper: #e6f1fb; --arbor-paper-deep: #eef6fd; --arbor-paper-sunk: #d8e8f7; }
+html .arbor-app[data-ground="child"], html .arbor-app[data-ground="child"] .arbor-parent { --wall: #fdde88; --wall-ink: #0f1b4d; --wall-soft: #2a3667; --wall-on: #ffffff; --arbor-paper: #fff3cf; --arbor-paper-deep: #fff8e3; --arbor-paper-sunk: #fbe9b4; }
+html .arbor-app[data-ground="together"], html .arbor-app[data-ground="together"] .arbor-parent { --wall: #779f69; --wall-ink: #0b1440; --wall-soft: #0f1b4d; --wall-on: #ffffff; --arbor-paper: #eff5e9; --arbor-paper-deep: #f3f8ee; --arbor-paper-sunk: #dfebd6; }
+html .arbor-app[data-ground="family"], html .arbor-app[data-ground="family"] .arbor-parent { --wall: #f79d7f; --wall-ink: #0f1b4d; --wall-soft: #1b2658; --wall-on: #ffffff; --arbor-paper: #ffece4; --arbor-paper-deep: #fff4ef; --arbor-paper-sunk: #fddccf; }
+html .arbor-app[data-ground="foryou"], html .arbor-app[data-ground="foryou"] .arbor-parent { --wall: #f3b8b9; --wall-ink: #0f1b4d; --wall-soft: #2a3667; --wall-on: #ffffff; --arbor-paper: #fdeef0; --arbor-paper-deep: #fef5f6; --arbor-paper-sunk: #f9dde0; }
+html .arbor-app[data-ground="care"], html .arbor-app[data-ground="care"] .arbor-parent { --wall: #abd2bf; --wall-ink: #0f1b4d; --wall-soft: #1f2b5c; --wall-on: #ffffff; --arbor-paper: #e8f4ee; --arbor-paper-deep: #f1f9f5; --arbor-paper-sunk: #d5eadf; }
+
+/* ── the shell stands in the wall's colour; the page is the sheet ── */
+html .arbor-app[data-ground] { background: var(--wall) !important; }
+html .arbor-app[data-ground] main.arbor-parent { background: var(--arbor-paper) !important; }
+/* a notice above the painting stands on the wall */
+html .arbor-app[data-ground] main.arbor-parent:has(.place-scene) { background: linear-gradient(var(--wall) 160px, var(--arbor-paper) 160px) local !important; }
+html .arbor-app[data-ground] main.arbor-parent:not(:has(.place-scene)) { border-start-start-radius: var(--r-sheet); border-start-end-radius: var(--r-sheet); padding-block-start: 20px; }
+
+/* ── type ── */
+html .arbor-app :is(h1, h2, h3):not(.arbor-play *) { font-weight: 700 !important; letter-spacing: -0.02em; line-height: 1.12; }
+html .arbor-app .display-title:not(.arbor-play *) { font-weight: var(--display-title-weight) !important; letter-spacing: var(--display-title-tracking); line-height: var(--display-title-leading); }
+html .arbor-app .display-title i:not(.arbor-play *) { font-style: normal; font-weight: inherit; }
+html[lang="he"] .arbor-app :is(h1, h2, h3):not(.arbor-play *) { letter-spacing: -0.01em; }
+html[lang="he"] .arbor-app .display-title:not(.arbor-play *) { letter-spacing: -0.015em; }
+/* a line of context is a sentence, not tracked capitals */
+html .arbor-app .eyebrow:not(.arbor-play *),
+html .arbor-app .ds .kicker:not(.arbor-play *),
+html .arbor-app .arbor-type-kicker:not(.arbor-play *) { font-size: var(--fs-sm); font-weight: 600 !important; letter-spacing: 0; text-transform: none; }
+
+/* ── on navy: the same components, night values. One butter primary. ── */
+html .arbor-app .on-night {
+  --arbor-paper: #0f1b4d; --arbor-paper-elevated: #1a2963; --arbor-paper-deep: #1a2963; --arbor-paper-sunk: #1a2963;
+  --arbor-ink: #ffffff; --arbor-ink-soft: #e4ecfb; --arbor-muted: #c3cff0;
+  --arbor-clay: #ffd86b; --arbor-clay-deep: #ffe59a; --arbor-on-accent: #0f1b4d;
+  --arbor-tint: #1a2963; --arbor-tint-2: #1a2963;
+  --arbor-rule: #ffffff24; --arbor-rule-strong: #ffffff47; --arbor-outline: #ffffff47;
+  --paper: var(--arbor-paper); --card: var(--arbor-paper-elevated); --well: var(--arbor-paper-deep);
+  --ink: var(--arbor-ink); --ink-soft: var(--arbor-ink-soft); --muted: var(--arbor-muted);
+  --sapphire: var(--arbor-clay); --sapphire-deep: var(--arbor-clay); --rule: var(--arbor-rule); --rule-strong: var(--arbor-outline);
+  color: var(--arbor-ink);
+}
+
+/* ── buttons are pills ── */
+html .arbor-app .ds .btn:not(.arbor-play *) { border-radius: 999px; min-height: 52px; font-weight: 700 !important; }
+html .arbor-app .ds .btn.sm:not(.arbor-play *) { min-height: 44px; }
+
+@media (min-width: 768px) { html .arbor-app { --rail-w: 72px; } }
+@media (min-width: 1024px) { html .arbor-app { --rail-w: 104px; } }

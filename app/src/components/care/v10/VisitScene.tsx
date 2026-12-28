@@ -22,7 +22,7 @@ import { careCopy } from "./careV10Copy";
 
 /** Days the runway draws at most (the Prepare window is 14 days). */
 const RUNWAY_MAX = 14;
-const ART = "/visuals/parent/v2/area-words-960.webp";
+const ART = "/visuals/parent/v3/area-words-960.webp";
 
 export type PackedCounts = { moments: number; milestones: number; words: number; planSteps?: number };
 

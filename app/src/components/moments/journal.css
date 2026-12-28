@@ -88,7 +88,7 @@
 .ds .wq-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .ds .wq-item { display: flex; flex-direction: column; gap: 6px; padding-block: 10px; border-block-start: 1px solid color-mix(in srgb, var(--lav-ink) 14%, transparent); }
 .ds .wq-item:first-child { border-block-start: 0; padding-block-start: 0; }
-.ds .wq-q { margin: 0; font-family: var(--font-display) !important; font-style: italic; font-size: var(--fs-body); line-height: 1.35; quotes: "“" "”"; }
+.ds .wq-q { margin: 0; font-family: var(--font-display) !important; font-style: normal; font-size: var(--fs-body); line-height: 1.35; quotes: "“" "”"; }
 .ds .wq-row { display: flex; align-items: center; gap: 8px; }
 .ds .wq-m { flex: 1; font-size: var(--fs-cap); line-height: 1.35; color: var(--ink-soft); }
 .ds .wq-m b { font-weight: 600 !important; color: var(--ink); }

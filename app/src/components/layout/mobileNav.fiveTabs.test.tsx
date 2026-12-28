@@ -61,7 +61,9 @@ function render(tab: ActiveTab, lang: Lang = "en"): string {
   return renderToStaticMarkup(<MobileNav />);
 }
 const barOf = (html: string) => html.slice(html.indexOf("<nav"), html.indexOf("</nav>"));
-const tabs = (html: string) => barOf(html).split("<button").slice(1).map((b) => "<button" + b.slice(0, b.indexOf("</button>")));
+/** The five places; the round Ask button (painted home, 28 Dec 2026) is the bar's one other control. */
+const placesOf = (html: string) => { const bar = barOf(html); return bar.slice(bar.indexOf("phone-tabs\" data-testid"), bar.includes("ask-button-tab-bar") ? bar.lastIndexOf("<button") : undefined); };
+const tabs = (html: string) => placesOf(html).split("<button").slice(1).map((b) => "<button" + b.slice(0, b.indexOf("</button>")));
 const words = (markup: string) => markup.replace(/<span class="msr[^"]*"[^>]*>[^<]*<\/span>/g, "").replace(/<[^>]+>/g, "").trim();
 const FILLED = /FILL(?:'|&#x27;) 1/;
 const homeIdOf = (tab: ActiveTab) => { const h = homeForTab(tab); return h.kind === "place" ? h.place.id : h.door.id; };
@@ -106,7 +108,21 @@ describe("H07 · five tabs, the five places, nothing else", () => {
   });
 });
 
-describe("H07 · the current tab is the dark pill; one at most", () => {
+describe("Painted home · the Ask button ends the tab bar", () => {
+  it("one round 44 px+ button, named, that marks no place; none on Safety", () => {
+    for (const lang of ["en", "he"] as const) {
+      const bar = barOf(render("development", lang));
+      expect(bar.match(/data-testid="ask-button-tab-bar"/g)).toHaveLength(1);
+      const ask = bar.slice(bar.lastIndexOf("<button"));
+      expect(ask).toMatch(/aria-label="[^"]+"/);
+      expect(ask).toContain("min-h-11 min-w-11");
+      expect(ask).not.toMatch(/aria-current|data-home/);
+    }
+    expect(barOf(render("safety"))).not.toContain("ask-button");
+  });
+});
+
+describe("H07 · the current tab is marked; one at most", () => {
   it.each(["en", "he"] as const)("all routes in %s: at most one current tab, and it is the route's place", (lang) => {
     for (const tab of ROUTE_IDS) {
       const html = render(tab, lang);
@@ -123,9 +139,10 @@ describe("H07 · the current tab is the dark pill; one at most", () => {
     }
   });
 
-  it("the dark pill is ink with the on-accent label (4.5:1), never a verdict colour", () => {
+  it("painted home: the current tab is ink and weight on the sheet, never a verdict colour", () => {
     const css = fs.readFileSync(path.join(__dirname, "shellChrome.css"), "utf8");
-    expect(css).toMatch(/\.phone-tab\.is-on \{ background: var\(--arbor-ink\); color: var\(--arbor-on-accent\); \}/);
+    expect(css).toMatch(/\.phone-tab\.is-on \{ background: transparent; color: var\(--arbor-ink\); font-weight: 700; \}/);
+    expect(css).not.toMatch(/\.phone-tab\.is-on \{[^}]*(?:green|danger|peach|success)/);
     expect(css).toMatch(/prefers-reduced-motion: reduce\) \{ \.phone-tab \{ transition: none/);
   });
 

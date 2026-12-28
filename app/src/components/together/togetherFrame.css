@@ -38,8 +38,6 @@
 
 /* 2 · the tab's cards and the rail */
 .ds .tgf-body{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
-/* The page's first row rests over the scene's lower edge: the lead card and the rail together. */
-.ds .tgf .place-scene.has-lap{margin-block-end:-62px;padding-block-end:76px;justify-content:center}
 .ds .tgf-body{position:relative;z-index:1}
 /* On the phone the title takes two lines as it reads: the place, then the invitation. */
 .ds .tgf.m .tgf-scene .display-title i{display:block}
@@ -180,7 +178,6 @@
   .ds .tgf-rail{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:start}
 }
 .ds .tgf.m{gap:14px}
-.ds .tgf.m .place-scene.has-lap{margin-block-end:-38px;padding-block-end:38px}
 .ds .tgf.m .tgf-body{grid-template-columns:minmax(0,1fr);gap:14px}
 .ds .tgf.m .tgf-cards{gap:12px}
 .ds .tgf.m .tgf-card.is-lead{display:flex;border-radius:var(--r-glass, 24px)}

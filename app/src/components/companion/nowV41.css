@@ -129,7 +129,7 @@
 .then-now-area { font-size: var(--fs-cap); font-weight: 700; color: var(--then-now-ink, var(--arbor-ink)); }
 .then-now-pair .then-now-when { margin-block-start: 8px; font-size: var(--fs-cap); font-weight: 700; color: var(--arbor-muted); }
 .then-now-pair .then-now-when-now { margin-block-start: 10px; color: var(--arbor-green-ink, var(--arbor-ink)); }
-.then-now-then { font-style: italic; font-size: var(--fs-lede); line-height: 1.3; color: var(--arbor-muted); }
+.then-now-then { font-style: normal; font-size: var(--fs-lede); line-height: 1.3; color: var(--arbor-muted); }
 .then-now-now { font-size: var(--fs-h3); line-height: 1.22; color: var(--arbor-ink); }
 @media (max-width: 767px) {
   .then-now { padding: 14px; }
