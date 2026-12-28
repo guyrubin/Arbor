@@ -11,6 +11,8 @@
 @media (max-width: 1023px) { .ds.c2 .c2-scene:not(.is-strip) { min-block-size: min(86vw, 42dvh); } }
 
 @media (max-width: 1023px) { .c2 .c2-scene-practice .place-scene-art img { object-position: 50% 46%; } }
+/* Wide, the floor line stays under the words and the heads stay in the picture. */
+@media (min-width: 1024px) { .c2 .c2-scene .place-scene-art img { object-position: 100% 20%; } }
 
 /* layout */
 .c2 .c2-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }

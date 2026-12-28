@@ -188,3 +188,5 @@
 [data-ground^="now"] .phone-tab.is-on { color: var(--paint-white); }
 @media (min-width: 768px) and (max-width: 1023.98px) { .rail-place .rail-name { background: var(--paint-white); color: var(--paint-navy); } .rail-safety .rail-name { color: var(--paint-navy); } }
 @media (max-width: 349.98px) { .arbor-app nav.phone-tabs-bar { gap: 2px; padding-inline: 2px 8px; } .phone-tab { letter-spacing: -0.03em; } .ask-button.is-tab-bar { inline-size: 48px; block-size: 48px; } }
+/* where the columns are narrow the words would sit on the side column: the round button, same name */
+@media (max-width: 1279.98px) { .ask-button.is-page { inline-size: 60px; block-size: 60px; padding: 0; justify-content: center; } .ask-button.is-page > span:last-child { display: none; } }

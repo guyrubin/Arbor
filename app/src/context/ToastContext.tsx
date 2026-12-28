@@ -103,6 +103,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {!kidLocked && (
       typeof document === "undefined" ? null : createPortal(
       <div role="status" aria-live="polite" data-dialog-shield-exempt
+        data-toast-layer=""
         className="fixed end-4 z-[80] arbor-app flex flex-col gap-2 w-[min(92vw,340px)]"
         // CR-09: `top-4` put the layer under the notch/status bar on a phone.
         style={{ top: "calc(env(safe-area-inset-top) + 1rem)" }}>
