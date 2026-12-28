@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useArbor } from "../../context/ArborContext";
 import { translate } from "../../lib/i18n";
@@ -26,6 +26,12 @@ import "./arborLine.css";
 
 /** H03 — focus the Line and open its results (Ctrl/Cmd-K and every old search door). */
 export const LINE_FOCUS_EVENT = "arbor:line:focus";
+/** The Ask button on screen now (the phone's tab bar or the page's foot). */
+export function visibleAskButton(): HTMLElement | undefined {
+  if (typeof document === "undefined" || !document.querySelectorAll) return undefined;
+  return Array.from(document.querySelectorAll<HTMLElement>('[data-testid^="ask-button-"]')).find((el) => el.getClientRects().length > 0);
+}
+
 export function requestLineFocus(): void {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(LINE_FOCUS_EVENT));
 }
@@ -271,7 +277,8 @@ export default function ArborLine({
     inputRef.current?.blur();
   };
   const runQuick = (row: QuickRow) => {
-    setOpen(false);
+    // flushSync: focus is back on the Ask button before a sheet opens, so closing the sheet returns there.
+    flushSync(() => setOpen(false));
     row.go();
   };
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -315,7 +322,14 @@ export default function ArborLine({
     : key.startsWith("line:") ? lc(key.slice(5) as LineCopyKey, vars) : t(key, vars);
   // Painted home (28 Dec 2026): the Line is out of sight until it is wanted (the Ask button, Ctrl/Cmd-K,
   // a search door), and stays while it has something to say: results, a suggestion, a receipt, helplines.
-  const asking = open || !!crisis || !!listening || phase.kind !== "ready";
+  const asking = open || !!crisis || !!listening || phase.kind !== "ready" || typing;
+  // The bar goes out of sight when it is done: focus it held goes back to the Ask button, never to nowhere.
+  const wasAsking = useRef(false);
+  useLayoutEffect(() => {
+    const closed = wasAsking.current && !asking;
+    wasAsking.current = asking;
+    if (closed && boxRef.current?.contains(document.activeElement)) visibleAskButton()?.focus({ preventScroll: true });
+  }, [asking]);
   return (
     <div ref={setWrap} className={`arbor-line-wrap${asking ? " is-asking" : ""}`} data-testid="arbor-line-wrap" dir={uiLang === "he" ? "rtl" : "ltr"}>
       {crisis && (

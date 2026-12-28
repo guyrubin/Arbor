@@ -58,7 +58,7 @@ const AREA_ENTRY = [
   { wait: ['[data-testid="area-page"]'] },
 ];
 const TIMELINE_DOOR = { click: ['[data-testid="area-timeline-door"]', { role: 'button', name: { en: 'timeline|over time', he: 'ציר|לאורך זמן' } }, { role: 'tab', name: { en: 'timeline|over time', he: 'ציר|לאורך זמן' } }, { role: 'link', name: { en: 'timeline|over time', he: 'ציר|לאורך זמן' } }] };
-const ASK = (wait) => [{ goto: '#/overview' }, { click: ['[data-testid="line-input"]'] },
+const ASK = (wait) => [{ goto: '#/overview' }, { click: ['[data-testid^="ask-button-"]:visible'] },
   { fill: ['[data-testid="line-input"]', '.companion-conversation textarea'], text: { en: 'How do I handle bedtime tantrums?', he: 'איך להתמודד עם התקפי זעם לפני השינה?' } }, { press: 'Enter' }, { sleep: wait }];
 const CASES = [
   // ── Atlas R1–R5 (Lane A · atlas) ──────────────────────────────────────────────────────────

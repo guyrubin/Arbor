@@ -15,7 +15,7 @@ import { availableHardMomentCards } from "../../content/selectCards";
 import { ageMonthsFromProfile } from "../../lib/childAge";
 import { openFamilyTopicSheet } from "./familyTopicEvents";
 import CompanionPanelMenu, { type CompanionPanelAction } from "./CompanionPanelMenu";
-import ArborLine, { LINE_FOCUS_EVENT, requestLineFocus } from "../line/ArborLine";
+import ArborLine, { LINE_FOCUS_EVENT, requestLineFocus, visibleAskButton } from "../line/ArborLine";
 import { clearLineCrisis } from "../../lib/lineCrisis";
 import { answerViewCopy } from "../coach/answerViewCopy";
 import { fmtDayTimeV10 } from "../../lib/formatDate";
@@ -68,8 +68,7 @@ export default function CompanionWorkspace({ children, kidLocked }: { children: 
   // Painted home: the Line is out of sight at rest, so focus returns to the Ask button on screen.
   const askDoorRef = useRef<{ readonly current: HTMLElement | null }>({
     get current() {
-      const doors = typeof document === "undefined" || !document.querySelectorAll ? [] : Array.from(document.querySelectorAll<HTMLElement>('[data-testid^="ask-button-"]'));
-      return doors.find((el) => el.getClientRects().length > 0) ?? launchRef.current;
+      return visibleAskButton() ?? launchRef.current;
     },
   }).current;
   const closeFocus = useRef<{ childId: string; tab: typeof activeTab } | null>(null);

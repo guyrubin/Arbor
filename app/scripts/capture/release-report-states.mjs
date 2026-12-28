@@ -1,5 +1,6 @@
 import { scrollConversationTranscript, checkConversationFrame } from './conversation-frame.mjs';
 import { waitForReportCloseDestination } from './report-close-frame.mjs';
+import { launcher as askLauncher } from '../lib/ask-line.mjs';
 
 /** Actual rendered disclosure checks. API fixtures are explicitly synthetic.
  * H01 (Arbor's answer): the read ("What's going on") and "When to ask
@@ -303,9 +304,9 @@ export async function collectReportStates(h, { closeOnly = false } = {}) {
   await screen('shell', 'report-close-return', async cell => {
     await checkConversationFrame(conversation(), cell, { check, baseline: frameBaseline, phase: 'BEFORE_CLOSE' });
     await closeConversation();
-    const launcher = byId('line-input');
+    const launcher = askLauncher(page);
     await visible(cell, 'REPORT_CLOSE_RETURNS_TO_LAUNCHER', launcher);
-    await page.waitForFunction(() => document.activeElement?.matches('[data-testid=line-input]'));
+    await page.waitForFunction(() => document.activeElement?.matches('[data-testid^="ask-button-"], [data-testid=line-input]'));
     check(cell, 'REPORT_CLOSE_FOCUS_RETURNS_TO_LAUNCHER', await launcher.evaluate(el => document.activeElement === el));
     check(cell, 'REPORT_PANEL_CLOSED', await conversation().count() === 0);
     await waitForReportCloseDestination(page, cell, { check });

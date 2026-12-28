@@ -2,6 +2,7 @@
 import { KEPT_SEARCH_QUERIES as Q, KEPT_SEARCH_LEARN } from './kept-search-contract.mjs';
 import { captureScreenshot } from './font-runtime.mjs';
 import { waitConfirmedFrame } from './confirmed-frame.mjs';
+import { openLine } from '../lib/ask-line.mjs';
 
 export function keptJournalInventorySpec(fixture) {
   // The server ledger is seeded from the top-level family, not UI locale bodies.
@@ -38,7 +39,7 @@ export async function collectNormalizedSearchStates(h) {
   const privateResult = () => results().filter({ has: page.getByText(fixture.words.search, { exact: true }) });
   const openGlobal = async query => {
     await load('overview');
-    await globalInput().click();
+    await (await openLine(page)).click();
     await globalInput().fill(query);
     await surface().waitFor({ state: 'visible' });
   };

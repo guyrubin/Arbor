@@ -55,10 +55,19 @@ html[dir="rtl"] .place-scene-art, html[lang="he"] .place-scene-art { transform: 
   .place-scene.is-stage .place-scene-art img { object-position: 100% 70%; }
   .place-scene.is-stage .place-scene-floor { margin-block-start: 0; max-inline-size: 44%; }
 }
+/* A tablet's column is too narrow for the wide painting to cover it: the painting stands on the floor, the wall is above. */
+@media (min-width: 768px) and (max-width: 1279.98px) {
+  .place-scene.is-stage .place-scene-art { inset-block: max(0px, calc(100dvh - var(--stage-chrome, 64px) - var(--col-w) * .5625)) auto; block-size: auto; aspect-ratio: 16 / 9; -webkit-mask-image: linear-gradient(transparent, black 72px, black 88%, transparent); mask-image: linear-gradient(transparent, black 72px, black 88%, transparent); }
+  .place-scene.is-stage .place-scene-floor { max-inline-size: 48%; }
+}
 /* The narrowest phones: a smaller title. */
 @media (max-width: 359.98px) {
   .place-scene { padding-inline: 16px; }
   .arbor-app .place-scene .display-title { font-size: 2.125rem !important; }
+}
+/* A short phone: the people stand higher, so the words below them stay on the navy floor. */
+@media (max-width: 767.98px) and (max-height: 720px) {
+  .place-scene.is-stage .place-scene-art { aspect-ratio: 1 / 1; -webkit-mask-image: linear-gradient(transparent 24%, black 56%, black 74%, transparent 99%); mask-image: linear-gradient(transparent 24%, black 56%, black 74%, transparent 99%); }
 }
 /* A short window (a phone on its side) keeps the page's first action in view. */
 @media (max-height: 480px) {

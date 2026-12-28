@@ -2,6 +2,7 @@
 import { RETIRED_MONTH_IDS, SEARCH_ROUTES, recordVariant, recordQuoteProjection, recordFiltersFit } from './record-contract.mjs';
 import { captureRecordPrint } from './record-print.mjs';
 import { observeRecordChildFrame, observeRecordDestinationFrame, observeRecordKeepsakeEditor } from './record-child-frame.mjs';
+import { openLine } from '../lib/ask-line.mjs';
 
 export async function collectRecordStates({ page, context, fixture, viewport, output, sourceSha, sourceTreeSha, apiState, load, screen, check, visible, byId }) {
   const he = viewport.lang === 'he';
@@ -350,7 +351,7 @@ export async function collectRecordStates({ page, context, fixture, viewport, ou
       .filter({ has: page.getByText(he ? 'הילד שלי' : 'My child', { exact: true }) });
     await screen('shell', `search-${entry.route}-label`, async cell => {
       await load('overview');
-      await page.locator('[data-testid=line-input]').click(); await page.locator('[data-testid=line-input]').fill(label);
+      await (await openLine(page)).click(); await page.locator('[data-testid=line-input]').fill(label);
       await result().waitFor({ state: 'visible' });
       check(cell, 'EXACTLY_ONE_CURRENT_ROUTE_RESULT', await result().count() === 1);
       check(cell, 'CURRENT_MY_CHILD_PLACE_LABEL', (await result().innerText()).includes(he ? 'הילד שלי' : 'My child'));
