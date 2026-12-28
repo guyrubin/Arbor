@@ -23,7 +23,7 @@
 .arbor-play>.studio-v2-bar[data-kid-bar-float]>button{background:var(--studio-frost)!important;box-shadow:0 4px 14px var(--studio-shade)!important}.arbor-play>.studio-v2-bar[data-kid-bar-float]>div>span{background:var(--studio-frost);color:var(--studio-text)}
 @media(max-width:640px){.arbor-play>.studio-v2-bar{min-block-size:76px;padding-inline:10px!important}.arbor-play>.studio-v2-bar>[data-kid-bar-title]{font-size:26px!important}}
 /* KS3-I A10: the exit caption is readable (12 px) on a frost backplate, over a scene or the bar. */
-.studio-v2-bar [data-kid-exit-caption] { color: var(--studio-text) !important; font-size:13px!important; font-weight:600!important; line-height:1.2!important; padding:1px 8px; border-radius:999px; background:var(--studio-frost); }
+.studio-v2-bar [data-kid-exit-caption] { color: var(--studio-text) !important; font-size:13px!important; font-weight:600!important; line-height:14.4px!important; padding:1px 8px; border-radius:999px; background:var(--studio-frost); }
 /* KS3-I A10: bar Back is sized by the shared touch token (never under 48 px here; 56 px under five). */
 .arbor-play>.studio-v2-bar>button[data-kid-back]{min-inline-size:max(48px,var(--kid-touch,44px));min-block-size:max(48px,var(--kid-touch,44px))}
 .arbor-play[data-kid-young]>.studio-v2-bar>button[data-kid-back]{min-inline-size:var(--kid-touch,56px);min-block-size:var(--kid-touch,56px)}
