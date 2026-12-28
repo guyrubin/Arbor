@@ -2,8 +2,11 @@
  * B-GAME-13a — the ported keyer + QA gate (key.py --selftest cases) and the
  * head-width normalisation (normalise.py), on synthetic pixels.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { basicAnchors, handAnchors, keySprite, measureHead, normalisePoses, sampleHeadTopColour, sampleKey, type RgbaImage } from "./heroKeyer";
+
+// Pixel work on full-size rasters: the same limit as heroKeyerBook.test.ts.
+vi.setConfig({ testTimeout: 60_000 });
 
 type RGB = [number, number, number];
 const SAGE: RGB = [130, 169, 77]; // the Vertex renders' sampled key
