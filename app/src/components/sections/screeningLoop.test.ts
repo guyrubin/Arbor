@@ -143,9 +143,11 @@ describe("GP-11 — a restored draft announces itself", () => {
     // selected fill, the "yes" chip does not.
     const row = html.slice(html.indexOf("screen.item." + langItem.id));
     const sometimes = row.slice(0, row.indexOf("screen.answer.not_yet"));
-    const selectedFill = "var(--arbor-green-soft)";
-    expect(sometimes.slice(sometimes.indexOf("screen.answer.sometimes") - 300, sometimes.indexOf("screen.answer.sometimes"))).toContain(selectedFill);
-    expect(sometimes.slice(sometimes.indexOf("screen.answer.yes") - 300, sometimes.indexOf("screen.answer.yes"))).not.toContain(selectedFill);
+    // painted home, 28 Dec 2026: selected is stated (aria-pressed) and drawn navy by screening.css, never green.
+    const selectedFill = 'aria-pressed="true"';
+    const button = (label: string) => sometimes.slice(sometimes.lastIndexOf("<button", sometimes.indexOf(label)), sometimes.indexOf(label));
+    expect(button("screen.answer.sometimes")).toContain(selectedFill);
+    expect(button("screen.answer.yes")).toContain('aria-pressed="false"');
   });
 
   it("NEGATIVE CONTROL: no draft, no notice — and the flow starts at the intro", async () => {

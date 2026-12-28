@@ -1,0 +1,45 @@
+/* The Development Check (#/screening), painted home (28 Dec 2026): one wide card of questions and what
+   the notes show beside it. Every answer looks the same: no score, no mark, no colour. Tokens only. */
+.ds-check, .ck-page, .ck-main, .ck-flow, .ck-steps, .ck-notes, .ck-card, .ck-watch { display: flex; flex-direction: column; min-inline-size: 0; }
+.ck-page { gap: 28px; }
+.ck-main, .ck-flow, .ck-steps { gap: 20px; }
+.ds-check p { margin: 0; line-height: 1.5; }
+.ck-lede { max-inline-size: 46rem; color: var(--arbor-ink-soft); }
+.ck-quiet { display: block; line-height: 1.5; color: var(--arbor-muted); }
+.ds-check .ck-strong { font-weight: 700 !important; color: var(--arbor-ink); }
+.ds-check button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ck-card { gap: 14px; padding: 24px 20px; border-radius: var(--r-xl); background: var(--arbor-paper-elevated); color: var(--arbor-ink); }
+.arbor-app .ds-check h2 { margin: 0; font: 700 1.75rem/1.12 var(--font-display) !important; letter-spacing: -.02em; color: var(--arbor-ink); }
+.arbor-app .ds-check h3 { margin: 0; font: 700 1.25rem/1.25 var(--font-display) !important; color: var(--arbor-ink); }
+.arbor-app .ck-side h2 { font-size: 1.5rem !important; }
+
+.ds.ds-check .ck-btn { display: inline-flex; align-self: flex-start; align-items: center; justify-content: center; gap: 8px; min-block-size: 48px; padding-inline: 22px; border: 0; border-radius: 999px; background: var(--arbor-clay-soft); color: var(--arbor-clay-deep); font-weight: 600 !important; cursor: pointer; }
+.ds.ds-check .ck-btn.on { background: var(--arbor-clay); color: var(--arbor-on-accent); }
+.ds.ds-check .ck-btn:disabled { opacity: 1; cursor: default; }
+.ds.ds-check .ck-btn.on:disabled { opacity: .55; }
+.ds.ds-check .ck-link { display: inline-flex; align-items: center; padding-inline: 0; border: 0; background: none; color: var(--arbor-clay); font-weight: 600 !important; cursor: pointer; }
+.ck-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; }
+.ck-line > span:first-child { flex: 1 1 14rem; min-inline-size: 0; line-height: 1.5; }
+.ck-row { padding-block: 16px; border-block-start: 1px solid var(--arbor-rule); }
+.ck-due { display: inline-flex; align-items: center; gap: 8px; margin-block-start: 6px; }
+
+.ck-q { display: flex; flex-direction: column; gap: 16px; padding-block: 8px 24px; border-block-end: 1px solid var(--arbor-rule); }
+.ds.ds-check .ck-q > p { display: flex; gap: 14px; font: 700 1.25rem/1.35 var(--font-display) !important; letter-spacing: -.01em; }
+.ck-n { flex: none; min-inline-size: 1ch; color: var(--arbor-muted); }
+.ck-answers { display: flex; flex-wrap: wrap; gap: 8px; }
+.ck-pill { flex: 1 1 auto; min-block-size: 48px; padding-inline: 18px; border: 0; border-radius: 999px; background: var(--arbor-paper); color: var(--arbor-ink); cursor: pointer; }
+.ds.ds-check .ck-pill { font-weight: 600 !important; }
+.ck-pill[aria-pressed="true"] { background: var(--arbor-ink); color: var(--arbor-paper-elevated); }
+
+.ck-list { margin: 0; padding: 0; list-style: none; }
+.ck-given { color: var(--arbor-ink-soft); }
+.ck-next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* the standing note: plain words under the check, never a wash that reads as an outcome */
+.ck-trust > div { padding: 0; border-radius: 0; background: none !important; font-size: var(--fs-body); line-height: 1.5; }
+.ck-trust > div > span { color: var(--arbor-ink-soft) !important; }
+
+@media (min-width: 768px) { .ck-pill { flex: 0 1 auto; } }
+@media (min-width: 1024px) {
+  .ck-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 48px; align-items: start; }
+  .ck-main .ck-card { padding: 32px 36px; }
+}

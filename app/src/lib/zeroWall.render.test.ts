@@ -113,7 +113,7 @@ describe("RUN-08 · the Behaviors hero at day 0", () => {
     const beh = read("components/tabs/BehaviorsTab.tsx");
     expect(beh).not.toMatch(/<HubHero|stats=\{\[/);
     // v10.1: the muted line is the whole paragraph, so it renders only with a week.
-    expect(beh).toMatch(/\{hasWeek && \(\s*<p className="mt-1 t-sm leading-snug"[^>]*>\s*<span data-testid="behaviors-week-line">/);
+    expect(beh).toMatch(/\{hasWeek && \(\s*<p className="hd-quiet">\s*<span data-testid="behaviors-week-line">/); // painted home, 28 Dec 2026: the class names the quiet line
   });
 });
 

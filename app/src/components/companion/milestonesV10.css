@@ -54,8 +54,6 @@
 }
 
 /* ── the Development check page (#/screening) ────────────────────────────── */
-.ds .ck-flow { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 16px; }
-.ds .ck-notes { display: flex; flex-direction: column; min-width: 0; }
 
 /* V77: one control height on the My child boards — the answers are 44 high at 14 px. */
 .ds.ms-v10 [data-testid="segmented-answers"] button { min-height: 44px; font-size: var(--fs-body); }

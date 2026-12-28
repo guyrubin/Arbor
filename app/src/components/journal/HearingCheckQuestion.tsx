@@ -3,7 +3,6 @@ import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { intakeDay } from "../../consult/packet";
 import { HEARING_CHECK_ANSWERS, hearingAnswerKey, hearingCheckOf, hearingCheckPatch, type HearingCheckAnswer } from "../../lib/hearingCheck";
-import { Icon } from "../ui/Icon";
 
 /**
  * B-NEXT-01 — "When was hearing last checked?" on the Words shelf and beside
@@ -35,32 +34,32 @@ export default function HearingCheckQuestion({ testId = "hearing-check", bare = 
   };
   const asking = !stored || editing;
   return (
-    <section data-testid={testId} aria-labelledby={`${id}-q`} className={bare ? "min-w-0" : "arbor-depth-card min-w-0 p-4"} style={bare ? undefined : { background: "var(--arbor-paper-elevated)", borderRadius: "var(--r-lg)" }}>
-      <h3 id={`${id}-q`} className="flex items-center gap-2 t-base font-semibold" style={{ color: "var(--arbor-ink)", fontFamily: "var(--font-sans)" }}>
-        <Icon name="hearing" size={20} style={{ color: "var(--arbor-ink-soft)" }} />{t("elev.hearing.question")}
+    <section data-testid={testId} aria-labelledby={`${id}-q`} className={bare ? "min-w-0" : "min-w-0 px-5 py-6 lg:px-9"} style={bare ? undefined : { background: "var(--arbor-paper-elevated)", borderRadius: "var(--r-xl)" }}>
+      <h3 id={`${id}-q`} className="t-lg font-bold leading-snug" style={{ color: "var(--arbor-ink)", fontFamily: "var(--font-display)" }}>
+        {t("elev.hearing.question")}
       </h3>
       {asking ? (
         <>
-          <p className="mt-1.5 t-sm leading-relaxed" style={{ color: "var(--arbor-ink-soft)" }}>{t("elev.hearing.why")}</p>
+          <p className="mt-1.5 t-base leading-relaxed" style={{ color: "var(--arbor-ink-soft)" }}>{t("elev.hearing.why")}</p>
           <div role="group" aria-labelledby={`${id}-q`} data-testid={`${testId}-answers`} className="mt-3 flex flex-wrap gap-2">
             {HEARING_CHECK_ANSWERS.map((choice) => (
               <button key={choice} type="button" data-answer={choice} disabled={saving} aria-pressed={stored?.answer === choice}
                 onClick={() => void answer(choice)}
-                className="inline-flex min-h-[44px] items-center rounded-full px-4 text-[14px] font-semibold transition active:scale-[0.98] disabled:opacity-60"
-                style={{ color: "var(--arbor-ink)", background: "var(--arbor-paper-deep)", border: `1px solid var(${stored?.answer === choice ? "--arbor-ink" : "--arbor-rule-strong"})` }}>
+                className="inline-flex min-h-[44px] items-center rounded-full px-[18px] py-2.5 t-base font-semibold transition active:scale-[0.98] disabled:opacity-60"
+                style={stored?.answer === choice ? { color: "var(--arbor-paper-elevated)", background: "var(--arbor-ink)" } : { color: "var(--arbor-ink)", background: "var(--arbor-paper)" }}>
                 {t(hearingAnswerKey(choice))}
               </button>
             ))}
           </div>
-          {failed && <p role="alert" className="mt-2 t-sm" style={{ color: "var(--arbor-ink)" }}>{t("elev.hearing.saveError")}</p>}
+          {failed && <p role="alert" className="mt-2 t-base" style={{ color: "var(--arbor-ink)" }}>{t("elev.hearing.saveError")}</p>}
         </>
       ) : (
         <>
-          <p role="status" data-testid={`${testId}-kept`} className="mt-1.5 t-sm leading-relaxed" style={{ color: "var(--arbor-ink)" }}>
+          <p role="status" data-testid={`${testId}-kept`} className="mt-1.5 t-base leading-relaxed" style={{ color: "var(--arbor-ink)" }}>
             {t("elev.hearing.kept", { date: intakeDay(stored.answeredAt, lang), answer: t(hearingAnswerKey(stored.answer)) })}
           </p>
-          {stored.answer === "notSure" && <p data-testid={`${testId}-route`} className="mt-1 t-sm leading-relaxed" style={{ color: "var(--arbor-ink-soft)" }}>{t("elev.hearing.notSure")}</p>}
-          <button type="button" data-testid={`${testId}-change`} onClick={() => setEditing(true)} className="mt-1 inline-flex min-h-11 items-center t-sm font-semibold" style={{ color: "var(--arbor-green-ink)" }}>
+          {stored.answer === "notSure" && <p data-testid={`${testId}-route`} className="mt-1 t-base leading-relaxed" style={{ color: "var(--arbor-ink-soft)" }}>{t("elev.hearing.notSure")}</p>}
+          <button type="button" data-testid={`${testId}-change`} onClick={() => setEditing(true)} className="mt-1 inline-flex min-h-11 items-center t-base font-semibold" style={{ color: "var(--arbor-clay)" }}>
             {t("elev.hearing.change")}
           </button>
         </>

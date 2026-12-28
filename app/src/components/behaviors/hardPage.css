@@ -1,0 +1,93 @@
+/* Hard moments (#/behaviors), painted home (28 Dec 2026): Moments' frame with this kind picked. The
+   parent's words lead, one way to log, the closest guides, and one quieter side column. A hard moment
+   wears no colour of its own. Tokens and logical properties only. */
+.ds-hard, .hd-page, .hd-main, .hd-side, .hd-patterns, .hd-card, .hd-guides { display: flex; flex-direction: column; min-inline-size: 0; }
+.hd-page { gap: 20px; }
+.hd-main, .hd-side, .hd-patterns { gap: 20px; }
+.ds-hard p { margin: 0; line-height: 1.5; }
+.hd-quiet { line-height: 1.5; color: var(--arbor-muted); }
+.hd-lede, .hd-soft { color: var(--arbor-ink-soft); }
+.ds-hard :is(button, summary):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.hd-head { display: flex; flex-direction: column; gap: 16px; min-inline-size: 0; }
+
+/* the kinds */
+.ds-hard .kinds-sw { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.ds.ds-hard .kinds-sw button, .hd-pill { display: inline-flex; flex: none; align-items: center; gap: 8px; min-block-size: 48px; padding-inline: 18px; border: 0; border-radius: 999px; background: var(--arbor-paper-elevated); box-shadow: none; color: var(--arbor-ink); white-space: nowrap; cursor: pointer; }
+.ds.ds-hard :is(.kinds-sw button, .hd-pill) { font: 600 var(--fs-body)/1.1 var(--font-sans) !important; }
+.ds.ds-hard .kinds-sw button b { background: none; padding: 0; color: inherit; font-size: inherit; }
+.ds.ds-hard :is(.kinds-sw button.on, .hd-pill[aria-pressed="true"]) { background: var(--arbor-ink); color: var(--arbor-paper-elevated); }
+
+/* buttons */
+.ds.ds-hard .hd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-block-size: 48px; padding-inline: 22px; border: 0; border-radius: 999px; background: var(--arbor-clay-soft); color: var(--arbor-clay-deep); font-weight: 600 !important; cursor: pointer; }
+.ds.ds-hard .hd-btn.on { background: var(--arbor-clay); color: var(--arbor-on-accent); }
+.ds.ds-hard .hd-btn:disabled { opacity: .6; }
+.ds.ds-hard .hd-link { display: inline-flex; align-items: center; gap: 4px; padding-inline: 0; border: 0; background: none; color: var(--arbor-clay); font-weight: 600 !important; cursor: pointer; }
+.hd-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-block-start: 6px; }
+
+/* cards and rows */
+.hd-card { gap: 10px; padding: 24px 20px; border-radius: var(--r-xl); background: var(--arbor-paper-elevated); color: var(--arbor-ink); }
+.arbor-app .ds-hard h2 { margin: 0; font: 700 1.75rem/1.12 var(--font-display) !important; letter-spacing: -.02em; color: var(--arbor-ink); text-wrap: balance; }
+.arbor-app .ds-hard h3 { margin: 0; font: 700 1.25rem/1.25 var(--font-display) !important; letter-spacing: -.01em; color: var(--arbor-ink); }
+.arbor-app .hd-side .hd-card h2 { font-size: 1.5rem !important; }
+.hd-rows { display: flex; flex-direction: column; }
+.hd-entry { display: flex; flex-direction: column; gap: 6px; inline-size: 100%; padding: 18px 0; border: 0; border-block-end: 1px solid var(--arbor-rule); background: none; color: inherit; text-align: start; cursor: pointer; }
+.hd-entry[aria-pressed="true"] { margin-inline: -12px; inline-size: calc(100% + 24px); padding-inline: 12px; border-color: transparent; border-radius: var(--r-lg); background: var(--arbor-clay-soft); }
+.hd-entry[aria-pressed="true"] .hd-quiet { color: var(--arbor-ink-soft); }
+.ds.ds-hard .hd-words { font: 700 1.5rem/1.22 var(--font-display) !important; letter-spacing: -.015em; text-wrap: pretty; text-align: match-parent; }
+.hd-warm { color: var(--arbor-ink); font: 700 1.25rem/1.35 var(--font-display); }
+
+/* the last time something helped */
+.hd-last-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; }
+.hd-last-q { display: flex; flex-direction: column; gap: 6px; min-block-size: 44px; padding: 6px 0; border: 0; background: none; color: inherit; text-align: start; cursor: pointer; }
+.ds.ds-hard .hd-last-acts [data-testid="hm-send-words"] { min-block-size: 48px; inline-size: auto; padding-inline: 18px; border: 0 !important; border-radius: 999px; background: var(--arbor-paper) !important; color: var(--arbor-ink) !important; }
+.hd-last-acts label { font-size: var(--fs-body); }
+
+/* the closest guides */
+.hd-guides { gap: 12px; margin-block-start: 12px; }
+.hd-guides-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 20px; }
+.hd-cats { display: flex; flex-wrap: wrap; gap: 8px; }
+.hd-gcards { display: grid; gap: 12px; }
+.hd-gcard { display: flex; align-items: center; gap: 16px; min-inline-size: 0; padding: 0; overflow: hidden; border: 0; border-radius: var(--r-xl); background: var(--arbor-paper-elevated); color: var(--arbor-ink); text-align: start; cursor: pointer; }
+.hd-gcard img { flex: none; inline-size: 112px; block-size: 96px; object-fit: cover; object-position: 100% 60%; }
+.hd-gct { display: flex; flex-direction: column; gap: 4px; min-inline-size: 0; padding-block: 12px; padding-inline-end: 16px; }
+.ds.ds-hard .hd-gct b { font: 700 1.25rem/1.2 var(--font-display) !important; letter-spacing: -.01em; }
+.hd-gct small { font-size: var(--fs-body); color: var(--arbor-muted); }
+/* every guide: one plain list (three paintings over and over would say nothing) */
+.hd-gcards[data-layout="grid"] { gap: 0; grid-template-columns: minmax(0, 1fr); padding: 6px 20px; border-radius: var(--r-xl); background: var(--arbor-paper-elevated); }
+.hd-gcards[data-layout="grid"] .hd-gcard { border-radius: 0; border-block-end: 1px solid var(--arbor-rule); }
+.hd-gcards[data-layout="grid"] .hd-gcard:last-child { border: 0; }
+.hd-gcards[data-layout="grid"] img { display: none; }
+.hd-gcards[data-layout="grid"] .hd-gct { padding: 14px 0; }
+
+/* the side */
+.ds-hard .hdial { display: block; margin-block: -14px; margin-inline: auto; max-inline-size: 100%; block-size: auto; }
+.ds-hard .hdial-n { font: 600 var(--fs-sm)/1 var(--font-sans); fill: var(--arbor-ink-soft); }
+.ds-hard .hdial-c { font: 500 var(--fs-sm)/1 var(--font-sans); fill: var(--arbor-ink-soft); }
+.hd-hour .hd-quiet { text-align: center; }
+.hd-list { margin: 0; padding: 0; list-style: none; }
+.hd-list li { padding-block: 14px; border-block-end: 1px solid var(--arbor-rule); font-weight: 600; line-height: 1.4; }
+.hd-list li:last-child { border: 0; }
+.hd-found, .hd-insights { display: flex; flex-direction: column; gap: 14px; }
+.hd-insight { display: flex; flex-direction: column; gap: 4px; padding-block: 14px; border-block-start: 1px solid var(--arbor-rule); }
+.hd-counts { gap: 0; padding-block: 2px; }
+.ds.ds-hard .hd-counts summary { display: flex; align-items: center; justify-content: space-between; min-block-size: 52px; font-weight: 600 !important; cursor: pointer; list-style: none; }
+.hd-counts dl { margin: 0; }
+.hd-counts dl div { display: flex; justify-content: space-between; gap: 16px; padding-block: 12px; border-block-start: 1px solid var(--arbor-rule); }
+.hd-counts dd { margin: 0; flex: none; }
+.ds.ds-hard .hd-door { display: flex; align-items: center; justify-content: space-between; gap: 12px; inline-size: 100%; min-block-size: 56px; padding-inline: 20px; border: 0; border-radius: var(--r-xl); background: var(--arbor-paper-elevated); color: var(--arbor-ink); font-weight: 600 !important; text-align: start; }
+
+@media (max-width: 767.98px) {
+  .ds-hard .kinds-sw { flex-wrap: nowrap; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scrollbar-width: none; }
+  .hd-capture, .hd-capture .hd-btn { inline-size: 100%; }
+}
+@media (min-width: 768px) {
+  .hd-gcards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hd-gcard { flex-direction: column; align-items: stretch; gap: 0; }
+  .hd-gcard img { inline-size: 100%; block-size: auto; aspect-ratio: 4 / 3; }
+  .hd-gct { padding: 14px 18px 18px; }
+  .hd-gcards[data-layout="grid"] { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 36px; padding: 12px 36px; }
+}
+@media (min-width: 1024px) {
+  .hd-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 48px; align-items: start; }
+  .hd-main .hd-card { padding: 32px 36px; }
+}

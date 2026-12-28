@@ -244,7 +244,6 @@ describe("OBJ-TODAY-01 — repo-wide ratchet", () => {
     //  About and carries no move or gradient of its own.)
     "sections/Masterclasses.tsx",
     "sections/SchoolBrief.tsx",
-    "sections/Screening.tsx",
     // (V77: tabs/HeroJourneyTab.tsx left the ratchet — its read-tonights-story move is the
     // header band's V77 primary button, no gradient; storiesCover.test.ts pins it.)
     // W2-SHELLPLAY critic r1: the Generate button carries

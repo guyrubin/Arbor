@@ -56,8 +56,8 @@ describe("TJB-21 — Behaviors section order", () => {
   it("renders capture → echo → patterns → guides (N-Hard V77), with the record linked to Journal", () => {
     expect(source).not.toMatch(/<HubHero/);
     expect(outOfOrder(source)).toBeNull();
-    // N-Hard V77: the record's door is the rail's last row (RowLink stamps the same test id).
-    expect(source).toContain('testId="behaviors-journal-link"');
+    // painted home, 28 Dec 2026: the record's door is the side's last row, a plain button.
+    expect(source).toContain('data-testid="behaviors-journal-link"');
     expect(source).toContain('requestJournalFilter("hard")');
     expect(source).not.toMatch(/grouped\.map|beh\.activeLogs/);
   });
@@ -295,7 +295,8 @@ describe("critic r1 — behaviors capture reads first, one primary fill", async 
     // v10.1: the page's h1 is the Moments frame's ("Hard moments"); the
     // action-first question leads the capture card as its h2.
     expect(BEH).toMatch(/<h2 data-testid="behaviors-capture-label"[^>]*>\s*\{t\("beh\.capture\.label", \{ name: behFirst \}\)\}/);
-    expect(BEH).toContain("<FrameHead phone={!desk} kicker={hc.kicker} startHere={v.startHere} title={hc.title}");
+    // painted home, 28 Dec 2026: the h1 stands on the painted strip.
+    expect(BEH).toContain('<ChildStrip title={hc.title}');
     expect(BEH).toContain('t(heroStats.events === 1 ? "elev.beh.week.one" : "elev.beh.week", { n: heroStats.events })');
     expect(i18n.en["beh.capture.label"]).toContain("{name}");
     expect(i18n.he["beh.capture.label"]).toContain("{name}");
@@ -360,37 +361,36 @@ describe("critic r2 — behaviors: guides under the capture, one warm line, no s
     expect(row).toContain('t("elev.closeloop.hm.allGuides", { n: cards.length })');
     expect(SHELF).toMatch(/<h3 id="hard-moments-title" className="t-md"/);
   });
-  it("v10.3: the My child frame — capture in the band, the guides on the stage, the patterns in the rail", () => {
-    // The band carries the one way to log (the primary move); the stage holds
-    // the hour, the capture question, the echo and the guides; the rail the patterns.
-    expect(BEH).toContain('<section data-module="behaviors-capture" data-primary-move="log-behavior" className="hm-capture" aria-label={t("beh.captureTitle")}>');
-    expect(BEH).toContain("switcher={<KindSwitch kind=\"hard\" />} action={capture}");
+  it("painted home: the kinds and the capture first, the words and the guides wide, the patterns beside them", () => {
+    // painted home, 28 Dec 2026: same modules, same one way to log; the strip and one wide column replace the band, stage and rail.
+    expect(BEH).toContain('<section data-module="behaviors-capture" data-primary-move="log-behavior" className="hd-capture" aria-label={t("beh.captureTitle")}>');
+    expect(BEH.indexOf('<KindSwitch kind="hard" />')).toBeLessThan(BEH.indexOf("{capture}"));
     // N-Hard V77: the stage's last-time card, then stop 3's closest guides (the shelf's own state).
-    expect(BEH).toContain("<HardMomentLastTimeCard phone={!desk} />");
-    expect(BEH).toContain('<div data-module="behaviors-hard-moments" className="min-w-0"><HardMomentGuides phone={!desk} /></div>');
-    expect(BEH).toContain('<section data-module="behaviors-patterns" className="mstack hm-patterns" aria-label={t("beh.analyze")}>');
-    expect(BEH).toContain('<aside className="rlc">{readGuide}{helpedTile}{patterns}</aside>');
+    expect(BEH).toContain("<HardMomentLastTimeCard />");
+    expect(BEH).toContain('<div data-module="behaviors-hard-moments" className="min-w-0"><HardMomentGuides /></div>');
+    expect(BEH).toContain('<section data-module="behaviors-patterns" className="hd-patterns" aria-label={t("beh.analyze")}>');
+    expect(BEH).toContain('<aside className="hd-side">{hourCard}{helpedCard}{patterns}</aside>');
     expect(BEH).not.toContain('data-module="behaviors-record"');
-    // DOM order: capture → patterns (the rail) → shelf (stop 3); the phone stacks them the same way.
+    // Source order: capture → patterns → shelf; on the page the closest guides come before the side column.
     const cap = BEH.indexOf('data-module="behaviors-capture"');
     const shelf = BEH.indexOf('data-module="behaviors-hard-moments"');
     const record = BEH.indexOf('data-module="behaviors-patterns"');
     expect(cap).toBeLessThan(record);
     expect(record).toBeLessThan(shelf);
-    expect(BEH).toContain("<div className=\"mstack\" style={{ gap: 14 }}>{stage}{readGuide}{helpedTile}{patterns}</div>");
+    expect(BEH.indexOf("{entriesCard}")).toBeLessThan(BEH.indexOf("<HardMomentGuides />"));
   });
   it("P1-NEXTLEVEL critic r2 — one warm moment: while the held 'Last time' row shows, the capture warm line is quiet sans muted text", () => {
     const at = BEH.indexOf('data-testid="behaviors-warm-line"');
     const line = BEH.slice(at, BEH.indexOf(">", at));
     // B-DATA-16: the section's lead row also shows for words the parent logged as used.
     expect(BEH).toContain("const heldRowShown = heldRowsSince(actionLoop ?? [], 0).length > 0 || behaviorLogs.some((l) => !!scriptCard(l.coRegulationScript));");
-    expect(line).toContain('style={heldRowShown ? { fontFamily: "var(--font-sans)", color: "var(--arbor-muted)" } :');
+    expect(line).toContain('className={heldRowShown ? "hd-quiet" : "hd-warm"}'); // painted home, 28 Dec 2026: the two looks live in hardPage.css
   });
   it("one warm line in the capture card: the parent's own words (<= 70 chars) or the top guide by name, EN + HE", () => {
     const at = BEH.indexOf('data-testid="behaviors-warm-line"');
     const line = BEH.slice(at, BEH.indexOf("</p>", at));
-    expect(line).toContain("var(--font-editorial)");
-    expect(line).toContain('background: "var(--arbor-peach-soft)", color: "var(--arbor-peach-ink)"');
+    // painted home, 28 Dec 2026: the parent's words are display type on the card, no warm wash.
+    expect(line).toContain('"hd-warm"');
     expect(BEH).toContain("words.length > 70 ? `${words.slice(0, 70).trimEnd()}");
     // "Last time you wrote" never quotes a conversation proposal, an Arbor draft or a co-parent's note.
     expect(BEH).toMatch(/\.filter\(\(l\) => \(l\.trigger \|\| ""\)\.trim\(\) && parentWritten\(l\)\)/);

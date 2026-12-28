@@ -101,10 +101,10 @@ describe("B-NEXT-01 · the why line names the profession and the packet as the s
 
 describe("B-NEXT-01 · its own card beside the packet, bare inside the shelf's card", () => {
   it("bare drops the card chrome; the default keeps it", () => {
-    expect(renderToStaticMarkup(<HearingCheckQuestion testId="pro-hearing-check" />)).toMatch(/^<section[^>]*class="arbor-depth-card min-w-0 p-4"/);
+    expect(renderToStaticMarkup(<HearingCheckQuestion testId="pro-hearing-check" />)).toMatch(/^<section[^>]*class="min-w-0 px-5 py-6 lg:px-9"[^>]*style="background:var\(--arbor-paper-elevated\)/); // painted home, 28 Dec 2026: a flat white card
     const bare = renderToStaticMarkup(<HearingCheckQuestion testId="shelf-hearing-check" bare />);
     expect(bare).toMatch(/^<section[^>]*class="min-w-0"/);
-    expect(bare).not.toContain("arbor-depth-card");
+    expect(bare).not.toContain("px-5");
     expect(bare).not.toMatch(/^<section[^>]*style=/);
   });
 });

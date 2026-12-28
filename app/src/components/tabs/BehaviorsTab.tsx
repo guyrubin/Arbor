@@ -3,7 +3,6 @@ import { motion } from "motion/react";
 import { Icon } from "../ui/Icon";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
-import { cardCls } from "../ui/kit";
 import PatternInsights from "../behaviors/PatternInsights";
 import { HardMomentGuides, HardMomentLastTimeCard } from "../behaviors/HardMomentsV10";
 import { heldRowsSince, scriptCard } from "../behaviors/hardMomentLastTime";
@@ -19,12 +18,11 @@ import { UrgentSupport } from "../safety/UrgentSupport";
 import KindSwitch from "../moments/v10/KindSwitch";
 import { goToRoute, useHashQuery } from "../../hooks/useHashQuery";
 import HourDial from "../moments/v10/HourDial";
-import { Draw, FrameFigure, FrameHead, IndexRow, RailTile, ReadGuide, RowLink, StageCard, type IndexItem } from "../moments/v10/frame";
-import { STAGE_ORBS } from "../moments/v10/stageOrbs";
-import { DsRoot, Guide, Route, RouteSection, Scene, Token } from "../../design/primitives";
+import ChildStrip from "../companion/portrait/ChildStrip";
+import { DsRoot } from "../../design/primitives";
 import { useComposition } from "../../design/useComposition";
 import { behaviorTypeLabel, isIncidentType } from "../../content/behaviorTaxonomy";
-import "../moments/mychild.css";
+import "../behaviors/hardPage.css";
 import { MOMENTS_V10_COPY } from "../moments/momentsV10Copy";
 import { ReceiptNoteLine, undoThen, useReceiptNote } from "../ui/Receipt";
 
@@ -39,7 +37,6 @@ export default function BehaviorsTab() {
   } = useArbor();
   const { t, uiLang, aiLang } = useLanguage();
   const composition = useComposition();
-  const desk = composition === "desk";
   const v = MOMENTS_V10_COPY[uiLang === "he" ? "he" : "en"];
   const locale = uiLang === "he" ? "he-IL" : "en-GB";
   // The picked entry lives in the address (`?entry=`), so Back returns to it.
@@ -140,12 +137,12 @@ export default function BehaviorsTab() {
     }));
   }, [behaviorLogs, types]);
 
-  // v10.3 (the My child frame): #/behaviors is Moments with the kind Hard
-  // moments selected — the band (kinds switch, the one way to log, one
-  // figure), the newest entries as the index, the stage (when they happened,
-  // the last time something helped, the guides) and the rail (how to read,
-  // what helped in your own log, the patterns). B-ASKJB-23: capture, guides
-  // and patterns only; Journal owns the complete record.
+  // Painted home (28 Dec 2026): #/behaviors is Moments with the kind Hard
+  // moments selected — the strip, the kinds, the one way to log, then the
+  // newest entries in the parent's words, the last time something helped and
+  // the closest guides; beside them the hour, what helped in your own log and
+  // the patterns. B-ASKJB-23: capture, guides and patterns only; Journal owns
+  // the complete record.
   const hc = v.hard;
   const settledAll = hardLogs.length > 0 && hardLogs.every((l) => l.resolved);
   const settledCount = hardLogs.filter((l) => l.resolved).length;
@@ -154,146 +151,117 @@ export default function BehaviorsTab() {
   const entries = hardLogs.slice(0, 3);
   const selectedLog = entries.find((l) => l.id === selectedId) ?? entries[0] ?? null;
   const entryName = (l: (typeof hardLogs)[number]) => (parentWritten(l) && (l.trigger || "").trim()) || behaviorTypeLabel(l.behaviorType, t);
-  const entryIndex: IndexItem[] = entries.map((l) => ({
-    id: l.id, icon: "favorite", figure: timeOf(l.timestamp), name: entryName(l),
-    meta: l.resolved ? `${dayOf(l.timestamp)} · ${hc.settled}` : dayOf(l.timestamp),
-    on: selectedLog?.id === l.id, onOpen: () => goToRoute("behaviors", { entry: l.id }),
-  }));
   const dialMarks = hardLogs.slice(0, 24).map((l) => { const d = new Date(l.timestamp); return { id: l.id, hour: d.getHours(), minute: d.getMinutes() }; });
   const capture = (
     /* v10.1: the dock owns voice, photo and "A hard moment?" (the same
        handlers and the same guide gate, launcher-hard-moment); N-Hard V77:
        the page keeps one way to log. */
-    <section data-module="behaviors-capture" data-primary-move="log-behavior" className="hm-capture" aria-label={t("beh.captureTitle")}>
-      <button type="button" data-testid="behaviors-log-hard" onClick={() => openCaptureSheet({ mode: "text" })}
-        className={desk ? "btn primary sm nowrap" : "btn primary sm nowrap grow"}>
-        <Icon name="favorite" size={16} />{v.logHard}
+    <section data-module="behaviors-capture" data-primary-move="log-behavior" className="hd-capture" aria-label={t("beh.captureTitle")}>
+      <button type="button" data-testid="behaviors-log-hard" onClick={() => openCaptureSheet({ mode: "text" })} className="hd-btn on touch-target">
+        <Icon name="favorite" size={20} />{v.logHard}
       </button>
     </section>
   );
-  const band = (
-    <Scene field="now" className="mband" orbs={STAGE_ORBS[composition]}>
-      <div className="mstack mtools">
-        <FrameHead phone={!desk} kicker={hc.kicker} startHere={v.startHere} title={hc.title} sub={hc.sub}
-          switcher={<KindSwitch kind="hard" />} action={capture}
-          figure={hardLogs.length > 0 ? <FrameFigure n={hardLogs.length} unit={hc.figureUnit(hardLogs.length)} sub={settledAll ? hc.allSettled : settledCount > 0 ? hc.someSettled(settledCount) : undefined} /> : undefined} />
-        {entryIndex.length > 0 && <IndexRow phone={!desk} label={hc.entriesLabel} items={entryIndex} figureClass="tm" />}
+  const settledLine = settledAll ? hc.allSettled : settledCount > 0 ? hc.someSettled(settledCount) : "";
+  const entriesCard = entries.length > 0 ? (
+    <section className="hd-card" aria-labelledby="hd-entries">
+      <h2 id="hd-entries">{hardLogs.length} {hc.figureUnit(hardLogs.length)}</h2>
+      {settledLine && <p className="hd-quiet">{settledLine}</p>}
+      <div className="hd-rows" role="group" aria-label={hc.entriesLabel}>
+        {entries.map((l) => (
+          <button key={l.id} type="button" className="hd-entry" aria-pressed={selectedLog?.id === l.id} onClick={() => goToRoute("behaviors", { entry: l.id })}>
+            <span className="hd-words" dir="auto">{entryName(l)}</span>
+            <span className="hd-quiet"><bdi>{dayOf(l.timestamp)}</bdi>{" · "}<bdi>{timeOf(l.timestamp)}</bdi>{l.resolved && <>{" · "}{hc.settled}</>}</span>
+          </button>
+        ))}
       </div>
-      {entryIndex.length > 0 && <div className="mcap"><span>{hardLogs.length < 5 ? hc.capFew : hc.cap}</span></div>}
-    </Scene>
-  );
-  const stage = (
-    <StageCard icon="schedule" title={hc.stage} end={desk && selectedLog ? hc.selected(`${dayOf(selectedLog.timestamp)} · ${timeOf(selectedLog.timestamp)}`) : undefined} className="hm-stage">
-      <div className="hdl">
-        <div className="dl">
-          {dialMarks.length > 0
-            ? <HourDial marks={dialMarks} selected={selectedLog?.id} center={hc.dialCenter} label={hc.dialLabel(dialMarks.map((m) => `${String(m.hour).padStart(2, "0")}:${String(m.minute).padStart(2, "0")}`).join(", "))} size={desk ? 240 : 204} />
-            : <p className="line1">{hc.noEntries}</p>}
-          {/* V77 phone: one caption carries the picked hour (the stage head has no room). */}
-          {dialMarks.length > 0 && <span className="cap" aria-hidden={desk ? true : undefined}>{!desk && selectedLog ? `${hc.dialCaption} · ${hc.selected(timeOf(selectedLog.timestamp))}` : hc.dialCaption}</span>}
-        </div>
-        <div className="mstack hm-right">
-          {/* N-Hard V77: with no hard moment logged the stage asks the question; once there is one, the dial and the last-time card carry it. */}
-          {dialMarks.length === 0 && (
-            <>
-          <div className="min-w-0">
-            <h2 data-testid="behaviors-capture-label" className="hm-question">
-              {t("beh.capture.label", { name: behFirst })}
-            </h2>
-            {hasWeek && (
-            <p className="mt-1 t-sm leading-snug" style={{ color: "var(--arbor-muted)" }}>
-                <span data-testid="behaviors-week-line">
-                  {t(heroStats.events === 1 ? "elev.beh.week.one" : "elev.beh.week", { n: heroStats.events })}
-                  {heroStats.resolved > 0 && <>{" · "}{t("elev.beh.week.settled", { n: heroStats.resolved })}</>}
-                </span>
-            </p>
-            )}
-          </div>
-          {warmLine && (
-            /* NEXTLEVEL critic r1 (Law 8): the paragraph keeps the PAGE
-               direction; only the parent's words (with their quote marks) are
-               an auto-direction island and the day is its own island — an
-               English quote on a Hebrew page no longer flips its marks. */
-            <p data-testid="behaviors-warm-line" data-warm={warmLine.kind} data-quiet={heldRowShown ? "true" : undefined} dir={uiLang === "he" ? "rtl" : "ltr"} className={heldRowShown ? "t-sm leading-snug" : "px-3 py-2 t-sm leading-snug"} style={heldRowShown ? { fontFamily: "var(--font-sans)", color: "var(--arbor-muted)" } : { borderRadius: "var(--r-sm)", fontFamily: "var(--font-editorial)", background: "var(--arbor-peach-soft)", color: "var(--arbor-peach-ink)" }}>
-              {warmLine.kind === "quote"
-                ? <>{t("beh.warm.quoteLead")}{" "}<bdi dir="auto">{uiLang === "he" ? "„" : "“"}{warmLine.words}{"”"}</bdi>{" · "}<bdi>{warmLine.day}</bdi></>
-                : t("beh.warm.guide", { guide: warmLine.guide, name: behFirst })}
-            </p>
-          )}
-            </>
-          )}
-          <HardMomentLastTimeCard phone={!desk} />
-        </div>
-      </div>
-      {patternEcho && (
-        /* Arbor's draft step (N-Hard "Arbor draft · you decide"): a count of
-           the parent's own logs and one step for the plans page; never a verdict. */
-        <div data-testid="behaviors-pattern-echo" className="mcc ai hm-draft" role="status">
-          <span className="by"><Icon name="edit" size={14} />{t("coach.report.draftLabel")}</span>
-          <b className="hm-draft-t" dir="auto">
-            {t("elev.closeloop.echo.title", { type: behaviorTypeLabel(patternEcho.type, t), n: patternEcho.count, days: patternEcho.windowDays })}
-          </b>
-          <p>{t("elev.closeloop.echo.body")}</p>
-          <div className="line hm-draft-acts">
-            <button type="button" onClick={() => { dismissBehaviorEcho(echoLog?.id ?? ""); setActiveTab("plans"); }} className="btn ink sm grow nowrap">
-              {t("elev.closeloop.echo.cta")}<Icon name="arrow_forward" size={15} className="rtl:-scale-x-100" />
-            </button>
-            <button type="button" onClick={() => dismissBehaviorEcho(echoLog?.id ?? "")} className="btn sm ghost nowrap card-btn">
-              {t("elev.closeloop.echo.dismiss")}
-            </button>
-          </div>
-        </div>
+      <p className="hd-quiet">{hardLogs.length < 5 ? hc.capFew : hc.cap}</p>
+    </section>
+  ) : (
+    /* N-Hard V77: with no hard moment logged the page asks the question; once there is one, the entries and the last-time card carry it. */
+    <section className="hd-card">
+      <h2 data-testid="behaviors-capture-label" className="hd-question">
+        {t("beh.capture.label", { name: behFirst })}
+      </h2>
+      {hasWeek && (
+        <p className="hd-quiet">
+          <span data-testid="behaviors-week-line">
+            {t(heroStats.events === 1 ? "elev.beh.week.one" : "elev.beh.week", { n: heroStats.events })}
+            {heroStats.resolved > 0 && <>{" · "}{t("elev.beh.week.settled", { n: heroStats.resolved })}</>}
+          </span>
+        </p>
       )}
-    </StageCard>
+      {warmLine && (
+        /* NEXTLEVEL critic r1 (Law 8): the paragraph keeps the PAGE
+           direction; only the parent's words (with their quote marks) are
+           an auto-direction island and the day is its own island — an
+           English quote on a Hebrew page no longer flips its marks. */
+        <p data-testid="behaviors-warm-line" data-warm={warmLine.kind} data-quiet={heldRowShown ? "true" : undefined} dir={uiLang === "he" ? "rtl" : "ltr"} className={heldRowShown ? "hd-quiet" : "hd-warm"}>
+          {warmLine.kind === "quote"
+            ? <>{t("beh.warm.quoteLead")}{" "}<bdi dir="auto">{uiLang === "he" ? "„" : "“"}{warmLine.words}{"”"}</bdi>{" · "}<bdi>{warmLine.day}</bdi></>
+            : t("beh.warm.guide", { guide: warmLine.guide, name: behFirst })}
+        </p>
+      )}
+      <p className="hd-quiet">{hc.noEntries}</p>
+    </section>
   );
-  const readGuide = (
-    <RailTile icon="grid_view" title={v.howToRead} className="mguide">
-      <ReadGuide phone={!desk}
-        steps={[
-          { drawing: Draw.pick(3), label: hc.steps.pick },
-          { drawing: <span className="ddial" />, label: hc.steps.read },
-          { drawing: Draw.cards(), label: hc.steps.use },
-        ]}
-        keyItems={[
-          { mark: <Token kind="hard" size="sm" label={hc.keyHard} />, label: hc.keyHard },
-          { mark: <Token kind="stp" size="sm" label={hc.keyHelped} />, label: hc.keyHelped },
-        ]} />
-    </RailTile>
+  const echoCard = patternEcho && (
+    /* Arbor's draft step (N-Hard "Arbor draft · you decide"): a count of
+       the parent's own logs and one step for the plans page; never a verdict. */
+    <section data-testid="behaviors-pattern-echo" className="hd-card" role="status">
+      <span className="hd-quiet">{t("coach.report.draftLabel")}</span>
+      <h2 dir="auto">
+        {t("elev.closeloop.echo.title", { type: behaviorTypeLabel(patternEcho.type, t), n: patternEcho.count, days: patternEcho.windowDays })}
+      </h2>
+      <p>{t("elev.closeloop.echo.body")}</p>
+      <div className="hd-acts">
+        <button type="button" onClick={() => { dismissBehaviorEcho(echoLog?.id ?? ""); setActiveTab("plans"); }} className="hd-btn touch-target">
+          {t("elev.closeloop.echo.cta")}<Icon name="arrow_forward" size={18} className="rtl:-scale-x-100" />
+        </button>
+        <button type="button" onClick={() => dismissBehaviorEcho(echoLog?.id ?? "")} className="hd-link touch-target">
+          {t("elev.closeloop.echo.dismiss")}
+        </button>
+      </div>
+    </section>
+  );
+  const hourCard = dialMarks.length > 0 && (
+    <section className="hd-card hd-hour" aria-labelledby="hd-hour">
+      <h2 id="hd-hour">{hc.stage}</h2>
+      <HourDial marks={dialMarks} selected={selectedLog?.id} center={hc.dialCenter} label={hc.dialLabel(dialMarks.map((m) => `${String(m.hour).padStart(2, "0")}:${String(m.minute).padStart(2, "0")}`).join(", "))} size={248} />
+      {selectedLog && <p className="hd-quiet">{hc.selected(`${dayOf(selectedLog.timestamp)} · ${timeOf(selectedLog.timestamp)}`)}</p>}
+    </section>
   );
   const findPattern = (
-    <div className="line between hm-pat-acts">
-      <button type="button" onClick={handleAnalyzeBehaviors} disabled={isAnalyzingBehavior} data-testid="behaviors-find-pattern" className="btn sm nowrap tint-btn">
-        {isAnalyzingBehavior ? (<><Icon name="progress_activity" size={15} className="animate-spin" /> {t("beh.synthesizing")}</>) : t("beh.analyze")}
+    <div className="hd-acts">
+      <button type="button" onClick={handleAnalyzeBehaviors} disabled={isAnalyzingBehavior} data-testid="behaviors-find-pattern" className="hd-btn touch-target">
+        {isAnalyzingBehavior ? (<><Icon name="progress_activity" size={18} className="animate-spin" /> {t("beh.synthesizing")}</>) : t("beh.analyze")}
       </button>
-      <button type="button" data-testid="behaviors-day-glance" onClick={() => setActiveTab("day-windows")} className="ds-link nowrap">
-        {hc.dayAtAGlance}<Icon name="chevron_right" size={16} className="rtl:-scale-x-100" />
+      <button type="button" data-testid="behaviors-day-glance" onClick={() => setActiveTab("day-windows")} className="hd-link touch-target">
+        {hc.dayAtAGlance}<Icon name="chevron_right" size={20} className="rtl:-scale-x-100" />
       </button>
     </div>
   );
   // N-Hard V77: the detected patterns read as one line and their two moves.
   const patternsHead = behaviorLogs.length > 0
-    ? <PatternInsights logs={behaviorLogs} compact={desk ? "tile" : "inline"} actions={findPattern} />
-    : <div className="hm-pat inline">{findPattern}</div>;
+    ? <PatternInsights logs={behaviorLogs} compact actions={findPattern} />
+    : <div className="hd-card">{findPattern}</div>;
   const helped = heldRowsSince(actionLoop ?? [], 0).slice(0, 4);
-  const helpedTile = (
-    <RailTile icon="flag" title={hc.helped} className="hm-helped">
+  const helpedCard = (
+    <section className="hd-card" aria-labelledby="hd-helped">
+      <h2 id="hd-helped">{hc.helped}</h2>
       {helped.length > 0 ? (
-        <ul className="hlist">
-          {helped.map((r) => (
-            <li key={r.id} className="hlr"><Token kind="stp" size="md" label={hc.tokenHelped} /><span className="t" dir="auto">{r.recommendation}</span></li>
-          ))}
+        <ul className="hd-list">
+          {helped.map((r) => <li key={r.id} dir="auto">{r.recommendation}</li>)}
         </ul>
-      ) : <p className="line1">{hc.helpedNone}</p>}
-      {helped.length > 0 && <p className="line1">{hc.helpedKey}</p>}
-      {/* N-Hard-M: on the phone the detected patterns sit inside this tile. */}
-      {!desk && patternsHead}
-    </RailTile>
+      ) : <p className="hd-quiet">{hc.helpedNone}</p>}
+      {helped.length > 0 && <p className="hd-quiet">{hc.helpedKey}</p>}
+    </section>
   );
   const patterns = (
-    <section data-module="behaviors-patterns" className="mstack hm-patterns" aria-label={t("beh.analyze")}>
-      {desk && patternsHead}
+    <section data-module="behaviors-patterns" className="hd-patterns" aria-label={t("beh.analyze")}>
+      {patternsHead}
       {(escalatedSurface === "behaviors" || behaviorAnalysis) && (
-        <div className={`${cardCls} p-5 space-y-4`}>
+        <div className="hd-card">
             {/* B-ASKJB-49: the crisis screen answered 409: the shared crisis
                 card (helplines in the request's language) in the result's place. */}
             {escalatedSurface === "behaviors" && (
@@ -301,21 +269,19 @@ export default function BehaviorsTab() {
                 className="min-w-0 rounded-xl border border-[var(--arbor-rule-strong)] bg-[var(--arbor-paper-deep)] px-3 py-2 t-sm leading-relaxed text-[var(--arbor-ink)]" />
             )}
             {behaviorAnalysis && escalatedSurface !== "behaviors" && (
-              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="p-5 rounded-2xl space-y-4 text-xs" style={{ background: "var(--arbor-k-moment-w)", border: "1px solid var(--arbor-rule)" }}>
-                <h4 className="text-sm font-extrabold flex items-center gap-1.5" style={{ color: "var(--arbor-k-plan-i)" }}><Icon name="auto_awesome" size={15} fill={1} /> {t("beh.patternShows")}</h4>
+              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="hd-found">
+                <h2>{t("beh.patternShows")}</h2>
                 {/* W0.4: the "Parent Response Evaluation" (effectivenessRating) card was
                     removed — the app never grades the parent's responses. */}
-                <div className="grid grid-cols-1 gap-4">
-                  <div className="space-y-2"><span className="font-bold block" style={{ color: "var(--arbor-ink)" }}>{t("beh.devRec")}</span><p className="leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{behaviorAnalysis.actionPlanSuggestion}</p></div>
-                </div>
-                <div className="space-y-2 pt-3" style={{ borderTop: "1px solid var(--arbor-rule)" }}>
-                  <span className="font-bold block" style={{ color: "var(--arbor-ink)" }}>{t("beh.expertInsights")}</span>
-                  <div className="space-y-2">
+                <div><h3>{t("beh.devRec")}</h3><p>{behaviorAnalysis.actionPlanSuggestion}</p></div>
+                <div className="hd-insights">
+                  <h3>{t("beh.expertInsights")}</h3>
+                  <div>
                     {behaviorAnalysis.expertInsights.map((ins, i) => (
-                      <div key={i} className="p-2.5 rounded-xl bg-white" style={{ border: "1px solid var(--arbor-rule)" }}>
-                        <span className="text-[12px] font-extrabold uppercase tracking-wider block" style={{ color: "var(--arbor-k-plan-i)" }}>{ins.scholarLens || t("beh.theoryFallback")}</span>
-                        <strong className="font-bold block mt-1" style={{ color: "var(--arbor-ink)" }}>{ins.heading}</strong>
-                        <p className="mt-0.5 leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{ins.text}</p>
+                      <div key={i} className="hd-insight">
+                        <span className="hd-quiet">{ins.scholarLens || t("beh.theoryFallback")}</span>
+                        <strong>{ins.heading}</strong>
+                        <p>{ins.text}</p>
                       </div>
                     ))}
                   </div>
@@ -326,7 +292,7 @@ export default function BehaviorsTab() {
                     The shared ContentActionBar owns the slot: why-line + TrustLink
                     surface "behavior-analysis", "Keep this" as the canonical save
                     verb, and the existing Ask-Arbor hand-off as an extra. */}
-                <div className="pt-3" style={{ borderTop: "1px solid var(--arbor-rule)" }}>
+                <div>
                   <ContentActionBar
                     surface="behavior-analysis"
                     why={analysisWhy}
@@ -355,49 +321,39 @@ export default function BehaviorsTab() {
         </div>
       )}
           {typeCounts30d.length > 0 && (
-            <details className={`${cardCls} hm-counts`}>
-              <summary className="hm-counts-s">{t("beh.countLabel")}<Icon name="expand_more" size={16} /></summary>
-              <div className="space-y-2">
+            <details className="hd-card hd-counts">
+              <summary className="touch-target">{t("beh.countLabel")}<Icon name="expand_more" size={20} /></summary>
+              <dl>
                 {typeCounts30d.map(({ type, count }) => (
-                  <div key={type} className="flex items-center justify-between gap-3 rounded-xl px-3 py-2" style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule)" }}>
-                    <span className="text-[12px] truncate" style={{ color: "var(--arbor-muted)" }}>{behaviorTypeLabel(type, t)}</span>
-                    <span className="text-[12px] font-bold flex-shrink-0" style={{ color: "var(--arbor-ink)" }}>
-                      {t("beh.countEntry", { count })}
-                    </span>
-                  </div>
+                  <div key={type}><dt>{behaviorTypeLabel(type, t)}</dt><dd>{t("beh.countEntry", { count })}</dd></div>
                 ))}
-              </div>
+              </dl>
             </details>
           )}
-      <RowLink icon="auto_stories" label={t("beh.journal.hardMoments")} testId="behaviors-journal-link" onOpen={() => { requestJournalFilter("hard"); setActiveTab("journal"); }} />
+      <button type="button" data-testid="behaviors-journal-link" className="hd-door touch-target" onClick={() => { requestJournalFilter("hard"); setActiveTab("journal"); }}>
+        <span>{t("beh.journal.hardMoments")}</span><Icon name="chevron_right" size={20} className="rtl:-scale-x-100" />
+      </button>
     </section>
   );
 
   return (
     <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="w-full min-w-0">
-      <DsRoot composition={composition} className="ds-mychild hard-v10" dir={uiLang === "he" ? "rtl" : "ltr"} data-testid="behaviors-v10">
-        <Guide mini={!desk} label={v.onThisPage} stops={[
-          { id: "h-entries", title: desk ? hc.guideEntriesN(entries.length) : hc.guideEntriesShort(entries.length), sub: hc.guideEntriesSub },
-          { id: "h-hour", title: desk ? hc.guideHour : hc.guideHourShort, sub: hc.guideHourSub },
-          { id: "h-guides", title: desk ? hc.guideGuides : hc.guideGuidesShort, sub: hc.guideGuidesSub },
-        ]} />
-        <Route composition={composition}>
-          <RouteSection id="h-entries" n={1} on>{band}</RouteSection>
-          <RouteSection id="h-hour" n={2}>
-            {desk ? (
-              <div className="rowa">
-                <div className="stg">{stage}</div>
-                <aside className="rlc">{readGuide}{helpedTile}{patterns}</aside>
-              </div>
-            ) : (
-              <div className="mstack" style={{ gap: 14 }}>{stage}{readGuide}{helpedTile}{patterns}</div>
-            )}
-          </RouteSection>
-          {/* N-Hard V77 stop 3: the closest guides, under the stage and the rail. */}
-          <RouteSection id="h-guides" n={3}>
-            <div data-module="behaviors-hard-moments" className="min-w-0"><HardMomentGuides phone={!desk} /></div>
-          </RouteSection>
-        </Route>
+      <DsRoot composition={composition} className="ds-hard" dir={uiLang === "he" ? "rtl" : "ltr"} data-testid="behaviors-v10">
+        <ChildStrip title={hc.title} className="long" />
+        <div className="hd-page">
+          <div className="hd-main">
+            <div className="hd-head">
+              <KindSwitch kind="hard" />
+              <p className="hd-lede">{hc.sub}</p>
+              {capture}
+            </div>
+            {entriesCard}
+            <HardMomentLastTimeCard />
+            {echoCard}
+            <div data-module="behaviors-hard-moments" className="min-w-0"><HardMomentGuides /></div>
+          </div>
+          <aside className="hd-side">{hourCard}{helpedCard}{patterns}</aside>
+        </div>
       </DsRoot>
     </motion.div>
   );
