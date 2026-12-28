@@ -1,0 +1,18 @@
+/* The month's page of things said (#/language/said): a sheet to print or send, words large. */
+.sp { display: flex; flex-direction: column; gap: 20px; inline-size: 100%; max-inline-size: 60rem; margin-inline: auto; }
+.sp p { margin: 0; }
+.sp-back { align-self: flex-start; padding-inline: 0; color: var(--arbor-clay); font-weight: 600; }
+.sp-months, .sp-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sp-month { min-block-size: 48px; padding-inline: 18px; border-radius: 999px; background: var(--arbor-paper-elevated); color: var(--arbor-ink); font-weight: 600; }
+.sp-month[aria-checked="true"] { background: var(--arbor-ink); color: var(--arbor-paper-elevated); }
+.sp-sheet { padding: 28px 20px; border-radius: var(--r-xl); background: var(--arbor-paper-elevated); color: var(--arbor-ink); }
+.arbor-app .sp-sheet h1 { margin: 0 0 6px; font: 700 2.25rem/1.05 var(--font-display) !important; letter-spacing: -.025em; }
+.sp-when, .sp-empty { line-height: 1.5; color: var(--arbor-muted); }
+.sp-empty { margin-block-start: 20px; }
+.sp-sheet ul { margin: 16px 0 0; padding: 0; list-style: none; }
+.sp-sheet li { padding-block: 20px; border-block-start: 1px solid var(--arbor-rule); }
+.sp .sp-words { margin-block-end: 8px; font: 700 1.75rem/1.18 var(--font-display); letter-spacing: -.02em; text-align: match-parent; text-wrap: pretty; }
+.sp-print { min-block-size: 48px; padding-inline: 20px; border-radius: 999px; background: var(--arbor-clay-soft); color: var(--arbor-clay-deep); font-weight: 600; }
+.sp-print:disabled { opacity: .6; }
+.sp :is(button):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (min-width: 1024px) { .sp-sheet { padding: 48px 56px; } }

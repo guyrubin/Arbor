@@ -101,11 +101,12 @@ describe("B-ASKJB-13 · Journal header counts by kind", () => {
     }
   });
 
-  it("NEXTLEVEL critic r1 — at lg a reading column (≤ 42rem) and a sticky 20rem compose rail", () => {
-    expect(JOURNAL).toContain("lg:grid lg:grid-cols-[minmax(0,42rem)_20rem]");
-    expect(JOURNAL).toMatch(/data-module="journal-header" className="[^"]*lg:col-start-1 lg:row-start-1"/);
-    expect(JOURNAL).toMatch(/data-module="journal-compose" className="[^"]*lg:sticky lg:top-4 lg:col-start-2 lg:row-span-3 lg:row-start-1"/);
-    expect(JOURNAL).toContain('aria-labelledby="journal-timeline-title" className="min-w-0 lg:col-start-1"');
+  it("NEXTLEVEL critic r1 — at lg one wide column and a sticky, quieter compose rail", () => {
+    // painted home, 28 Dec 2026: the wide column and the sticky compose rail live in journalPages.css.
+    const css = readFileSync(path.join(SRC, "components/journal/journalPages.css"), "utf8");
+    expect(css).toMatch(/\.jt-page \{ display: grid; grid-template-columns: minmax\(0, 1fr\) minmax\(300px, 360px\)/);
+    expect(css).toMatch(/\.jt-compose \{ grid-column: 2; grid-row: 1 \/ span 4; position: sticky/);
+    expect(JOURNAL).toContain('data-module="journal-compose" className="jt-compose"');
   });
 });
 

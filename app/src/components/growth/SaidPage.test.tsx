@@ -78,7 +78,7 @@ describe("B-GROWTH-37 · the month page for a 5-year-old", () => {
       expect(lines).toEqual(["“אבא, תראה מחפרון”", "“Daddy, the moon is following our car”"]);
       expect(s).not.toContain("Why do dogs");
       expect(s).not.toContain("milestone keepsake");
-      expect(s).toMatch(/font-size:19px/);
+      expect(s).toContain('class="sp-words"'); // painted home, 28 Dec 2026: larger words, saidPage.css
       // nothing but the words, their days, the name/age/month: no count, no %, no link, no image
       expect(s).not.toMatch(/%|<img|href=|data-primary-move/);
       expect(text(s)).not.toMatch(/\b\d+\s+(quotes|words|things)\b/i);

@@ -9,9 +9,6 @@
 .ds-about section[id] { scroll-margin-block-start: calc(var(--sticky-offset, 72px) + 12px); }
 .ds-about :is(button, a, summary):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
-/* the head: the title may take two lines on the phone's wall */
-@media (max-width: 767.98px) { .arbor-app .place-scene.about-scene .display-title { max-inline-size: 13ch; font-size: 1.75rem !important; } }
-
 /* one line about the notebook, the primary move, the counts */
 .about-lede { gap: 14px; }
 .about-lede p { margin: 0; max-inline-size: 46rem; font-size: var(--fs-lede); line-height: 1.45; color: var(--arbor-ink-soft); text-wrap: pretty; }

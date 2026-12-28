@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Icon } from "../ui/Icon";
+import ChildStrip from "../companion/portrait/ChildStrip";
+import "../journal/journalPages.css";
 import { FreeText } from "../ui/FreeText";
 import { Skeleton } from "../ui/Skeleton";
 import { EmptyState } from "../ui/EmptyState";
@@ -99,25 +101,9 @@ const PLAY_TO_DOMAIN: Record<PlayDomain, DevelopmentalDomainId> = {
 };
 
 /* B-ASKJB-13: no kind→domain fallback. A plan or memory row carries no
- * domain of its own, so it shows its kind icon (KIND_MS), never a guessed
+ * domain of its own, so it never shows a guessed
  * domain chip. Only explicit data (milestone domain, PLAY_TO_DOMAIN, the
  * moment classifier) produces a chip. */
-
-/** Fallback glyph when a row has no domain (unclassifiable moment). */
-const KIND_MS: Record<SignalKind, string> = {
-  moment: "bolt",
-  milestone: "check_circle",
-  plan: "eco",
-  memory: "bookmark",
-  play: "toys",
-  practice: "rocket_launch",
-  // TJB-05 — Today's accepted/completed step, written back into the thread.
-  action: "task_alt",
-  // B-AI-04 — a suggestion line the parent kept.
-  kept: "bookmark_added",
-  // B-CAREPRO-37 — the parent's note after a visit.
-  visit: "event_available",
-};
 
 function JournalRow({
   signal,
@@ -158,8 +144,6 @@ function JournalRow({
   onOpen: () => void;
 }) {
   const tone: PastelKey = domain ? domainVisual(domain).tone : (signal.tone as PastelKey);
-  const p = PASTEL[tone];
-  const glyph = domain ? DOMAIN_MS[domain] : KIND_MS[signal.kind];
   // NEXTLEVEL critic r1 (B-ASKJB-34, P0): on a row the parent wrote, the
   // parent's words ARE the row — verbatim, in the editorial serif — and the
   // machine type label ("A moment", "Departure Refusal") plus the time drop to
@@ -189,18 +173,8 @@ function JournalRow({
       data-testid="journal-record-row"
       onClick={onOpen}
       aria-label={signal.resolved ? `${title} — ${resolvedLabel}` : title}
-      className="flex w-full gap-3.5 border-b py-4 text-start last:border-b-0 rounded-xl transition-colors"
-      style={{ borderColor: "var(--arbor-rule)", background: focused ? "var(--arbor-green-soft)" : undefined }}
+      className={focused ? "jt-row focused" : "jt-row"}
     >
-      {/* Colored icon tile — tone + glyph follow the entry's domain (kind fallback). */}
-      {!arborQuiet && (
-      <span
-        className="inline-flex items-center justify-center rounded-full flex-shrink-0"
-        style={{ width: 40, height: 40, background: p.soft, color: p.ink }}
-      >
-        <Icon name={glyph} size={22} fill={1} />
-      </span>
-      )}
       {arborQuiet ? (
       <div className="min-w-0 flex-1">
         <p data-testid="journal-row-arbor" className="t-sm leading-relaxed" style={{ color: "var(--arbor-ink-soft)" }}>
@@ -213,10 +187,10 @@ function JournalRow({
       </div>
       ) : parentLead ? (
       <div className="min-w-0 flex-1">
-        <p data-testid="journal-row-words" className="font-normal leading-relaxed line-clamp-3" style={{ fontFamily: "var(--font-sans)", fontSize: "var(--t-lg)", color: "var(--arbor-ink)" }}>
+        <p data-testid="journal-row-words" className="jt-words line-clamp-3">
           <FreeText text={detail} />
         </p>
-        <p data-testid="journal-row-caption" className="mt-1 t-sm" style={{ color: "var(--arbor-muted)" }}>
+        <p data-testid="journal-row-caption" className="jt-cap">
           <bdi>{title}</bdi>
           {when && <>{" · "}<bdi>{when}</bdi></>}
           {contentSourceLabel && <>{" · "}<span data-testid="journal-row-content-source">{contentSourceLabel}</span></>}
@@ -564,13 +538,15 @@ function JournalFeed({ primaryMoveProps }: { primaryMoveProps?: Record<string, s
   // the parent's filtered record. Empty guidance lives only in teach-empty.
   const quotedLastKept = !!lastKept?.words;
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mx-auto flex w-full min-w-0 max-w-[1080px] flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,42rem)_20rem] lg:items-start lg:justify-between lg:gap-x-10">
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="jt">
+      <ChildStrip title={t("journal.title")} className="long" />
+      <div className="jt-page">
       {/* NEXTLEVEL critic r1 (journal · design · P1): at lg the page is a
           reading column (≤ 42rem: header + thread, so a row's time sits next
           to its words) and a sticky inline-end rail (20rem) holding the
           compose card — not a stretched phone column. Placement by
           col/row-start only; the DOM order is unchanged. */}
-      <header data-module="journal-header" className="min-w-0 border-b pb-3 lg:col-start-1 lg:row-start-1" style={{ borderColor: "var(--arbor-rule)" }}>
+      <header data-module="journal-header" className="jt-head">
         {/* Records first: the two navigation controls share one row. The
             shelves control keeps the route's ONE primary-move stamp. */}
         <div data-testid="journal-header-nav" className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
@@ -598,9 +574,6 @@ function JournalFeed({ primaryMoveProps }: { primaryMoveProps?: Record<string, s
             {t("companion.moments.open")}
           </button>
         </div>
-        <h1 className="mt-2 t-lg leading-snug" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>
-          {t("journal.title")}
-        </h1>
         {/* Keep the latest record's context available without placing a second
             copy of its words above the actual feed. Native details supplies
             keyboard/disclosure semantics; it starts closed at every width. */}
@@ -654,34 +627,30 @@ function JournalFeed({ primaryMoveProps }: { primaryMoveProps?: Record<string, s
       {/* Compose card — "Log a moment" + three modality tiles. All three trigger the
           EXISTING capture flow (BehaviorsTab); the Voice/Photo/Text split is an
           entry affordance, not a new capture path. */}
-      <section ref={composeRef} data-module="journal-compose" className="rounded-[var(--r-lg)] p-4 sm:p-5 max-lg:order-last lg:sticky lg:top-4 lg:col-start-2 lg:row-span-3 lg:row-start-1" style={{ background: "var(--arbor-paper-elevated)", border: "1px solid var(--arbor-rule)", boxShadow: "var(--shadow-xs)" }}>
-        <div className="mb-3 flex items-center justify-between gap-3">
+      <section ref={composeRef} data-module="journal-compose" className="jt-compose">
+        <div>
           {/* P1-NEXTLEVEL critic r2 (B-NEXTLEVEL-NEW-2f): the "New moment"
               eyebrow and the "Log a moment" title go; the H2 is the question
               the tiles answer, naming the child. */}
-          <h2 data-testid="journal-compose-ask" className="t-lg font-extrabold tracking-[-0.01em]" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>
+          <h2 data-testid="journal-compose-ask">
             {t("elev.journal.compose.ask", { name: childFirstName })}
           </h2>
-          <IconBadge tone="lav" size={34}><Icon name="edit_note" size={19} fill={1} /></IconBadge>
         </div>
 
         {/* Critic r1 (journal P1 G0/G1): the tiles come FIRST (the primary
             move above the fold at 375) and carry TimelineTab's contract stamp;
             Text — the in-place default — is the ONE primary fill; Voice and
             Photo are neutral. */}
-        <div className="grid grid-cols-3 gap-2" data-capture-bar>
+        <div className="jt-modes" data-capture-bar>
           {MODE_TILES.map(({ ms, key }) => (
             <button
               key={key}
               type="button"
               data-capture-tile={key}
               onClick={() => startCapture(key)}
-              className="flex min-h-[48px] items-center justify-center gap-2 px-3 py-3 t-sm font-extrabold transition motion-safe:hover:-translate-y-0.5"
-              style={key === "text"
-                ? { borderRadius: "var(--r)", background: "var(--arbor-clay)", border: "1px solid transparent", color: "var(--arbor-on-accent)" }
-                : { borderRadius: "var(--r)", background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule)", color: "var(--arbor-ink)" }}
+              className={key === "text" ? "touch-target on" : "touch-target"}
             >
-              <Icon name={ms} size={21} fill={1} style={{ color: key === "text" ? "var(--arbor-on-accent)" : "var(--arbor-ink)" }} />
+              <Icon name={ms} size={21} fill={1} />
               {t(`journal.mode.${key}`)}
             </button>
           ))}
@@ -690,12 +659,12 @@ function JournalFeed({ primaryMoveProps }: { primaryMoveProps?: Record<string, s
             (deterministic per child+day; elev.prompt.* strings, registered in
             i18nElevation/journal.ts). Tap toggles the writing cue above. */}
         <div className="mt-3">
-          <p className="t-sm font-semibold mb-1.5" style={{ color: "var(--arbor-muted)" }}>
+          <p className="jt-quiet">
             {t("elev.prompt.lead")}
           </p>
           {/* Critic r1: below sm the chips are ONE horizontal snap row, not
               three stacked rows. */}
-          <div className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible" data-testid="journal-prompt-chips">
+          <div className="jt-prompts" data-testid="journal-prompt-chips">
             {promptKeys.map((key) => {
               const active = key === activePromptKey;
               return (
@@ -705,12 +674,7 @@ function JournalFeed({ primaryMoveProps }: { primaryMoveProps?: Record<string, s
                   onClick={() => onPromptTap(key)}
                   aria-pressed={active}
                   dir="auto"
-                  className="min-h-[44px] flex-shrink-0 snap-start rounded-full px-3.5 py-1.5 t-sm font-bold text-start transition active:scale-[0.98] sm:max-w-full sm:flex-shrink"
-                  style={
-                    active
-                      ? { background: PASTEL.lav.soft, color: PASTEL.lav.ink, border: `1px solid ${PASTEL.lav.ink}` }
-                      : { background: "var(--arbor-paper-deep)", color: "var(--arbor-ink-soft)", border: "1px solid var(--arbor-rule)" }
-                  }
+                  className="jt-prompt touch-target"
                 >
                   {t(key)}
                 </button>
@@ -755,20 +719,20 @@ function JournalFeed({ primaryMoveProps }: { primaryMoveProps?: Record<string, s
           />
         </div>
       ) : (
-        <section aria-labelledby="journal-timeline-title" className="min-w-0 lg:col-start-1">
-          <div className="mb-1 flex items-center justify-between gap-3">
-            <h2 id="journal-timeline-title" className="t-lg font-extrabold" style={{ color: "var(--arbor-ink)", fontFamily: "var(--font-display)" }}>{t("journal.timeline.title")}</h2>
+        <section aria-labelledby="journal-timeline-title" className="jt-feed">
+          <div className="jt-feed-head">
+            <h2 id="journal-timeline-title">{t("journal.timeline.title")}</h2>
             {/* NEXTLEVEL critic r1 (Law 9): under a filter or a search the
                 count says what is ON SCREEN ("3 matches"), never the
                 unfiltered total; a count only, never "x of y". */}
-            <span data-testid="journal-feed-count" className="t-sm" style={{ color: "var(--arbor-muted)" }}>
+            <span data-testid="journal-feed-count" className="jt-quiet">
               {filtering
                 ? t(visibleSignals.length === 1 ? "journal.timeline.matches.one" : "journal.timeline.matches", { n: visibleSignals.length })
                 : t(feedCount.key, { n: feedCount.n })}
             </span>
           </div>
-          <div data-testid="journal-filters" className="mb-3 space-y-2">
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("journal.filter.aria")}>
+          <div data-testid="journal-filters" className="jt-filters">
+            <div className="jt-pills" role="group" aria-label={t("journal.filter.aria")}>
               {JOURNAL_FILTERS.map((f) => (
                 <button
                   key={f}
@@ -776,10 +740,7 @@ function JournalFeed({ primaryMoveProps }: { primaryMoveProps?: Record<string, s
                   data-testid={`journal-filter-${f}`}
                   aria-pressed={journalFilter === f}
                   onClick={() => setJournalFilter(f)}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3.5 t-sm font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1"
-                  style={journalFilter === f
-                    ? { background: "var(--arbor-green-soft)", color: "var(--arbor-green-ink)", border: "1px solid var(--arbor-green-ink)" }
-                    : { background: "var(--arbor-paper-elevated)", color: "var(--arbor-ink-soft)", border: "1px solid var(--arbor-rule)" }}
+                  className="jt-pill min-h-11 min-w-11"
                 >
                   {t(`journal.filter.${f}`)}
                 </button>
@@ -789,10 +750,9 @@ function JournalFeed({ primaryMoveProps }: { primaryMoveProps?: Record<string, s
                   type="button"
                   data-testid="journal-export-pdf"
                   onClick={exportHardMoments}
-                  className="ms-auto inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 t-sm font-bold"
-                  style={{ border: "1px solid var(--arbor-rule)", color: "var(--arbor-ink)", background: "var(--arbor-paper-elevated)" }}
+                  className="jt-link min-h-11"
                 >
-                  <Icon name="download" size={15} style={{ color: "var(--arbor-green-ink)" }} /> {t("beh.exportPdf")}
+                  <Icon name="download" size={18} /> {t("beh.exportPdf")}
                 </button>
               )}
             </div>
@@ -801,7 +761,7 @@ function JournalFeed({ primaryMoveProps }: { primaryMoveProps?: Record<string, s
                   `.arbor-app input` paper-deep fill drew a field inside the
                   pill; field-bare (index.css) keeps the input transparent and
                   field-pill gives the pill and the month select one token. */}
-              <label className="field-pill flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl ps-3 pe-2">
+              <label className="field-pill flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full ps-4 pe-2">
                 <Icon name="search" size={16} style={{ color: "var(--arbor-muted)" }} />
                 <input
                   type="search"
@@ -811,7 +771,7 @@ function JournalFeed({ primaryMoveProps }: { primaryMoveProps?: Record<string, s
                   placeholder={t("journal.filter.search")}
                   aria-label={t("journal.filter.search")}
                   dir="auto"
-                  className="field-bare min-h-11 min-w-0 flex-1 t-sm focus:outline-none"
+                  className="field-bare min-h-11 min-w-0 flex-1 focus:outline-none"
                   style={{ color: "var(--arbor-ink)" }}
                 />
               </label>
@@ -821,7 +781,7 @@ function JournalFeed({ primaryMoveProps }: { primaryMoveProps?: Record<string, s
                   aria-label={t("journal.filter.month")}
                   value=""
                   onChange={(e) => { if (e.target.value) jumpToMonth(e.target.value); }}
-                  className="field-pill min-h-11 rounded-xl px-3 t-sm font-bold"
+                  className="field-pill min-h-11 rounded-full px-4 font-semibold"
                   style={{ color: "var(--arbor-ink)" }}
                 >
                   <option value="">{t("journal.filter.month")}</option>
@@ -861,19 +821,17 @@ function JournalFeed({ primaryMoveProps }: { primaryMoveProps?: Record<string, s
             </div>
           )}
           {groups.map((group) => (
-            <div key={group.key}>
+            <div key={group.key} className="jt-day">
               {/* Slim sticky day header — localized (Intl), start-aligned so it
                   mirrors correctly under RTL. */}
               <div
                 id={`journal-day-${group.key}`}
-                className="sticky top-0 z-[5] -mx-1 flex items-center gap-3 px-1 py-1.5"
-                style={{ background: "var(--arbor-paper)" }}
+                className="jt-day-head"
               >
                 {/* B-ASKJB-34: sentence case as Intl writes it ("Thursday, September 17"), 12 px, no shout. */}
-                <h3 className="t-sm font-semibold text-start" style={{ color: "var(--arbor-muted)" }}>
+                <h3>
                   {group.label}
                 </h3>
-                <span className="h-px flex-1" style={{ background: "var(--arbor-rule)" }} aria-hidden />
               </div>
               {group.signals.map((s) => {
                 const domain = domainOf.get(s.id) ?? null;
@@ -942,6 +900,7 @@ function JournalFeed({ primaryMoveProps }: { primaryMoveProps?: Record<string, s
         onToggleResolved={openLog ? () => toggleLogResolved(openLog.id) : undefined}
         onDelete={openLog ? async () => { await deleteLog(openLog.id); setOpenSignal(null); } : undefined}
       />
+      </div>
     </motion.div>
   );
 }

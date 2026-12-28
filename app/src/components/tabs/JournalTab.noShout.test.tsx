@@ -28,7 +28,8 @@ describe("B-ASKJB-34 — #/journal speaks in sentence case and one weight of gre
     expect(CODE).not.toMatch(/bg-gradient-|\bfrom-\[|\bvia-\[|linear-gradient|radial-gradient/);
     // P1-NEXTLEVEL critic r2: the self-licensed Text-tile gradient is gone.
     expect(CODE.match(/--gradient-/g) ?? []).toHaveLength(0);
-    expect(CODE).toMatch(/key === "text"\s*\?\s*\{[^}]*background: "var\(--arbor-clay\)"/);
+    // painted home, 28 Dec 2026: the fill lives in journalPages.css (.jt-modes button.on).
+    expect(CODE).toMatch(/key === "text" \? "touch-target on" : "touch-target"/);
   });
 
   it("no text under 12 px: no t-xs, no t-caption, no px literals under 12", () => {
@@ -48,7 +49,9 @@ describe("B-ASKJB-34 — #/journal speaks in sentence case and one weight of gre
   });
   it("an Arbor row is quiet: no disc, no chip, t-sm secondary ink (P1-NEXTLEVEL critic r2)", () => {
     expect(CODE).toContain('const arborQuiet = prov === "auto";');
-    expect(CODE).toContain("{!arborQuiet && (");
+    // painted home, 28 Dec 2026: no row carries a disc any more.
+    expect(CODE).not.toContain("borderRadius: \"50%\"");
+    expect(CODE).not.toContain("KIND_MS");
     expect(CODE).toContain('data-testid="journal-row-arbor" className="t-sm leading-relaxed" style={{ color: "var(--arbor-ink-soft)" }}');
   });
 });

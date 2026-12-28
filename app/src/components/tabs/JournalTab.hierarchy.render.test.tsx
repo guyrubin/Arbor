@@ -70,7 +70,10 @@ const render = () => {
   harness.cursor = 0; harness.controls.clear();
   return renderToStaticMarkup(<JournalTab primaryMoveProps={{ "data-primary-move": "open-shelf" }} />);
 };
-const header = (html: string) => html.slice(html.indexOf('<header '), html.indexOf('</header>'));
+const header = (html: string) => { // painted home, 28 Dec 2026: the painted strip is its own header above; read the journal's module.
+  const at = html.indexOf('<header data-module="journal-header"');
+  return html.slice(at, html.indexOf('</header>', at));
+};
 const decode = (html: string) => html.replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/&quot;/g, '"');
 
 beforeEach(() => {
@@ -93,7 +96,9 @@ for (const lang of ["en", "he"] as const) describe(`${lang}: Journal record hier
     expect(nav).toContain('data-testid="journal-moments-door"');
     expect(nav).not.toContain("data-density-toggle");
     expect(nav.match(/min-h-11/g)?.length).toBe(2);
-    expect(header(html)).toMatch(/<h1 class="mt-2 t-lg leading-snug"/);
+    // painted home, 28 Dec 2026: the one h1 stands on the painted strip, above the module.
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    expect(html.indexOf("<h1")).toBeLessThan(html.indexOf('data-module="journal-header"'));
     expect(header(html)).not.toMatch(/t-2xl|md:grid-cols/);
   });
 
@@ -118,9 +123,8 @@ for (const lang of ["en", "he"] as const) describe(`${lang}: Journal record hier
     harness.logs = [log("latest", latestAt, words)];
     const html = render();
     const row = harness.controls.get("journal-row-words");
-    expect(row.style.fontFamily).toBe("var(--font-sans)");
-    expect(row.className).toContain("font-normal");
-    expect(row.className).toContain("leading-relaxed");
+    // painted home, 28 Dec 2026: the family's words are the hero (display face, large; journalPages.css .jt-words).
+    expect(row.className).toContain("jt-words");
     expect(header(html)).toMatch(/font-family:var\(--font-sans\)/);
     expect(header(html)).not.toContain("--font-editorial");
     expect(html).toContain(words);

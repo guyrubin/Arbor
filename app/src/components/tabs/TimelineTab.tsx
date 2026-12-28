@@ -44,20 +44,20 @@ export default function TimelineTab() {
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
+      {moments ? (
+        <MomentsBody primaryMoveProps={primaryMove} toolbarModule={toolbarModule} viewModule={viewModule} sectionModules={sectionModules} />
+      ) : (
+        <JournalTab primaryMoveProps={primaryMove} />
+      )}
       {/*
         AI-04 (consent gate) — one quiet, always-true line. An Ask thread is
         not folded into the moments, so a parent who remembers seeing those
         rows here is told where they went (nowhere: they are still in Ask).
       */}
       {conversations.length > 0 && (
-        <p className="text-[12px] font-semibold px-1" style={{ color: "var(--arbor-muted)" }} dir="auto">
+        <p className="t-base" style={{ color: "var(--arbor-muted)" }} dir="auto">
           {t("timeline.privacy.ask")}
         </p>
-      )}
-      {moments ? (
-        <MomentsBody primaryMoveProps={primaryMove} toolbarModule={toolbarModule} viewModule={viewModule} sectionModules={sectionModules} />
-      ) : (
-        <JournalTab primaryMoveProps={primaryMove} />
       )}
     </motion.div>
   );

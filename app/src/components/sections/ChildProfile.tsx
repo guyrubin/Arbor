@@ -309,7 +309,7 @@ export default function ChildProfile() {
 
   return (
     <DsRoot composition={composition} className="ds-about" data-testid="profile-about" aria-labelledby="about-title">
-      <ChildStrip title={t("companion.about.memory.title", { name: first })} titleId="about-title" className="about-scene" />
+      <ChildStrip title={t("companion.about.memory.title", { name: first })} titleId="about-title" className="about-scene long" />
       <div className="about-page">
         <div className="about-main">
           {band}

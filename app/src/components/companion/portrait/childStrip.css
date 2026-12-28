@@ -8,3 +8,6 @@
 @media (min-width: 768px) {
   .arbor-app .place-scene.child-strip .display-title { max-inline-size: 13ch; font-size: clamp(2.5rem, 4.6vw, 4.25rem) !important; }
 }
+/* a longer sentence takes two smaller lines above the rug */
+@media (max-width: 767.98px) { .arbor-app .place-scene.child-strip.long .display-title { max-inline-size: 22ch; font-size: 1.75rem !important; line-height: 1.05; text-wrap: balance; } }
+@media (min-width: 768px) { .arbor-app .place-scene.child-strip.long .display-title { max-inline-size: 15ch; font-size: clamp(2.25rem, 3.8vw, 3.5rem) !important; } }
