@@ -42,7 +42,7 @@ import PaywallModal from "../billing/PaywallModal";
 import HardMomentNowSheet from "../behaviors/HardMomentNowSheet";
 import QuickLogModal from "../overview/QuickLogModal";
 import { useBillingReturn } from "../../hooks/useBillingReturn";
-import { selectionHaptic } from "../../lib/native";
+import { PLAIN_PAPER, paintStatusBar, selectionHaptic } from "../../lib/native";
 // AP-048: Kid Mode overlay + context provider
 import { KidModeProvider } from "../kidmode/KidModeContext";
 import KidModeOverlay from "../kidmode/KidModeOverlay";
@@ -318,6 +318,14 @@ export default function Shell() {
   const activePillRef = useRef<HTMLButtonElement>(null);
   // KID-LOCK (W0.9, LEAK 5): live gate value for render-time modal gating.
   const kidLocked = useSyncExternalStore(subscribeKidMode, isKidModeActive);
+  // The phone's status bar wears the room's wall; Kids Studio keeps the plain paper it always had.
+  const ground = groundFor(activeTab, now.getHours());
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    void paintStatusBar(kidLocked ? PLAIN_PAPER : getComputedStyle(root).getPropertyValue("--wall").trim(), !kidLocked && ground.startsWith("now"));
+  }, [ground, kidLocked]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -394,7 +402,7 @@ export default function Shell() {
     // KidModeProvider is pure UI state — no Firestore write, no child-data mutation.
     <KidModeProvider>
     {/* select-none removed: parents must be able to select/copy scripts and guidance (a11y + core utility) */}
-    <div className="arbor-app h-dvh text-sans antialiased overflow-hidden relative" data-ground={groundFor(activeTab, now.getHours())}>
+    <div className="arbor-app h-dvh text-sans antialiased overflow-hidden relative" ref={rootRef} data-ground={ground}>
       {/* B-SHELL-23: the first Tab stop is a skip link to <main>. Hash routing
           owns #/<tab>, so the link focuses <main> instead of changing the hash. */}
       <a

@@ -84,3 +84,24 @@ export async function selectionHaptic(): Promise<void> {
     /* haptics unavailable — non-fatal */
   }
 }
+
+/** index.html's own theme-color: what the strip wears when no room is on screen. */
+export const PLAIN_PAPER = "#fbfaf7";
+
+/**
+ * Painted home (28 Dec 2026): the strip above the page wears the place's wall. On the web that is
+ * the theme-color meta; in the native shells the status bar's icons turn light on a dark wall
+ * (Capacitor's Style.Dark is "light text for dark backgrounds") and dark on a light one.
+ */
+export async function paintStatusBar(wall: string, darkWall: boolean): Promise<void> {
+  if (typeof document === "undefined" || !wall) return;
+  document.querySelector?.('meta[name="theme-color"]')?.setAttribute("content", wall);
+  if (!isNativePlatform) return;
+  try {
+    const { StatusBar, Style } = await import("@capacitor/status-bar");
+    await StatusBar.setStyle({ style: darkWall ? Style.Dark : Style.Light });
+    if (nativePlatform === "android") await StatusBar.setBackgroundColor({ color: wall });
+  } catch {
+    /* status bar unavailable, non-fatal */
+  }
+}
