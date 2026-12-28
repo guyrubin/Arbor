@@ -141,7 +141,7 @@ function StepChoice({ card, lang, name, slash, compact, area, remember, now }: P
       </div>
       {(comparing || conflict) && current && (
         <div className="atl-existing" data-testid="atlas-current-step">
-          <h3 className="atl-hd" id="atl-current-label"><i />{c.current}</h3>
+          <h3 className="atl-hd" id="atl-current-label">{c.current}</h3>
           <p className="atl-p" id="atl-current-step" dir="auto">{current.recommendation}</p>
         </div>
       )}

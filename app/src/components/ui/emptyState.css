@@ -1,0 +1,17 @@
+/* ui/EmptyState: nothing yet. One painting to its edges, one sentence, one next step. */
+.empty-state { container-type: inline-size; }
+.empty-state-in { display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-sheet); }
+.empty-state.has-art .empty-state-in { background: var(--arbor-paper-elevated); }
+.empty-state-art { margin: 0; block-size: 210px; background: var(--arbor-paper-deep); }
+.empty-state-art img { display: block; inline-size: 100%; block-size: 100%; max-inline-size: none; object-fit: cover; }
+.empty-state-words { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 24px 22px 26px; min-inline-size: 0; }
+.empty-state:not(.has-art) .empty-state-words { align-items: center; text-align: center; padding-block: 40px; }
+.arbor-app .empty-state h3 { margin: 0; font-family: var(--font-display); font-size: 1.75rem; line-height: 1.14; text-wrap: balance; color: var(--arbor-ink); }
+.empty-state p { margin: 0; max-inline-size: 46ch; font-size: var(--fs-lede, 18px); line-height: 1.5; color: var(--arbor-ink-soft); }
+.empty-state-cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-block-size: 52px; margin-block-start: 8px; padding-inline: 28px; border: 0; border-radius: 999px; cursor: pointer; font: 700 var(--fs-lede, 18px)/1.2 var(--font-sans); background: var(--arbor-clay); color: var(--arbor-on-accent); }
+@container (min-width: 640px) {
+  .empty-state.has-art .empty-state-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+  .empty-state-art { position: relative; block-size: auto; min-block-size: 300px; }
+  .empty-state-art img { position: absolute; inset: 0; }
+  .empty-state-words { justify-content: center; padding: 40px 44px; }
+}

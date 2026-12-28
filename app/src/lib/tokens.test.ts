@@ -782,7 +782,6 @@ const RGBA_BASELINE: Record<string, number> = {
   "components/profile/AvatarCreator.tsx": 5,
   "components/profile/ProfileEditDrawer.tsx": 1,
   "components/search/TopbarSearch.tsx": 1,
-  "components/sections/Masterclasses.tsx": 1,
   "components/sections/Screening.tsx": 2,
   "components/stories/ComicReader.tsx": 1,
   "components/tabs/CoachTab.tsx": 1,

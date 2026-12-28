@@ -20,7 +20,6 @@ import { useShellCrumb } from "../../lib/shellSlots";
 import React, { useEffect, useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { Icon } from "../ui/Icon";
-import { cardCls } from "../ui/kit";
 import { PASTEL } from "../../lib/tokens";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
@@ -54,12 +53,14 @@ import { ContentActionBar, ContentWhyLine } from "../ui/ContentActionBar";
 import { TrustLink } from "../trust/TrustLink";
 import { MasterclassReader, loadDone as loadCourseDone } from "./Masterclasses";
 import { MASTERCLASSES } from "../../lib/masterclasses";
-import { DOMAIN_ART, EMPTY_ART, type ParentArt } from "../../lib/parentArt";
+import { DOMAIN_ART, EMPTY_ART } from "../../lib/parentArt";
 // v10.1 — the design system's Library composition (N-Library-D / N-Library-M).
-import { DsRoot, Guide, MoreLink, Route, RouteHead, RouteSection, Row12, Scene, SideRail, Snap, SnapDots, StartHere, type GuideStop } from "../../design/primitives";
+import { DsRoot, MoreLink } from "../../design/primitives";
+import PlaceScene from "../scene/PlaceScene";
+import { EmptyState } from "../ui/EmptyState";
 import { useComposition } from "../../design/useComposition";
 import { forYouCopy } from "../foryou/forYouCopy";
-import { AreaForm } from "../foryou/AreaForm";
+import { CoverArt } from "../foryou/CoverArt";
 import { pickShortReads } from "../../learn/shortReads";
 import { courseArea, readArea } from "../../learn/courseAreas";
 import "../foryou/foryou.css";
@@ -307,14 +308,6 @@ export default function LearnLibrary() {
     .map((cat) => ({ cat, reads: gridAll.filter((c) => c.category === cat.id) }))
     .filter((g) => g.reads.length > 0)
     .sort((a, b) => gridAll.indexOf(a.reads[0]) - gridAll.indexOf(b.reads[0]));
-  // V77: on a phone section 1 is the Library stage and section 2 "Picked for
-  // {name}" (the picks and the read linked from For you), one-word stops.
-  const stops: GuideStop[] = [
-    { id: "lib-picked", title: desk ? t("learn.pickedTitle", { name: libName }) : copy.stopLibrary, sub: copy.libGuidePickedSub },
-    { id: "lib-linked", title: desk ? copy.libGuideLinked : copy.stopPicked, sub: copy.libGuideLinkedSub },
-    { id: "lib-areas", title: desk ? copy.libGuideAreas : copy.stopAreas, sub: copy.libGuideAreasSub },
-    { id: "lib-browse", title: desk ? copy.libGuideBrowse : copy.stopBrowse, sub: copy.libGuideBrowseSub },
-  ];
   // Honest why-line: claim only the signals that actually contributed.
   const pickedWhy = (() => {
     const name = libName;
@@ -343,7 +336,6 @@ export default function LearnLibrary() {
       he={he}
       featured={isFeatured}
       inArea={inArea}
-      desk={desk}
       primary={primary}
       index={i}
       saved={savedLearnIds.includes(c.id)}
@@ -370,126 +362,94 @@ export default function LearnLibrary() {
         type="button"
         aria-pressed={filter === "saved"}
         onClick={() => setFilter(filter === "saved" ? "all" : "saved")}
-        className={`chip line lib-saved${filter === "saved" ? " on" : ""}`}
+        className={`lib-saved${filter === "saved" ? " on" : ""}`}
       >
         <Icon name="bookmark" size={16} />
         {`${t("learn.saved")}${savedLearnIds.length > 0 ? ` · ${savedLearnIds.length}` : ""}`}
       </button>
-      <span className="lib-count">
+      <span className="lib-meta">
+        <span>
         {filter === "courses" ? t("learn.courses.count", { n: courses.length }) : t("learn.count", { n: inScope.length })}
         {filter !== "courses" && !showAllAges && <span className="lib-forage"> {copy.libForAge(firstName)}</span>}
         {filter !== "courses" && readCount > 0 && ` · ${t("elev.learnCare.read.count", { n: readCount })}`}
-      </span>
+        </span>
       {/* OBJ-LEARN-01 — the Masterclasses toggle, verbatim: rendered only when
           the age view actually hides something (or the parent already opted
           in), so every card stays reachable. One switch drives reads and courses. */}
       {(filter === "courses" ? (coursesAgeHidden.length > 0 || showAllAges) : (ageHidden.length > 0 || showAllAges)) && (
-        <span className="lib-age">
-          {!showAllAges && (filter === "courses" ? coursesAgeHidden.length : ageHidden.length) > 0 && (
-            <span className="small" dir="auto">
-              {filter === "courses"
-                ? agefilterText("elev.agefilter.hiddenCount", he, { n: coursesAgeHidden.length })
-                : agefilterText("elev.agefilter.hiddenCount", he, { n: ageHidden.length })}
-            </span>
-          )}
-          <button
-            type="button"
-            role="switch"
-            aria-checked={showAllAges}
-            onClick={toggleShowAllAges}
-            data-testid={filter === "courses" ? "agefilter-toggle-courses" : "agefilter-toggle-learn"}
-            className="ghostb lib-switch min-h-11"
-          >
-            {showAllAges && <Icon name="check" size={16} />}
-            {agefilterText("elev.agefilter.showAll", he)}
-          </button>
-        </span>
-      )}
+          <span className="lib-age">
+            {!showAllAges && (filter === "courses" ? coursesAgeHidden.length : ageHidden.length) > 0 && (
+              <span dir="auto">
+                {filter === "courses"
+                  ? agefilterText("elev.agefilter.hiddenCount", he, { n: coursesAgeHidden.length })
+                  : agefilterText("elev.agefilter.hiddenCount", he, { n: ageHidden.length })}
+              </span>
+            )}
+            <button
+              type="button"
+              role="switch"
+              aria-checked={showAllAges}
+              onClick={toggleShowAllAges}
+              data-testid={filter === "courses" ? "agefilter-toggle-courses" : "agefilter-toggle-learn"}
+              className="lib-more min-h-11"
+            >
+              {showAllAges && <Icon name="check" size={18} />}
+              {agefilterText("elev.agefilter.showAll", he)}
+            </button>
+          </span>
+        )}
+      </span>
     </div>
   );
 
-  const whyLine = <ContentWhyLine surface="learn-rail" trustLink why={pickedWhy} />;
-  // 1 · Picked for {name}: the stage with the two picked reads.
+  const whyLine = <div className="lib-why"><ContentWhyLine surface="learn-rail" trustLink why={pickedWhy} /></div>;
+  // 1 · Picked for {name}: two covers, the first one the page's move.
   const pickedStage = (
-    <Scene
-      as="section"
-      field="now"
-      data-module="learn-picked"
-      className={`fy-scene lib-stage${desk ? " x8" : ""}`}
-      aria-labelledby="lib-title"
-      orbs={desk ? [{ size: 360, left: -220, bottom: -240, opacity: 0.55 }, { size: 300, right: -150, top: -200, opacity: 0.6, b: true }] : [{ size: 240, left: -140, bottom: -160, opacity: 0.5 }, { size: 200, right: -110, top: -130, opacity: 0.55, b: true }]}
-    >
-      <div className="line between" style={{ flexWrap: "wrap", gap: 8 }}>
-        <span className="gsec">
-          <span className="kicker">{desk ? t("learn.pickedTitle", { name: libName }) : copy.stopLibrary}</span>
-          <StartHere>{copy.startHere}</StartHere>
-        </span>
-      </div>
-      <div className="fy-pick-head" style={desk ? undefined : { gridTemplateColumns: "minmax(0, 1fr)" }}>
-        <div className="stack fy-col" style={{ gap: 8 }}>
-          <h1 className="hero">
-            <span id="lib-title">{t("learn.title")}</span>
-          </h1>
-          <p className="fy-pick-hook">{t("learn.subtitle")}</p>
-        </div>
-        {desk && <AreaForm art={EMPTY_ART.learn} width={170} ratio={0.62} zoom={1.02} />}
-      </div>
-      {/* Why-line rides the shared slot (masterplan 3.1) — TrustLink mounts
-          directly after the why text ("How Arbor decides →"). On a phone it
-          follows the picked reads, so the first read clears the capture dock. */}
-      {desk && whyLine}
-      {desk && <div className="g12 lib-featured">{featured.map((c, i) => <div key={c.id} className="x6">{card(c, i, i === 0, true)}</div>)}</div>}
-    </Scene>
+    <section id="lib-picked" data-module="learn-picked" className="lib-sec" aria-labelledby="lib-picked-title">
+      <h2 className="lib-h" id="lib-picked-title">{t("learn.pickedTitle", { name: libName })}</h2>
+      <div className="lib-featured">{featured.map((c, i) => <React.Fragment key={c.id}>{card(c, i, i === 0, true)}</React.Fragment>)}</div>
+      {whyLine}
+    </section>
   );
 
-  // 2 · Linked from your week, and what the parent saved.
-  const linkedCard = (
-    <>
-      {linkedRead && (
-        <button key={linkedRead.id} type="button" className="rdc lib-rdc lib-linked" data-testid="learn-linked-read" onClick={() => openCard(linkedRead.id)}>
-          {desk && <AreaForm art={DOMAIN_ART[readArea(linkedRead.category)]} width={120} ratio={0.57} zoom={1.13} />}
-          <span className="meta">
-            <span className="lib-on">{forYouPick ? copy.libOnForYou : pick(he, learnCategoryById(linkedRead.category).label)}</span>
-            <span className="line" style={{ gap: 4 }}><Icon name="schedule" size={15} />{t("learn.minutes", { n: linkedRead.minutes })}</span>
-          </span>
-          <span className="ttl" dir="auto">{pick(he, linkedRead.title)}</span>
-          {linkedNote ? (
-            <span className="from" dir="auto">{copy.libFromNote(fmtDayV10(linkedNote.at, he ? "he" : "en"))}</span>
-          ) : !forYouPick && linked.matched.has(linkedRead.id) ? (
-            <span className="from">{t("elev.learnCare.shortReads.matched")}</span>
-          ) : null}
-          <span className="go"><span className="line" style={{ gap: 4 }}>{t("learn.readCard")}<Icon name="chevron_right" size={15} className="rtl:-scale-x-100" /></span></span>
-        </button>
-      )}
-    </>
-  );
-  const savedCard = (
-    <div className="crs lib-savedcard">
-        <span className="gi" aria-hidden="true"><Icon name="bookmark" size={16} /></span>
-        <span className="nm">
-          {t("learn.saved")}
-          <small>{savedLearnIds.length > 0 ? copy.libSavedCount(savedLearnIds.length) : t("learn.emptySaved")}</small>
-        </span>
-        {savedLearnIds.length > 0 && <MoreLink onClick={() => setFilter("saved")}>{copy.libSavedOpen}</MoreLink>}
-      </div>
-  );
+  // 2 · Linked from your week, and what the parent saved: two plain rows.
   const linkedReads = (
-    <>
-      {linkedCard}
-      {savedCard}
-    </>
+    <section id="lib-linked" className="lib-sec" aria-label={copy.libGuideLinked}>
+      <ul className="lib-rows" data-testid="learn-linked">
+        {linkedRead && (
+          <li className="lib-row">
+            <button key={linkedRead.id} type="button" className="lib-rowopen" data-testid="learn-linked-read" onClick={() => openCard(linkedRead.id)}>
+              <CoverArt art={DOMAIN_ART[readArea(linkedRead.category)]} />
+              <span className="nm" dir="auto">
+                {pick(he, linkedRead.title)}
+                <small>{forYouPick ? copy.libOnForYou : pick(he, learnCategoryById(linkedRead.category).label)} · {t("learn.minutes", { n: linkedRead.minutes })}{linkedNote ? ` · ${copy.libFromNote(fmtDayV10(linkedNote.at, he ? "he" : "en"))}` : !forYouPick && linked.matched.has(linkedRead.id) ? ` · ${t("elev.learnCare.shortReads.matched")}` : ""}</small>
+              </span>
+              <Icon name="chevron_right" size={20} className="chev rtl:-scale-x-100" />
+            </button>
+          </li>
+        )}
+        <li className="lib-row">
+          <span className="lib-rowopen" style={{ cursor: "default" }}>
+            <span className="nm">
+              {t("learn.saved")}
+              <small>{savedLearnIds.length > 0 ? copy.libSavedCount(savedLearnIds.length) : t("learn.emptySaved")}</small>
+            </span>
+          </span>
+          {savedLearnIds.length > 0 && <MoreLink onClick={() => setFilter("saved")}>{copy.libSavedOpen}</MoreLink>}
+        </li>
+      </ul>
+    </section>
   );
 
   // 3 · Choose an area.
   const areaTiles = (
     <div className="lib-areas" role="group" aria-label={copy.libGuideAreas} data-module="learn-areas">
-      <button type="button" aria-pressed={filter === "all"} className={`topic min-h-11${filter === "all" ? " on" : ""}`} onClick={() => setFilter("all")}>
-        <span className="lib-areaglyph" aria-hidden="true"><Icon name="menu_book" size={20} /></span>
+      <button type="button" aria-pressed={filter === "all"} className={`topic all min-h-11${filter === "all" ? " on" : ""}`} onClick={() => setFilter("all")}>
         <span>{t("learn.all")}</span>
       </button>
       {LEARN_CATEGORIES.map((c) => (
         <button key={c.id} type="button" data-shelf={c.id} aria-pressed={filter === c.id} className={`topic min-h-11${filter === c.id ? " on" : ""}`} onClick={() => setFilter(filter === c.id ? "all" : c.id)}>
-          <AreaForm art={DOMAIN_ART[readArea(c.id)]} width={desk ? 92 : 84} ratio={0.72} zoom={1} />
+          <CoverArt art={DOMAIN_ART[readArea(c.id)]} />
           <span dir="auto">{pick(he, c.label)}</span>
         </button>
       ))}
@@ -500,24 +460,19 @@ export default function LearnLibrary() {
   // from "All in this area" or "All N reads" (R12: the shelf's own length
   // control, separate from the age switch).
   const browseByArea = (
-    <div className="stack fy-col" style={{ gap: desk ? 14 : 12 }}>
+    <div className="lib-browse">
       {areaGroups.map(({ cat, reads }) => (
-        <div key={cat.id} className={desk ? "lib-arearow" : "vt lib-areacard"}>
-          <div className="lib-areahead">
-            {desk && <AreaForm art={DOMAIN_ART[readArea(cat.id)]} width={96} ratio={0.62} zoom={1.15} />}
-            <span className={desk ? "stack fy-col" : "line between lib-areahead-m"} style={{ gap: 2 }}>
+        <div key={cat.id} className="lib-area">
+          <CoverArt art={DOMAIN_ART[readArea(cat.id)]} />
+          <div>
+            <div className="lib-sechead">
               <h3 className="h3" dir="auto">{pick(he, cat.label)}</h3>
               <MoreLink onClick={() => setFilter(cat.id)}>{desk ? copy.libAllInArea : t("learn.all")}</MoreLink>
-            </span>
-          </div>
-          {desk ? (
-            <div className="lib-areareads">{reads.slice(0, 3).map((c, i) => card(c, i, false, false, true))}</div>
-          ) : (
+            </div>
             <ul className="lib-rows">
               {reads.slice(0, 3).map((c) => (
                 <li key={c.id} className="lib-row">
                   <button type="button" className="lib-rowopen" onClick={() => openCard(c.id)}>
-                    <AreaForm art={DOMAIN_ART[readArea(c.category)]} width={56} ratio={0.7} zoom={1.22} />
                     <span className="nm" dir="auto">
                       {pick(he, c.title)}
                       <small>{t("learn.minutes", { n: c.minutes })} · {t("learn.ages", { min: c.ageMin, max: c.ageMax })}{readIds.includes(c.id) ? ` · ${t("elev.learnCare.read.badge")}` : ""}</small>
@@ -531,7 +486,7 @@ export default function LearnLibrary() {
                 </li>
               ))}
             </ul>
-          )}
+          </div>
         </div>
       ))}
     </div>
@@ -551,7 +506,7 @@ export default function LearnLibrary() {
       }}
       data-testid="learn-shelf-more"
       aria-expanded={showAllShelf}
-      className="ds-link lib-more"
+      className="lib-more"
     >
       {showAllShelf ? copy.libByArea : copy.libAllReads}
       <Icon name={showAllShelf ? "expand_less" : "chevron_right"} size={16} className={showAllShelf ? undefined : "rtl:-scale-x-100"} />
@@ -559,32 +514,29 @@ export default function LearnLibrary() {
   );
 
   // The shelf: Courses, the browse, or the narrowed results (search, Saved, an area).
-  const shelfTitle = filter === "courses" ? t("learn.courses") : browsing ? (desk ? t("learn.allReads") : copy.stopBrowse) : filter === "saved" ? t("learn.saved") : filter !== "all" ? pick(he, learnCategoryById(filter).label) : copy.libResults(visible.length);
+  const shelfTitle = filter === "courses" ? t("learn.courses") : browsing ? t("learn.allReads") : filter === "saved" ? t("learn.saved") : filter !== "all" ? pick(he, learnCategoryById(filter).label) : copy.libResults(visible.length);
   const shelf = (
-    <div data-module="learn-shelf" className="stack fy-col" style={{ gap: 12 }} aria-label={shelfTitle}>
-      {!desk || !browsing ? <RouteHead id="lib-browse-title" title={shelfTitle} sub={filter === "courses" ? t("learn.courses.count", { n: courses.length }) : !browsing && visible.length > 0 ? copy.libResults(visible.length) : undefined} link={browsing ? shelfToggle : undefined} /> : null}
+    <div data-module="learn-shelf" className="lib-sec">
+      <div className="lib-sechead"><h2 className="lib-h" id="lib-browse-title" dir="auto">{shelfTitle}</h2>{shelfToggle}</div>
       {filter === "courses" ? (
         /* B-PLAY-17: Courses — the Masterclasses, opened in the same course reader. */
-        <ul className="lib-courses" data-testid="learn-courses">
+        <ul className="lib-rows" data-testid="learn-courses">
           {courses.map((m, i) => (
-            <li key={m.id}>
+            <li key={m.id} className="lib-row">
               <button
                 type="button"
                 {...(i === 0 ? LEARN_MOVE_STAMP : {})}
                 onClick={() => setOpenCourseId(m.id)}
                 data-testid="learn-course-row"
-                className="crs fy-crs"
+                className="lib-rowopen"
               >
-                <AreaForm art={DOMAIN_ART[courseArea(m.id) ?? "family"]} width={60} ratio={0.66} zoom={1.22} />
+                <CoverArt art={DOMAIN_ART[courseArea(m.id) ?? "family"]} />
                 <span className="nm" dir="auto">
                   {he ? m.titleHe : m.title}
-                  <small>{he ? m.hookHe : m.hook}</small>
-                  <span className="pips">
-                    <span className="small">{m.durationMin} {t("master.min")}</span>
-                    {courseDone[m.id] && <span className="small"><Icon name="check" size={13} /> {t("learn.courses.done")}</span>}
-                  </span>
+                  <small className="hook">{he ? m.hookHe : m.hook}</small>
+                  <small>{m.durationMin} {t("master.min")}{courseDone[m.id] && ` · ${t("learn.courses.done")}`}</small>
                 </span>
-                <Icon name="chevron_right" size={18} className="rtl:-scale-x-100" />
+                <Icon name="chevron_right" size={20} className="chev rtl:-scale-x-100" />
               </button>
             </li>
           ))}
@@ -593,65 +545,35 @@ export default function LearnLibrary() {
         browsing && !showAllShelf ? browseByArea : flatGrid
       ) : (
         <EmptyState
-          icon={filter === "saved" ? "bookmark" : "search_off"}
           illustration={filter === "saved" ? EMPTY_ART.learn : undefined}
-          text={filter === "saved" ? t("learn.emptySaved") : t("learn.emptySearch", { q: query.trim() })}
-          action={
-            // LC-33: the saved shelf's empty state was a dead end.
-            filter === "saved"
-              ? { label: t("elev.learnCare.saved.browse", { name: firstName }), onClick: () => { setFilter("all"); setQuery(""); } }
-              : { label: t("learn.clearSearch"), onClick: () => setQuery("") }
-          }
+          artTestId="learn-empty-art"
+          icon={<Icon name="search_off" size={32} />}
+          headline={filter === "saved" ? t("learn.emptySaved") : t("learn.emptySearch", { q: query.trim() })}
+          // LC-33: the saved shelf's empty state was a dead end.
+          cta={filter === "saved" ? t("elev.learnCare.saved.browse", { name: firstName }) : t("learn.clearSearch")}
+          onCta={filter === "saved" ? () => { setFilter("all"); setQuery(""); } : () => setQuery("")}
         />
       )}
     </div>
   );
 
   return (
-    <DsRoot composition={composition} className="stack fy-col lib-page" style={{ gap: desk ? 18 : 14 }} dir={isRtl ? "rtl" : "ltr"}>
-      {browsing && featured.length > 0 && <Guide stops={stops} mini={!desk} label={copy.onThisPage} />}
-      {!(browsing && featured.length > 0) && <h1 className="h3 lib-h1">{t("learn.title")}</h1>}
+    <DsRoot composition={composition} className="stack fy-col lib-page" style={{ gap: desk ? 48 : 34 }} dir={isRtl ? "rtl" : "ltr"}>
+      <PlaceScene scene="foryou" size="strip">
+        <h1 className="display-title">{t("learn.title")}</h1>
+        {desk && <p>{t("learn.subtitle")}</p>}
+      </PlaceScene>
       {controls}
       {browsing && featured.length > 0 ? (
-        <Route composition={composition} className="fy-route">
-          {desk ? (
-            <RouteSection id="lib-picked" n={1} on>
-              <Row12>
-                {pickedStage}
-                <SideRail id="lib-linked" n={2} title={copy.libGuideLinked} titleId="lib-linked-title" className="x4">
-                  <div className="stack fy-col" data-testid="learn-linked" style={{ gap: 10 }}>{linkedReads}</div>
-                </SideRail>
-              </Row12>
-            </RouteSection>
-          ) : (
-            <>
-              <RouteSection id="lib-picked" n={1} on>{pickedStage}</RouteSection>
-              <RouteSection id="lib-linked" n={2} stopTop={4} aria-labelledby="lib-linked-title">
-                <div className="stack fy-col" data-testid="learn-linked" style={{ gap: 10 }}>
-                  {/* The board's sub ("and the read linked from For you") is left out: the first pick must clear the capture dock at 375. */}
-                  <RouteHead id="lib-linked-title" title={t("learn.pickedTitle", { name: libName })} />
-                  <Snap label={t("learn.pickedTitle", { name: libName })}>
-                    {featured.map((c, i) => card(c, i, i === 0, true))}
-                    {linkedRead && <div className="lib-card featured">{linkedCard}</div>}
-                  </Snap>
-                  <SnapDots count={featured.length + (linkedRead ? 1 : 0)} caption={copy.swipe(featured.length + (linkedRead ? 1 : 0))} />
-                  {/* On a phone the why-line follows the picks, so the first pick clears the capture dock. */}
-                  {whyLine}
-                </div>
-              </RouteSection>
-            </>
-          )}
-          <RouteSection id="lib-areas" n={3} stopTop={desk ? 0 : 4} aria-labelledby="lib-areas-title">
-            <div className="stack fy-col" style={{ gap: 12 }}>
-              <RouteHead id="lib-areas-title" title={copy.libGuideAreas} />
-              {areaTiles}
-            </div>
-          </RouteSection>
-          <RouteSection id="lib-browse" n={4} stopTop={desk ? 0 : 4} aria-labelledby="lib-browse-title">
-            {desk && <RouteHead id="lib-browse-title" title={t("learn.allReads")} link={shelfToggle} />}
-            {shelf}
-          </RouteSection>
-        </Route>
+        <>
+          {pickedStage}
+          {linkedReads}
+          <section id="lib-areas" className="lib-sec" aria-labelledby="lib-areas-title">
+            <h2 className="lib-h" id="lib-areas-title">{copy.libGuideAreas}</h2>
+            {areaTiles}
+          </section>
+          <section id="lib-browse" aria-labelledby="lib-browse-title">{shelf}</section>
+        </>
       ) : (
         <>
           {filter !== "courses" && filter !== "saved" && areaTiles}
@@ -659,7 +581,7 @@ export default function LearnLibrary() {
         </>
       )}
       {/* Provenance — editorial stance, no assessment */}
-      <p className="small lib-provenance">{t("learn.provenance")}</p>
+      <p className="lib-provenance">{t("learn.provenance")}</p>
     </DsRoot>
   );
 }
@@ -679,7 +601,6 @@ function LearnGridCard({
   read,
   featured,
   inArea,
-  desk = true,
   primary,
   index,
   onOpen,
@@ -694,8 +615,6 @@ function LearnGridCard({
   featured?: boolean;
   /** V77: inside an area row the area is the row's heading, so the card drops it. */
   inArea?: boolean;
-  /** The composition: a phone's picked card is compact (no art, a text Read). */
-  desk?: boolean;
   /** W2-SHELLPLAY critic r1: this card's open control carries the page's ONE
    *  data-primary-move (the first rendered card). */
   primary?: boolean;
@@ -710,47 +629,28 @@ function LearnGridCard({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: Math.min(index * 0.03, 0.24) }}
-      className={`relative lib-card${featured ? " featured" : ""}`}
+      className={`lib-card${featured ? ` featured${index === 0 ? " lead on-night" : ""}` : ""}`}
     >
       <button
         type="button"
         onClick={onOpen}
         {...(primary ? LEARN_MOVE_STAMP : {})}
-        className="rdc lib-rdc"
+        className="lib-rdc"
       >
-        {/* Keep the full 44px bookmark footprint above the title, even when
-            this metadata fits on one line. */}
-        <div className="meta flex min-h-11 items-center gap-2 flex-wrap pe-12">
-          {!inArea && <span>{pick(he, cat.label)}</span>}
-          <span className="inline-flex items-center gap-1">
-            <Icon name="schedule" size={15} />
-            {t("learn.minutes", { n: card.minutes })}
+        {featured && <CoverArt art={DOMAIN_ART[readArea(card.category)]} eager />}
+        <span className={featured ? "words" : "contents"}>
+          <h3 className="ttl" dir="auto">
+            {pick(he, card.title)}
+          </h3>
+          {/* LC-21: "Read" is a quiet word for a read the PARENT already opened; absent when nothing is known. */}
+          <span className="meta">
+            {!inArea && `${pick(he, cat.label)} · `}{t("learn.minutes", { n: card.minutes })} · {t("learn.ages", { min: card.ageMin, max: card.ageMax })}{read && ` · ${t("elev.learnCare.read.badge")}`}
           </span>
-          <span>{t("learn.ages", { min: card.ageMin, max: card.ageMax })}</span>
-          {/* LC-21 — a quiet marker for a read the PARENT already opened.
-              Absent when nothing is known (cleared or blocked storage). */}
-          {read && (
-            <span className="inline-flex items-center gap-1">
-              <Icon name="check" size={14} />
-              {t("elev.learnCare.read.badge")}
-            </span>
-          )}
-        </div>
-        <h3 className="ttl" dir="auto">
-          {pick(he, card.title)}
-        </h3>
-        <span className="go">
-          {/* V77: a picked card's Read is a pill — filled on the first, ghost on the second. */}
-          <span className={featured && desk ? (index === 0 ? "keepb" : "ghostb q") : "inline-flex items-center gap-1"}>
-            {t("learn.readCard")}
-            <Icon name="chevron_right" size={16} className="rtl:-scale-x-100" />
-          </span>
+          {featured && <span className="go">{t("learn.readCard")}</span>}
         </span>
       </button>
-      {/* Bookmark — sibling, never nested inside the open button. The card-level
-          save is the shared bar's compact variant: same verb, same order canon,
-          same handler as the reader's segmented bar. */}
-      <div className="absolute top-2.5 end-2.5">
+      {/* Bookmark: a sibling, never nested inside the open button; same verb and handler as the reader's bar. */}
+      <div className="lib-save">
         <ContentActionBar
           variant="inline"
           surface="learn-card"
@@ -804,7 +704,7 @@ function LearnReader({
     setInlineReceipt(inline);
     return today.onAddToday();
   };
-  const receipt = <p role="status" aria-atomic="true" className="t-sm mt-2 empty:m-0">{today.status}</p>;
+  const receipt = <p role="status" aria-atomic="true" className="rd-note">{today.status}</p>;
   const cat = learnCategoryById(card.category);
   const tone = PASTEL[cat.tone];
   const [copied, setCopied] = useState(false);
@@ -846,50 +746,25 @@ function LearnReader({
     <motion.article
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="max-w-[760px] space-y-5"
+      className="rd"
       dir={isRtl ? "rtl" : "ltr"}
     >
       <button
         onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-sm font-bold min-h-[44px] rounded-[10px] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-        style={{ color: "var(--arbor-muted)" }}
+        className="rd-back min-h-[44px]"
       >
-        <Icon name="arrow_back" size={16} className="rtl:-scale-x-100" />
+        <Icon name="arrow_back" size={20} className="rtl:-scale-x-100" />
         {t("learn.back")}
       </button>
 
-      {/* Hero band — W2-SHELLPLAY r2 (learn design): ONE flat tone band. The old
-          linear-gradient(tone.soft → paper-deep) nested a token that is itself a
-          gradient (invalid CSS: the band rendered bare) and read as a second
-          gradient family beside --gradient-cta. */}
+      {/* The head: the area's painting over ONE flat band of its paint. */}
       <div
-        className="rounded-[22px] p-5 sm:p-6"
+        className="rd-hero"
         data-testid="learn-reader-hero"
         style={{ background: tone.soft }}
       >
-        <div className="flex items-center gap-3 mb-4">
-          <span
-            className="inline-flex items-center justify-center rounded-[18px] flex-shrink-0"
-            style={{ background: "var(--arbor-paper-elevated)", color: tone.ink, width: 52, height: 52, boxShadow: "var(--shadow-xs)" }}
-          >
-            <Icon name={cat.msIcon} size={26} />
-          </span>
-          <div className="flex items-center gap-2 flex-wrap">
-            <span
-              className="rounded-full px-2.5 py-1 text-xs font-bold uppercase tracking-wide"
-              style={{ background: "var(--arbor-paper-elevated)", color: tone.ink }}
-            >
-              {pick(he, cat.label)}
-            </span>
-            <span className="inline-flex items-center gap-1 text-xs font-semibold" style={{ color: tone.ink }}>
-              <Icon name="schedule" size={13} />
-              {t("learn.minutes", { n: card.minutes })}
-            </span>
-            <span className="text-xs font-semibold" style={{ color: tone.ink }}>
-              {t("learn.ages", { min: card.ageMin, max: card.ageMax })}
-            </span>
-          </div>
-        </div>
+        <CoverArt art={DOMAIN_ART[readArea(card.category)]} eager />
+        <div className="rd-words">
         {/* OBJ-LEARN-02: focus moves here on open, so a screen reader announces
             the read instead of leaving the cursor on the shelf behind it. It is
             an h2, not an h1 — the page's one h1 belongs to the hub (CR-21). */}
@@ -897,21 +772,20 @@ function LearnReader({
           ref={headingRef}
           tabIndex={-1}
           data-testid="learn-reader-heading"
-          className="text-xl md:text-[26px] leading-tight tracking-tight focus:outline-none"
+          className="rd-title"
           dir="auto"
-          style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}
         >
           {pick(he, card.title)}
         </h2>
-        <p className="text-[13px] mt-2 leading-relaxed" dir="auto" style={{ color: "var(--arbor-ink-soft)" }}>
+        <p className="rd-lede" dir="auto">
           {pick(he, card.hook)}
         </p>
+        <p className="rd-meta">{pick(he, cat.label)} · {t("learn.minutes", { n: card.minutes })} · {t("learn.ages", { min: card.ageMin, max: card.ageMax })}</p>
         {isLearnPilotCard(card.id) && (
           <p
-            className="mt-3 rounded-[14px] px-3 py-2 text-xs leading-relaxed"
+            className="rd-note"
             dir="auto"
             data-testid="learn-pilot-note"
-            style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule)", color: "var(--arbor-ink-soft)" }}
           >
             <span className="font-bold" style={{ color: "var(--arbor-ink)" }}>
               {learnPilotText(he ? "he" : "en").status}
@@ -920,6 +794,7 @@ function LearnReader({
             {learnPilotText(he ? "he" : "en").note}
           </p>
         )}
+        </div>
       </div>
 
       {/* Action bar — the shared ContentActionBar: canonical done · save ·
@@ -928,6 +803,7 @@ function LearnReader({
           handler, contextual primary (documented judgment call). */}
       <ContentActionBar
         variant="bar"
+        className="rd-bar"
         surface="learn-reader"
         actions={[
           {
@@ -976,37 +852,24 @@ function LearnReader({
 
       {/* Key points */}
       <section aria-label={t("learn.keyPoints")}>
-        <h3 className="text-lg font-bold mb-3" style={{ color: "var(--arbor-ink)" }}>
+        <h3 className="rd-h">
           {t("learn.keyPoints")}
         </h3>
-        <ol className="space-y-3">
-          {card.keyPoints.map((point, i) => (
-            <li key={i} className="flex gap-3">
-              <span
-                className="inline-flex items-center justify-center rounded-full flex-shrink-0 w-6 h-6 text-xs font-extrabold mt-0.5"
-                style={{ background: tone.soft, color: tone.ink }}
-                aria-hidden
-              >
-                {i + 1}
-              </span>
-              <p className="t-base leading-relaxed" dir="auto" style={{ color: "var(--arbor-ink-soft)" }}>
-                {pick(he, point)}
-              </p>
-            </li>
-          ))}
+        <ol className="rd-points">
+          {card.keyPoints.map((point, i) => <li key={i}><p className="t-base leading-relaxed m-0" dir="auto">{pick(he, point)}</p></li>)}
         </ol>
       </section>
 
       {/* Full read */}
       <section aria-label={t("learn.fullRead")}>
-        <h3 className="text-lg font-bold mb-3" style={{ color: "var(--arbor-ink)" }}>
+        <h3 className="rd-h">
           {t("learn.fullRead")}
         </h3>
-        <div className="space-y-3.5">
+        <div className="grid gap-5">
           {pick(he, card.body)
             .split("\n\n")
             .map((para, i) => (
-              <p key={i} className="t-base leading-relaxed max-w-[72ch]" dir="auto" style={{ color: "var(--arbor-ink-soft)" }}>
+              <p key={i} className="t-base leading-relaxed rd-p" dir="auto">
                 {para}
               </p>
             ))}
@@ -1016,16 +879,10 @@ function LearnReader({
       {/* Try this today */}
       <section
         aria-label={t("learn.tryToday")}
-        className="rounded-[18px] p-5"
-        style={{ background: tone.soft }}
+        className="rd-block on-night"
       >
-        <div className="flex items-center gap-2 mb-2">
-          <Icon name="flag" size={18} style={{ color: tone.ink }} />
-          <h3 className="text-[14px] font-extrabold" style={{ color: tone.ink }}>
-            {t("learn.tryToday")}
-          </h3>
-        </div>
-        <p className="t-base leading-relaxed" dir="auto" style={{ color: "var(--arbor-ink)" }}>
+        <h3 className="rd-h">{t("learn.tryToday")}</h3>
+        <p className="t-base leading-relaxed rd-say" dir="auto">
           {pick(he, card.tryToday)}
         </p>
         {/* LL-A6 — one tap into the Today action loop, honest provenance */}
@@ -1034,14 +891,10 @@ function LearnReader({
           onClick={() => chooseToday(true)}
           disabled={today.saving}
           aria-busy={today.saving}
-          className="mt-3 inline-flex items-center gap-1.5 font-bold text-[13px] rounded-[14px] px-4 py-2.5 min-h-[44px] transition active:scale-[0.98] focus:outline-none focus-visible:ring-2 disabled:opacity-70"
-          style={{
-            background: "var(--arbor-paper-elevated)",
-            color: tone.ink,
-            border: "1px solid var(--arbor-rule)",
-          }}
+          className="rd-btn self-start disabled:opacity-70"
+          style={{ background: "var(--arbor-clay)", color: "var(--arbor-on-accent)" }}
         >
-          <Icon name={today.icon} size={16} fill={today.added ? 1 : 0} />
+          <Icon name={today.icon} size={20} fill={today.added ? 1 : 0} />
           {today.label}
         </button>
         {inlineReceipt && receipt}
@@ -1049,17 +902,17 @@ function LearnReader({
 
       {/* LL-A11 — helpful pulse: counts only, tunes this device's ranking */}
       <div className="flex items-center gap-2.5 flex-wrap">
-        <span className="text-[12px] font-bold" style={{ color: "var(--arbor-muted)" }}>
+        <span className="rd-meta">
           {t("learn.pulseAsk")}
         </span>
         <button
           onClick={() => onPulse(1)}
           aria-pressed={pulse === 1}
-          className="inline-flex items-center gap-1.5 rounded-full px-3 min-h-11 text-[12px] font-bold transition active:scale-[0.96] focus:outline-none focus-visible:ring-2"
+          className="rd-btn min-h-11"
           style={
             pulse === 1
-              ? { background: "var(--arbor-green-soft)", color: "var(--arbor-green-ink)", border: "1px solid transparent" }
-              : { background: "var(--arbor-paper-elevated)", color: "var(--arbor-muted)", border: "1px solid var(--arbor-rule)" }
+              ? { background: "var(--arbor-green-soft)", color: "var(--arbor-green-ink)" }
+              : { background: "var(--arbor-paper-elevated)", color: "var(--arbor-ink)" }
           }
         >
           <Icon name="thumb_up" size={15} fill={pulse === 1 ? 1 : 0} />
@@ -1068,11 +921,11 @@ function LearnReader({
         <button
           onClick={() => onPulse(-1)}
           aria-pressed={pulse === -1}
-          className="inline-flex items-center gap-1.5 rounded-full px-3 min-h-11 text-[12px] font-bold transition active:scale-[0.96] focus:outline-none focus-visible:ring-2"
+          className="rd-btn min-h-11"
           style={
             pulse === -1
-              ? { background: "var(--arbor-paper-deep)", color: "var(--arbor-ink-soft)", border: "1px solid transparent" }
-              : { background: "var(--arbor-paper-elevated)", color: "var(--arbor-muted)", border: "1px solid var(--arbor-rule)" }
+              ? { background: "var(--arbor-paper-deep)", color: "var(--arbor-ink-soft)" }
+              : { background: "var(--arbor-paper-elevated)", color: "var(--arbor-ink)" }
           }
         >
           <Icon name="thumb_down" size={15} fill={pulse === -1 ? 1 : 0} />
@@ -1084,54 +937,10 @@ function LearnReader({
           TrustLink chip closes the why → Trust Center chain, after the
           provenance text on the same wrapping row (scholar-hub-reader parity;
           UI-WIRE 2026-08-20 inventory gap). */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" style={{ color: "var(--arbor-faint)" }}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rd-note">
         <span dir="auto">{t("learn.provenance")}</span>
         <TrustLink surface="learn-reader" />
       </div>
     </motion.article>
-  );
-}
-
-/* ── Empty state ────────────────────────────────────────────────────────── */
-
-function EmptyState({
-  icon,
-  text,
-  action,
-  illustration,
-}: {
-  icon: string;
-  text: string;
-  action?: { label: string; onClick: () => void };
-  /** P7-DESIGN art: the saved shelf's picture in place of the icon tile (decorative). */
-  illustration?: ParentArt;
-}) {
-  return (
-    <div className={`${cardCls} p-8 flex flex-col items-center text-center gap-3`}>
-      {illustration ? (
-        <figure aria-hidden data-testid="learn-empty-art" className="m-0 overflow-hidden" style={{ inlineSize: "min(280px, 100%)", borderRadius: "var(--r-xl)", background: "var(--arbor-paper-deep)" }}>
-          <img src={illustration.src} srcSet={illustration.srcSet} width={illustration.width} height={illustration.height} alt="" loading="lazy" decoding="async" style={{ display: "block", inlineSize: "100%", blockSize: "auto", aspectRatio: `${illustration.width} / ${illustration.height}`, objectFit: "cover" }} />
-        </figure>
-      ) : (
-        <span
-          className="inline-flex items-center justify-center rounded-[18px] w-12 h-12"
-          style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-muted)" }}
-        >
-          <Icon name={icon} size={24} />
-        </span>
-      )}
-      <p className="text-[13px] max-w-[40ch]" style={{ color: "var(--arbor-muted)" }}>
-        {text}
-      </p>
-      {action && (
-        <button
-          onClick={action.onClick}
-          className="inline-flex items-center gap-1.5 font-bold text-[13px] rounded-[14px] px-4 py-2.5 min-h-[44px] transition active:scale-[0.98] focus:outline-none focus-visible:ring-2"
-          style={{ background: "var(--arbor-paper-elevated)", color: "var(--arbor-clay-deep)", border: "1px solid var(--arbor-clay-border)" }}
-        >
-          {action.label}
-        </button>
-      )}
-    </div>
   );
 }

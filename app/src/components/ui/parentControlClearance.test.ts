@@ -85,12 +85,13 @@ describe("verified Parent control-clearance regressions", () => {
   it("reserves the bookmark's full height above Learn titles in either text direction", () => {
     const learn = source("../sections/LearnLibrary.tsx");
     const card = learn.slice(learn.indexOf("function LearnGridCard("), learn.indexOf("function LearnReader("));
-    const metadata = (text: string) => text.match(/className="([^"]*flex-wrap pe-12)"/)?.[1].split(/\s+/) ?? [];
-    expect(metadata(card)).toContain("min-h-11");
-    // Non-vacuous: the reviewed one-line metadata previously left the title
-    // inside the 44px bookmark's footprint.
-    expect(metadata(card.replace("flex min-h-11 items-center", "flex items-center"))).not.toContain("min-h-11");
-    expect(card).toContain('className="absolute top-2.5 end-2.5"');
+    // Painted home, 28 Dec 2026: the title leads the card, so the bookmark's 44px footprint is
+    // reserved beside it (inline-end padding) and a picked card keeps it on the painting.
+    const css = source("../foryou/foryou.css");
+    const pad = Number(/\.lib-card:not\(\.featured\) \.lib-rdc \{ padding-inline-end: (\d+)px/.exec(css)?.[1] ?? 0);
+    const inset = Number(/\.lib-save \{ position: absolute; [^}]*inset-inline-end: (\d+)px/.exec(css)?.[1] ?? 99);
+    expect(pad).toBeGreaterThanOrEqual(44 + inset);
+    expect(card).toContain('className="lib-save"');
     expect(card).toContain('variant="inline"');
     expect(card).toContain('surface="learn-card"');
     expect(card).toMatch(/<h3[^>]+dir="auto"/);
