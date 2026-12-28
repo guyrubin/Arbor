@@ -39,9 +39,9 @@ describe("words parents use are readable instructions, not decorative quotations
     // (at the start of a line) still owns the face, and no rule may set the sans.
     const words = /^\.answer-say__words \{([^}]+)\}/m.exec(css)?.[1] ?? "";
     expect(words).toMatch(/font-family: var\(--font-display\)/);
-    expect(words).toMatch(/font-style: italic/);
+    // painted home, 28 Dec 2026: the display face has no italic; the bubble and the face mark the words.
+    expect(words).toMatch(/font-style: normal/);
     expect(css).not.toMatch(/\.answer-say__words \{[^}]*font-family: var\(--font-sans\)/);
-    expect(css).not.toMatch(/\.answer-say__words \{[^}]*font-style: normal/);
     const bubble = /\.answer-say__bubble \{([^}]+)\}/.exec(css)?.[1] ?? "";
     expect(bubble).toMatch(/border-end-start-radius: 6px/);
     expect(bubble).toMatch(/background: var\(--arbor-a-say-w\)/);
