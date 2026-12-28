@@ -209,7 +209,7 @@ export default function Reports() {
       type="button"
       data-primary-move="export-report"
       onClick={saveLead}
-      className="btn primary"
+      className="btn primary min-h-11"
       aria-label={t("elev.reports.exportAria", { title: t("elev.reports.record.title", { name: first }) })}
     >
       <Icon name="download" size={16} /> {t("elev.reports.lead.cta", { name: first })}
@@ -252,7 +252,7 @@ export default function Reports() {
                       <b data-testid="reports-row-title">{t(r.titleKey)}</b>
                       <span>{(desk || !rowCount[r.type]) && <>{t(r.descKey, { name: first })}</>}{rowCount[r.type] ? <>{desk ? " · " : null}<span data-testid="reports-row-count">{rowCount[r.type]}</span></> : null}</span>
                     </span>
-                    <button type="button" className="btn sm" onClick={() => exportReport(r.type)} aria-label={t("elev.reports.exportAria", { title: t(r.titleKey) })}>
+                    <button type="button" className="btn sm min-h-11" onClick={() => exportReport(r.type)} aria-label={t("elev.reports.exportAria", { title: t(r.titleKey) })}>
                       <Icon name="download" size={18} /> PDF
                     </button>
                   </li>

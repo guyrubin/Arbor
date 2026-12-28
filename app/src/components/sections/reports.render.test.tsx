@@ -185,7 +185,7 @@ describe("B-CAREPRO-NEW-2f · kept this week, in the parent's words", () => {
       expect(html).not.toContain("--arbor-peach-soft");
       // painted home, 28 Dec 2026: one bright primary, the stamped Save, and no gradient; the Consult door is a plain card
       expect(html).not.toMatch(/gradient/);
-      expect((html.match(/class="btn primary"/g) ?? []).length).toBe(1);
+      expect((html.match(/class="btn primary/g) ?? []).length).toBe(1);
       const door = html.slice(html.indexOf('data-testid="reports-consult-door"'), html.indexOf("</button>", html.indexOf('data-testid="reports-consult-door"')));
       expect(door).not.toContain("primary");
       harness.logs = [];

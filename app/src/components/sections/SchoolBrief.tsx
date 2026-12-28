@@ -434,7 +434,7 @@ export default function SchoolBrief({ embedded = false, teacherNote, primaryMove
               data-testid="school-brief-review-open"
               onClick={openReview}
               disabled={!egress.isCurrent()}
-              className="btn primary whitespace-nowrap flex-shrink-0"
+              className="btn primary min-h-11 whitespace-nowrap flex-shrink-0"
             >
               <Icon name="description" size={16} /> {t("elev.learnCare.brief.print")}
             </button>
