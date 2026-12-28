@@ -163,6 +163,8 @@ const LEGACY = new Set([
 const walk = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).flatMap(entry =>
   entry.isDirectory() ? walk(path.join(directory, entry.name)) : entry.name.endsWith(".tsx") ? [path.join(directory, entry.name)] : []);
 function hasRawDialog(source: string): boolean {
+  // Both roles contain this word, so a file without it needs no parse (the full parse ran at the 5 s test limit in CI).
+  if (!source.includes("dialog")) return false;
   const file = ts.createSourceFile("consumer.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   let found = false;
   const visit = (node: ts.Node) => {
