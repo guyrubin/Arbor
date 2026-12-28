@@ -1,5 +1,6 @@
 import React from "react";
 import type { ParentArt } from "../../lib/parentArt";
+import "./emptyState.css";
 
 /**
  * EmptyState — the ONE empty-state shape (masterplan 4.3: "EmptyStates that
@@ -19,13 +20,9 @@ import type { ParentArt } from "../../lib/parentArt";
  *  - Clinical firewall applies to empty copy too: plain activity facts only —
  *    no %, verdicts, or trend language.
  *
- * ILLUSTRATION (P7-DESIGN art): an optional parent-register picture
- * (`lib/parentArt.ts` EMPTY_ART) framed like the live Together art, in place
- * of the icon. Decorative (alt=""), lazy, never a child or a family's photo.
- *
- * BACK-COMPAT: the original API (icon / headline / body / action / className)
- * is unchanged — existing consumers render byte-identically when the new
- * props are omitted.
+ * ILLUSTRATION: an optional painting (`lib/parentArt.ts` EMPTY_ART) that fills
+ * its half of the block edge to edge, in place of the icon (painted home, 28 Dec
+ * 2026). Decorative (alt=""), lazy, never a child or a family's photo.
  */
 export function EmptyState({
   icon,
@@ -38,10 +35,13 @@ export function EmptyState({
   onCta,
   ctaTestId,
   illustration,
+  artTestId = "empty-state-art",
 }: {
   icon?: React.ReactNode;
   /** A parent-register picture shown instead of the icon (decorative). */
   illustration?: ParentArt;
+  /** The painting's test id, when a surface keeps its own. */
+  artTestId?: string;
   headline: string;
   body?: string;
   /** Freeform node under the body (legacy slot — e.g. a code sample). */
@@ -55,7 +55,8 @@ export function EmptyState({
   ctaTestId?: string;
 }) {
   return (
-    <div className={`flex flex-col items-center justify-center text-center gap-3 py-12 px-6 ${className}`}>
+    <div className={`empty-state${illustration ? " has-art" : ""} ${className}`.trim()}>
+      <div className="empty-state-in">
       {preview && (
         <div
           aria-hidden
@@ -70,41 +71,22 @@ export function EmptyState({
         </div>
       )}
       {illustration ? (
-        <figure
-          aria-hidden
-          data-testid="empty-state-art"
-          className="m-0 mb-1 overflow-hidden"
-          style={{ inlineSize: "min(300px, 100%)", borderRadius: "var(--r-xl)", background: "var(--arbor-paper-deep)" }}
-        >
-          <img
-            src={illustration.src}
-            srcSet={illustration.srcSet}
-            width={illustration.width}
-            height={illustration.height}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            style={{ display: "block", inlineSize: "100%", blockSize: "auto", aspectRatio: `${illustration.width} / ${illustration.height}`, objectFit: "cover" }}
-          />
+        <figure aria-hidden data-testid={artTestId} className="empty-state-art">
+          <img src={illustration.src} srcSet={illustration.srcSet} alt="" loading="lazy" decoding="async" draggable={false} />
         </figure>
-      ) : (
-        icon && <div style={{ color: "var(--arbor-green-ink)" }}>{icon}</div>
-      )}
-      <h3 className="text-xl font-extrabold tracking-tight" dir="auto" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>{headline}</h3>
-      {body && <p className="text-xs max-w-sm leading-relaxed" dir="auto" style={{ color: "var(--arbor-muted)" }}>{body}</p>}
+      ) : null}
+      <div className="empty-state-words">
+      {!illustration && icon && <div style={{ color: "var(--arbor-clay)" }}>{icon}</div>}
+      <h3 dir="auto">{headline}</h3>
+      {body && <p dir="auto">{body}</p>}
       {cta && onCta && (
-        <button
-          type="button"
-          onClick={onCta}
-          data-testid={ctaTestId}
-          className="inline-flex items-center justify-center gap-2 font-bold text-sm rounded-2xl px-5 min-h-[44px] mt-1 transition active:scale-[0.98]"
-          dir="auto"
-          style={{ background: "var(--arbor-green-soft)", color: "var(--arbor-green-ink)" }}
-        >
+        <button type="button" onClick={onCta} data-testid={ctaTestId} className="empty-state-cta min-h-[44px]" dir="auto">
           {cta}
         </button>
       )}
       {action && <div className="pt-1">{action}</div>}
+      </div>
+      </div>
     </div>
   );
 }

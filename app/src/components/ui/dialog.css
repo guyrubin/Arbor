@@ -1,0 +1,36 @@
+/* Dialogs and sheets (painted home, 28 Dec 2026): 32 px corners, one large title, a round way out. */
+.arbor-app .dialog-sheet { padding: 12px 20px 0; border-start-start-radius: var(--r-sheet, 32px); border-start-end-radius: var(--r-sheet, 32px); background: var(--arbor-paper-elevated); color: var(--arbor-ink); }
+.dialog-card { padding: 32px; border-radius: var(--r-sheet, 32px); background: var(--arbor-paper-elevated); color: var(--arbor-ink); box-shadow: var(--arbor-shadow-primary); }
+.dialog-grab { inline-size: 44px; block-size: 5px; margin: 0 auto 14px; border-radius: 999px; background: var(--arbor-rule-strong); }
+.dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-block-end: 20px; }
+.arbor-app :is(.dialog-sheet, .dialog-card) .dialog-title, .dialog-title { flex: 1; min-inline-size: 0; margin: 0; padding-block-start: 6px; font-family: var(--font-display); font-size: 1.75rem; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; color: var(--arbor-ink); }
+.dialog-close { flex: none; display: grid; place-items: center; margin-inline-start: auto; border: 0; border-radius: 50%; background: var(--arbor-paper-deep); color: var(--arbor-ink); }
+.dialog-close, .dialog-close:focus-visible { border-radius: 50% !important; }
+.dialog-close:hover { background: var(--arbor-tint); }
+/* What stands in a dialog: one filled button, soft second ones, big fields, 16 px words. */
+.dlg-text { font-size: var(--fs-body); line-height: 1.5; }
+.dlg-note { font-size: var(--fs-sm); line-height: 1.5; }
+.dlg-acts { display: flex; flex-wrap: wrap; flex-direction: row-reverse; gap: 10px; }
+.dlg-acts > .dlg-btn { flex: 1 1 180px; inline-size: auto; }
+.dlg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; inline-size: 100%; min-block-size: 56px; padding: 10px 24px; border: 0; border-radius: 999px; background: var(--arbor-tint); color: var(--arbor-clay-deep); font-size: var(--fs-body); font-weight: 700; line-height: 1.25; cursor: pointer; }
+.dlg-pri { background: var(--arbor-clay); color: var(--arbor-on-accent); }
+.dlg-danger { background: var(--arbor-pink-soft); color: var(--arbor-pink-ink); }
+.dlg-quiet { background: transparent; color: var(--arbor-ink-soft); }
+.dlg-btn:disabled { opacity: .5; cursor: default; }
+.arbor-app .dlg-input, .dlg-input { inline-size: 100%; min-block-size: 56px; padding: 8px 22px; border: 0; border-radius: 999px; background: var(--arbor-paper-deep); color: var(--arbor-ink); font-size: var(--fs-lede); }
+.arbor-app .dlg-search { padding-inline-start: 56px; }
+.dlg-input:not(.dlg-area) { border-radius: 999px !important; }
+.dlg-input:focus-visible { outline: 3px solid var(--arbor-clay); outline-offset: 1px; }
+.dlg-well { padding: 20px; border-radius: var(--r-tile, 24px); background: var(--arbor-paper-deep); }
+.dlg-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: var(--arbor-paper-deep); }
+.dlg-seg button { border: 0; border-radius: 999px; color: var(--arbor-ink); font-size: var(--fs-body); font-weight: 600; }
+.dlg-seg [aria-pressed="true"] { background: var(--arbor-ink); color: var(--arbor-on-accent); }
+.pay-name { display: flex; align-items: center; gap: 10px; font-size: var(--fs-lede); font-weight: 700; }
+.pay-plan { display: flex; align-items: center; justify-content: space-between; gap: 12px; inline-size: 100%; min-block-size: 72px; padding: 12px 20px; border: 0; border-radius: var(--r-tile, 24px); background: var(--arbor-paper-deep); color: var(--arbor-ink); font-size: var(--fs-lede); text-align: start; }
+.pay-plan[aria-checked="true"] { background: var(--paint-butter); }
+.arbor-app .dlg-input.dlg-area { padding-block: 16px; border-radius: var(--r-tile, 24px); }
+.dlg-chip { min-block-size: 48px; padding: 8px 18px; border: 0; border-radius: 999px; background: var(--arbor-paper-deep); color: var(--arbor-ink); font-size: var(--fs-body); font-weight: 600; }
+.dlg-chip[aria-pressed="true"] { background: var(--arbor-ink); color: var(--arbor-on-accent); }
+.dlg-chip:disabled { opacity: .6; }
+.dlg-check { display: flex; align-items: center; gap: 14px; padding: 14px 20px; border-radius: var(--r-tile, 24px); background: var(--arbor-paper-deep); cursor: pointer; }
+.dlg-more { border-block-start: 1px solid var(--arbor-rule); }

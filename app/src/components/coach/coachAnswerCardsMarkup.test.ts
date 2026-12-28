@@ -190,9 +190,10 @@ function assertInitialHierarchy(html: string, answer: CoachContract): void {
   // "See them": what Arbor used, one tap away, closed until asked.
   expect(hasLinkedCollapsedPanel(html.slice(html.indexOf('data-testid="answer-about"'))), "see them").toBe(true);
   expect(visibleText(html, 'data-testid="coach-report-sources"')).toBe(false);
-  // The rail joins the headers: one line fewer than the sections.
+  // Painted home, 28 Dec 2026: the icon rail is gone; the sections and their cap stay.
   const sections = (section(html, "answer-path").match(/data-answer-role="/g) ?? []).length;
-  expect((section(html, "answer-path").match(/data-answer-rail=""/g) ?? []).length).toBe(sections - 1);
+  expect(sections).toBeGreaterThan(0);
+  expect(html).not.toContain("data-answer-rail");
   expect(sections).toBeLessThanOrEqual(4);
   expect(html).not.toContain("Nap dropped at 3y2m");
   expect(html).not.toContain("confidence");
@@ -231,10 +232,10 @@ describe("AI-17 negative controls — the structural matchers reject a regressed
     expect(mutant).not.toMatch(/\.answer-say__words \{[^}]*font-family: var\(--font-display\)/);
   });
 
-  it("a say-bubble that lost its short speaker corner or its wash is rejected", () => {
+  it("a say-bubble that lost its short speaker corner or its fill is rejected", () => {
     const rule = /\.answer-say__bubble \{([^}]+)\}/.exec(reportCss)?.[1] ?? "";
     expect(rule).toContain("border-end-start-radius: 6px");
-    expect(rule).toContain("background: var(--arbor-a-say-w)");
+    expect(rule).toContain("background: var(--paint-butter)"); // painted home, 28 Dec 2026
     const mutant = rule.replace("border-end-start-radius: 6px", "border-end-start-radius: 20px");
     expect(mutant).not.toContain("border-end-start-radius: 6px");
     expect(quote).not.toContain('class="rounded-xl p-3.5 bg-white"');

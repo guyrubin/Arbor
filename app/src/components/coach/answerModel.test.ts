@@ -263,7 +263,7 @@ describe("CLINICAL FIREWALL — the calm safety line and the answer carry no ver
   });
   it("touch floors: steps, buttons, day chips, Open Safety and See them reach 44 px", () => {
     expect(rule(".answer-step__row")).toContain("min-block-size: var(--touch-min)");
-    expect(rule(".answer-btn")).toMatch(/min-block-size: 46px/);
+    expect(rule(".answer-btn")).toMatch(/min-block-size: 52px/);
     expect(rule(".answer-day")).toMatch(/inline-size: 44px; block-size: 44px/);
     expect(rule(".answer-safety__open")).toContain("min-block-size: var(--touch-min)");
     expect(rule(".answer-about__see")).toContain("min-block-size: var(--touch-min)");

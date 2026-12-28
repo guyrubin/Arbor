@@ -42,7 +42,7 @@ export function AtlasPractice({ cardId, disabled, lang, now, slash, onOpen }: Pr
   };
   return (
     <div className="atl-linked-practice">
-      <h3 className="atl-hd"><i />{c.practice}</h3>
+      <h3 className="atl-hd">{c.practice}</h3>
       <p dir="auto" className="atl-p">{slash(practice.do[lang])}</p>
       <button type="button" className="atl-btn soft" data-atlas-key="act:practice" data-testid="atlas-open-practice"
         disabled={disabled} aria-describedby="atl-pin-hint" onClick={open}>

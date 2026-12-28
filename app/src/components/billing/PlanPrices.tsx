@@ -46,7 +46,7 @@ export function PlanPrices({ cadence, plans = ["plus"] }: { cadence: "monthly" |
           const price = nativePrices[plan]?.[cadence];
           if (!price) return null;
           return (
-            <p key={plan} className="text-xs font-semibold" style={{ color: "var(--arbor-ink)" }}>
+            <p key={plan} className="t-base font-semibold" style={{ color: "var(--arbor-ink)" }}>
               {cadence === "monthly"
                 ? t("set.plan.price.perMonth", { plan: t(PLAN_NAME_KEY[plan]), price: price.priceString })
                 : t("set.plan.price.perMonthAnnual", {
@@ -57,7 +57,7 @@ export function PlanPrices({ cadence, plans = ["plus"] }: { cadence: "monthly" |
             </p>
           );
         })}
-        <p className="text-[12px]" style={{ color: "var(--arbor-muted)" }}>{t("set.plan.cancelAnytime")}</p>
+        <p className="t-sm" style={{ color: "var(--arbor-muted)" }}>{t("set.plan.cancelAnytime")}</p>
       </div>
     );
   }
@@ -70,7 +70,7 @@ export function PlanPrices({ cadence, plans = ["plus"] }: { cadence: "monthly" |
         const perMonth = effectiveMonthly(plan, currency);
         if (monthly === null || annual === null || perMonth === null) return null;
         return (
-          <p key={plan} className="text-xs font-semibold" style={{ color: "var(--arbor-ink)" }}>
+          <p key={plan} className="t-base font-semibold" style={{ color: "var(--arbor-ink)" }}>
             {cadence === "monthly"
               ? t("set.plan.price.perMonth", { plan: t(PLAN_NAME_KEY[plan]), price: formatPrice(monthly, currency) })
               : t("set.plan.price.perMonthAnnual", {
@@ -81,7 +81,7 @@ export function PlanPrices({ cadence, plans = ["plus"] }: { cadence: "monthly" |
           </p>
         );
       })}
-      <p className="text-[12px]" style={{ color: "var(--arbor-muted)" }}>{t("set.plan.cancelAnytime")}</p>
+      <p className="t-sm" style={{ color: "var(--arbor-muted)" }}>{t("set.plan.cancelAnytime")}</p>
     </div>
   );
 }

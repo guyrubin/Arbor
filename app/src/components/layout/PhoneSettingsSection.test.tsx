@@ -179,6 +179,7 @@ describe("the calendar well", () => {
     expect(card).toContain(phoneSettingsCopy(lang).calendar.goes);
     for (const id of ["settings-phone-cal-plan", "settings-phone-cal-care", "settings-phone-cal-routines", "settings-phone-cal-names"]) expect(card).toContain(`data-testid="${id}"`);
     const css = readFileSync(new URL("./settingsV10.css", import.meta.url), "utf8");
-    expect(css).toMatch(/\.set-cal-card \.set-sub-row \{[^}]*min-height: 48px/);
+    // painted home, 28 Dec 2026: plain rows in the group's one white block; the 48 px floor stays.
+    expect(Number(/\.set-sub-row \{[^}]*min-block-size: (\d+)px/.exec(css)?.[1] ?? 0)).toBeGreaterThanOrEqual(48);
   });
 });

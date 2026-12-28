@@ -138,7 +138,7 @@ describe("LC-26 · the reader body sits on the type token", () => {
 describe("LC-33 · the saved shelf's empty state offers a way forward", () => {
   it("it hands the parent a CTA back into the library", () => {
     expect(LEARN).toContain('t("elev.learnCare.saved.browse", { name: firstName })');
-    expect(LEARN).toContain('onClick: () => { setFilter("all"); setQuery(""); }');
+    expect(LEARN).toContain('onCta={filter === "saved" ? () => { setFilter("all"); setQuery(""); }');
     expect(LEARN).not.toContain('filter === "saved" ? undefined :');
   });
 

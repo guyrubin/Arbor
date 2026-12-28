@@ -45,7 +45,6 @@ import { BEDTIME_TIMES, validBedtime } from "../../lib/library/readMode";
 import { translate, type UiLang } from "../../lib/i18n";
 import { fmtDay } from "../../lib/formatDate";
 import { DsRoot } from "../../design/primitives";
-import { settingsCopy } from "./settingsViewCopy";
 import "./settingsV10.css";
 
 /** Lightweight app settings — wired to real app state (app language, trust panels,
@@ -209,7 +208,6 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
           works with you and Kid Mode, then the subscription, your data and the
           account — and one column on a phone in the SAME order. */}
       <DsRoot composition={compact ? "phone" : "desk"} className="ds-settings">
-      <p className="set-lead">{settingsCopy(uiLang).lead}</p>
       <div className="set-cols">
       <div className="set-col">
         {/* B-SHELL-13: section 1 is how Arbor works with you — language, AI
@@ -218,16 +216,15 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
             account (pinned by settingsOrder.test.ts). */}
         <Section title={t("set.section.companion")} sub={t("set.section.companionSub")}>
         {/* App language */}
-        <Row icon={<Icon name="language" size={18} />} title={t("set.language.title")} sub={t("set.language.sub")}>
+        <Row icon={<Icon name="language" size={24} />} title={t("set.language.title")} sub={t("set.language.sub")}>
           <div className="flex flex-col items-end gap-2">
-            <div className="flex items-center gap-1 rounded-xl p-1" style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule)" }}>
+            <div className="set-seg">
               {([["en", "EN"], ["he", "עב"]] as const).map(([k, label]) => (
                 <button
                   key={k}
                   onClick={() => setDraftUiLang(k)}
                   aria-pressed={draftUiLang === k}
-                  className="min-h-[44px] min-w-[44px] px-3 rounded-lg text-xs font-bold transition"
-                  style={draftUiLang === k ? { background: "var(--arbor-clay)", color: T.onAccent } : { color: "var(--arbor-muted)" }}
+                  className="min-h-[44px] min-w-[44px] px-3"
                 >
                   {label}
                 </button>
@@ -238,16 +235,14 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
               <button
                 onClick={handleCancelLanguage}
                 disabled={!languageDirty}
-                className="text-xs font-bold rounded-xl px-3 min-h-11 disabled:opacity-40"
-                style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-muted)", border: "1px solid var(--arbor-rule)" }}
+                className="set-act min-h-11"
               >
                 {t("set.language.cancel")}
               </button>
               <button
                 onClick={handleSaveLanguage}
                 disabled={!languageDirty}
-                className="text-xs font-bold rounded-xl px-3 min-h-11 disabled:opacity-40"
-                style={{ background: "var(--arbor-clay)", color: T.onAccent }}
+                className="set-act set-fill min-h-11"
               >
                 {t("set.language.save")}
               </button>
@@ -257,7 +252,7 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
         </Row>
 
         {/* LANG-ADV-OVERRIDE: advanced — let the AI answer in a different language than the UI */}
-        <Row icon={<Icon name="language" size={18} />} title={t("set.aiLang.title")} sub={t("set.aiLang.sub")}>
+        <Row icon={<Icon name="language" size={24} />} title={t("set.aiLang.title")} sub={t("set.aiLang.sub")}>
           <div className="flex flex-col items-end gap-2">
             {/* R5: the switch measured 42x23. The TRACK stays 44x24 — that is
                 the right visual — and the button around it is the 44 px target
@@ -272,14 +267,13 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
               <span className={`absolute top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-white transition-all ${draftAiDifferent ? "end-[2px]" : "start-[2px]"}`} />
             </button>
             {draftAiDifferent && (
-              <div className="flex items-center gap-1 rounded-xl p-1" style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule)" }}>
+              <div className="set-seg">
                 {([["en", "EN"], ["he", "עב"]] as const).map(([k, label]) => (
                   <button
                     key={k}
                     onClick={() => setDraftAiLang(k)}
                     aria-pressed={draftAiLang === k}
-                    className="min-h-[44px] min-w-[44px] px-3 rounded-lg text-xs font-bold transition"
-                    style={draftAiLang === k ? { background: "var(--arbor-clay)", color: T.onAccent } : { color: "var(--arbor-muted)" }}
+                    className="min-h-[44px] min-w-[44px] px-3"
                   >
                     {label}
                   </button>
@@ -290,15 +284,15 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
         </Row>
 
         {/* B-PLAY-21: how Arbor talks with you — the same sheet as Ask and Family. */}
-        <Row icon={<Icon name="tune" size={18} />} title={t("coach.tone.title")} sub={toneLabel(selectedLens, t)}>
+        <Row icon={<Icon name="tune" size={24} />} title={t("coach.tone.title")} sub={toneLabel(selectedLens, t)}>
           <button
             onClick={() => setToneOpen(true)}
-            className="set-act min-h-11"
+            className="set-act set-go min-h-11"
             data-testid="settings-tone-row"
             aria-label={t("coach.tone.change")}
           >
             {/* V77 (N-Settings): the short "Change", as the board draws it; the full sentence stays the button's name. */}
-            {t("elev.coachcontract.notice.change")}<Icon name="chevron_right" size={16} className="rtl:-scale-x-100" />
+            {t("elev.coachcontract.notice.change")}<Icon name="chevron_right" size={20} className="rtl:-scale-x-100" />
           </button>
         </Row>
         <ToneSheet open={toneOpen} onClose={() => setToneOpen(false)} selectedLens={selectedLens} onSelect={setSelectedLens} t={t} />
@@ -308,15 +302,14 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
             byte-identical after the CR-01 retint. Restoring a second theme to
             ACCENT_THEMES brings this row back automatically. */}
         {ACCENT_THEMES.length > 1 && (
-        <Row icon={<Icon name="palette" size={18} />} title={t("set.theme.title")} sub={t("set.theme.sub")}>
-          <div className="flex items-center gap-1 rounded-xl p-1" style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule)" }}>
+        <Row icon={<Icon name="palette" size={24} />} title={t("set.theme.title")} sub={t("set.theme.sub")}>
+          <div className="set-seg">
             {(ACCENT_THEMES as readonly AccentTheme[]).map((theme) => (
               <button
                 key={theme}
                 onClick={() => handleThemeChange(theme)}
                 aria-pressed={accentTheme === theme}
-                className="px-3 min-h-11 rounded-lg text-xs font-bold transition"
-                style={accentTheme === theme ? { background: "var(--arbor-clay)", color: T.onAccent } : { color: "var(--arbor-muted)" }}
+                className="px-3 min-h-11"
               >
                 {t(`set.theme.${theme}`)}
               </button>
@@ -326,15 +319,15 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
         )}
 
         {/* AP-058: Smart Reminders — parent nudge preferences over existing JITAI */}
-        <Row icon={<Icon name="notifications" size={18} />} title={t("sr.title")} sub={reminderState}>
+        <Row icon={<Icon name="notifications" size={24} />} title={t("sr.title")} sub={reminderState}>
           <button
             onClick={() => { onClose(); setActiveTab("smart-reminders"); }}
-            className="set-act min-h-11"
+            className="set-act set-go min-h-11"
             data-testid="settings-open-smart-reminders"
           >
             {/* OBJ-SHELL-07: this row reused `set.data.open` — "Open profile" —
                 on the Gentle Reminders row. Its own key, its own sentence. */}
-            {t("elev.sr.open")}<Icon name="chevron_right" size={16} className="rtl:-scale-x-100" />
+            {t("elev.sr.open")}<Icon name="chevron_right" size={20} className="rtl:-scale-x-100" />
           </button>
         </Row>
 
@@ -343,13 +336,13 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
             beside Reminders, is its home; the rhythm line's "See the hours"
             link stays its other door when a PREP or CALM cue shows. Same open
             pattern, its own shipped keys (dw.title / dw.subtitle / dw.cta, EN + HE). */}
-        <Row icon={<Icon name="schedule" size={18} />} title={t("dw.title")} sub={t("dw.subtitle")}>
+        <Row icon={<Icon name="schedule" size={24} />} title={t("dw.title")} sub={t("dw.subtitle")}>
           <button
             onClick={() => { onClose(); setActiveTab("day-windows"); }}
-            className="set-act min-h-11"
+            className="set-act set-go min-h-11"
             data-testid="settings-open-day-windows"
           >
-            {t("dw.cta")}<Icon name="chevron_right" size={16} className="rtl:-scale-x-100" />
+            {t("dw.cta")}<Icon name="chevron_right" size={20} className="rtl:-scale-x-100" />
           </button>
         </Row>
 
@@ -357,16 +350,16 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
             parent has approved plus the ones awaiting their review; opens the
             memory ledger (Profile band 3 once lane-CAREPRO retires memory). */}
         <Row
-          icon={<Icon name="psychology" size={18} />}
+          icon={<Icon name="psychology" size={24} />}
           title={t("set.memory.title")}
           sub={memoryCount > 0 ? t(memoryCount === 1 ? "set.memory.sub.one" : "set.memory.sub.many", { n: memoryCount }) : t("set.memory.sub.none")}
         >
           <button
             onClick={() => { onClose(); setActiveTab("memory"); }}
-            className="set-act min-h-11"
+            className="set-act set-go min-h-11"
             data-testid="settings-open-memory"
           >
-            {t("set.memory.open")}<Icon name="chevron_right" size={16} className="rtl:-scale-x-100" />
+            {t("set.memory.open")}<Icon name="chevron_right" size={20} className="rtl:-scale-x-100" />
           </button>
         </Row>
 
@@ -378,7 +371,7 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
         <Section title={t("set.section.kidModePin")} sub={t("set.section.kidModePinSub")}>
         {/* V77 (N-Settings): the lock leads its section (Parental gate, then the looks and books). */}
         <div className="pt-1" data-testid="settings-pin-row">
-          <Row icon={<Icon name="lock" size={18} />} title={t("elev.gate.set.title")} sub={t("elev.gate.set.sub")}>
+          <Row icon={<Icon name="lock" size={24} />} title={t("elev.gate.set.title")} sub={t("elev.gate.set.sub")}>
             <span />
           </Row>
           <ParentalGatePanel />
@@ -390,16 +383,15 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
             challenge card can no longer mint the PIN). */}
         {kidLooks.length > 1 && childProfile && (
         <div data-testid="settings-kid-look">
-        <Row icon={<Icon name="palette" size={18} />} title={t("set.kidLook.title", { name: childProfile.name?.split(" ")[0] ?? "" })} sub={t("set.kidLook.sub")}>
-          <div role="radiogroup" aria-label={t("set.kidLook.title", { name: childProfile.name?.split(" ")[0] ?? "" })} className="flex items-center gap-1 rounded-xl p-1" style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule)" }}>
+        <Row icon={<Icon name="palette" size={24} />} title={t("set.kidLook.title", { name: childProfile.name?.split(" ")[0] ?? "" })} sub={t("set.kidLook.sub")}>
+          <div role="radiogroup" aria-label={t("set.kidLook.title", { name: childProfile.name?.split(" ")[0] ?? "" })} className="set-seg">
             {kidLooks.map((look) => (
               <button
                 key={look}
                 role="radio"
                 aria-checked={kidLook === look}
                 onClick={() => { if (kidLook !== look) void updateChild(childProfile.id, { kidTheme: look }); }}
-                className="px-3 min-h-11 rounded-lg text-xs font-bold transition"
-                style={kidLook === look ? { background: "var(--arbor-clay)", color: T.onAccent } : { color: "var(--arbor-muted)" }}
+                className="px-3 min-h-11"
               >
                 {t(`set.kidLook.${look}`)}
               </button>
@@ -412,13 +404,12 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
             bedtime read (night stage, slower voice, a Goodnight ending). */}
         {childProfile && (
         <div data-testid="settings-bedtime">
-        <Row icon={<Icon name="bedtime" size={18} />} title={t("set.bedtime.title", { name: childProfile.name?.split(" ")[0] ?? "" })} sub={t("set.bedtime.sub")}>
+        <Row icon={<Icon name="bedtime" size={24} />} title={t("set.bedtime.title", { name: childProfile.name?.split(" ")[0] ?? "" })} sub={t("set.bedtime.sub")}>
           <select
             aria-label={t("set.bedtime.title", { name: childProfile.name?.split(" ")[0] ?? "" })}
             value={validBedtime(childProfile.bedtimeFrom) ?? ""}
             onChange={(e) => { const next = validBedtime(e.target.value); if (next !== (validBedtime(childProfile.bedtimeFrom) ?? null)) void updateChild(childProfile.id, { bedtimeFrom: next ?? "" }); }}
-            className="min-h-11 rounded-lg px-2 text-xs font-bold"
-            style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule)", color: "var(--arbor-ink)" }}
+            className="set-select min-h-11"
           >
             <option value="">{t("set.bedtime.off")}</option>
             {BEDTIME_TIMES.map((time) => <option key={time} value={time}>{time}</option>)}
@@ -440,7 +431,6 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
         <div className="set-plan" data-testid="settings-plan-row">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl flex-shrink-0" style={{ background: T.paperElevated, color: "var(--arbor-clay-deep)" }}><Icon name="auto_awesome" size={18} /></span>
               <div className="min-w-0">
                 {entitlementLoading ? (
                   /* MOB-08: skeleton while the entitlement is unresolved — a Plus
@@ -459,13 +449,13 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
                   </p>
                 ) : (
                   <>
-                    <p className="font-bold flex items-center gap-2 flex-wrap" style={{ color: "var(--arbor-ink)" }}>
+                    <p className="set-plan-name">
                       {t("set.plan.your", { plan: planLabel })}
                       {/* 3.6 — the plan chip on the plan row itself (paid plans only). */}
                       {entitlement.plan === "plus" && <PlanBadge plan="plus" />}
                       {entitlement.plan === "family" && <PlanBadge plan="family" />}
                     </p>
-                    <p className="text-xs" style={{ color: "var(--arbor-muted)" }}>{planDesc}</p>
+                    <p className="set-note" style={{ color: "var(--arbor-muted)" }}>{planDesc}</p>
                   </>
                 )}
               </div>
@@ -475,7 +465,7 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
           {/* MOB-08: the server could not be asked — say so, and offer Retry
               instead of silently showing Free + upgrade CTAs. */}
           {!entitlementLoading && entitlementUnverified && (
-            <p className="text-xs mt-2 flex flex-wrap items-center gap-2" data-testid="plan-unverified" style={{ color: "var(--arbor-peach-ink)" }}>
+            <p className="set-note mt-2 flex flex-wrap items-center gap-2" data-testid="plan-unverified" style={{ color: "var(--arbor-peach-ink)" }}>
               <span>{t("elev.storeshell.plan.unverified")}</span>
               <button type="button" onClick={() => void retryEntitlement()} className="font-bold underline underline-offset-2 min-h-[44px]" style={{ color: "var(--arbor-clay-deep)" }}>
                 {t("elev.storeshell.plan.retry")}
@@ -487,14 +477,14 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
           {isPaid && !isBeta && (
             <>
               {statusLine && (
-                <p className="text-xs mt-2" style={{ color: entitlement.status === "grace_period" ? "var(--arbor-pink-ink)" : "var(--arbor-muted)" }}>
+                <p className="set-note mt-2" style={{ color: entitlement.status === "grace_period" ? "var(--arbor-pink-ink)" : "var(--arbor-muted)" }}>
                   {statusLine}
                 </p>
               )}
               {/* Named only for a store a parent manages elsewhere; a web
                   purchase is managed right here (never "Billed via stripe"). */}
               {(entitlement.provider === "app_store" || entitlement.provider === "play_store") && (
-                <p className="text-xs mt-1" style={{ color: "var(--arbor-muted)" }}>
+                <p className="set-note mt-1" style={{ color: "var(--arbor-muted)" }}>
                   {t("set.plan.viaStore", { provider: t(`set.plan.store.${entitlement.provider}`) })}
                 </p>
               )}
@@ -512,21 +502,22 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
               not been confirmed yet is the worst moment in the product to get
               wrong — and the usage counter under it is fallback data too. */}
           {isTrial && statusLine && (
-            <p className="text-xs mt-2" data-testid="plan-trial-ends" style={{ color: "var(--arbor-muted)" }}>{statusLine}</p>
+            <p className="set-note mt-2" data-testid="plan-trial-ends" style={{ color: "var(--arbor-muted)" }}>{statusLine}</p>
           )}
           {!isPaid && !entitlementUnverified && (
             <>
               {/* H12: the plans are in Settings whenever the parent wants them — the "What Arbor Plus adds" sheet. */}
               <button type="button" data-testid="plan-see-plus" onClick={() => openPaywall("plus_moment", "plus")}
-                className="mt-2 inline-flex items-center gap-1 min-h-11 text-xs font-bold underline-offset-2 hover:underline" style={{ color: "var(--arbor-clay)" }}>
+                className="set-link min-h-11 mt-2">
                 {t("elev.plusMoment.sheet.open")}
               </button>
               {coachLimit !== null && !isTrial && !trialEnded && typeof entitlement.usage.coachMessagesToday === "number" && (
-                <p className="text-xs mt-2" style={{ color: "var(--arbor-muted)" }}>
+                <p className="set-note mt-2" style={{ color: "var(--arbor-muted)" }}>
                   {t("set.plan.coachToday", { used: entitlement.usage.coachMessagesToday, limit: coachLimit })}
                 </p>
               )}
-              <div className="mt-3 space-y-3 text-xs leading-relaxed">
+              <details className="set-more"><summary>{t("elev.storeshell.pw.billingChoice")}</summary>
+              <div className="mt-3 space-y-3 leading-relaxed">
                 <div><p className="font-bold">{t("elev.plan.freeTitle")}</p>
                   <ul className="list-disc ps-4" style={{ color: "var(--arbor-muted)" }}>
                     {["free.1", "free.2", "free.3"].map(key => <li key={key}>{t(`elev.plan.${key}`)}</li>)}
@@ -537,13 +528,11 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
                     {["plus.1", "plus.2", "plus.3", "plus.4"].map(key => <li key={key}>{t(`elev.plan.${key}`)}</li>)}
                   </ul>
                 </div>
-                <p className="font-semibold">{t("elev.storeshell.pw.billingChoice")}</p>
               </div>
-              <div className="flex items-center gap-1 rounded-xl p-1 mt-3 w-fit" style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule)" }}>
+              <div className="set-seg mt-3 w-fit">
                 {/* H12: yearly first (and preselected, DEFAULT_CADENCE), then monthly. */}
                 {(["annual", "monthly"] as const).map((c) => (
-                  <button key={c} type="button" aria-pressed={cadence === c} disabled={busy} onClick={() => setCadence(c)} className="px-3 min-h-11 rounded-lg text-xs font-bold transition"
-                    style={cadence === c ? { background: "var(--arbor-clay)", color: T.onAccent } : { color: "var(--arbor-muted)" }}>
+                  <button key={c} type="button" aria-pressed={cadence === c} disabled={busy} onClick={() => setCadence(c)} className="px-3 min-h-11">
                     {t(c === "monthly" ? "set.plan.monthly" : "set.plan.annual")}
                   </button>
                 ))}
@@ -552,24 +541,25 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
               <div className="mt-2.5">
                 <PlanPrices cadence={cadence} plans={["plus"]} />
                 {offer.notice && (
-                  <p data-testid="offering-notice" className="text-xs mt-1" style={{ color: "var(--arbor-muted)" }}>{offer.notice}</p>
+                  <p data-testid="offering-notice" className="set-note mt-1" style={{ color: "var(--arbor-muted)" }}>{offer.notice}</p>
                 )}
               </div>
               {/* 3.6 — each upgrade row carries its plan badge, so what's paid is
                   labeled BEFORE any tap toward checkout. */}
               <div className="flex flex-wrap items-center gap-2 mt-2.5">
                 <span className="inline-flex items-center gap-1.5">
-                  <button onClick={() => void startCheckout("plus", cadence, "settings")} disabled={busy || offer.blocked} className="inline-flex items-center gap-1.5 text-xs font-bold rounded-xl px-3 min-h-11 disabled:opacity-50" style={{ background: "var(--arbor-clay)", color: T.onAccent }}>
+                  <button onClick={() => void startCheckout("plus", cadence, "settings")} disabled={busy || offer.blocked} className="set-act set-fill min-h-11">
                     {busy ? t("elev.storeshell.pw.opening") : t("elev.storeshell.pw.continuePayment")}
                   </button>
                   <PlanBadge plan="plus" />
                 </span>
               </div>
-              {checkoutError && <p role="alert" className="text-xs mt-2">{t(checkoutError)}</p>}
-              <p className="text-xs mt-2" style={{ color: "var(--arbor-muted)" }}>{t("elev.storeshell.pw.disclosure", {
+              {checkoutError && <p role="alert" className="set-note mt-2">{t(checkoutError)}</p>}
+              <p className="set-note mt-2" style={{ color: "var(--arbor-muted)" }}>{t("elev.storeshell.pw.disclosure", {
                 period: t(cadence === "monthly" ? "elev.storeshell.pw.period.month" : "elev.storeshell.pw.period.year"),
                 store: t(`elev.storeshell.store.${isNative ? nativePlatform : "web"}`),
               })}</p>
+              </details>
             </>
           )}
 
@@ -578,7 +568,7 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
           {/* B-STATUS-01: a purchase or restore made here answers in this row. */}
           <ReceiptNoteLine note={planReceipt} testId="plan-receipt" size="sm" className="mt-2" />
           {isNative && (
-            <button onClick={() => void restorePurchases()} disabled={busy} className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-bold rounded-xl px-3 min-h-11 disabled:opacity-50" style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule)" }}>
+            <button onClick={() => void restorePurchases()} disabled={busy} className="set-act mt-2.5 min-h-11">
               {t("set.plan.restore")}
             </button>
           )}
@@ -593,7 +583,7 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
           {/* The month was added: the plan reloads (and the field leaves with
               the free plan), so the answer is held here, not in the field. */}
           {codeGranted && (
-            <p role="status" className="text-xs mt-3" style={{ color: "var(--arbor-ink)" }} data-testid="offer-code-granted">
+            <p role="status" className="set-note mt-3" style={{ color: "var(--arbor-ink)" }} data-testid="offer-code-granted">
               {t("set.referral.code.granted")}
             </p>
           )}
@@ -611,20 +601,20 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
             open #/profile, not the controls. B-CAREPRO-24: the anchor the
             "Export or delete" links scroll to. */}
         <div data-testid="settings-data-row">
-        <Row icon={<Icon name="verified_user" size={18} />} title={t("elev.yourData.row.title")} sub={t("elev.yourData.row.sub")}>
+        <Row icon={<Icon name="verified_user" size={24} />} title={t("elev.yourData.row.title")} sub={t("elev.yourData.row.sub")}>
           <button onClick={() => setDataOpen(true)} data-testid="settings-open-your-data" aria-haspopup="dialog" className="set-act min-h-11">
             {t("elev.yourData.row.open")}
           </button>
         </Row>
         </div>
         {/* AP-060: The Science — source-transparency page (static editorial, no child data) */}
-        <Row icon={<Icon name="science" size={18} />} title={t("sci.settings.title")} sub={t("sci.settings.sub")}>
+        <Row icon={<Icon name="science" size={24} />} title={t("sci.settings.title")} sub={t("sci.settings.sub")}>
           <button
             onClick={() => { onClose(); setActiveTab("science"); }}
-            className="set-act min-h-11"
+            className="set-act set-go min-h-11"
             data-testid="settings-open-science"
           >
-            {t("sci.settings.open")}<Icon name="chevron_right" size={16} className="rtl:-scale-x-100" />
+            {t("sci.settings.open")}<Icon name="chevron_right" size={20} className="rtl:-scale-x-100" />
           </button>
         </Row>
 
@@ -638,7 +628,7 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
             support@arbor.family; which is canonical is an owner decision).
             B-INF-05: the build is the
             7-char commit SHA stamped by vite (`lib/buildVersion.ts`), "dev" locally. */}
-        <Row icon={<Icon name="info" size={18} />} title={t("elev.accountSettings.about.title")} sub={t("elev.accountSettings.about.sub", { version: APP_BUILD })}>
+        <Row icon={<Icon name="info" size={24} />} title={t("elev.accountSettings.about.title")} sub={t("elev.accountSettings.about.sub", { version: APP_BUILD })}>
           <a
             href="mailto:hello@arbor.app"
             data-testid="settings-support-link"
@@ -654,14 +644,14 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
         {entitlement.isAdmin && (
           <Section title={t("set.section.admin")} sub={t("set.section.adminSub")}>
             {/* ADM-1: founder-only single-pane dashboard (users, paying, token spend) */}
-            <Row icon={<Icon name="bar_chart" size={18} />} title={t("set.admin.founder.title")} sub={t("set.admin.founder.sub")}>
-              <button onClick={() => setAdminOpen(true)} className="text-xs font-bold rounded-xl px-3 min-h-11" style={{ background: "var(--arbor-clay)", color: T.onAccent }}>
+            <Row icon={<Icon name="bar_chart" size={24} />} title={t("set.admin.founder.title")} sub={t("set.admin.founder.sub")}>
+              <button onClick={() => setAdminOpen(true)} className="set-act set-fill min-h-11">
                 {t("set.admin.open")}
               </button>
             </Row>
             {/* P0-5: attribution + UTM funnel dashboard (operator-only) */}
-            <Row icon={<Icon name="bar_chart" size={18} />} title={t("set.admin.attribution.title")} sub={t("set.admin.attribution.sub")}>
-              <button onClick={() => { onClose(); setActiveTab("attribution"); }} className="text-xs font-bold rounded-xl px-3 min-h-11" style={{ background: "var(--arbor-clay)", color: T.onAccent }}>
+            <Row icon={<Icon name="bar_chart" size={24} />} title={t("set.admin.attribution.title")} sub={t("set.admin.attribution.sub")}>
+              <button onClick={() => { onClose(); setActiveTab("attribution"); }} className="set-act set-fill min-h-11">
                 {t("set.admin.open")}
               </button>
             </Row>
@@ -681,8 +671,8 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
           <Section title={t("elev.accountSettings.title")} sub={t("elev.accountSettings.sub")}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-sm font-bold truncate" style={{ color: "var(--arbor-ink)" }}>{user.displayName || t("set.signedIn")}</p>
-                {user.email && <p className="text-xs truncate" style={{ color: "var(--arbor-muted)" }}>{user.email}</p>}
+                <p className="set-row-title truncate">{user.displayName || t("set.signedIn")}</p>
+                {user.email && <p className="set-row-sub truncate">{user.email}</p>}
               </div>
               <button onClick={() => void signOut()} className="set-act min-h-[44px]">
                 <Icon name="logout" size={16} /> {t("set.signOut")}
@@ -733,7 +723,7 @@ function Section({ title, sub, children }: { title: string; sub: string; childre
 function Row({ icon, title, sub, children }: { icon: React.ReactNode; title: string; sub: string; children: React.ReactNode }) {
   return (
     <div className="set-row">
-      <span className="gi set-gi" aria-hidden="true">{icon}</span>
+      <span className="set-gi" aria-hidden="true">{icon}</span>
       <div className="set-row-text">
         <p className="set-row-title">{title}</p>
         <p className="set-row-sub">{sub}</p>

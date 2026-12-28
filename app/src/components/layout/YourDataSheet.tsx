@@ -227,14 +227,14 @@ export default function YourDataSheet({ open, onClose, onDeleteAccount }: {
     <Modal open={open} onClose={closeAll} title={title}>
       {receipt && view ? (
         <div className="space-y-4" data-testid="delete-receipt" data-receipt-state={view.finished ? "complete" : "unfinished"} aria-live="polite">
-          <p className="text-sm leading-relaxed" style={{ color: "var(--arbor-ink)" }}>
+          <p className="dlg-text" style={{ color: "var(--arbor-ink)" }}>
             {view.finished
               ? (deletedName
                 ? t("sec.sharing.receipt.body", { name: deletedName, date: fmtDay(receipt.erasedAt, uiLang) })
                 : t("elev.learnCare.receipt.bodyNoName", { date: fmtDay(receipt.erasedAt, uiLang) }))
               : t(deletedName ? "elev.learnCare.receipt.unfinishedBody" : "elev.learnCare.receipt.unfinishedBodyNoName", { name: deletedName })}
           </p>
-          <div className="rounded-2xl p-4 space-y-2" style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule)" }}>
+          <div className="dlg-well space-y-2">
             {/* B-BOOK-20: the child's saved records and Storage files are part of the
                 proof; LC-18: so is the device the parent is holding. A row the
                 erase could not reach says so instead of a silent 0. A row that
@@ -251,16 +251,16 @@ export default function YourDataSheet({ open, onClose, onDeleteAccount }: {
               return <ReceiptRow key={row} label={t(RECEIPT_LABEL[row])} note={note} value={view.rows[row] === "not-reached" ? t("elev.learnCare.receipt.notReached") : view.rows[row]} />;
             })}
           </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+          <div className="dlg-acts">
             {!view.finished && (
-              <button type="button" data-testid="delete-receipt-retry" onClick={() => void retryDelete()} disabled={erasing} className="w-full sm:w-auto rounded-xl px-4 min-h-11 text-sm font-bold disabled:opacity-60" style={{ background: "var(--arbor-green-ink)", color: "var(--arbor-paper-elevated)" }}>
+              <button type="button" data-testid="delete-receipt-retry" onClick={() => void retryDelete()} disabled={erasing} className="dlg-btn dlg-pri min-h-11">
                 {erasing ? t("sec.sharing.delete.working") : t("elev.learnCare.receipt.retry")}
               </button>
             )}
-            <button type="button" data-testid="delete-receipt-save" onClick={saveReceipt} className="w-full sm:w-auto rounded-xl px-4 min-h-11 text-sm font-bold" style={{ border: "1px solid var(--arbor-rule-strong)", color: "var(--arbor-ink)" }}>
+            <button type="button" data-testid="delete-receipt-save" onClick={saveReceipt} className="dlg-btn min-h-11">
               {t("elev.learnCare.receipt.save")}
             </button>
-            <button onClick={closeAll} disabled={erasing} data-testid="delete-receipt-close" className="w-full sm:w-auto rounded-xl px-4 min-h-11 text-sm font-bold" style={view.finished ? { background: "var(--arbor-green-ink)", color: "var(--arbor-paper-elevated)" } : { border: "1px solid var(--arbor-rule-strong)", color: "var(--arbor-ink)" }}>
+            <button onClick={closeAll} disabled={erasing} data-testid="delete-receipt-close" className={`dlg-btn min-h-11${view.finished ? " dlg-pri" : ""}`}>
               {/* Unfinished: "Close", never "Done" beside "Try again to finish it". */}
               {t(view.finished ? "sec.sharing.receipt.done" : "elev.learnCare.receipt.close")}
             </button>
@@ -268,9 +268,9 @@ export default function YourDataSheet({ open, onClose, onDeleteAccount }: {
         </div>
       ) : deleting ? (
         <div className="space-y-4">
-          <p className="text-sm leading-relaxed" style={{ color: "var(--arbor-ink)" }}>{t("sec.sharing.delete.body", { name: first })}</p>
+          <p className="dlg-text" style={{ color: "var(--arbor-ink)" }}>{t("sec.sharing.delete.body", { name: first })}</p>
           <div className="space-y-1.5">
-            <label htmlFor="your-data-delete-confirm" className="block text-xs font-bold" style={{ color: "var(--arbor-muted)" }}>
+            <label htmlFor="your-data-delete-confirm" className="block t-sm font-semibold" style={{ color: "var(--arbor-muted)" }}>
               {t("sec.sharing.delete.typeToConfirm", { name: first })}
             </label>
             <input
@@ -280,23 +280,21 @@ export default function YourDataSheet({ open, onClose, onDeleteAccount }: {
               value={confirmName}
               onChange={(e) => setConfirmName(e.target.value)}
               autoComplete="off"
-              className="w-full min-h-11 rounded-xl px-3 py-2.5 text-sm"
-              style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule-strong)", color: "var(--arbor-ink)" }}
+              className="dlg-input min-h-11"
             />
           </div>
           {deleteFailed && (
-            <p role="alert" className="text-xs font-bold" style={{ color: "var(--arbor-pink-ink)" }}>{t("sec.sharing.delete.error")}</p>
+            <p role="alert" className="t-sm font-semibold" style={{ color: "var(--arbor-pink-ink)" }}>{t("sec.sharing.delete.error")}</p>
           )}
-          <div className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
-            <button onClick={() => { if (!erasing) { setDeleting(false); setConfirmName(""); } }} disabled={erasing} className="inline-flex items-center justify-center rounded-xl px-4 min-h-11 text-sm font-bold disabled:opacity-50" style={{ border: "1px solid var(--arbor-rule)", color: "var(--arbor-ink)" }}>
+          <div className="dlg-acts">
+            <button onClick={() => { if (!erasing) { setDeleting(false); setConfirmName(""); } }} disabled={erasing} className="dlg-btn min-h-11">
               {t("sec.sharing.delete.cancel")}
             </button>
             <button
               onClick={confirmDelete}
               disabled={!nameMatches || erasing}
               data-testid="delete-confirm-btn"
-              className="inline-flex items-center justify-center gap-2 rounded-xl px-4 min-h-11 text-sm font-bold disabled:opacity-40"
-              style={{ background: "var(--arbor-pink-soft)", color: "var(--arbor-pink-ink)" }}
+              className="dlg-btn dlg-danger min-h-11"
             >
               {erasing
                 ? <><Icon name="progress_activity" size={16} className="animate-spin" /> {t("sec.sharing.delete.working")}</>
@@ -317,28 +315,26 @@ export default function YourDataSheet({ open, onClose, onDeleteAccount }: {
               disabled={erasing || exporting}
               data-testid="finish-erase-btn"
               data-pending-erase=""
-              className="w-full inline-flex items-center gap-2 text-sm font-bold rounded-xl px-4 min-h-11 disabled:opacity-60"
-              style={{ background: "var(--arbor-green-ink)", color: "var(--arbor-paper-elevated)" }}
+              className="dlg-btn dlg-pri min-h-11"
             >
               <Icon name="pending" size={18} /> {t("elev.learnCare.receipt.finish")}
             </button>
           ))}
-          <p className="text-sm leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{t("elev.yourData.sub", { name: first })}</p>
+          <p className="dlg-text" style={{ color: "var(--arbor-muted)" }}>{t("elev.yourData.sub", { name: first })}</p>
           <button
             ref={exportButtonRef}
             onClick={exportData}
             disabled={exporting}
             data-testid="your-data-export"
-            className="w-full inline-flex items-center gap-2 text-sm font-bold rounded-xl px-4 min-h-11 disabled:opacity-60"
-            style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule)" }}
+            className={`dlg-btn min-h-11${pendingErases.length ? "" : " dlg-pri"}`}
           >
             <Icon name={exporting ? "progress_activity" : "download"} size={18} className={exporting ? "animate-spin" : undefined} /> {t("elev.yourData.export", { name: first })}
           </button>
-          <p className="text-xs leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{t("elev.yourData.exportLimits")}</p>
-          {exportResult && <p role="status" data-testid="your-data-export-receipt" className="text-sm leading-relaxed" style={{ color: "var(--arbor-ink)" }}>
+          <p className="dlg-note" style={{ color: "var(--arbor-muted)" }}>{t("elev.yourData.exportLimits")}</p>
+          {exportResult && <p role="status" data-testid="your-data-export-receipt" className="dlg-text" style={{ color: "var(--arbor-ink)" }}>
             {t(exportResult === "complete" ? "elev.yourData.exportComplete" : "elev.yourData.exportPartial")}
           </p>}
-          {exportResult === "incomplete" && exportGaps.length > 0 && <div data-testid="your-data-export-gaps" className="text-sm leading-relaxed" style={{ color: "var(--arbor-ink)" }}>
+          {exportResult === "incomplete" && exportGaps.length > 0 && <div data-testid="your-data-export-gaps" className="dlg-text" style={{ color: "var(--arbor-ink)" }}>
             <p className="font-bold">{t("elev.yourData.gap.title")}</p>
             <ul className="list-disc ps-5">
               {exportGaps.map((line, i) => <li key={i}>{line}</li>)}
@@ -348,8 +344,7 @@ export default function YourDataSheet({ open, onClose, onDeleteAccount }: {
             onClick={() => setDeleting(true)}
             disabled={exporting}
             data-testid="delete-child-btn"
-            className="w-full inline-flex items-center gap-2 text-sm font-bold rounded-xl px-4 min-h-11"
-            style={{ background: "var(--arbor-pink-soft)", color: "var(--arbor-pink-ink)" }}
+            className="dlg-btn dlg-danger min-h-11"
           >
             <Icon name="delete" size={18} /> {t("sec.sharing.delete.btn")}
           </button>
@@ -360,8 +355,7 @@ export default function YourDataSheet({ open, onClose, onDeleteAccount }: {
               onClick={() => { onClose(); onDeleteAccount(); }}
               aria-haspopup="dialog"
               data-testid="your-data-delete-account"
-              className="w-full inline-flex items-center gap-2 text-sm font-semibold rounded-xl px-4 min-h-11"
-              style={{ color: "var(--arbor-muted)", border: "1px solid var(--arbor-rule)" }}
+              className="dlg-btn dlg-quiet min-h-11"
             >
               <Icon name="person_remove" size={18} /> {t("set.acctDel.open")}
             </button>
@@ -386,10 +380,10 @@ const RECEIPT_LABEL: Record<ReceiptRowId, string> = {
 
 function ReceiptRow({ label, value, note }: { label: string; value: number | string; note?: string }) {
   return (
-    <div className="flex items-center justify-between gap-3 text-sm">
+    <div className="flex items-center justify-between gap-3 t-base">
       <span className="min-w-0" style={{ color: "var(--arbor-muted)" }}>
         {label}
-        {note && <span className="block text-xs" data-receipt-places="">{note}</span>}
+        {note && <span className="block t-sm" data-receipt-places="">{note}</span>}
       </span>
       <span className="shrink-0 whitespace-nowrap font-bold" style={{ color: "var(--arbor-ink)" }}>{value}</span>
     </div>

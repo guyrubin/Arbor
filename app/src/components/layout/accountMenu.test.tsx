@@ -70,7 +70,7 @@ describe("H07 · the scope chip's menu: the children, then its rows, in order", 
       expect(rows.map((r) => r.id)).toEqual([...ACCOUNT_MENU_ROWS]);
       for (const r of rows) expect(r.text, r.id).toContain(translate(lang, LABEL[r.id], { name: "Leni" }));
       expect(rows.find((r) => r.id === "edit")!.text).toContain("Leni");
-      for (const m of markup.matchAll(/<button\b([^>]*)>/g)) expect(m[1]).toContain("min-height:44px");
+      for (const m of markup.matchAll(/<button\b([^>]*)>/g)) expect(Number(/min-height:(\d+)px/.exec(m[1])?.[1] ?? 0)).toBeGreaterThanOrEqual(44); // painted home, 28 Dec 2026: rows grew to 56 px
       if (lang === "he") for (const r of rows) expect(r.text.replace(/Leni|[a-z_]+/g, ""), r.id).toMatch(/\p{Script=Hebrew}/u);
     });
   }

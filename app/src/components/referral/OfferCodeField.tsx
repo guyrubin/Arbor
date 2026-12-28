@@ -180,10 +180,10 @@ export default function OfferCodeField({ onGranted }: { onGranted?: () => void }
   const good = outcome === "granted" || outcome === "held" || outcome === "linkSaved";
   return (
     <form onSubmit={(e) => void submit(e)} className="mt-3 pt-3" style={{ borderTop: "1px solid var(--arbor-rule)" }} data-testid="offer-code-field">
-      <label htmlFor="offer-code-input" className="block text-xs font-bold" style={{ color: "var(--arbor-ink)" }}>
+      <label htmlFor="offer-code-input" className="block t-base font-semibold" style={{ color: "var(--arbor-ink)" }}>
         {t("set.referral.code.label")}
       </label>
-      <p className="text-xs mt-0.5" style={{ color: "var(--arbor-muted)" }}>{t("set.referral.code.sub")}</p>
+      <p className="t-sm mt-0.5" style={{ color: "var(--arbor-muted)" }}>{t("set.referral.code.sub")}</p>
       <div className="flex flex-wrap items-center gap-2 mt-2">
         <input
           id="offer-code-input"
@@ -197,15 +197,13 @@ export default function OfferCodeField({ onGranted }: { onGranted?: () => void }
           spellCheck={false}
           maxLength={24}
           disabled={busy || outcome === "granted"}
-          className="flex-1 min-w-0 rounded-xl px-3 min-h-11 text-sm font-mono"
-          style={{ background: "var(--arbor-paper)", color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule)" }}
+          className="dlg-input flex-1 min-w-0 min-h-11"
           data-testid="offer-code-input"
         />
         <button
           type="submit"
           disabled={busy || outcome === "granted" || !code.trim()}
-          className="text-xs font-bold rounded-xl px-3 min-h-11 disabled:opacity-50"
-          style={{ background: "var(--arbor-clay-dim)", color: "var(--arbor-clay-deep)" }}
+          className="set-act min-h-11"
           data-testid="offer-code-apply"
         >
           {busy ? t("set.referral.code.applying") : t("set.referral.code.apply")}
@@ -215,7 +213,7 @@ export default function OfferCodeField({ onGranted }: { onGranted?: () => void }
         <p
           ref={outcomeRef}
           role={good ? "status" : "alert"}
-          className="text-xs mt-2"
+          className="t-sm mt-2"
           style={{ color: good ? "var(--arbor-ink)" : "var(--arbor-peach-ink)" }}
           data-testid="offer-code-outcome"
           data-outcome={outcome}

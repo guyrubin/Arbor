@@ -1759,15 +1759,20 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
   answerViewRef.current = answerView;
   useEffect(() => {
     if (!answerView || settledAt === null) return;
-    const frame = requestAnimationFrame(() => {
+    let settle: ReturnType<typeof setTimeout> | undefined, left: number | null = null;
+    const bring = () => {
       if (!answerViewRef.current) return;
       // Only the transcript scrolls (scrollIntoView would also move the shell's own boxes).
       const turns = document.querySelectorAll<HTMLElement>('.companion-workspace.is-answer-view [data-companion-message="user"]');
       const turn = turns[turns.length - 1];
       const port = turn?.closest<HTMLElement>("[data-companion-scroll]");
-      if (turn && port) port.scrollTop += turn.getBoundingClientRect().top - port.getBoundingClientRect().top - 8;
-    });
-    return () => cancelAnimationFrame(frame);
+      if (!turn || !port || (left !== null && Math.abs(port.scrollTop - left) > 2)) return; // the parent scrolled: leave it
+      port.scrollTop += turn.getBoundingClientRect().top - port.getBoundingClientRect().top - 8;
+      left = port.scrollTop;
+    };
+    // Once now, once when the view's bars have taken their places.
+    const frame = requestAnimationFrame(() => { bring(); settle = setTimeout(bring, 350); });
+    return () => { cancelAnimationFrame(frame); clearTimeout(settle); };
   }, [answerView, settledAt]);
   const talkWeek = weeklyOn && latestSettledAnswer >= 0
     ? (() => {

@@ -12,7 +12,7 @@ import { TOPIC_COLORS, TOPIC_COLOR_VAR, topicOf, type PageTopic, type TopicColor
 import { ReceiptNoteLine, undoThen, useReceiptNote, type ShownReceiptNote } from "../ui/Receipt";
 import Icon from "../ui/Icon";
 import { EMPTY_ART } from "../../lib/parentArt";
-import { AreaForm } from "./AreaForm";
+import { CoverArt } from "./CoverArt";
 import { SpeakButton } from "../ui/SpeakButton";
 import type { InsightRecord, PlaybookJourney, PlaybookReflection } from "../../types";
 import { FOR_YOU_WEEK_COPY, type ForYouWeekCopy } from "./forYouWeekCopy";
@@ -101,17 +101,32 @@ export default function YourPlaybook() {
     setAddText("");
   };
 
+  const addMoment = (
+    <div className="fyb-add">
+      <b>{c.bookAdd}</b>
+      <span className="fyw-small">{c.bookAddSub}</span>
+      <label className="sr-only" htmlFor="fyb-add-input">{c.bookAddLabel}</label>
+      <div className="fyb-ask">
+        <input id="fyb-add-input" className="fyb-input" dir="auto" value={addText} placeholder={c.bookAddLabel} onChange={(e) => setAddText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") ask(); }} />
+        <button type="button" className={rows.length === 0 ? "fyw-btn pri" : "fyw-btn"} disabled={!addText.trim()} onClick={ask}>{c.bookAddGo}</button>
+      </div>
+    </div>
+  );
+
   return (
     <section ref={root} id="fy-playbook" className="fy-playbook" data-testid="your-playbook" aria-labelledby="fy-playbook-title" dir={lang === "he" ? "rtl" : "ltr"}>
       <h2 className="sr-only" id="fy-playbook-title">{t("answer.playbook.title")}</h2>
       {receiptAt === "list" && <ReceiptNoteLine note={receipt.note} testId="playbook-receipt" size="sm" />}
       <div className={`fyb${rows.length === 0 ? " is-empty" : ""}`}>
         <div className="fyb-list">
-          <p className="fyw-p">{c.bookLede}</p>
+          {rows.length > 0 && <p className="fyw-p">{c.bookLede}</p>}
           {rows.length === 0 ? (
             <div className="fyb-first">
-              <AreaForm art={EMPTY_ART.journal} width={168} ratio={0.62} zoom={1} />
-              <p className="fy-playbook__empty" data-testid="your-playbook-empty">{t("answer.playbook.empty")}</p>
+              <CoverArt art={EMPTY_ART.journal} />
+              <div className="fyw-col">
+                <p className="fy-playbook__empty" data-testid="your-playbook-empty">{t("answer.playbook.empty")}</p>
+                {addMoment}
+              </div>
             </div>
           ) : (
             <ul className="fyb-sits">
@@ -133,15 +148,7 @@ export default function YourPlaybook() {
               })}
             </ul>
           )}
-          <div className="fyb-add">
-            <b>{c.bookAdd}</b>
-            <span className="fyw-small">{c.bookAddSub}</span>
-            <label className="sr-only" htmlFor="fyb-add-input">{c.bookAddLabel}</label>
-            <div className="fyw-row">
-              <input id="fyb-add-input" className="fyb-input" dir="auto" value={addText} placeholder={c.bookAddLabel} onChange={(e) => setAddText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") ask(); }} />
-              <button type="button" className="fyw-btn" disabled={!addText.trim()} onClick={ask}>{c.bookAddGo}</button>
-            </div>
-          </div>
+          {rows.length > 0 && addMoment}
         </div>
         {current && (
           <SituationPage key={current.id} row={current} topic={topicOf(current, lang, rows)} c={c} lang={lang} name={name} t={t}
@@ -199,7 +206,7 @@ function SituationPage({ row, topic, c, lang, name, t, receipt, receiptAt, onWri
   return (
     <article className="fyb-page" aria-labelledby={`fyb-t-${row.id}`} data-testid="playbook-page" data-stage={stage} data-color={topic.color}
       style={{ "--fyb-c": TOPIC_COLOR_VAR[topic.color] } as React.CSSProperties}>
-      <div className="fyw-row fyb-head">
+      <div className="fyb-head">
         <h2 className="fyb-title" id={`fyb-t-${row.id}`} dir="auto" data-testid="playbook-topic">{topic.name}</h2>
         <span className="fyw-small">{c.since(day(row.createdAt))}</span>
         <button type="button" className="fy-playbook__btn fyb-rename" data-testid="playbook-rename" aria-label={c.topicRename} aria-expanded={naming} onClick={() => setNaming((v) => !v)}><Icon name="edit" size={16} /><span className="lbl">{c.topicRename}</span></button>
@@ -223,20 +230,20 @@ function SituationPage({ row, topic, c, lang, name, t, receipt, receiptAt, onWri
           );
         })}
       </ol>
-      <div className="fyb-two fyb-rw">
+      <div className="fyb-rw on-night">
         <section className="fyb-reading" aria-label={c.readingKicker}>
-          <span className="fyw-ai on-dark">{c.readingKicker}</span>
+          <span className="fyw-ai">{c.readingKicker}</span>
           <p dir="auto">{reading}</p>
           <div className="fyw-row">
-            {correction && <span className="fyw-small on-dark">{c.readCorrected}</span>}
-            <button type="button" className="fyw-q on-dark" aria-expanded={correction ? undefined : corOpen}
+            {correction && <span className="fyw-small">{c.readCorrected}</span>}
+            <button type="button" className="fyw-q" aria-expanded={correction ? undefined : corOpen}
               onClick={() => (correction ? onWrite(undoCorrection(j), c.receipt.uncorrected, "reading") : setCorOpen((v) => !v))}>
               {correction ? c.readingUndo : c.readNotRight}
             </button>
           </div>
           {corOpen && !correction && (
             <div className="fyw-row" role="group" aria-label={c.readWhatsOff}>
-              {CORRECTIONS.map((k) => <button key={k} type="button" className="fyw-q on-dark" onClick={() => { setCorOpen(false); onWrite(correct(j, k, now()), c.receipt.corrected, "reading"); }}>{c.readOpts[k]}</button>)}
+              {CORRECTIONS.map((k) => <button key={k} type="button" className="fyw-q" onClick={() => { setCorOpen(false); onWrite(correct(j, k, now()), c.receipt.corrected, "reading"); }}>{c.readOpts[k]}</button>)}
             </div>
           )}
         </section>
@@ -250,21 +257,6 @@ function SituationPage({ row, topic, c, lang, name, t, receipt, receiptAt, onWri
       </div>
       {/* A correction's receipt, directly under Arbor's reading (kept off the dark panel). */}
       {receiptLine("reading")}
-      <div className="fyb-two">
-        <section className="fyb-tools" aria-label={c.toolsKicker}>
-          <span className="fyw-hd"><i aria-hidden="true" />{c.toolsKicker}</span>
-          {/* polish 2 Dec (AB-ForYou-D): each tool is a row with its kind, where it stands and its own action. */}
-          <ul className="fyb-toolrows" data-testid="playbook-tools">
-            {(row.lines ?? []).map((line, i) => (
-              <ToolRow key={i} kind={line.field} label={t(FIELD_KEY[line.field] ?? "answer.h.try")} text={line.text} c={c} lang={lang}
-                where={active && active.text === line.text ? c.toolTrying(fmtDayV10(active.endsOn, lang)) : c.toolSaved(day(row.createdAt))} />
-            ))}
-            {j.kept.map((k, i) => (
-              <ToolRow key={`k${i}`} kind="kept" label={c.toolKept.split(" · ")[0]} text={k.text} c={c} lang={lang} where={c.toolKeptOn(day(k.at))} />
-            ))}
-          </ul>
-          <span className="fyw-small">{c.toolsNote}</span>
-        </section>
         <section className="fyb-journey" aria-label={c.steps.join(", ")} data-testid="playbook-journey">
           {stage === "choose" && sugg[0] && (
             <div className="fyw-col fyb-panel">
@@ -326,7 +318,7 @@ function SituationPage({ row, topic, c, lang, name, t, receipt, receiptAt, onWri
             </div>
           )}
           <div className="fyw-col fyb-aside">
-            <span className="fyw-hd"><i aria-hidden="true" />{c.asideTitle}</span>
+            <h3 className="fyw-hd">{c.asideTitle}</h3>
             {j.aside.length === 0 ? <span className="fyw-small">{c.asideEmpty}</span> : j.aside.map((a) => (
               <div key={a.text} className="fyw-row">
                 <span dir="auto"><b>{a.text}</b> · {c.asideLine(day(a.at), a.why ? word(a.why) : "")}</span>
@@ -336,7 +328,20 @@ function SituationPage({ row, topic, c, lang, name, t, receipt, receiptAt, onWri
           </div>
           {approaches(row).length === 0 && <span className="fyw-small">{c.emptyD}</span>}
         </section>
-      </div>
+        <section className="fyb-tools" aria-label={c.toolsKicker}>
+          <h3 className="fyw-hd">{c.toolsKicker}</h3>
+          {/* polish 2 Dec (AB-ForYou-D): each tool is a row with its kind, where it stands and its own action. */}
+          <ul className="fyb-toolrows" data-testid="playbook-tools">
+            {(row.lines ?? []).map((line, i) => (
+              <ToolRow key={i} kind={line.field} label={t(FIELD_KEY[line.field] ?? "answer.h.try")} text={line.text} c={c} lang={lang}
+                where={active && active.text === line.text ? c.toolTrying(fmtDayV10(active.endsOn, lang)) : c.toolSaved(day(row.createdAt))} />
+            ))}
+            {j.kept.map((k, i) => (
+              <ToolRow key={`k${i}`} kind="kept" label={c.toolKept.split(" · ")[0]} text={k.text} c={c} lang={lang} where={c.toolKeptOn(day(k.at))} />
+            ))}
+          </ul>
+          <span className="fyw-small">{c.toolsNote}</span>
+        </section>
     </article>
   );
 }

@@ -2,6 +2,7 @@ import React, { useId, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { Icon } from "./Icon";
+import "./dialog.css";
 import { useLanguage } from "../../context/LanguageContext";
 
 import { useDialog } from "../../hooks/useDialog";
@@ -101,12 +102,11 @@ export function Sheet({
             aria-modal="true"
             aria-labelledby={title ? titleId : undefined}
             tabIndex={-1}
-            className="w-full rounded-t-3xl px-4 pt-4 max-h-[88vh] overflow-y-auto bg-white"
+            className="dialog-sheet w-full rounded-t-3xl max-h-[88vh] overflow-y-auto"
             style={{
               // The home indicator eats the last ~34 px of an iPhone screen;
               // a plain pb- put the final control underneath it.
               paddingBottom: "calc(env(safe-area-inset-bottom) + 1.5rem)",
-              boxShadow: "0 -8px 32px color-mix(in srgb, var(--arbor-ink) 18%, transparent)",
             }}
             initial={{ y: "6%", opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
@@ -117,10 +117,10 @@ export function Sheet({
             {/* Grab handle — the affordance that says "this drags down to go
                 away". Decorative; dismissal is the close button and the
                 backdrop, both real controls. */}
-            <div aria-hidden="true" className="mx-auto mb-3 h-1 w-10 rounded-full" style={{ background: "var(--arbor-rule-strong)" }} />
-            <div className="flex items-center justify-between gap-3 mb-4">
+            <div aria-hidden="true" className="dialog-grab" />
+            <div className="dialog-head">
               {title && (
-                <h3 id={titleId} className="text-lg font-extrabold tracking-tight min-w-0" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>
+                <h3 id={titleId} className="dialog-title">
                   {title}
                 </h3>
               )}
@@ -128,11 +128,11 @@ export function Sheet({
                 {headerActions}
               <button
                 onClick={requestClose}
-                className="touch-target ms-auto flex flex-shrink-0 items-center justify-center rounded-lg transition"
-                style={{ minWidth: "var(--touch-min)", minHeight: "var(--touch-min)", border: "1px solid var(--arbor-rule)", color: "var(--arbor-muted)" }}
+                className="dialog-close touch-target"
+                style={{ minWidth: "var(--touch-min)", minHeight: "var(--touch-min)" }}
                 aria-label={t("aria.close")}
               >
-                <Icon name="close" size={16} />
+                <Icon name="close" size={22} />
               </button>
               </div>
             </div>

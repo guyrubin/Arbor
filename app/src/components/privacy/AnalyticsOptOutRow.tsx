@@ -47,26 +47,23 @@ export function AnalyticsOptOutRow() {
   };
 
   return (
-    <div data-testid="settings-analytics-optout-row" className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-      <div className="flex items-start gap-3 min-w-0">
+    <div data-testid="settings-analytics-optout-row" className="set-row">
         <span
           aria-hidden="true"
-          className="inline-flex items-center justify-center w-8 h-8 rounded-xl flex-shrink-0"
-          style={{ background: "var(--arbor-clay-dim)", color: "var(--arbor-clay-deep)" }}
+          className="set-gi"
         >
-          <Icon name="lock" size={18} />
+          <Icon name="lock" size={24} />
         </span>
-        <div className="min-w-0">
-          <p id={labelId} className="font-bold" style={{ color: "var(--arbor-ink)" }}>{t("privacy.analytics.label")}</p>
-          <p id={descId} className="text-xs" style={{ color: "var(--arbor-muted)" }}>{t("privacy.analytics.body")}</p>
+        <div className="set-row-text">
+          <p id={labelId} className="set-row-title">{t("privacy.analytics.label")}</p>
+          <p id={descId} className="set-row-sub">{t("privacy.analytics.body")}</p>
           {saveFailed && (
-            <p role="status" className="text-xs mt-1" style={{ color: "var(--arbor-muted)" }} data-testid="settings-analytics-optout-save-failed">
+            <p role="status" className="set-row-sub" data-testid="settings-analytics-optout-save-failed">
               {t("privacy.analytics.saveFailed")}
             </p>
           )}
         </div>
-      </div>
-      <div className="flex-shrink-0">
+      <div className="set-row-act">
         <button
           type="button"
           role="switch"
@@ -81,7 +78,7 @@ export function AnalyticsOptOutRow() {
           <span
             aria-hidden="true"
             className="relative inline-block rounded-full transition"
-            style={{ width: 44, height: 26, background: sharing ? "var(--arbor-ink)" : "var(--arbor-rule-strong)" }}
+            style={{ width: 44, height: 26, background: sharing ? "var(--arbor-clay)" : "var(--arbor-rule-strong)" }}
           >
             <span
               className="absolute rounded-full transition-all"

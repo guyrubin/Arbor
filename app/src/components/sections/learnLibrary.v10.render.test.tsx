@@ -3,7 +3,8 @@
  * at both compositions. What the parent's browser gets:
  *  · one <h1> (Learn Library), one primary move (the first picked read),
  *    at most four top-level modules (controls, picked, areas, shelf);
- *  · the guide's four stops match the four numbered sections, same order;
+ *  · the four sections in one order (painted home, 28 Dec 2026: the numbered
+ *    stops and their guide are gone; the section ids stay addresses);
  *  · Reads · Courses, Saved and the search are in the controls;
  *  · Linked from your week is the read For you picked today (V77),
  *    and the Saved card says plainly when nothing is saved;
@@ -71,7 +72,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 describe("Library v10", () => {
   for (const locale of ["en", "he"] as const) {
     for (const composition of ["desk", "phone"] as const) {
-      it(`${locale} · ${composition}: one h1, one primary move, at most four modules, four stops in section order`, () => {
+      it(`${locale} · ${composition}: one h1, one primary move, at most four modules, the four sections in order`, () => {
         harness.locale = locale;
         harness.composition = composition;
         const html = renderToStaticMarkup(<LearnLibrary />);
@@ -81,7 +82,6 @@ describe("Library v10", () => {
         expect(count(html, /\bdata-module="/g)).toBeLessThanOrEqual(4);
         let last = -1;
         for (const id of ["lib-picked", "lib-linked", "lib-areas", "lib-browse"]) {
-          expect(html).toContain(`href="#${id}"`);
           const at = html.indexOf(`id="${id}"`);
           expect(at, id).toBeGreaterThan(last);
           last = at;

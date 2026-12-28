@@ -51,11 +51,6 @@ export function shelfForArea(domain: DomainId): ShelfId | undefined {
   return domain === "body" ? BODY_ONLY_SHELF : shelvesOfDomain(domain)[0];
 }
 
-const chipStyle = (on: boolean) => ({
-  border: `1px solid ${on ? "var(--arbor-clay)" : "var(--arbor-rule)"}`,
-  background: on ? "var(--arbor-clay-soft)" : "var(--arbor-paper-elevated)",
-  color: on ? "var(--arbor-clay-deep)" : "var(--arbor-ink)",
-});
 
 export default function CaptureWhereArea({ place, onPlace, area, onArea, showArea }: {
   place: BehaviorContext | "";
@@ -77,8 +72,7 @@ export default function CaptureWhereArea({ place, onPlace, area, onArea, showAre
             return (
               <button key={context} type="button" data-capture-place={context} aria-pressed={on}
                 onClick={() => onPlace(on ? "" : context)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 t-sm font-semibold focus:outline-none focus-visible:ring-2"
-                style={chipStyle(on)}>
+                className="dlg-chip inline-flex min-h-11 items-center gap-2">
                 <Icon name={PLACE_ICONS[context]} size={18} />{t(PLACE_LABEL_KEYS[context])}
               </button>
             );
@@ -94,8 +88,7 @@ export default function CaptureWhereArea({ place, onPlace, area, onArea, showAre
               return (
                 <button key={domain} type="button" data-capture-area={domain} aria-pressed={on}
                   onClick={() => onArea(on ? null : domain)}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 t-sm font-semibold focus:outline-none focus-visible:ring-2"
-                  style={chipStyle(on)}>
+                  className="dlg-chip inline-flex min-h-11 items-center gap-2">
                   <Icon name={DOMAIN_ICONS[domain]} size={18} />{domainName(domain, t)}
                 </button>
               );

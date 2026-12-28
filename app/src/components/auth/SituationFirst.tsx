@@ -47,9 +47,9 @@ export function SituationFirst({ moment, kept, onContinue }: {
 /** Chosen moment, directly above the sign-in buttons. */
 export function SignInSituation({ moment, kept }: { moment: SituationMoment; kept?: boolean }) {
   const { t } = useLanguage();
-  return <div data-testid="signin-situation" className="w-full rounded-2xl px-4 py-3 text-start space-y-1" style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)" }}>
-    <p className="text-sm font-semibold">{t(`elev.situation.signin.${moment}`)}</p>
-    {kept && <p className="text-xs" style={{ color: "var(--arbor-muted)" }}>{t("elev.situation.signin.kept")}</p>}
+  return <div data-testid="signin-situation" className="login-note">
+    <p className="font-semibold">{t(`elev.situation.signin.${moment}`)}</p>
+    {kept && <p>{t("elev.situation.signin.kept")}</p>}
   </div>;
 }
 

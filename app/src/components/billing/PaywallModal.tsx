@@ -92,36 +92,30 @@ export default function PaywallModal() {
 
   return (
     <Surface open={paywall.open} onClose={closePaywall} title={paywall.feature === "plus_moment" ? pc("plusTitle") : t("pw.title")}>
-      <div className="space-y-4 text-sm">
-        <div className="flex items-start gap-3">
-          <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl flex-shrink-0" style={{ background: "var(--arbor-green-soft)", color: "var(--arbor-green-ink)" }}>
-            <Icon name="auto_awesome" size={18} />
-          </span>
-          <p className="leading-relaxed" style={{ color: "var(--arbor-ink)" }}>{body}</p>
-        </div>
+      <div className="space-y-5">
+        <p className="dlg-text">{body}</p>
 
         {/* H12 — "What Arbor Plus adds": Free and Plus side by side, stated
             plainly BEFORE the price (3.6's mom-test answer, now one table on
             every trigger). Every row maps to a shipped gate (PlanComparison
             COMPARISON_ROWS, claim-pinned). The family's own count follows. */}
         <div className="grid gap-2">
-          <p className="font-bold flex items-center gap-1.5" style={{ color: "var(--arbor-ink)" }}>
+          {paywall.feature !== "plus_moment" && <p className="pay-name">
             <PlanBadge plan="plus" />{pc(plusTitleKey(entitlement))}
-          </p>
+          </p>}
           <PlanComparison name={name} />
           {keptCount > 0 && (
-            <p data-testid="paywall-kept-count" className="text-[12px] font-semibold" style={{ color: "var(--arbor-ink)" }} dir="auto">
+            <p data-testid="paywall-kept-count" className="t-sm font-semibold" style={{ color: "var(--arbor-ink)" }} dir="auto">
               {t(keptCount === 1 ? "pw.kept.one" : "pw.kept.many", { n: keptCount, name })}
             </p>
           )}
         </div>
 
         {/* Cadence toggle — H12: yearly first and preselected (B-GA-12), then monthly */}
-        <p className="text-xs font-semibold">{t("elev.storeshell.pw.billingChoice")}</p>
-        <div className="flex items-center gap-1 rounded-xl p-1 w-fit" style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule)" }}>
+        <p className="dlg-text font-semibold">{t("elev.storeshell.pw.billingChoice")}</p>
+        <div className="dlg-seg">
           {(["annual", "monthly"] as const).map((c) => (
-            <button key={c} type="button" onClick={() => setCadence(c)} disabled={busy} aria-pressed={cadence === c} className="px-3 min-h-[44px] rounded-lg text-xs font-bold transition"
-              style={cadence === c ? { background: "var(--arbor-clay)", color: "var(--arbor-on-accent)" } : { color: "var(--arbor-muted)" }}>
+            <button key={c} type="button" onClick={() => setCadence(c)} disabled={busy} aria-pressed={cadence === c} className="px-3 min-h-[44px]">
               {t(c === "monthly" ? "set.plan.monthly" : "set.plan.annual")}
             </button>
           ))}
@@ -139,10 +133,7 @@ export default function PaywallModal() {
                 role="radio"
                 aria-checked={on}
                 onClick={() => setSelected(row.plan)}
-                className="w-full flex items-center justify-between gap-3 rounded-xl px-3.5 py-3 min-h-[44px] text-start transition"
-                style={on
-                  ? { background: "var(--arbor-clay-dim)", border: "1px solid var(--arbor-clay-border)", color: "var(--arbor-ink)" }
-                  : { background: "var(--arbor-paper-elevated)", border: "1px solid var(--arbor-rule)", color: "var(--arbor-ink)" }}
+                className="pay-plan min-h-[44px]"
               >
                 <span className="inline-flex items-center gap-2 font-bold">
                   <span
@@ -153,7 +144,7 @@ export default function PaywallModal() {
                   {t(row.nameKey)}
                   <PlanBadge plan={row.plan} />
                 </span>
-                <span className="text-end text-xs font-semibold" style={{ color: "var(--arbor-ink)" }}>
+                <span className="text-end t-base font-semibold" style={{ color: "var(--arbor-ink)" }}>
                   {row.price === null ? (
                     // B-GA-12: a failed/missing offering is not "loading" — no perpetual skeleton.
                     offeringStatus === "unavailable" ? <span aria-hidden="true">—</span> : <Skeleton className="h-4 w-20" />
@@ -161,7 +152,7 @@ export default function PaywallModal() {
                     <>
                       <span className="block">{row.price}/{t(periodKey(cadence))}</span>
                       {row.perMonth && (
-                        <span className="block text-[12px] font-medium" style={{ color: "var(--arbor-muted)" }}>
+                        <span className="block t-sm font-medium" style={{ color: "var(--arbor-muted)" }}>
                           {t("elev.storeshell.pw.perMonthApprox", { price: row.perMonth })}
                         </span>
                       )}
@@ -183,28 +174,27 @@ export default function PaywallModal() {
           disabled={busy || cta.disabled}
           aria-busy={cta.loading || busy}
           data-testid="paywall-cta"
-          className="w-full inline-flex items-center justify-center gap-1.5 text-sm font-bold rounded-xl px-4 py-3 min-h-[44px] disabled:opacity-50"
-          style={{ background: "var(--arbor-clay)", color: "var(--arbor-on-accent)" }}
+          className="dlg-btn dlg-pri min-h-[44px]"
         >
           {busy ? t("elev.storeshell.pw.opening") : cta.label}
         </button>
-        {checkoutError && <p role="alert" className="text-xs leading-relaxed">{t(checkoutError)}</p>}
+        {checkoutError && <p role="alert" className="dlg-note">{t(checkoutError)}</p>}
 
         {/* H12: where the plan is managed, in the parent's words (board foot). */}
-        <p className="text-[12px] leading-relaxed" style={{ color: "var(--arbor-ink)" }} data-testid="paywall-foot">{t("elev.plusMoment.sheet.foot")}</p>
+        <p className="dlg-note" style={{ color: "var(--arbor-ink)" }} data-testid="paywall-foot">{t("elev.plusMoment.sheet.foot")}</p>
 
         {/* Apple 3.1.2 / Play: the auto-renewal + cancellation statement, visible
             before purchase, plus the Privacy · Terms · Support links (MOB-01). */}
-        <p className="text-[12px] leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{disclosure}</p>
+        <p className="dlg-note" style={{ color: "var(--arbor-muted)" }}>{disclosure}</p>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-4">
-            <button type="button" onClick={closePaywall} className="text-xs font-semibold min-h-[44px]" style={{ color: "var(--arbor-muted)" }}>
+            <button type="button" onClick={closePaywall} className="t-base font-semibold min-h-[44px]" style={{ color: "var(--arbor-muted)" }}>
               {t("pw.maybeLater")}
             </button>
             {/* STORE-2: Apple-required Restore Purchases — native builds ONLY. */}
             {isNative && (
-              <button type="button" onClick={() => void restorePurchases()} disabled={busy} className="text-xs font-semibold min-h-[44px] disabled:opacity-50" style={{ color: "var(--arbor-muted)" }}>
+              <button type="button" onClick={() => void restorePurchases()} disabled={busy} className="t-base font-semibold min-h-[44px] disabled:opacity-50" style={{ color: "var(--arbor-muted)" }}>
                 {t("set.plan.restore")}
               </button>
             )}

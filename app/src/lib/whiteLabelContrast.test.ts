@@ -741,8 +741,9 @@ function wrapperProblems(text: string, spec: typeof WRAPPERS[number], proof?: Cl
   visit(fn);
   if (spec.slots.some(slot => !seen.has(slot))) problems.push("rendered slot contract changed");
   // Modal portals to body, so its own token scope must survive independently
-  // of the caller. Its maxWidth input is checked at every imported call site.
-  if (spec.name === "Modal" && (!text.includes("return createPortal(") || !text.includes("document.body") || !text.includes('className="arbor-app fixed'))) problems.push("Modal portal/token scope changed");
+  // of the caller (28 Dec 2026: on a wrapper with no box, as Sheet and the raw
+  // dialogs do, so .arbor-app's ground no longer covers the scrim). Its maxWidth input is checked at every imported call site.
+  if (spec.name === "Modal" && (!text.includes("return createPortal(") || !text.includes("document.body") || !text.includes('className="arbor-app" style={{ display: "contents" }}'))) problems.push("Modal portal/token scope changed");
   return problems;
 }
 

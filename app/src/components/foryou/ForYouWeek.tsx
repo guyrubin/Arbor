@@ -196,33 +196,34 @@ export function WeekRead({ c, name, signals, onOpenBook, lang = "en", onNotThisB
     setKind(kind);
     receipt.show({ text: c.receipt.corrected, undo: { label: c.undo, onUndo: undoThen(() => setKind(prev), receipt.clear) } });
   };
+  const [readHead, readFor] = c.readKicker(name).split(" · ");
   return (
     <section className="fyw-read" aria-labelledby="fyw-read-k" data-testid="foryou-week-read">
-      <span className="fyw-read-mark" aria-hidden="true"><Icon name="auto_awesome" size={20} /></span>
-      <div className="fyw-col">
-        <h2 className="fyw-ai" id="fyw-read-k">{c.readKicker(name)}</h2>
+        <h2 className="fyw-hd" id="fyw-read-k">{readHead}<span className="fyw-hd-note">{readFor}</span></h2>
         <p className="fyw-read-text" dir="auto">{aside ? c.readSetAside : text ?? c.readEmpty}</p>
-        <div className="fyw-from">
-          {chips.length > 0 && <span className="lbl">{c.readFrom}</span>}
-          {chips.map((g) => <span key={g} className="fyw-sig" dir="auto">{g}</span>)}
+        <p className="fyw-from">
+          {chips.length > 0 && <>{c.readFrom} {chips.map((g, i) => <React.Fragment key={g}>{i > 0 && " · "}<span className="fyw-sig" dir="auto">{g}</span></React.Fragment>)}<br /></>}
           <span className="never">{c.readNever}</span>
-          {(text || onNotThisBrief) && !aside && <button type="button" className="fyw-q" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{c.readNotRight}</button>}
-        </div>
-        {signals.focusRow && f && <div className="fyw-row"><button type="button" className="fyw-q fyw-open" data-testid="foryou-read-open" onClick={onOpenBook}><span dir="auto">{c.readOpenPage(topicInSentence(f.topic, lang))}</span> ›</button></div>}
+        </p>
+        {((signals.focusRow && f) || ((text || onNotThisBrief) && !aside)) && (
+          <div className="fyw-read-acts">
+            {signals.focusRow && f && <button type="button" className="fyw-q fyw-open" data-testid="foryou-read-open" onClick={onOpenBook}><span dir="auto">{c.readOpenPage(topicInSentence(f.topic, lang))}</span></button>}
+            {(text || onNotThisBrief) && !aside && <button type="button" className="fyw-q" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{c.readNotRight}</button>}
+          </div>
+        )}
         {open && !aside && (
           <div className="fyw-off" role="group" aria-label={c.readWhatsOff}>
             <span className="lbl">{c.readWhatsOff}</span>
-            {text && (Object.keys(c.readOpts) as (keyof ForYouWeekCopy["readOpts"])[]).map((k) => <button key={k} type="button" className="fyw-q on-dark" onClick={() => correct(k)}>{c.readOpts[k]}</button>)}
+            {text && (Object.keys(c.readOpts) as (keyof ForYouWeekCopy["readOpts"])[]).map((k) => <button key={k} type="button" className="fyw-q" onClick={() => correct(k)}>{c.readOpts[k]}</button>)}
             {onNotThisBrief && (
-              <button type="button" className="fyw-q on-dark" data-testid="academy-pick-not-this"
+              <button type="button" className="fyw-q" data-testid="academy-pick-not-this"
                 onClick={() => { onNotThisBrief(); setOpen(false); receipt.show({ text: c.notThisBriefDone }); }}>{c.notThisBrief}</button>
             )}
             <span className="fyw-off-note">{c.readOnlyArbor}</span>
           </div>
         )}
-        {aside && <div className="fyw-off"><span className="lbl">{c.readCorrected}</span><button type="button" className="fyw-q on-dark" onClick={() => setKind(null)}>{c.undo}</button></div>}
+        {aside && <div className="fyw-off"><span className="lbl">{c.readCorrected}</span><button type="button" className="fyw-q" onClick={() => setKind(null)}>{c.undo}</button></div>}
         <ReceiptNoteLine note={receipt.note} testId="foryou-read-receipt" size="sm" />
-      </div>
     </section>
   );
 }
@@ -272,9 +273,9 @@ export function ScriptCard({ c, focusRow, briefTitle, focusName, compact = false
   };
   const focus = focusName ?? (focusRow ? topicOf(focusRow, lang, savedAnswers).name : null) ?? briefTitle;
   return (
-    <section className={`fyw-card fyw-script${isKept ? " kept" : ""}`} aria-labelledby="fyw-script-t" data-testid="foryou-script" data-kept={isKept ? "true" : undefined}>
-      <div className="fyw-row"><span className="fyw-ai">{isKept ? c.scriptKeptKicker : c.scriptKicker}</span>{fromName && <span className="fyw-small fyw-script-from" dir="auto">{c.scriptFrom(fromName)}</span>}</div>
-      <h2 className="fyw-card-t" id="fyw-script-t">{c.scriptTitle}</h2>
+    <section className={"fyw-block fyw-script"} aria-labelledby="fyw-script-t" data-testid="foryou-script" data-kept={isKept ? "true" : undefined}>
+      <h2 className="fyw-hd" id="fyw-script-t">{c.scriptTitle}</h2>
+      <p className="fyw-ai">{isKept ? c.scriptKeptKicker : c.scriptKicker}{fromName && <> · <span dir="auto">{c.scriptFrom(fromName)}</span></>}</p>
       {lines.length > 0 ? (
         <>
           <blockquote className="fyw-quote" dir="auto">{lines.map((l, i) => <p key={i}>“{l}”</p>)}</blockquote>
@@ -312,10 +313,10 @@ export function YourPath({ c, programs, courses, programDays, onOpenPrograms, on
 }) {
   const empty = programs.length === 0 && courses.done === 0;
   return (
-    <section className="fyw-card" aria-labelledby="fyw-path-t" data-testid="foryou-path">
-      <div className="fyw-row"><h2 className="fyw-hd" id="fyw-path-t"><i aria-hidden="true" />{c.pathTitle}</h2><span className="fyw-small">{c.pathSub}</span></div>
+    <section className="fyw-block" aria-labelledby="fyw-path-t" data-testid="foryou-path">
+      <h2 className="fyw-hd" id="fyw-path-t">{c.pathTitle}</h2>
       {programs.map((m) => (
-        <div key={m.programId} className="fyw-col" style={{ gap: 8 }}>
+        <div key={m.programId} className="fyw-path-row">
           <div className="fyw-row"><b dir="auto">{m.name}</b><span className="fyw-small">{c.pathWeek(m.week, m.weeks)}</span></div>
           <div className="fyw-stones" role="img" aria-label={c.pathWeek(m.week, m.weeks)}>
             {Array.from({ length: m.weeks }, (_, i) => <span key={i} className={i < m.week - 1 ? "d" : i === m.week - 1 ? "n" : undefined}>{i + 1}</span>)}
@@ -323,7 +324,7 @@ export function YourPath({ c, programs, courses, programDays, onOpenPrograms, on
         </div>
       ))}
       {courses.done > 0 && courses.name && (
-        <div className="fyw-col" style={{ gap: 6 }}>
+        <div className="fyw-path-row">
           <div className="fyw-row"><b dir="auto">{courses.name}</b><span className="fyw-small">{c.pathCourse(courses.done, courses.total)}</span></div>
           {courses.next && <span className="fyw-small" dir="auto">{c.pathNext(courses.next.title, courses.next.min)}</span>}
         </div>
@@ -377,17 +378,17 @@ export function CheckIn({ c, lang, onSafety, helpLine, helpWords }: { c: ForYouW
   const choose = (mood: Mood) => { const v = { mood, at: new Date().toISOString() }; setSaved(v); writeStored(CHECKIN_KEY, { week, ...v }); };
   const change = () => { setSaved(null); setBreath(false); writeStored(CHECKIN_KEY, null); };
   return (
-    <section className="fyw-card" aria-labelledby="fyw-check-t" data-testid="foryou-checkin">
-      <h2 className="fyw-hd" id="fyw-check-t"><i aria-hidden="true" />{c.checkTitle}</h2>
+    <section className="fyw-part" aria-labelledby="fyw-check-t" data-testid="foryou-checkin">
+      <h2 className="fyw-hd" id="fyw-check-t">{c.checkTitle}</h2>
       {!saved ? (
         <>
           <div className="fyw-moods" role="group" aria-labelledby="fyw-check-t">
-            {(["ok", "stretched", "help"] as const).map((m) => <button key={m} type="button" className={`fyw-mood${m === "help" ? " help" : ""}`} onClick={() => choose(m)}>{c.moods[m]}</button>)}
+            {(["ok", "stretched", "help"] as const).map((m) => <button key={m} type="button" className="fyw-mood" onClick={() => choose(m)}>{c.moods[m]}</button>)}
           </div>
           <span className="fyw-small">{c.checkNote}</span>
         </>
       ) : (
-        <div className={`fyw-mood-done ${saved.mood}`} data-testid="foryou-checkin-saved">
+        <div className="fyw-mood-done" data-testid="foryou-checkin-saved">
           <b>{c.moodT[saved.mood]}</b>
           <span>{c.moodD[saved.mood]}</span>
           {/* H22 (fix): "I need help" puts a parent line on screen, one tap
@@ -483,8 +484,8 @@ export function NextForYou({ c, lang, items }: { c: ForYouWeekCopy; lang: "en" |
     setAdded(next); writeStored(CAL_KEY, next);
   };
   return (
-    <section className="fyw-card" aria-labelledby="fyw-next-t" data-testid="foryou-next">
-      <h2 className="fyw-hd" id="fyw-next-t"><i aria-hidden="true" />{c.nextTitle}</h2>
+    <section className="fyw-part" aria-labelledby="fyw-next-t" data-testid="foryou-next">
+      <h2 className="fyw-hd" id="fyw-next-t">{c.nextTitle}</h2>
       {items.length === 0 ? <p className="fyw-p">{c.nextEmpty}</p> : (
         <ul className="fyw-next">
           {items.map((n, i) => {
@@ -513,8 +514,8 @@ export function CoachEntry({ c, onOpen }: { c: ForYouWeekCopy; onOpen: () => voi
   const [on] = useState(() => guidedTierOn());
   if (!on) return null;
   return (
-    <section className="fyw-card" aria-labelledby="fyw-coach-t" data-testid="foryou-coach">
-      <h2 className="fyw-hd" id="fyw-coach-t"><i aria-hidden="true" />{c.coachTitle}</h2>
+    <section className="fyw-part" aria-labelledby="fyw-coach-t" data-testid="foryou-coach">
+      <h2 className="fyw-hd" id="fyw-coach-t">{c.coachTitle}</h2>
       <span className="fyw-small">{c.coachBody}</span>
       <button type="button" className="fyw-btn" onClick={onOpen}>{c.coachOpen}</button>
     </section>
