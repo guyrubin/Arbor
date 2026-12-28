@@ -139,9 +139,10 @@ html .arbor-parent {
 }
 html[lang="he"] .arbor-app,
 html[lang="he"] .arbor-parent {
-  --font-display: 'Rubik', 'Bricolage Grotesque', system-ui, sans-serif;
-  --font-sans: 'Rubik', 'Figtree', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --font-editorial: 'Rubik', 'Bricolage Grotesque', system-ui, sans-serif;
+  /* Rubik and its partners lack the invisible bidi isolates (U+2066 to U+2069) around names; Plex carries them. */
+  --font-display: 'Rubik', 'Bricolage Grotesque', 'IBM Plex Sans Hebrew', system-ui, sans-serif;
+  --font-sans: 'Rubik', 'Figtree', 'IBM Plex Sans Hebrew', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-editorial: 'Rubik', 'Bricolage Grotesque', 'IBM Plex Sans Hebrew', system-ui, sans-serif;
   --t-say: 1.375rem;
   --display-title-weight: 800;
   --display-title-leading: 1.04;
