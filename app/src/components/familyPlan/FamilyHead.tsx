@@ -2,27 +2,27 @@ import React from "react";
 import PlaceScene from "../scene/PlaceScene";
 
 /**
- * The head the Family views share: the place's scene with the view's own h1 on its open sky, and
- * the view switch resting over the scene's lower edge, so the switch stays put between views.
+ * The head the Family views share: the family's table with the view's own h1 on its open wall, then
+ * the view switch on the page's sheet, so the switch stays put between views and never covers a face.
  * `end` holds the view's one figure or action (coverage, "Add a school message").
  */
-export function FamilyHead({ kicker, title, titleId, lead, tabs, end }: {
-  kicker: string;
+export function FamilyHead({ title, titleId, lead, tabs, end, size }: {
   title: React.ReactNode;
   titleId: string;
-  /** The view's line of context (desk; the phone carries it further down the page). */
+  /** The view's line of context (desk). */
   lead?: string;
   tabs?: React.ReactNode;
   end?: React.ReactNode;
+  /** A deeper view takes the shorter painting. */
+  size?: "strip";
 }) {
   return (
     <>
-      <PlaceScene scene="family" lap className="fam-scene">
-        <span className="kicker">{kicker}</span>
-        <h1 className="display-title" id={titleId}>{title}</h1>
+      <PlaceScene scene="family" size={size} className="fam-scene">
+        <h1 className="display-title fam-title" id={titleId}>{title}</h1>
         {lead && <p className="fam-lead">{lead}</p>}
       </PlaceScene>
-      <div className="place-scene-lap fam-lap">{tabs}{end}</div>
+      <div className="fam-bar">{tabs}{end}</div>
     </>
   );
 }

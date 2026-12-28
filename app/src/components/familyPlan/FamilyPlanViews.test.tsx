@@ -343,7 +343,9 @@ describe("H05 — the inbox", () => {
     expect(t).toContain(c.bringNote);
     expect(t).toContain("One parent joins each group.");
     // Line order: line 1 (the visit) before line 3 (the pay).
-    expect(t.indexOf("Group visit")).toBeLessThan(t.indexOf("Garden entry"));
+    // Painted home, 28 Dec 2026: the lead block now names the next dates first (soonest first), so the message's own order is read from its card.
+    const read = text(html.slice(html.indexOf('data-testid="family-inbox-read"')));
+    expect(read.indexOf("Group visit")).toBeLessThan(read.indexOf("Garden entry"));
     for (const n of c.never) expect(t).toContain(n);
     expect(t).toContain(c.timeSavedTitle);
     for (const b of Object.values(c.timeSavedBuckets)) expect(t).toContain(b);
