@@ -49,15 +49,15 @@ export default function AboutChildTile({ onEditDetails, measurements, onKeepsake
     (childProfile.languages ?? []).map((l) => languageName(l, t)).join(" · "),
   ].filter(Boolean) as string[];
   const go = (label: React.ReactNode, onClick: () => void, extra?: Record<string, unknown>) => (
-    <button type="button" className="mbtn about-go touch-target" onClick={onClick} {...extra}>
-      <span>{label}</span><Icon name="chevron_right" size={16} className="rtl:-scale-x-100" />
+    <button type="button" className="about-go touch-target" onClick={onClick} {...extra}>
+      <span>{label}</span><Icon name="chevron_right" size={20} className="rtl:-scale-x-100" />
     </button>
   );
   return (
-    <section className="vt about-child" data-testid="about-details" aria-labelledby="about-child-title">
+    <section className="about-card about-child" data-testid="about-details" aria-labelledby="about-child-title">
       <div className="about-child-top">
-        <div className="line about-child-id">
-          <Avatar name={childProfile.name} photoURL={picture.url} size={40} />
+        <div className="about-child-id">
+          <Avatar name={childProfile.name} photoURL={picture.url} size={64} />
           <span className="about-child-text">
             <h3 className="about-child-name" id="about-child-title">{copy.identity(first, age)}</h3>
             <span data-testid="profile-identity-line">
@@ -70,20 +70,20 @@ export default function AboutChildTile({ onEditDetails, measurements, onKeepsake
             </span>
           </span>
         </div>
-        <div className="line wrap about-child-btns">
-          <button type="button" className="btn sm nowrap about-btn-tint touch-target" data-testid="about-details-edit" onClick={onEditDetails}>{t("companion.about.detailsEdit")}</button>
+        <div className="about-child-btns">
+          <button type="button" className="about-btn touch-target" data-testid="about-details-edit" onClick={onEditDetails}>{t("companion.about.detailsEdit")}</button>
           {asksForHero(childProfile) && (
-            <button type="button" className="btn sm ghost nowrap about-btn-card touch-target" data-testid="about-hero-create" onClick={onEditDetails}>
+            <button type="button" className="about-btn plain touch-target" data-testid="about-hero-create" onClick={onEditDetails}>
               {t("cp.hero.create", { name: heroName })}
             </button>
           )}
-          {measurements}
         </div>
       </div>
-      <div className={compact ? "about-child-links m" : "about-child-links"}>
-        {compact && <AboutLastVisit />}
+      <div className="about-child-links">
+        {measurements}
+        {compact && <AboutLastVisit className="about-go" />}
         {go(t("elev.childmem.more.title"), onKeepsakes, { "data-testid": "about-keepsakes" })}
-        {go(<span data-testid="profile-remember-check" aria-expanded={ledgerOpen} aria-controls="about-memory-ledger">{t("companion.about.memory.open")}</span>, onLedger, { className: "mbtn about-go about-ledger-door touch-target" })}
+        {go(<span data-testid="profile-remember-check" aria-expanded={ledgerOpen} aria-controls="about-memory-ledger">{t("companion.about.memory.open")}</span>, onLedger, { className: "about-go about-ledger-door touch-target" })}
         {go(t("nav.view.science"), onHowItWorks)}
       </div>
     </section>

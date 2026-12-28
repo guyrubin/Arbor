@@ -143,11 +143,11 @@ export default function AspectCard({ state, name, onTell, onEditDetails, kept, k
       )}
       {shown && <p className="about-area-receipt" role="status" data-testid="about-aspect-receipt">{t(`companion.about.${shown.kind}`)}</p>}
       <div className="line about-area-acts">
-        <button type="button" className="mbtn t touch-target" data-testid={`about-aspect-tell-${id}`} onClick={() => onTell(id)}>
+        <button type="button" className="about-btn touch-target" data-testid={`about-aspect-tell-${id}`} onClick={() => onTell(id)}>
           {told ? t("companion.about.tellMore") : t("companion.milestones.tell")}
         </button>
         {id === "lang" && (
-          <button type="button" className="mbtn touch-target" data-testid="about-lang-moments" onClick={() => goToRoute("timeline", { view: "areas", area: "talking" })}>
+          <button type="button" className="about-btn plain touch-target" data-testid="about-lang-moments" onClick={() => goToRoute("timeline", { view: "areas", area: "talking" })}>
             {t("companion.about.moments")}
           </button>
         )}

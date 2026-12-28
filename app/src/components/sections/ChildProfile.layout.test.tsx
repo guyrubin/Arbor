@@ -104,13 +104,14 @@ describe("v10.1 · About: the notebook, the parent's words, the eight areas",()=
    expect(fold.indexOf('data-module="about-measurements" data-module-demoted')).toBeGreaterThan(-1);
    expect(html).not.toMatch(/data-module="profile-(identity|who|now|remember|milestones|strengths|language|jump-strip)"/);
   });
-  it(`${label(desk)}: the guide's stops match the numbered sections`,()=>{
+  // painted home, 28 Dec 2026: the numbered step rail is gone; the three parts keep their ids (links land on them) in the same order.
+  it(`${label(desk)}: the areas, the open area and the child keep their ids, in that order, with no step rail`,()=>{
    harness.desk=desk;
    harness.approved=[{memoryId:"a9",fact:"Hums a quiet tune",createdAt:"2026-10-05T10:00:00.000Z"}];
    const html=renderToStaticMarkup(<ChildProfile/>);
-   const hrefs=[...html.matchAll(/class="gstop[^"]*" href="#([a-z]+)"/g)].map(m=>m[1]);
-   expect(hrefs).toEqual(["areas","area","child"]);
-   for(const id of hrefs) expect(html).toContain(`id="${id}"`);
+   const at=["areas","area","child"].map(id=>html.indexOf(`id="${id}"`));
+   expect(at.every(n=>n>-1)).toBe(true);expect([...at].sort((a,b)=>a-b)).toEqual(at);
+   expect(html).not.toMatch(/class="(gstop|rstop)/);
   });
  }
  it("Edit details is ONE tap: a button in the child's tile that opens the drawer, beside the identity line",()=>{
@@ -118,7 +119,7 @@ describe("v10.1 · About: the notebook, the parent's words, the eight areas",()=
   const html=renderToStaticMarkup(<ChildProfile/>);
   const tile=html.slice(html.indexOf('data-testid="about-details"'));
   expect(tile).toContain('data-testid="profile-identity-line"');
-  expect(tile).toMatch(/<button type="button" class="btn sm nowrap about-btn-tint touch-target" data-testid="about-details-edit">/);
+  expect(tile).toMatch(/<button type="button" class="about-btn touch-target" data-testid="about-details-edit">/);
   expect(tile).toContain(companionEn["companion.about.detailsEdit"]);
   harness.callback=true;
   const mounted=elements(ChildProfile()).find(el=>el.type===AboutChildTile)!;
@@ -150,8 +151,8 @@ describe("v10.1 · About: the notebook, the parent's words, the eight areas",()=
     expect(stage).toContain(C["companion.about.memory.remember"]);
     expect(stage).toContain(C["companion.about.memory.not"]);
     expect(html).not.toContain('data-testid="about-aspect-pending"');
-    // the figure counts notes waiting, with its unit in words
-    expect(html).toMatch(/<div class="fig[^"]*"><b>1<\/b><span>/);
+    // the count of notes waiting is a sentence with its unit in words (painted home, 28 Dec 2026)
+    expect(html).toMatch(/data-testid="about-notes-count"><b>1<\/b><span> \S/);
    }
   });
  }
@@ -232,7 +233,7 @@ describe("v10.1 · About: the notebook, the parent's words, the eight areas",()=
   const html=renderToStaticMarkup(<ChildProfile/>);
   const temper=areaHtml("temper").replace(/&#x27;/g,"'");
   const tile=html.slice(html.indexOf('data-testid="about-area-temper"'),html.indexOf("</button>",html.indexOf('data-testid="about-area-temper"')));
-  expect(tile).not.toContain("<b");expect(html).toMatch(/class="mcs[^"]*quiet[^"]*"[^>]*data-testid="about-area-temper"/);
+  expect(tile).not.toContain("<b");expect(html).toMatch(/class="about-area[^"]*quiet[^"]*"[^>]*data-testid="about-area-temper"/);
   expect(temper).toContain(companionEn["companion.about.ask.temper"].replace("{name}","Noa"));
   expect(temper).toContain(companionEn["companion.milestones.notTold"]);
   harness.aspect="temper";
@@ -312,7 +313,7 @@ describe("v10.1 · About: the notebook, the parent's words, the eight areas",()=
   for(const desk of both){
    harness.desk=desk;
    const html=renderToStaticMarkup(<ChildProfile/>);
-   expect(html).not.toMatch(/<div class="fig/);
+   expect(html).not.toMatch(/<div class="fig/);expect(html).not.toContain("about-notes-count");
    expect(html).not.toMatch(/\b\d+ of \d+ (areas|settled)/);
   }
  });
