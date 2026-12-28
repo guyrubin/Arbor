@@ -1,0 +1,8 @@
+/* The Together room on its deeper views (Plans, Challenge Plans, Family formation): on the phone
+   one line of title on the open wall, the tent and its two people whole under it. */
+@media (max-width: 767.98px) {
+  .place-scene.is-strip.tg-strip { min-block-size: min(72vw, 36dvh, 310px); }
+  .place-scene.tg-strip .place-scene-art img { object-position: 50% 76%; }
+  .place-scene.tg-strip .place-scene-words { max-inline-size: 100%; }
+  .arbor-app .place-scene.tg-strip .display-title { max-inline-size: none; font-size: clamp(1.625rem, 8.2vw, 2.125rem) !important; line-height: 1.05; }
+}

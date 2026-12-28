@@ -219,63 +219,6 @@ export function practiceDayKeys(rows: readonly { id: string; source?: string; st
   return [...out];
 }
 
-/* ── Tonight on a time track (TOGETHER-02) ───────────────────────────────── */
-
-export interface TrackItem {
-  /** "19:30" when the family set a time; null places it after the item before it. */
-  time: string | null;
-  /** How long it takes, in minutes (a default, never measured). */
-  minutes: number;
-}
-
-export interface TrackPlacement {
-  /** One per item, in the same order: where it sits on the evening, as shares of the window (0–100). */
-  segs: { start: number; end: number; left: number; width: number }[];
-  /** The hour-tick row: a label every 20 minutes from the first start. */
-  ticks: { label: string; at: number; last: boolean }[];
-}
-
-/** The evening's anchor when nothing has a time: 19:30. */
-export const BEDTIME_ANCHOR = 19 * 60 + 30;
-
-const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
-const toHhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-
-/**
- * Places tonight's items on an evening window, as the board draws them: a timed
- * item starts at its time, an item with no time follows the one before it
- * (the first one starts at the earliest set time, else 19:30). The window opens
- * five minutes before the first start and closes on the next 20-minute tick
- * after the last end; the tick row labels every 20 minutes. Pure.
- */
-export function placeTonight(items: readonly TrackItem[]): TrackPlacement {
-  if (items.length === 0) return { segs: [], ticks: [] };
-  const timed = items.filter((i) => i.time && /^\d{2}:\d{2}$/.test(i.time)).map((i) => toMin(i.time!));
-  let cursor = timed.length > 0 ? Math.min(...timed) : BEDTIME_ANCHOR;
-  const spans = items.map((i) => {
-    const at = i.time && /^\d{2}:\d{2}$/.test(i.time) ? Math.max(toMin(i.time), 0) : cursor;
-    const end = at + Math.max(5, Math.round(i.minutes));
-    cursor = Math.max(cursor, end);
-    return { start: at, end };
-  });
-  const first = Math.min(...spans.map((s) => s.start));
-  const last = Math.max(...spans.map((s) => s.end));
-  const t0 = first - 5;
-  const t1 = first + Math.max(1, Math.ceil((last - first) / 20)) * 20;
-  const pc = (m: number) => Math.round(((m - t0) / (t1 - t0)) * 10000) / 100;
-  const ticks: TrackPlacement["ticks"] = [];
-  for (let m = first; m <= t1; m += 20) ticks.push({ label: toHhmm(m), at: pc(m), last: m + 20 > t1 });
-  return {
-    segs: spans.map((s) => ({ start: s.start, end: s.end, left: pc(s.start), width: Math.round((pc(s.end) - pc(s.start)) * 100) / 100 })),
-    ticks,
-  };
-}
-
-/** How long an evening routine takes on the track: about seven minutes a step, 10 to 25. */
-export function routineMinutes(steps: number): number {
-  return Math.min(25, Math.max(10, steps * 7));
-}
-
 /** TOGETHER-11: who runs a routine tonight, from the family assistant's dates (null when no one is set). */
 export function routineOwner<T extends { title: string; date: string; holder?: { uid: string } | null }>(
   routineTitle: string, dates: readonly T[], todayKey: string,

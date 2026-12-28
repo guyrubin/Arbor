@@ -229,7 +229,9 @@ describe("W2-SHELLPLAY r1 — #/family: the ritual start reads first, on a real 
   });
 
   it("the charter input and Add are 44 px, and Add is a ghost, not a second filled CTA", () => {
-    expect(family).toContain('className="flex-1 min-h-11 rounded-xl px-3 py-2.5 text-sm"');
+    // painted home, 28 Dec 2026: the field's look lives in familyFormation.css (.ffm-add input, 52 px); the 44 px floor stays on the control.
+    expect(family).toMatch(/<input value=\{input\}[^\n]*className="min-h-11"/);
+    expect(read("../components/sections/familyFormation.css")).toMatch(/\.ffm-add input \{[^}]*min-block-size: 52px/);
     const add = family.slice(family.indexOf("<button onClick={add}"), family.indexOf("</button>", family.indexOf("<button onClick={add}")));
     expect(add).toContain("min-h-11");
     expect(add).not.toMatch(/text-white|background: "var\(--arbor-clay\)"/);
@@ -264,10 +266,15 @@ describe("W2-SHELLPLAY r2 — #/family always has ONE move, and nothing renders 
     expect(card).toContain("useEffect(() => { onTurnChange?.(turnId); }, [turnId, onTurnChange]);");
   });
 
-  it("the heading ladder: module h2 t-lg > card h3 t-md > library h3 t-base; no orphan sizes", () => {
-    expect(family).toContain('<h2 className="t-lg font-extrabold mb-3"');
-    expect(card).toMatch(/<h3\s+id="ritual-turn-title"\s+className="mt-1 break-words t-md/);
-    expect(family).toContain('<h3 className="t-base font-extrabold flex');
+  it("the heading ladder: module h2, turn h3 the largest title, library h3; no orphan sizes", () => {
+    // painted home, 28 Dec 2026: the ritual whose turn it is carries the page's big title; sizes live in familyFormation.css.
+    const css = read("../components/sections/familyFormation.css");
+    expect(family).toContain('<h2 className="ffm-h">');
+    expect(card).toMatch(/<h3\s+id="ritual-turn-title"/);
+    expect(family).toContain('<h3 dir="auto">{he ? r.titleHe : r.title}</h3>');
+    expect(css).toMatch(/\.ffm-turn h3 \{[^}]*font-size: 34px/);
+    expect(css).toMatch(/\.ffm-h \{[^}]*font-size: 28px/);
+    expect(css).toMatch(/\.ffm-row h3 \{[^}]*font-size: 20px/);
     expect(card).not.toMatch(/text-\[1[57]px\]/);
   });
 });

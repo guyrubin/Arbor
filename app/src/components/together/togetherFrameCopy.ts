@@ -12,8 +12,6 @@ const en = {
   /** The three other views, as pictures at the foot of the page. */
   ways: "More to do together",
   tonight: "Tonight",
-  tonightInOrder: (n: number) => (n === 1 ? "One thing tonight" : `${n} things, in order`),
-  tonightEmpty: "Nothing set for tonight yet",
   tonightEmptySub: "A bedtime routine puts the evening in one order.",
   tonightLabel: "Tonight, in order",
   start: (title: string) => `Start ${title.toLocaleLowerCase()}`,
@@ -124,7 +122,6 @@ const en = {
   whoMore: (n: number) => `+${n} more`,
   whoOpen: "Open the family plan",
   kids: "Kids Studio",
-  kidsAlso: "also the button, top right",
   kidsTitle: (name: string) => (name ? `Hand over to ${isolate(name)}` : "Hand over the phone"),
   kidsBody: "The same sheet as the Kids Studio button: you choose what is open and for how long. Only the grown-up gate brings back this page.",
   /** The sitting length the parent last chose in the sheet (15 until they choose). */
@@ -140,8 +137,6 @@ const he: TogetherFrameCopy = {
   dispTail: { routines: "שגרה קטנה אחת", play: "משחק קטן", stories: "סיפור טוב", programs: "קצת בכל יום" },
   ways: "עוד דברים לעשות ביחד",
   tonight: "הערב",
-  tonightInOrder: (n: number) => (n === 1 ? "דבר אחד הערב" : `${n} דברים, לפי הסדר`),
-  tonightEmpty: "עוד אין משהו לערב הזה",
   tonightEmptySub: "שגרת שינה מסדרת את הערב בסדר אחד.",
   tonightLabel: "הערב, לפי הסדר",
   start: (title: string) => `להתחיל: ${title}`,
@@ -248,7 +243,6 @@ const he: TogetherFrameCopy = {
   whoMore: (n: number) => `ועוד ${n}`,
   whoOpen: "לפתוח את התוכנית המשפחתית",
   kids: "הסטודיו לילדים",
-  kidsAlso: "גם הכפתור למעלה",
   kidsTitle: (name: string) => (name ? `להעביר ל${name}` : "להעביר את הטלפון"),
   kidsBody: "אותו גיליון כמו כפתור הסטודיו לילדים: אתם בוחרים מה פתוח ולכמה זמן. רק השער של המבוגרים מחזיר לעמוד הזה.",
   kidsStart: (minutes: number) => `להתחיל את הסטודיו לילדים · ${minutes} דק׳`,

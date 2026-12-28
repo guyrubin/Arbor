@@ -1,5 +1,5 @@
 /**
- * The Living Forms picture of each Together card. A picture names the thing it
+ * The painting of each Together card. A picture names the thing it
  * stands on: a routine's own form, else the form of the area the card already
  * names in words. Decorative identity only: it never reads a count, a tick or
  * an answer. Two cards side by side never wear the same picture while another
@@ -7,22 +7,27 @@
  */
 import type { DomainId } from "../../lib/domains/registry";
 import { DOMAIN_ART, EMPTY_ART, GUIDANCE_ART, SHELF_ART, TOGETHER_ART, type ParentArt } from "../../lib/parentArt";
-import type { TogetherTab } from "./togetherFrameModel";
+import { guideArtFiles, type GuideTopic } from "../../lib/guideArt";
 
-/** The same form the guides use for that moment of the day (bedtime's crescent, the drop-off arch). */
+const guide = (topic: GuideTopic): ParentArt => {
+  const [small, large] = guideArtFiles(topic);
+  return { src: small, srcSet: `${small} 1x, ${large} 2x`, width: 480, height: 270 };
+};
+
+/** The guides' own painting for that moment of the day; its thing stands at the picture's right (togetherFrame.css crops to it). */
 const ROUTINE_FORM: Readonly<Record<string, ParentArt>> = {
-  morning: EMPTY_ART.plans,
-  goodbye: SHELF_ART.family,
+  morning: guide("mornings"),
+  goodbye: guide("drop-off"),
   reconnect: TOGETHER_ART,
   nap: SHELF_ART.sleep,
-  tidy: SHELF_ART.hands,
-  screens: EMPTY_ART.learn,
-  meal: SHELF_ART.food,
-  gratitude: SHELF_ART.words,
-  bedtime: SHELF_ART.sleep,
+  tidy: guide("tidy-up"),
+  screens: guide("screens"),
+  meal: guide("meals"),
+  gratitude: SHELF_ART.family,
+  bedtime: guide("bedtime"),
   potty: DOMAIN_ART.body,
-  checkup: EMPTY_ART.portrait,
-  calm: SHELF_ART.feelings,
+  checkup: SHELF_ART.hands,
+  calm: guide("calm-corner"),
 };
 
 /** A routine's form (a routine made from an answer wears Together's own). */
@@ -32,14 +37,14 @@ export function routineForm(routineId: string | null): ParentArt {
 
 /** Each area's own form first, then its near relatives for a second and third card of the same area. */
 const AREA_FORMS: Readonly<Record<DomainId, readonly ParentArt[]>> = {
-  talking: [DOMAIN_ART.talking, EMPTY_ART.learn, TOGETHER_ART],
-  moving: [DOMAIN_ART.moving, EMPTY_ART.weekly, GUIDANCE_ART],
-  hands: [DOMAIN_ART.hands, EMPTY_ART.plans, EMPTY_ART.learn],
-  thinking: [DOMAIN_ART.thinking, EMPTY_ART.journal, EMPTY_ART.learn],
-  playing: [DOMAIN_ART.playing, TOGETHER_ART, EMPTY_ART.weekly],
-  feelings: [DOMAIN_ART.feelings, EMPTY_ART.portrait, EMPTY_ART.learn],
-  body: [DOMAIN_ART.body, EMPTY_ART.portrait, EMPTY_ART.weekly],
-  family: [DOMAIN_ART.family, TOGETHER_ART, EMPTY_ART.learn],
+  talking: [DOMAIN_ART.talking, EMPTY_ART.learn, TOGETHER_ART, EMPTY_ART.journal, guide("sharing")],
+  moving: [DOMAIN_ART.moving, guide("outdoor-play"), EMPTY_ART.weekly, EMPTY_ART.plans, guide("siblings")],
+  hands: [DOMAIN_ART.hands, guide("tidy-up"), SHELF_ART.food, EMPTY_ART.plans, EMPTY_ART.weekly],
+  thinking: [DOMAIN_ART.thinking, EMPTY_ART.plans, EMPTY_ART.journal, EMPTY_ART.learn, SHELF_ART.play],
+  playing: [DOMAIN_ART.playing, TOGETHER_ART, EMPTY_ART.weekly, guide("outdoor-play"), SHELF_ART.moving],
+  feelings: [DOMAIN_ART.feelings, guide("calm-corner"), EMPTY_ART.portrait, EMPTY_ART.plans, guide("outdoor-play")],
+  body: [DOMAIN_ART.body, SHELF_ART.sleep, SHELF_ART.food, EMPTY_ART.weekly, GUIDANCE_ART],
+  family: [DOMAIN_ART.family, guide("siblings"), TOGETHER_ART, GUIDANCE_ART, guide("sharing")],
 };
 
 /** One form per card, in order: the card's own when it names one, else the first free form of its first area. */
@@ -52,11 +57,3 @@ export function cardForms(cards: readonly { form?: ParentArt; areas: readonly Do
     return pick;
   });
 }
-
-/** The picture on each view's door at the foot of the page. */
-export const TAB_FORM: Readonly<Record<TogetherTab, ParentArt>> = {
-  routines: EMPTY_ART.plans,
-  play: SHELF_ART.play,
-  stories: EMPTY_ART.journal,
-  programs: SHELF_ART.school,
-};

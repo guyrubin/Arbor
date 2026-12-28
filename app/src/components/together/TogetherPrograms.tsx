@@ -79,6 +79,7 @@ function ScopedPrograms() {
       title: p.name,
       desc: p.describedAs,
       count: card.notStarted,
+      note: card.notStarted,
       action: { label: card.seeProgram, onClick: () => open(p.id), testId: "together-card-program", moveProps: i === 0 ? OPEN_PROGRAM_WEEK_MOVE : undefined },
     }));
 

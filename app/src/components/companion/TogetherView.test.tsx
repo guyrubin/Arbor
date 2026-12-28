@@ -134,13 +134,14 @@ describe("Together › Routines, the page (H19: the frame, then the catalog)", (
     expect(html).not.toContain(esc(frame.lede.routines));
     const cards = html.slice(html.indexOf('data-testid="together-cards"'), html.indexOf('class="tgf-ai"'));
     expect(cards.match(/class="tgf-count"/g)).toHaveLength(3);
-    expect(cards.match(new RegExp(esc(frame.card.notStartedYet), "g"))).toHaveLength(3);
+    // painted home, 28 Dec 2026: the lead says the whole line; the two rows say "Not started".
+    expect(cards.match(new RegExp(esc(frame.card.notStartedYet), "g"))).toHaveLength(1);
+    expect(cards.match(new RegExp(`>${esc(frame.card.notStarted)}<`, "g"))).toHaveLength(2);
     expect(cards).not.toContain(`>${esc(frame.card.readyMade)}<`);
     // TOGETHER-09 re-pin: the catalog is folded (the page reads band, cards, banner, rail),
-    // titled, holding the day map once; "More routines" in the lede opens it.
+    // titled, holding the day map once (painted home, 28 Dec 2026: its own summary is the one door).
     expect(catalogTag(html)).not.toMatch(/ open/);
     expect(html).toContain('data-testid="together-more-routines"');
-    expect(html).toContain(esc(frame.more.routines));
     expect(html).toContain(esc(frame.catalog));
     expect(html.match(/data-module=/g)).toHaveLength(2);
     expect(html).toContain('data-module="together-tonight"');
@@ -180,7 +181,8 @@ describe("Together › Routines, the page (H19: the frame, then the catalog)", (
     try {
       render();
       const card = state.buttons.find((b) => b["data-testid"] === "together-card-routine")!;
-      expect(label(card)).toContain(TOGETHER_FRAME_COPY.en.card.seeRoutine);
+      // painted home, 28 Dec 2026: a row is one button; its words are in its accessible name.
+      expect([card["aria-label"], label(card)].join(" ")).toContain(TOGETHER_FRAME_COPY.en.card.seeRoutine);
       vi.stubGlobal("document", { getElementById: (id: string) => ({ scrollIntoView: () => state.scrolled.push(id) }) });
       vi.stubGlobal("window", { setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms) });
       card.onClick(); vi.runAllTimers();
