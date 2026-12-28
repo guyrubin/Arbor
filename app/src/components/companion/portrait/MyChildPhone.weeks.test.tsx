@@ -54,7 +54,7 @@ describe("S5C2-02 · phone weeks line", () => {
     }
   });
 
-  it("S5C2-04: with no place pattern the pattern screen titles the door, never an empty reading; back and eyebrow share one row", () => {
+  it("S5C2-04: with no place pattern the pattern screen titles the door, never an empty reading; the way back has its own row", () => {
     for (const lang of ["en", "he"] as const) {
       state.lang = lang;
       const copy = portraitRingsCopy(lang);
@@ -62,7 +62,9 @@ describe("S5C2-02 · phone weeks line", () => {
       expect(html).toContain('data-testid="pattern-none"');
       expect(html).not.toContain('data-testid="pattern-reading"');
       expect(html).not.toMatch(new RegExp(`id="pr-pattern-title">${copy.patternReading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}<`));
-      expect(html).toMatch(/class="pr-screen-row"><a data-testid="phone-screen-back">back<\/a><p class="pr-eyebrow pr-screen-k"/);
+      // Painted home, 28 Dec 2026: the title sits on the painted head, so the row holds the way back alone.
+      expect(html).toMatch(/class="pr-screen-row"><a data-testid="phone-screen-back">back<\/a><\/div>/);
+      expect(html).toMatch(/<h1 class="display-title" id="pr-pattern-title"/);
     }
   });
 });

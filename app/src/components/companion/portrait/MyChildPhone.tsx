@@ -21,6 +21,7 @@ import { resolveHebrewSlash } from "../../../lib/hebrewSlashGender";
 import { defaultIcsEgressDeps, saveIcsFile } from "../../../lib/careTrack";
 import { clockOfMinutes, nextReminderAt, reminderToIcs } from "../../coach/answerModel";
 import { journalCopy } from "../../moments/journalCopy";
+import ChildStrip from "./ChildStrip";
 
 export interface MyChildPhoneProps {
   leaves: LeavesByDomain;
@@ -109,15 +110,24 @@ export default function MyChildPhone({ leaves, picks, name, copy, now, screen, s
   };
   const firstName = name;
   const j = journalCopy(uiLang);
-  const eyebrow = screen === "week" ? j.phone.time : screen === "pattern" ? j.phone.pattern : j.phone.next;
+
+  // Painted home (28 Dec 2026): a screen of its own wears the painted head with its title; inside
+  // Moments the page already has one, so the week card titles itself one level down.
+  const titleId = `pr-${screen === "week" ? "weeks" : screen}-title`;
+  const title = screen === "week" ? fill(copy.weeksTitle, { name: firstName })
+    : screen === "next" ? copy.nextTitle
+    : pattern ? fill(copy.patternTitle, { area: area(pattern.domain) }) : j.phone.patternDoor;
+  const cardTitle = back ? null : <h2 className="pr-card-t" id={titleId}>{title}</h2>;
 
   return (
+    <>
+    {back && <ChildStrip title={title} titleId={titleId} className="pr-scene" />}
     <div className="pr-phone" {...(stampModule ? { "data-module": "child-portrait-phone" } : {})} data-testid="mychild-phone" data-screen={screen}>
       {back ? (
-        <div className="pr-screen-row">{back}<p className="pr-eyebrow pr-screen-k" data-testid="phone-screen-eyebrow">{eyebrow}</p></div>
-      ) : <p className="pr-eyebrow pr-screen-k" data-testid="phone-screen-eyebrow">{eyebrow}</p>}
+        <div className="pr-screen-row">{back}</div>
+      ) : null}
       {screen === "week" && <section className="pr-card" data-testid="phone-weeks" aria-labelledby="pr-weeks-title">
-        <h1 className="pr-card-t" id="pr-weeks-title">{fill(copy.weeksTitle, { name: firstName })}</h1>
+        {cardTitle}
         {(summary.first || unfiled.length > 0) && <p className="pr-card-s" data-testid="phone-weeks-sub">
           {summary.first && fill(copy.weeksSub, { n: summary.things, date: fmtDayMonth(since ?? summary.first, lang), k: summary.areas })}
           {unfiled.length > 0 && <>{summary.first ? " " : ""}{unfiled.length === 1 ? copy.weeksUnfiledOne : fill(copy.weeksUnfiled, { u: unfiled.length })}</>}
@@ -163,7 +173,7 @@ export default function MyChildPhone({ leaves, picks, name, copy, now, screen, s
       {screen === "pattern" && <section className="pr-card" data-testid="phone-pattern" aria-labelledby="pr-pattern-title">
         {pattern ? (
           <>
-            <h1 className="pr-card-t" id="pr-pattern-title">{fill(copy.patternTitle, { area: area(pattern.domain) })}</h1>
+            {cardTitle}
             <h2 className="pr-eyebrow">{fill(copy.patternRecorded, { n: pattern.moments.length })}</h2>
             <ul className="pr-recorded" data-testid="pattern-recorded">
               {pattern.moments.map(({ leaf, log }) => (
@@ -195,7 +205,7 @@ export default function MyChildPhone({ leaves, picks, name, copy, now, screen, s
         ) : (
           <>
             {/* S5C2-04: with no pattern there is no reading to title; the card names the door it came from. */}
-            <h1 className="pr-card-t" id="pr-pattern-title">{j.phone.patternDoor}</h1>
+            {cardTitle}
             <p className="pr-foot" data-testid="pattern-none">{copy.patternNone}</p>
           </>
         )}
@@ -203,13 +213,13 @@ export default function MyChildPhone({ leaves, picks, name, copy, now, screen, s
 
       {screen === "next" && !(pickLive && pick) && (
         <section className="pr-card" data-testid="phone-next-none" aria-labelledby="pr-next-title">
-          <h1 className="pr-card-t" id="pr-next-title">{copy.nextTitle}</h1>
+          {cardTitle}
           <p className="pr-foot">{j.phone.nextNone}</p>
         </section>
       )}
       {screen === "next" && pickLive && pick && (
         <section className="pr-card" data-testid="phone-next" aria-labelledby="pr-next-title">
-          <h1 className="pr-card-t" id="pr-next-title">{copy.nextTitle}</h1>
+          {cardTitle}
           <p className="pr-card-s">{fill(copy.nextFrom, { name: firstName })}</p>
           <div className="pr-try">
             <p className="pr-eyebrow pr-eyebrow-lav">{practice ? `${copy.tryThis} · ${fill(copy.minutes, { n: practice.minutes })}` : fill(copy.nextNoticeK, { area: area(pick.domain) })}</p>
@@ -239,5 +249,6 @@ export default function MyChildPhone({ leaves, picks, name, copy, now, screen, s
         </section>
       )}
     </div>
+    </>
   );
 }

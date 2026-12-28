@@ -2,7 +2,6 @@ import React from "react";
 import { useLanguage } from "../../context/LanguageContext";
 import { fmtDayV10 } from "../../lib/formatDate";
 import { milestonesV10Copy } from "./milestonesV10Copy";
-import { Icon } from "../ui/Icon";
 
 /**
  * v10.1 — the 5-minute Development check as one object on the milestone map
@@ -26,7 +25,6 @@ export default function DevelopmentCheckCard({ onCheck, primaryMoveProps, rechec
   const v10 = milestonesV10Copy(uiLang);
   return (
     <div className="mcrow-btn ms-check" data-testid="dev-map-checkrow">
-      <span className="tg" aria-hidden="true"><Icon name="fact_check" size={18} /></span>
       <span className="mcrow-text">
         <h3 className="ok">{v10.checkName}</h3>
         {questions ? <span className="ms-check-line" data-testid="dev-map-check-line">{v10.checkLine.replace("{n}", String(questions))}</span> : null}

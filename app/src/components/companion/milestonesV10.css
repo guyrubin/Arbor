@@ -31,9 +31,9 @@
 .ds-phone .ms-head-tools { flex-direction: row; align-items: center; justify-content: space-between; align-self: stretch; }
 
 /* ── Map / List ──────────────────────────────────────────────────────────── */
-.ds .vseg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: #ffffffb3; box-shadow: inset 0 0 0 1px var(--rule-strong); }
-.ds .vseg a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; font-size: var(--fs-body); font-weight: 600 !important; color: var(--ink-soft); white-space: nowrap; text-decoration: none; }
-.ds .vseg a.on { background: var(--tint-2); color: var(--sapphire-deep); box-shadow: inset 0 0 0 1.5px var(--sapphire); }
+.ds .vseg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--card); }
+.ds .vseg a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; font-size: var(--fs-body); font-weight: 600 !important; color: var(--ink); text-decoration: none; }
+.ds .vseg a.on { background: var(--arbor-ink); color: var(--arbor-paper-elevated); }
 
 
 /* ── the header band: kicker, h1, one figure, the view switch ─────────────── */
@@ -121,16 +121,11 @@
 .ds .mcst .area-detail-band { font: 700 var(--fs-cap)/1.2 var(--font-sans) !important; letter-spacing: 0; color: var(--ink-soft); }
 [dir="rtl"] .ds .mcst .area-detail-band { letter-spacing: 0; }
 
-/* ── the rail: the reading key, Arbor suggests, focus and the check ─────── */
-.ds .mcc { display: flex; flex-direction: column; gap: 8px; padding: 13px 15px 11px; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--rule-strong); min-width: 0; }
-.ds .mcc.ai { background: #eaf2ffe6; box-shadow: none; border: 2px dashed var(--pencil); }
-.ds .mcc .ch { display: flex; align-items: center; gap: 8px; min-height: 26px; font: 700 var(--fs-cap)/1.2 var(--font-sans) !important; letter-spacing: 0; color: var(--ink-soft); }
-[dir="rtl"] .ds .mcc .ch { letter-spacing: 0; }
-.ds .mcc .ch .tg { width: 32px; height: 32px; flex: none; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--well); color: var(--sapphire-deep); }
-.ds .mcc .ch .mr { margin-inline-start: auto; text-transform: none; letter-spacing: 0; font-weight: 600 !important; font-size: var(--fs-sm); color: var(--ink-soft); }
-.ds .mcc .nm { margin: 0; font-family: var(--font-display) !important; font-style: normal; font-size: var(--fs-h3); line-height: 1.2; text-wrap: balance; }
-[dir="rtl"] .ds .mcc .nm { font-style: normal; }
-.ds .mcc .ms-next-answers { margin-top: 2px; }
+/* ── one thing to notice (28 Dec: flat white, the words big), focus and the check ── */
+.ds .mcc { display: flex; flex-direction: column; gap: 14px; padding: 22px 20px 8px; border-radius: var(--r-xl); background: var(--card); min-width: 0; }
+.ds .mcc .ch { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: var(--fs-sm); color: var(--muted); }
+.ds .mcc .ch .tg { display: none; }
+.ds .mcc .nm { margin: 0; font: 700 1.5rem/1.12 var(--font-display) !important; letter-spacing: -.02em; text-wrap: balance; }
 .ds .mcg .mcg-t { margin: 0; font: 600 var(--fs-lede)/1.2 var(--font-display) !important; text-transform: none; letter-spacing: 0; color: var(--ink); }
 .ds .mcg .mgl-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .ds .mcg .mgr { display: grid; grid-template-columns: 22px minmax(0, 1fr) 96px; gap: 10px; align-items: center; min-height: 44px; }
@@ -150,12 +145,9 @@
 .ds .mcrow-btn + .mcrow-btn { border-top: 1px solid var(--rule); }
 .ds button.mcrow-btn { cursor: pointer; }
 .ds button.mcrow-btn:focus-visible { outline: 3px solid var(--focus, var(--sapphire)); outline-offset: 2px; border-radius: 10px; box-shadow: 0 0 0 6px var(--focus-halo, transparent); }
-.ds .mcrow-btn .tg { width: 32px; height: 32px; flex: none; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--well); color: var(--sapphire-deep); }
 .ds .mcrow-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.ds .mcrow-text .ok { margin: 0; font: 700 var(--fs-cap)/1.2 var(--font-sans) !important; letter-spacing: 0; color: var(--ink-soft); }
-[dir="rtl"] .ds .mcrow-text .ok { letter-spacing: 0; }
+.ds .mcrow-text .ok { margin: 0; font: 700 1.125rem/1.25 var(--font-display) !important; color: var(--ink); }
 .ds .mcrow-text .ol { font-family: var(--font-display) !important; font-style: normal; font-size: var(--fs-lede); line-height: 1.2; }
-[dir="rtl"] .ds .mcrow-text .ol { font-style: normal; }
 .ds .mcrow-btn .oa.b { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 14px; background: var(--tint-2); color: var(--sapphire-deep); font: 600 var(--fs-body)/1 var(--font-sans) !important; }
 .ds .ms-check .ms-check-go { flex: none; min-height: 44px; }
 
@@ -262,7 +254,7 @@
 .ds .ms-know { min-width: 0; display: flex; }
 .ds .ms-know > * { flex: 1; }
 /* the check: its question line, and Start as the tonal button the boards draw */
-.ds .ms-check-line { display: block; font-weight: 600 !important; font-size: var(--fs-body); line-height: 1.25; color: var(--ink); }
+.ds .ms-check-line { display: block; font-size: var(--fs-body); line-height: 1.4; color: var(--ink); }
 /* reading key: today as the timeline's plain ring */
 .ds .ms-key-today { display: inline-block; width: 12px; height: 12px; margin-inline-end: 6px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--sapphire); vertical-align: -1px; }
 /* an area with nothing dated: the phone's empty card, and the desk's line under the weeks */

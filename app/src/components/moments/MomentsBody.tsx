@@ -6,7 +6,7 @@ import { useObservationRecord } from "../../hooks/useObservationRecord";
 import { goToRoute, useHashQuery } from "../../hooks/useHashQuery";
 import { useSheetHistory } from "../../hooks/useSheetHistory";
 import { domainName, domainShortName, isDomainId, type DomainId } from "../../lib/domains/registry";
-import { domainHue, domainInk, domainSoft } from "../../lib/domains/visuals";
+import { domainHue } from "../../lib/domains/visuals";
 import type { Observation, ObservationOrigin } from "../../lib/observations";
 import { milestoneText } from "../../lib/milestoneData";
 import { noticeMilestoneId, openNoticeDetail } from "../../lib/noticeNavigation";
@@ -34,6 +34,7 @@ import KeptThingsPage from "../kept/KeptThingsPage";
 import { useNoticePicks } from "../companion/NoticeNext";
 import { useNowClock } from "../companion/useNowClock";
 import MyChildPhone from "../companion/portrait/MyChildPhone";
+import ChildStrip from "../companion/portrait/ChildStrip";
 import { fileOnRecord, placePattern, portraitLeaves } from "../companion/portrait/portraitRings";
 import { portraitRingsCopy } from "../companion/portrait/portraitRingsCopy";
 import WaitingQueue from "./WaitingQueue";
@@ -69,7 +70,8 @@ import "../companion/portrait/portrait.css";
  */
 
 type DataAttrs = Record<string, string>;
-const WEEKS_STEP = 6;
+/** Weeks opened at a time: a phone reads two, a desk six. */
+const WEEKS_STEP = { desk: 6, phone: 2 } as const;
 
 export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModule, sectionModules }: {
   primaryMoveProps: DataAttrs;
@@ -96,7 +98,6 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
   const firstName = (childProfile.name || "").trim().split(/\s+/)[0] || t("companion.together-view.your-child");
   const gender = childProfile.gender ?? null;
   const [day, setDay] = useState<string | null>(null);
-  const [weeksShown, setWeeksShown] = useState(WEEKS_STEP);
   const [ask, setAsk] = useState("");
   const [selection, setSelection] = useState<{ childId: string; title: string; ids: string[]; domain?: DomainId } | null>(null);
   const [dismissedSource, setDismissedSource] = useState<string | null>(null);
@@ -105,9 +106,11 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
   const compact = useCompactSurface();
   const composition = useComposition();
   const desk = composition === "desk";
+  const weeksStep = WEEKS_STEP[composition];
+  const [weeksShown, setWeeksShown] = useState<number>(weeksStep);
   const Surface = compact ? Sheet : Modal;
   const now = useNowClock();
-  useEffect(() => { setDay(null); setWeeksShown(WEEKS_STEP); }, [childProfile.id]);
+  useEffect(() => { setDay(null); setWeeksShown(weeksStep); }, [childProfile.id, weeksStep]);
 
   const record = useObservationRecord();
   // Moments shows the parent's kept record only: a child's own practice, a
@@ -281,12 +284,14 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
   };
   /** A row's area: the hard-moment kind first, then the first area it is filed in, else "not filed yet". */
   const tone = (o: Observation): { label: string; vars: CSSProperties } => {
-    if (isKind(o, "hard")) return { label: c.hardOne, vars: { ["--c" as string]: "var(--k-hard)", ["--w" as string]: "var(--k-hard-w)", ["--c-ink" as string]: "var(--k-hard-i)" } };
+    if (isKind(o, "hard")) return { label: c.hardOne, vars: { ["--c" as string]: "var(--k-hard)" } };
     const d = o.domains[0];
     if (!d) return { label: c.waitingArea, vars: {} };
-    return { label: domainShortName(d, t), vars: { ["--c" as string]: domainHue(d), ["--w" as string]: domainSoft(d), ["--c-ink" as string]: domainInk(d) } };
+    return { label: domainShortName(d, t), vars: { ["--c" as string]: domainHue(d) } };
   };
   const dotOf = (o: Observation) => (isKind(o, "hard") ? "var(--k-hard)" : o.domains[0] ? domainHue(o.domains[0]) : "var(--lav-ink)");
+  /** The family's own photo of the moment, when they added one. */
+  const photoOf = (o: Observation) => logMap.get(o.id)?.photoAttachment ?? (o.origin === "keepsakes" ? record.sources.keepsakes?.find(item => `keepsakes:${item.milestoneId}` === o.id)?.photoUrl : undefined);
   const placeLine = (o: Observation) => { const p = placeOf(o); return p ? t(PLACE_LABEL_KEYS[p as keyof typeof PLACE_LABEL_KEYS]) : null; };
   const emptyRecord = !record.loading && !record.error && record.confirmed && observations.length === 0;
   const todayId = dayIdOf(now);
@@ -295,8 +300,8 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
   // ── toolbar: ask, two weeks by day, the area chips ─────────────────────────
   const askCard = (
     <form className="mj-ask" onSubmit={onAsk} role="search" aria-label={c.askLabel} data-testid="moments-ask">
+      <h2 className="jhd">{c.askLabel}</h2>
       <div className="mj-ask-row">
-        <Icon name="auto_awesome" size={18} />
         <input className="mj-ask-in" value={ask} onChange={e => setAsk(e.target.value)} placeholder={c.askPlaceholder} aria-label={c.askLabel} dir="auto" enterKeyHint="send" data-testid="moments-ask-input" />
         <button type="button" className="mj-mic" aria-label={c.keepNew} onClick={() => openCaptureSheet({ mode: "voice" })} data-testid="moments-ask-voice"><Icon name="mic" size={20} /></button>
       </div>
@@ -310,10 +315,7 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
   );
   const stripCard = (
     <div className="mj-strip" data-testid="moments-days">
-      <div className="mj-strip-h">
-        <h2 className="mj-ey">{c.twoWeeks}</h2>
-        {day ? <button type="button" className="ds-link mj-strip-hint" onClick={() => setDay(null)}>{c.dayClear}</button> : <span className="mj-strip-hint">{c.dayHint}</span>}
-      </div>
+      <h2 className="jhd">{c.twoWeeks}</h2>
       <div className="mj-days" role="group" aria-label={c.twoWeeks}>
         {strip.map(d => (
           <button key={d.id} type="button" className={`mj-day${d.id === todayId ? " today" : ""}`} aria-pressed={day === d.id}
@@ -325,18 +327,19 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
           </button>
         ))}
       </div>
+      {day ? <button type="button" className="mj-text" onClick={() => setDay(null)}>{c.dayClear}</button> : <p className="mj-small">{c.dayHint}</p>}
     </div>
   );
-  const chips: { id: JournalFilter; label: string; n: number; dot?: string }[] = [
+  const chips: { id: JournalFilter; label: string; n: number }[] = [
     { id: "all", label: c.all, n: counts.all },
-    ...counts.areas.filter(a => a.n > 0 || a.domain === area).map(a => ({ id: a.domain as JournalFilter, label: domainShortName(a.domain, t), n: a.n, dot: domainHue(a.domain) })),
-    ...(counts.hard > 0 || filter === "hard" ? [{ id: "hard" as JournalFilter, label: c.hard, n: counts.hard, dot: "var(--k-hard)" }] : []),
+    ...counts.areas.filter(a => a.n > 0 || a.domain === area).map(a => ({ id: a.domain as JournalFilter, label: domainShortName(a.domain, t), n: a.n })),
+    ...(counts.hard > 0 || filter === "hard" ? [{ id: "hard" as JournalFilter, label: c.hard, n: counts.hard }] : []),
   ];
   const filterChips = (
     <div {...primaryMoveProps} role="group" aria-label={c.filtersLabel} className="mj-filters" data-moments-filters>
       {chips.map(chip => (
         <button key={chip.id} type="button" className="jfc" style={{ minHeight: "var(--touch-min)" }} aria-pressed={filter === chip.id} onClick={() => setFilter(chip.id)} data-moments-filter={chip.id}>
-          {chip.dot && <i aria-hidden="true" style={{ background: chip.dot }} />}{chip.label}<span>{chip.n}</span>
+          {chip.label}<span>{chip.n}</span>
         </button>
       ))}
     </div>
@@ -367,18 +370,18 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
               {week.observations.map(o => {
                 const { label, vars } = tone(o);
                 const place = placeLine(o);
+                const photo = photoOf(o);
                 return (
                   <li key={o.id} className="mj-row" style={vars} data-observation-id={o.id} data-tone={isKind(o, "hard") ? "hard" : o.domains[0] ?? "unfiled"}>
-                    <time className="mj-date" dateTime={o.at}>{date(o.at)}</time>
-                    <span className="mj-dot" aria-hidden="true" />
                     <button type="button" className="mj-open" data-testid="moments-card-open" onClick={() => openMomentCard(o)} aria-label={`${c.details}: ${title(o)}`}>
+                      {photo && <img className="mj-photo" src={photo} alt={t("companion.portrait.photo")} loading="lazy" />}
                       {inTheirWords(o)
                         ? <span className="mj-q" dir="auto">{t("elev.loop.ms.quoted", { text: title(o) })}</span>
                         : <span className="mj-q plain" dir="auto" data-plain-title>{title(o)}</span>}
                       <span className="mj-meta">
-                        <b>{label}</b>
-                        <span>{[place, byLine(o)].filter(Boolean).join(" · ")}</span>
-                        <span className="go" aria-hidden="true">{c.details}</span>
+                        <b><i className="mj-dot" aria-hidden="true" />{label}</b>
+                        <time dateTime={o.at}>{date(o.at)}</time>
+                        <span>{[place, byLine(o)].filter(Boolean).join(", ")}</span>
                       </span>
                     </button>
                   </li>
@@ -388,7 +391,7 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
           </section>
         ))}
         {weeks.length > weeksShown && (
-          <button type="button" className="mj-more" onClick={() => setWeeksShown(n => n + WEEKS_STEP)}>{t("companion.moments.showMore")}<Icon name="expand_more" size={18} /></button>
+          <button type="button" className="mj-more" onClick={() => setWeeksShown(n => n + weeksStep)}>{t("companion.moments.showMore")}<Icon name="expand_more" size={18} /></button>
         )}
         {weeks.length <= weeksShown && record.more && !record.error && (
           <button type="button" className="mj-more" disabled={record.loading} onClick={record.loadMore}>
@@ -404,11 +407,11 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
   const links = (
     <nav className="mj-links" aria-label={v.links}>
       {([
-        ["moments-year-book", "menu_book", v.keptTitle, () => openReader()],
-        ["moments-journal-door", "auto_stories", t("companion.moments.journal"), () => setActiveTab("journal")],
-        ["moments-pro-door", "swap_horiz", t("elev.shelfJournal.flip"), () => goToRoute("journal", { view: "pro" })],
-      ] as const).map(([id, icon, label, open]) => (
-        <button key={id} type="button" data-testid={id} onClick={open}><Icon name={icon} size={16} />{label}</button>
+        ["moments-year-book", v.keptTitle, () => openReader()],
+        ["moments-journal-door", t("companion.moments.journal"), () => setActiveTab("journal")],
+        ["moments-pro-door", t("elev.shelfJournal.flip"), () => goToRoute("journal", { view: "pro" })],
+      ] as const).map(([id, label, open]) => (
+        <button key={id} type="button" data-testid={id} onClick={open}>{label}<Icon name="chevron_right" size={20} className="rtl:-scale-x-100" /></button>
       ))}
     </nav>
   );
@@ -426,40 +429,31 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
 
   return (
     <DsRoot composition={composition} className={`ds-mychild moments-j${desk ? "" : " mj-phone"}`} dir={he ? "rtl" : "ltr"} data-testid="moments-body">
-      {(desk || reader) && (
-        <header className="mj-head">
-          <p className="mj-kicker">{kicker}</p>
-          <h1 className="mj-title">{reader ? v.headline.reader : c.title}</h1>
-        </header>
-      )}
+      <ChildStrip title={reader ? v.headline.reader : c.title} className="mj-scene">
+        {desk && <p>{kicker}</p>}
+      </ChildStrip>
       {desk ? (
         <div className="mj-grid">
           <div className="mj-main">
-            <div {...toolbarModule} className="mj-stack">
-              {!reader && askCard}
-              {!reader && stripCard}
-              {!reader && filterChips}
-            </div>
+            <div {...toolbarModule}>{!reader && filterChips}</div>
             {journal}
           </div>
-          <aside className="mj-rail">{waiting}{noticed}{note}</aside>
+          <aside className="mj-rail">{waiting}{!reader && stripCard}{!reader && askCard}{noticed}{note}</aside>
         </div>
       ) : (
         <div className="mj-stack">
-          <div {...toolbarModule} className="mj-stack">
-            {!reader && leaves && <MyChildPhone leaves={leaves} picks={picks} name={firstName} copy={prc} now={now} screen="week" stampModule={false} since={since} unfiled={unfiledDates} />}
-            {!reader && (
-              <nav className="mj-doors" aria-label={c.phone.time}>
-                {hasPattern && <a className="mj-door" href={`#${routeHash("development", { screen: "pattern" })}`} data-testid="moments-door-pattern">{c.phone.patternDoor}<Icon name="chevron_right" size={18} className="rtl:-scale-x-100" /></a>}
-                <a className="mj-door" href={`#${routeHash("development", { screen: "next" })}`} data-testid="moments-door-next">{c.phone.nextDoor}<Icon name="chevron_right" size={18} className="rtl:-scale-x-100" /></a>
-              </nav>
-            )}
-            {!reader && askCard}
-            {!reader && filterChips}
-          </div>
-          {waiting}
+          <div {...toolbarModule}>{!reader && filterChips}</div>
           {journal}
+          {waiting}
+          {!reader && askCard}
           {noticed}
+          {!reader && leaves && <MyChildPhone leaves={leaves} picks={picks} name={firstName} copy={prc} now={now} screen="week" stampModule={false} since={since} unfiled={unfiledDates} />}
+          {!reader && (
+            <nav className="mj-links" aria-label={c.phone.time}>
+              {hasPattern && <a href={`#${routeHash("development", { screen: "pattern" })}`} data-testid="moments-door-pattern">{c.phone.patternDoor}<Icon name="chevron_right" size={20} className="rtl:-scale-x-100" /></a>}
+              <a href={`#${routeHash("development", { screen: "next" })}`} data-testid="moments-door-next">{c.phone.nextDoor}<Icon name="chevron_right" size={20} className="rtl:-scale-x-100" /></a>
+            </nav>
+          )}
           {note}
         </div>
       )}
@@ -472,8 +466,7 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
           {selectedObservations.slice(0, visible).map(o => {
             const chosen = reviewedIds.includes(o.id);
             const lines = portraitEvidenceLines(o, record.sources, he);
-            const keepsake = o.origin === "keepsakes" ? record.sources.keepsakes?.find(item => `keepsakes:${item.milestoneId}` === o.id) : undefined;
-            const photo = logMap.get(o.id)?.photoAttachment ?? keepsake?.photoUrl;
+            const photo = photoOf(o);
             const place = o.value.type === "moment" && o.value.context && o.value.context in PLACE_LABEL_KEYS ? t(PLACE_LABEL_KEYS[o.value.context as keyof typeof PLACE_LABEL_KEYS]) : "";
             return (
               <article key={o.id} className="moments-evidence-item" data-observation-id={o.id}>

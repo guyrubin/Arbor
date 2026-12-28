@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { domainShortName } from "../../lib/domains/registry";
-import { domainHue } from "../../lib/domains/visuals";
+
 import type { Observation } from "../../lib/observations";
 import { resolveHebrewSlash } from "../../lib/hebrewSlashGender";
 import { readReading, writeReading, type ReadingAnswer } from "../companion/portrait/readingStore";
@@ -44,18 +44,14 @@ export default function ArborNoticed({ observations, now, name }: { observations
 
   return (
     <section className="jn" aria-labelledby="jn-h" data-testid="arbor-noticed">
-      <h2 className="jhd" id="jn-h"><i aria-hidden="true" />{c.noticed}</h2>
+      <h2 className="jhd" id="jn-h">{c.noticed}</h2>
       {shown.length === 0 && <p className="jn-none" data-testid="noticed-none">{c.noticedNone}</p>}
       {shown.map((r) => {
         const a = answerOf(r);
-        const dotted = r.moments.slice(0, 6);
         return (
           <div key={r.id} className="jn-item" data-testid="noticed-reading" data-kind={r.kind}>
             <p className="jn-t" dir="auto">{line(r)}</p>
-            <div className="jn-src">
-              {dotted.map((o) => <i key={o.id} aria-hidden="true" style={{ background: domainHue(r.domain) }} />)}
-              <span>{c.momentsN(r.moments.length)}</span>
-            </div>
+            <p className="jn-src">{c.momentsN(r.moments.length)}</p>
             {a ? (
               <div className="jn-row">
                 <span className="wq-done" role="status">{a === "right" ? c.keptNote : c.dropped}</span>

@@ -14,7 +14,7 @@ import { fill, type PortraitRingsCopy } from "./portraitRingsCopy";
 /**
  * Polish 2 Dec (B-Portrait-D): "Help in {area}" beside the open area and the
  * picked milestone — four of the area page's six ways (Do today, Program,
- * Play, With others), each a tile into the area's own page
+ * Play, With others), each a row into the area's own page
  * (lib/areas/areaRoute), and "All about {area}" to the same page. The lanes come
  * from the area page's pure model, so the tiles say what that page says.
  */
@@ -40,32 +40,32 @@ export default function AreaHelp({ domain, copy }: { domain: DomainId; copy: Por
   const d = lanes.doToday;
   const p = lanes.program;
   const pl = lanes.play;
-  const tiles: { key: string; k: string; title: string; ink: string }[] = [
-    { key: "do", k: label(ac.lane.doToday), title: d ? `${d.title} · ${ac.doToday.minutes(String(d.minutes))}` : ac.doToday.empty, ink: "var(--arbor-lav-ink)" },
+  const tiles: { key: string; k: string; title: string }[] = [
+    { key: "do", k: label(ac.lane.doToday), title: d ? `${d.title} · ${ac.doToday.minutes(String(d.minutes))}` : ac.doToday.empty },
     {
-      key: "program", k: label(ac.lane.program), ink: "var(--arbor-green-ink)",
+      key: "program", k: label(ac.lane.program),
       title: p.kind === "running" ? `${p.name} · ${ac.program.week(String(p.week), String(p.weeks))}`
         : p.kind === "plan" ? `${p.title} · ${ac.program.planDay(String(p.day), String(p.days))}`
         : p.kind === "start" ? p.name
         : p.kind === "older" ? ac.program.olderTitle(p.band === "6-8" ? "6–8" : "9–12")
         : domain === "family" ? ac.program.noneFamilyTitle : ac.program.noneTitle,
     },
-    { key: "play", k: label(ac.lane.play), ink: "var(--arbor-green-ink)", title: pl.kind === "activity" ? pl.activity.title : pl.kind === "stories" ? ac.play.storiesTitle : ac.play.empty },
-    { key: "others", k: label(ac.lane.others), ink: "var(--arbor-sky-ink)", title: resolveHebrewSlash(lanes.others.who[lang], gender) },
+    { key: "play", k: label(ac.lane.play), title: pl.kind === "activity" ? pl.activity.title : pl.kind === "stories" ? ac.play.storiesTitle : ac.play.empty },
+    { key: "others", k: label(ac.lane.others), title: resolveHebrewSlash(lanes.others.who[lang], gender) },
   ];
   const href = `#${areaPageHash(domain)}`;
   const area = domainShortName(domain, t);
   return (
     <section className="pr-help" data-testid="portrait-area-help" aria-labelledby={`pr-help-${domain}`}>
       <div className="pr-help-head">
-        <h3 className="pr-eyebrow" id={`pr-help-${domain}`}>{fill(copy.helpIn, { area })}</h3>
-        <a className="pr-link pr-help-all" href={href} data-testid="portrait-area-page" aria-label={fill(copy.helpInAria, { area })}>{fill(copy.allSixWays, { area })}</a>
+        <h3 className="pr-sub" id={`pr-help-${domain}`}>{fill(copy.helpIn, { area })}</h3>
+        <a className="pr-link" href={href} data-testid="portrait-area-page" aria-label={fill(copy.helpInAria, { area })}>{fill(copy.allSixWays, { area })}</a>
       </div>
-      <ul className="pr-help-grid" role="list">
+      <ul className="pr-help-rows" role="list">
         {tiles.map((tile) => (
           <li key={tile.key}>
-            <a className="pr-help-tile" href={href} data-lane={tile.key}>
-              <span className="pr-help-k" style={{ color: tile.ink }}>{tile.k}</span>
+            <a className="pr-help-row" href={href} data-lane={tile.key}>
+              <span className="pr-help-k">{tile.k}</span>
               <b dir="auto">{tile.title}</b>
             </a>
           </li>

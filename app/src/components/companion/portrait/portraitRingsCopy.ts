@@ -13,19 +13,19 @@ export interface PortraitRingsCopy {
   tabsLabel: string;
   tabPortrait: string;
   tabMilestones: string;
-  kickerSince: string;
-  kickerNew: string;
+  /** The sheet's heading: everything kept, since the record's first date. */
+  noticed: string;
+  noticedOne: string;
+  noticedNone: string;
+  /** Kept, but not on an area yet. */
+  noArea: string;
+  noAreaOne: string;
+  /** One heading over the open area's newest thing. */
+  seeAll: string;
   titleSoFar: string;
   ringsLabel: string;
-  centre: string;
-  centreOne: string;
-  centreNone: string;
   nothingYet: string;
   ringsHint: string;
-  legendLeaf: string;
-  legendHard: string;
-  legendNone: string;
-  labelCount: string;
   // The open area
   areaCrumb: string;
   thingsSeenOne: string;
@@ -180,19 +180,16 @@ const EN: PortraitRingsCopy = {
   tabsLabel: "My child views",
   tabPortrait: "Portrait",
   tabMilestones: "Milestones",
-  kickerSince: "My child · since {date}",
-  kickerNew: "My child · a new record",
+  noticed: "{n} things you noticed since {date}",
+  noticedOne: "1 thing you noticed, {date}",
+  noticedNone: "Nothing yet. It starts with one thing you notice.",
+  noArea: "{n} still need an area",
+  noAreaOne: "1 still needs an area",
+  seeAll: "See all {n}",
   titleSoFar: "{name}, so far",
-  ringsLabel: "Growth rings for {name}: eight areas, each the same size. {area} is open.",
-  centre: "{n} things · {k} areas",
-  centreOne: "{n} things · 1 area",
-  centreNone: "Nothing yet",
-  nothingYet: "nothing yet",
-  ringsHint: "Tap an area, or any leaf to see your own words. Each leaf is one thing you recorded, placed inside out by date. A rose heart is a hard moment: kept, never a step back. “Nothing yet” means no record, not a missing ability.",
-  legendLeaf: "One thing you recorded",
-  legendHard: "A hard moment",
-  legendNone: "Nothing yet",
-  labelCount: "{area} · {n}",
+  ringsLabel: "Eight areas for {name}, each the same size. {area} is open.",
+  nothingYet: "Nothing yet",
+  ringsHint: "“Nothing yet” means no record, not a missing ability.",
   areaCrumb: "{name} › {area}",
   thingsSeenOne: "thing seen",
   thingsSeenMany: "things seen",
@@ -213,7 +210,7 @@ const EN: PortraitRingsCopy = {
   openCare: "Open Care ›",
   hardMoment: "A hard moment",
   leafCrumb: "{name} › {area} › one thing",
-  back: "Back to the rings",
+  back: "Back to the areas",
   older: "Older",
   pos: "Thing {k} of {n} in {area}, oldest first",
   newer: "Newer",
@@ -279,7 +276,7 @@ const EN: PortraitRingsCopy = {
   whatItLooksLike: "What it looks like",
   openInPortrait: "Open it in the Portrait",
   rowsTitle: "{area} · by age",
-  seenLine: "Seen it, today. A new leaf grew in the Portrait, dated today.",
+  seenLine: "Seen it, today. It is in the Portrait now.",
   numbersNote: "The numbers on the map match the rows.",
   notYetLine: "Not yet. Arbor asks again in a few weeks, never as a reminder.",
   notSureLine: "Not sure. Arbor will describe it again another time.",
@@ -344,19 +341,16 @@ const HE: PortraitRingsCopy = {
   tabsLabel: "תצוגות של הילד שלי",
   tabPortrait: "דיוקן",
   tabMilestones: "אבני דרך",
-  kickerSince: "הילד שלי · מאז {date}",
-  kickerNew: "הילד שלי · תיעוד חדש",
+  noticed: "{n} דברים ששמתם לב אליהם מאז {date}",
+  noticedOne: "דבר אחד ששמתם לב אליו, {date}",
+  noticedNone: "עדיין אין. מתחילים מדבר אחד ששמים לב אליו.",
+  noArea: "{n} עוד בלי תחום",
+  noAreaOne: "אחד עוד בלי תחום",
+  seeAll: "לראות את כל ה־{n}",
   titleSoFar: "{name}, עד עכשיו",
-  ringsLabel: "טבעות הצמיחה של {name}: שמונה תחומים, כולם באותו גודל. {area} פתוח.",
-  centre: "{n} דברים · {k} תחומים",
-  centreOne: "{n} דברים · תחום אחד",
-  centreNone: "עדיין לא תועד דבר",
+  ringsLabel: "שמונה תחומים של {name}, כולם באותו גודל. {area} פתוח.",
   nothingYet: "עדיין אין",
-  ringsHint: "הקישו על תחום, או על עלה כדי לראות את המילים שלכם. כל עלה הוא דבר אחד שתיעדתם, מבפנים החוצה לפי תאריך. לב ורוד הוא רגע קשה: נשמר, ואף פעם לא צעד אחורה. ״עדיין אין״ פירושו שאין תיעוד, לא שחסרה יכולת.",
-  legendLeaf: "דבר אחד שתיעדתם",
-  legendHard: "רגע קשה",
-  legendNone: "עדיין אין",
-  labelCount: "{area} · {n}",
+  ringsHint: "״עדיין אין״ פירושו שאין תיעוד, לא שחסרה יכולת.",
   areaCrumb: "{name} › {area}",
   thingsSeenOne: "דבר שראיתם",
   thingsSeenMany: "דברים שראיתם",
@@ -377,7 +371,7 @@ const HE: PortraitRingsCopy = {
   openCare: "לפתוח את ״טיפול״ ›",
   hardMoment: "רגע קשה",
   leafCrumb: "{name} › {area} › דבר אחד",
-  back: "חזרה לטבעות",
+  back: "חזרה לתחומים",
   older: "ישן יותר",
   pos: "דבר {k} מתוך {n} ב{area}, מהישן לחדש",
   newer: "חדש יותר",
@@ -443,7 +437,7 @@ const HE: PortraitRingsCopy = {
   whatItLooksLike: "איך זה נראה",
   openInPortrait: "לפתוח בדיוקן",
   rowsTitle: "{area} · לפי גיל",
-  seenLine: "ראיתם, היום. עלה חדש צמח בדיוקן, עם התאריך של היום.",
+  seenLine: "ראיתם, היום. זה כבר בדיוקן.",
   numbersNote: "המספרים על המפה תואמים לשורות.",
   notYetLine: "עדיין לא. ארבור ישאל שוב בעוד כמה שבועות, אף פעם לא כתזכורת.",
   notSureLine: "לא בטוחים. ארבור יתאר את זה שוב בפעם אחרת.",

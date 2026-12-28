@@ -1,0 +1,10 @@
+/* A My child page's painted head (ChildStrip): one line of title above the rug. Tokens only. */
+@media (max-width: 767.98px) {
+  .place-scene.child-strip .place-scene-words { max-inline-size: 100%; }
+  .arbor-app .place-scene.child-strip .display-title { max-inline-size: none; font-size: 2.125rem !important; }
+  .place-scene.child-strip .display-title br { display: none; }
+  .place-scene.child-strip .place-scene-art img { object-position: 50% 66%; }
+}
+@media (min-width: 768px) {
+  .arbor-app .place-scene.child-strip .display-title { max-inline-size: 13ch; }
+}

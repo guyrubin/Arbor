@@ -213,10 +213,11 @@ describe("v4.1 wiring", () => {
   // H15 (Arbor 2.0) RE-PIN: the Portrait is the growth rings beside the open
   // area (B-Portrait-D); the portrait cards and Then and now leave My child,
   // and on a phone the record week by week takes "over time" (H25).
-  it("My child draws the record over time as the rings and, on a phone, week by week (H15/H25)", () => {
+  it("My child draws the record as eight area tiles and, on a phone, week by week (H15/H25)", () => {
     const portrait = read("ChildPortrait.tsx");
     expect(portrait).not.toContain("<ThenAndNow");
-    expect(portrait).toContain("<GrowthRings ");
+    // Painted home, 28 Dec 2026: eight tiles of paint replace the rings.
+    expect(portrait).toContain("<AreaTiles ");
     expect(portrait).toContain("<MyChildPhone ");
   });
   it("lets Together open a routine by address and drops it on close", () => {

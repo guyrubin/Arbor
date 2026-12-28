@@ -64,7 +64,7 @@ export default function WaitingQueue({ variant, limit = 3, now }: { variant: "ra
   return (
     <section className={`wq wq-${variant}`} aria-labelledby={`wq-h-${variant}`} data-testid={`waiting-${variant}`}>
       <div className="wq-head">
-        <h2 className="jhd" id={`wq-h-${variant}`}><i aria-hidden="true" />{variant === "rail" ? c.waiting : c.waitingWords}</h2>
+        <h2 className="jhd" id={`wq-h-${variant}`}>{variant === "rail" ? c.waiting : c.waitingWords}</h2>
         {waitingN > 0 && <span className="jpill" data-testid="waiting-count">{c.toFile(waitingN)}</span>}
       </div>
       <ul className="wq-list">

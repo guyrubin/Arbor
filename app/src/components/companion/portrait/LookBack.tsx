@@ -41,7 +41,7 @@ export default function LookBack({ leaves, logs, now, since: sinceIso }: { leave
   if (summary.things === 0) return null;
   return (
     <section className="pr-look" aria-labelledby="pr-look-h" data-testid="portrait-lookback">
-      <h2 className="jhd" id="pr-look-h"><span aria-hidden="true">✦</span>{c.lookBack(fmtDayMonth(`${week.start}T12:00:00`, lang))}</h2>
+      <h2 className="jhd" id="pr-look-h">{c.lookBack(fmtDayMonth(`${week.start}T12:00:00`, lang))}</h2>
       <p className="pr-look-lede" dir="auto">
         {byArea.length && since
           ? c.lookBackLede(week.leaves.length, c.list(areaNames), summary.things, since)

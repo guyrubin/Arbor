@@ -673,9 +673,21 @@ function collect({ lang, allowLatin, verdict = [], region: regionKind = "main" }
     // v10.1: a territory's colour names its AREA (production's domain palette),
     // so only the territories with nothing recorded are compared: they must
     // share one neutral paint (a second paint there would be a state colour).
-    const rowPaint = new Set([...region.querySelectorAll('[data-testid="dev-map-tile"][data-tone="quiet"]')]
-      .filter((el) => visible(el)).map((el) => { const cs = getComputedStyle(el); return `${cs.backgroundColor}|${cs.backgroundImage}`; }));
-    if (rowPaint.size > 1) verdictTokens++;
+    // Painted home (28 Dec 2026): the Portrait's tiles wear their area's own flat
+    // paint, empty or not, so the other lawful page is the one where EVERY tile,
+    // recorded ones too, matches its own area token exactly. Any other paint counts.
+    const paintOf = (el) => { const cs = getComputedStyle(el); return `${cs.backgroundColor}|${cs.backgroundImage}`; };
+    const mapTiles = [...region.querySelectorAll('[data-testid="dev-map-tile"]')].filter((el) => visible(el));
+    const rowPaint = new Set(mapTiles.filter((el) => el.getAttribute("data-tone") === "quiet").map(paintOf));
+    const wearsItsArea = (el) => {
+      const probe = document.createElement("i");
+      probe.style.background = `var(--arbor-tile-${el.getAttribute("data-domain")})`;
+      el.parentNode.appendChild(probe);
+      const same = paintOf(probe) === paintOf(el);
+      probe.remove();
+      return same;
+    };
+    if (rowPaint.size > 1 && !mapTiles.every(wearsItsArea)) verdictTokens++;
     const height = Math.max(region.scrollHeight || 0, region.getBoundingClientRect().height || 0);
     let surplusKickers = 0;
     for (const set of kickersBySection.values()) surplusKickers += Math.max(0, set.size - 1);
