@@ -146,7 +146,8 @@
 .ds * { box-sizing: border-box; }
 .ds :where(p, h1, h2, h3) { margin: 0; }
 .ds :where(button) { font: inherit !important; cursor: pointer; }
-.ds :where(a) { text-decoration: none; }
+/* A link that asks for its underline (the emergency lines) keeps it. */
+.ds :where(a:not(.underline)) { text-decoration: none; }
 /* The colour reset sits in @layer base (as index.css does for min-width,
    B-SHELL-25): unlayered, it beat Tailwind's layered utilities, so a
    production button's `text-white` inside a .ds root rendered navy. Canvas
