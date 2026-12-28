@@ -15,6 +15,8 @@
 .care-v10 .care-h1:focus { outline: none; }
 .care-v10 .care-head .care-sub { margin: 0; font-size: var(--fs-body); line-height: 1.45; color: var(--ink-soft); }
 @media (max-width: 767px) { .care-v10 .care-place .place-scene-art img { object-position: 50% 58%; } }
+/* Wide, the strip shows the faces, not the laps. */
+@media (min-width: 768px) { .care-v10 .care-place .place-scene-art img { object-position: 100% 34%; } }
 
 /* layout */
 .care-v10 :is(.care-visits, .care-sec, .care-main, .care-side, .care-visit-top) { display: flex; flex-direction: column; min-width: 0; gap: 20px; }

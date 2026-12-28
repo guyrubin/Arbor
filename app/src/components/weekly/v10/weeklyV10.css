@@ -28,6 +28,7 @@
 @media (max-width: 767.98px) {
   .ds .wk10-wall.place-scene { min-block-size: min(88vw, 44dvh); }
   .ds .wk10-wall .place-scene-art img { object-position: 50% 45%; }
+  .arbor-app .ds .wk10-wall .wk10-childtitle { max-inline-size: none; font-size: var(--fs-h2) !important; line-height: 1.08; }
 }
 .ds .wk10-back { display: flex; min-block-size: 44px; font-size: var(--fs-body) !important; }
 

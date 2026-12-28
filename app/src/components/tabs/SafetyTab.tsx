@@ -409,7 +409,7 @@ export default function SafetyTab() {
           <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder={t("elev.safety.contacts.phone")} className={inputCls} style={inputStyle} />
           <div className="flex gap-2">
             <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder={t("elev.safety.contacts.notes")} className={`flex-1 ${inputCls}`} style={inputStyle} />
-            <button type="submit" aria-label={t("aria.addContact")} className="touch-target text-white font-extrabold px-4 rounded-full" style={{ background: "var(--arbor-clay)" }}><Icon name="add" size={20} /></button>
+            <button type="submit" aria-label={t("aria.addContact")} className="touch-target font-extrabold px-4 rounded-full" style={{ background: "var(--arbor-clay)", color: "var(--arbor-on-accent)" }}><Icon name="add" size={20} /></button>
           </div>
         </form>
       </Part>
