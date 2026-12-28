@@ -162,7 +162,16 @@ const LEGACY = new Set([
 ]);
 const walk = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).flatMap(entry =>
   entry.isDirectory() ? walk(path.join(directory, entry.name)) : entry.name.endsWith(".tsx") ? [path.join(directory, entry.name)] : []);
+/**
+ * Parsing every component takes about four seconds, too close to the 5 s test
+ * limit on CI (it timed out on main, 28 Dec 2026). A match needs a `role`
+ * attribute, whose name cannot be escaped, and a value that spells "dialog"
+ * either plainly or through a backslash or numeric entity. A file with neither
+ * cannot match, so skipping its parse changes no result.
+ */
+const mayHaveRawDialog = (source: string): boolean => /role/.test(source) && /dialog|\\|&#/.test(source);
 function hasRawDialog(source: string): boolean {
+  if (!mayHaveRawDialog(source)) return false;
   const file = ts.createSourceFile("consumer.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   let found = false;
   const visit = (node: ts.Node) => {
@@ -181,6 +190,8 @@ function hasRawDialog(source: string): boolean {
 }
 it("raw-dialog discovery distinguishes JSX ownership from selectors and test strings", () => {
   for (const source of ['<div role="dialog" />', "<section role='alertdialog'>Hello</section>", '<div role={"dialog"} />', "<div role={'alertdialog'} />", '<div role={`dialog`} />']) expect(hasRawDialog(source), source).toBe(true);
+  // Escaped spellings are still parsed, not skipped.
+  for (const source of ['<div role={"\\u0064ialog"} />', '<div role={"d\\ialog"} />']) expect(hasRawDialog(source), source).toBe(true);
   for (const source of ["button.closest('[role=\"dialog\"]')", "expect(selector).toBe('[role=\"dialog\"]')", "const example = '<div role=\"dialog\" />';", '// <div role="dialog" />', '<div role="region" />']) expect(hasRawDialog(source), source).toBe(false);
 });
 it("new raw dialogs cannot evade the explicit owner list", () => {
