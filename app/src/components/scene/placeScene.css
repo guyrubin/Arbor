@@ -60,6 +60,19 @@ html[dir="rtl"] .place-scene-art, html[lang="he"] .place-scene-art { transform: 
   .place-scene.is-stage .place-scene-art { inset-block: max(0px, calc(100dvh - var(--stage-chrome, 64px) - var(--col-w) * .5625)) auto; block-size: auto; aspect-ratio: 16 / 9; -webkit-mask-image: linear-gradient(transparent, black 72px, black 88%, transparent); mask-image: linear-gradient(transparent, black 72px, black 88%, transparent); }
   .place-scene.is-stage .place-scene-floor { max-inline-size: 48%; }
 }
+/* An upright tablet takes the upright painting: words across the wall, the people large below them. */
+@media (min-width: 768px) and (max-width: 1279.98px) and (orientation: portrait) {
+  .place-scene.is-stage .place-scene-art { inset-block: auto 0; aspect-ratio: 3 / 4; -webkit-mask-image: linear-gradient(transparent, black 160px); mask-image: linear-gradient(transparent, black 160px); }
+  .place-scene.is-stage .place-scene-art img { object-position: 50% 100%; }
+  .place-scene.is-stage .place-scene-floor { max-inline-size: none; }
+  .arbor-app .now-page .place-scene.is-stage .practice-example > bdi { max-inline-size: 15ch; font-size: clamp(3rem, 8.4vw, 5rem); }
+}
+/* The largest upright tablets also carry today's notice on the stage: the people stand above it, on the navy floor. */
+@media (min-width: 1024px) and (max-width: 1279.98px) and (orientation: portrait) {
+  .place-scene.is-stage:has(.nw-stage-ask) .place-scene-art { inset-block-end: 330px; -webkit-mask-image: linear-gradient(transparent, black 160px, black 90%, transparent); mask-image: linear-gradient(transparent, black 160px, black 90%, transparent); }
+  .place-scene.is-stage:has(.nw-stage-ask)::before { background: linear-gradient(var(--wall) calc(100% - 520px), var(--paint-navy) calc(100% - 330px)); }
+  .place-scene.is-stage .nw-stage-ask { margin-block-start: 58vw; }
+}
 /* The narrowest phones: a smaller title. */
 @media (max-width: 359.98px) {
   .place-scene { padding-inline: 16px; }
