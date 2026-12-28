@@ -34,8 +34,10 @@ export function weightBreaches(src: string): string[] {
   for (const m of c.matchAll(/fontSize:\s*(\d+(?:\.\d+)?)\b(?!\s*[a-z%])/g)) if (Number(m[1]) < 12) out.push(`fontSize ${m[1]}`);
   for (const m of c.matchAll(/<button\s+type="submit"[^>]*>/g)) {
     const tag = m[0];
-    if (!/background:\s*"var\(--arbor-clay\)"/.test(tag)) out.push("submit not solid accent");
-    if (!/color:\s*"var\(--arbor-on-accent\)"/.test(tag)) out.push("submit label not on-accent");
+    // Painted home, 28 Dec 2026: the shared dialog button (ui/dialog.css .dlg-pri) is that same solid fill.
+    const shared = /\bdlg-pri\b/.test(tag);
+    if (!shared && !/background:\s*"var\(--arbor-clay\)"/.test(tag)) out.push("submit not solid accent");
+    if (!shared && !/color:\s*"var\(--arbor-on-accent\)"/.test(tag)) out.push("submit label not on-accent");
     if (/\btext-white\b/.test(tag)) out.push("submit text-white");
     if (!/\bmin-h-11\b/.test(tag)) out.push("submit under 44 px");
   }
@@ -45,6 +47,10 @@ export function weightBreaches(src: string): string[] {
 describe("B-ASKJB-47 — the capture sheet's save buttons are solid accent and nothing is under 12 px", () => {
   it("QuickLogModal and ConfirmCaptureReview hold no gradient, no sub-12 px text and a solid accent submit", () => {
     for (const rel of SHEET) expect(weightBreaches(read(rel)), rel).toEqual([]);
+  });
+
+  it("the shared dialog button is the solid accent with its own ink", () => {
+    expect(read("ui/dialog.css")).toMatch(/\.dlg-pri \{ background: var\(--arbor-clay\); color: var\(--arbor-on-accent\); \}/);
   });
 
   it("both forms of the sheet still have their submit (non-vacuous): two in QuickLogModal, one in the review", () => {

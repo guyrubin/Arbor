@@ -12,7 +12,7 @@
 .companion-conversation { display: flex; flex-direction: column; min-inline-size: 0; min-block-size: 0; background: var(--arbor-paper-elevated); color: var(--arbor-ink); border-inline-start: 1px solid var(--arbor-rule-strong); position: fixed; inset: 0; z-index: 46; overflow: hidden; }
 .companion-conversation-heading { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-block-end: 1px solid var(--arbor-rule); flex-shrink: 0; }
 .companion-conversation-identity { flex: 1; min-inline-size: 0; }
-.companion-conversation-identity h2 { font-family: var(--font-display); font-size: var(--fs-h3); font-weight: 500; margin: 0; }
+.companion-conversation-identity h2 { font-family: var(--font-display); font-size: clamp(1.125rem, 5.4vw, var(--fs-h3)); line-height: 1.15; font-weight: 600; margin: 0; }
 .companion-conversation-context { display: flex; align-items: center; gap: 8px; min-inline-size: 0; }
 /* The name keeps its letters beside a question; only a very long name yields
    (ellipsis at half the row), and alone it takes the whole line. */
@@ -195,7 +195,7 @@
    moments as lines. Presentation only; every word is CoachTab's. */
 /* the panel takes focus when it opens; it is a region, not a control, so it draws no ring */
 .arbor-app .companion-conversation[tabindex]:focus-visible { outline: none; }
-.companion-conversation .companion-welcome::before { content: ""; display: block; block-size: clamp(130px, 26dvh, 280px); margin-block: -18px 24px; margin-inline: -20px; background: url("/visuals/parent/v3/guidance-960.webp") 50% 42% / cover no-repeat; }
+.companion-conversation .companion-welcome::before { content: ""; display: block; block-size: clamp(110px, 21dvh, 280px); margin-block: -18px 24px; margin-inline: -20px; background: url("/visuals/parent/v3/guidance-960.webp") 50% 42% / cover no-repeat; }
 .companion-conversation .companion-welcome h3 { font-size: clamp(2.25rem, 9vw, 3rem); line-height: 1; letter-spacing: -.03em; text-wrap: balance; }
 .companion-conversation .companion-welcome p { margin-block-start: 12px; font-size: var(--fs-lede); line-height: 1.45; color: var(--arbor-ink-soft); }
 /* the thread is a region, not a card: index.css gives it a shadow. The token is emptied here only. */

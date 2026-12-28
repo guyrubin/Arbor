@@ -31,7 +31,7 @@
 .ds-settings.ds-phone .set-row:has(> .set-row-act > div > [aria-pressed]:only-child) { grid-template-columns: 28px minmax(0, 1fr) auto; }
 .ds-settings.ds-phone .set-row:has(> .set-row-act > div > [aria-pressed]:only-child) > .set-row-act { grid-column: auto; }
 /* a door on the phone is its row's round chevron; its words stay the button's name */
-.ds-settings.ds-phone .set-go { inline-size: 48px; padding: 0; gap: 0; font-size: 0; }
+.ds-settings.ds-phone .set-go { inline-size: 48px; padding: 0; gap: 0; font-size: 0 !important; }
 .ds-settings.ds-phone .set-go .msr { font-size: 24px !important; }
 
 /* ── controls ── */

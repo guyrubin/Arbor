@@ -7,7 +7,7 @@ export function DoorArt({ scene }: { scene: PlaceSceneId }) {
   const art = placeSceneArt(scene);
   return (
     <picture className="door-art" data-art aria-hidden="true">
-      <source media="(min-width: 768px)" srcSet={art.wide} width={2000} height={1125} />
+      <source media="(min-width: 768px) and (orientation: landscape)" srcSet={art.wide} width={2000} height={1125} />
       <img src={art.phone} alt="" width={1080} height={1440} decoding="async" draggable={false} />
     </picture>
   );

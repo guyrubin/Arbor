@@ -149,7 +149,7 @@
 .first-run-kept-chip { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); font-weight: 600; color: var(--arbor-green-ink); }
 
 /* ── from 768: the painting fills the window and the step is one sheet on its open wall ── */
-@media (min-width: 768px) {
+@media (min-width: 768px) and (orientation: landscape) {
   .first-run { justify-content: center; padding: 32px clamp(28px, 6vw, 96px); }
   .first-run .door-art, .first-run:has([data-later]) .door-art { block-size: 100dvh; }
   .first-run .door-art img, .first-run:has([data-later]) .door-art img { object-position: 50% 100%; }
@@ -165,3 +165,6 @@
   .first-run-sheet > .first-run-profile { grid-column: 2; grid-row: 1 / span 12; align-self: start; }
 }
 @media (prefers-reduced-motion: reduce) { .first-run *, .first-run *::before, .first-run *::after { transition: none !important; animation: none !important; } }
+@media (min-width: 600px) and (orientation: portrait) {
+  .first-run .door-art img, .first-run:has([data-later]) .door-art img { object-position: 50% 58%; }
+  .first-run-sheet > * { inline-size: 100%; max-inline-size: 640px; margin-inline: auto; } }

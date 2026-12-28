@@ -87,3 +87,8 @@
 @media(max-width:520px){.companion-transcript{padding-inline:16px}.companion-coach [data-testid=coach-docked-composer]{padding-inline:16px}}
 /* B-VOICE-06: after the voice door, one calm line until the parent taps Talk it through. */
 .companion-voice-invite{margin:8px 0 0;font-size:var(--fs-sm);line-height:1.5;color:var(--arbor-ink-soft)}
+/* Painted home, 28 Dec 2026: on the phone the words take the whole width and the buttons stand under them. */
+@media(max-width:520px){.companion-workspace:not(.is-answer-view) .companion-composer-tools .companion-input-well{flex-wrap:wrap;padding:6px}
+.companion-workspace:not(.is-answer-view) .companion-composer-tools .companion-input-well textarea{order:-1;flex:1 0 100%;padding:12px 14px 4px}
+.companion-workspace:not(.is-answer-view) .companion-composer-tools .companion-input-well textarea::placeholder{font-size:var(--fs-body)}
+.companion-workspace:not(.is-answer-view) .companion-composer-tools .companion-input-well>.companion-tools-toggle{margin-inline-end:auto}}

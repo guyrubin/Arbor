@@ -19,6 +19,7 @@
 .dlg-btn:disabled { opacity: .5; cursor: default; }
 .arbor-app .dlg-input, .dlg-input { inline-size: 100%; min-block-size: 56px; padding: 8px 22px; border: 0; border-radius: 999px; background: var(--arbor-paper-deep); color: var(--arbor-ink); font-size: var(--fs-lede); }
 .arbor-app .dlg-search { padding-inline-start: 56px; }
+.dlg-input:not(.dlg-area) { border-radius: 999px !important; }
 .dlg-input:focus-visible { outline: 3px solid var(--arbor-clay); outline-offset: 1px; }
 .dlg-well { padding: 20px; border-radius: var(--r-tile, 24px); background: var(--arbor-paper-deep); }
 .dlg-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: var(--arbor-paper-deep); }
@@ -27,3 +28,9 @@
 .pay-name { display: flex; align-items: center; gap: 10px; font-size: var(--fs-lede); font-weight: 700; }
 .pay-plan { display: flex; align-items: center; justify-content: space-between; gap: 12px; inline-size: 100%; min-block-size: 72px; padding: 12px 20px; border: 0; border-radius: var(--r-tile, 24px); background: var(--arbor-paper-deep); color: var(--arbor-ink); font-size: var(--fs-lede); text-align: start; }
 .pay-plan[aria-checked="true"] { background: var(--paint-butter); }
+.arbor-app .dlg-input.dlg-area { padding-block: 16px; border-radius: var(--r-tile, 24px); }
+.dlg-chip { min-block-size: 48px; padding: 8px 18px; border: 0; border-radius: 999px; background: var(--arbor-paper-deep); color: var(--arbor-ink); font-size: var(--fs-body); font-weight: 600; }
+.dlg-chip[aria-pressed="true"] { background: var(--arbor-ink); color: var(--arbor-on-accent); }
+.dlg-chip:disabled { opacity: .6; }
+.dlg-check { display: flex; align-items: center; gap: 14px; padding: 14px 20px; border-radius: var(--r-tile, 24px); background: var(--arbor-paper-deep); cursor: pointer; }
+.dlg-more { border-block-start: 1px solid var(--arbor-rule); }

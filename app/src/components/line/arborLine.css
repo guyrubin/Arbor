@@ -64,6 +64,7 @@
 .arbor-line-quick > .arbor-line-row.is-active { background: var(--arbor-tint-2); }
 .arbor-line-quick .arbor-line-row-text { font-size: var(--fs-lede); }
 @media (min-width: 640px) { .arbor-line-quick { grid-template-columns: repeat(4, minmax(0, 1fr)); } .arbor-line-quick > .arbor-line-row { padding-inline: 14px; gap: 10px; } }
+@media (max-width: 350px) { .arbor-line-quick { gap: 8px; } .arbor-line-quick > .arbor-line-row { padding-inline: 12px 8px; gap: 8px; } .arbor-line-quick .arbor-line-row-text { font-size: var(--fs-body); } }
 
 /* After a crisis stop: the helplines, one primary-depth card above the bar. Calm: never red. */
 .arbor-line-crisis { position: relative; display: flex; align-items: flex-start; gap: 8px; padding: 14px 16px; border-radius: var(--r-lg); background: var(--arbor-paper-elevated); color: var(--arbor-ink); box-shadow: 0 0 0 1px var(--arbor-rule-strong), var(--arbor-shadow-primary); font-size: var(--t-sm); }
