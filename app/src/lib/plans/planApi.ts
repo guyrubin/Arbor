@@ -48,7 +48,7 @@ export class PlanApiError extends Error {
 }
 
 async function call<T>(url: string, init: RequestInit = {}): Promise<T> {
-  const headers = await authHeaders({ "content-type": "application/json", ...((init.headers as Record<string, string>) ?? {}) });
+  const headers = await authHeaders((init.headers as Record<string, string>) ?? {});
   const res = await fetch(url, { ...init, headers });
   const body = await res.json().catch(() => null);
   if (!res.ok) throw new PlanApiError(res.status, (body as { code?: string } | null)?.code ?? "plan_request_failed", (body as { error?: string } | null)?.error ?? res.statusText, body);

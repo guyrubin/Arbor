@@ -39,7 +39,11 @@ export function aiLanguageInstruction(): string {
 }
 
 export async function authHeaders(extra: Record<string, string> = {}): Promise<Record<string, string>> {
-  const headers: Record<string, string> = { "Content-Type": "application/json", ...extra };
+  // Header names are case-insensitive: a caller's "content-type" next to ours is sent as
+  // "application/json, application/json", which no body parser reads (28 Dec 2026: that is why a
+  // Challenge plan could not be approved). A caller's own spelling replaces the default.
+  const typed = Object.keys(extra).some((k) => k.toLowerCase() === "content-type");
+  const headers: Record<string, string> = { ...(typed ? {} : { "Content-Type": "application/json" }), ...extra };
   try {
     const token = tokenProvider ? await tokenProvider() : null;
     if (token) headers.Authorization = `Bearer ${token}`;
