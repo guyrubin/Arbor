@@ -6,7 +6,7 @@ import { DOMAIN_IDS } from "../../lib/domains/registry";
 import type { ActionPlan, HeroJourneyRun } from "../../types";
 import {
   ROUTINE_AREAS, lastSevenDays, playsThisWeek, practiceDayKeys, routineAreas, routineDaysThisWeek, shelfArea, storyAreas,
-  storyNights, storyReadToday, tonightRoutines, weekStrip, placeTonight, routineMinutes, routineOwner, BEDTIME_ANCHOR,
+  storyNights, storyReadToday, tonightRoutines, weekStrip, routineOwner,
 } from "./togetherFrameModel";
 import { TOGETHER_FRAME_COPY } from "./togetherFrameCopy";
 
@@ -124,30 +124,7 @@ describe("S7 Together: rail, track and owner (AB-Together-D)", () => {
     expect(weekStrip({ ...base, playLogs: [], kidPlays: [{ at: at(2) }] }).totals.gamesPlayed).toBe(1);
   });
 
-  it("TOGETHER-02: tonight's segments sit by minutes on an evening window with 20-minute ticks", () => {
-    const { segs, ticks } = placeTonight([{ time: "19:00", minutes: 15 }, { time: null, minutes: 10 }, { time: "20:00", minutes: 20 }]);
-    expect(segs.map((s) => [s.start, s.end])).toEqual([[1140, 1155], [1155, 1165], [1200, 1220]]);
-    expect(segs[0].left).toBeGreaterThan(0);
-    for (let i = 1; i < segs.length; i++) expect(segs[i].left).toBeGreaterThanOrEqual(segs[i - 1].left + segs[i - 1].width - 0.01);
-    expect(segs[2].left + segs[2].width).toBeLessThanOrEqual(100);
-    expect(ticks.map((t) => t.label)).toEqual(["19:00", "19:20", "19:40", "20:00", "20:20"]);
-    expect(ticks.filter((t) => t.last)).toHaveLength(1);
-    expect(ticks.at(-1)!.last).toBe(true);
-  });
-
-  it("TOGETHER-02: with no times Arbor anchors at 19:30 and never invents an order", () => {
-    const { segs, ticks } = placeTonight([{ time: null, minutes: 14 }, { time: null, minutes: 12 }]);
-    expect(segs[0].start).toBe(BEDTIME_ANCHOR);
-    expect(segs[1].start).toBe(segs[0].end);
-    expect(ticks[0].label).toBe("19:30");
-    expect(placeTonight([])).toEqual({ segs: [], ticks: [] });
-  });
-
-  it("routine minutes are about seven a step, between 10 and 25", () => {
-    expect(routineMinutes(1)).toBe(10);
-    expect(routineMinutes(3)).toBe(21);
-    expect(routineMinutes(9)).toBe(25);
-  });
+  // painted home, 28 Dec 2026: the evening timeline (placeTonight, routineMinutes) left the page for plain rows; its tests went with it.
 
   it("TOGETHER-11: the owner is today's holder of a date with the routine's title, else null", () => {
     const today = day(0);

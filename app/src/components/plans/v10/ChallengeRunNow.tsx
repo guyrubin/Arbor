@@ -101,20 +101,18 @@ export function ChallengeRunNow({ plan, now, lang, write, onRecord, onUndo }: {
       data-night={f.night}
       data-day={f.today}
       aria-label={c.label}
-      className="vt stack ds-col"
-      style={{ padding: 16, borderRadius: 18, gap: 8 }}
+      className="pb-now on-night"
     >
-      <p data-testid="challenge-run-current-day" className="small" style={{ fontWeight: 600 }}>{c.today(fmtDayV10(now, lang, now))}</p>
-      <p data-testid="challenge-run-current-night" style={{ fontSize: "var(--fs-body)", fontWeight: 600, color: "var(--ink)" }}>{c.night(f.night, f.total)} · {f.time}</p>
+      <p data-testid="challenge-run-current-day" className="small">{c.today(fmtDayV10(now, lang, now))}</p>
+      <p data-testid="challenge-run-current-night" className="pb-at">{c.night(f.night, f.total)} · {f.time}</p>
       {f.stepText && (
-        <div className="stack ds-col" style={{ gap: 2 }}>
-          <small className="small">{c.stepNow}{f.stepName ? <> · <bdi dir="auto">{f.stepName}</bdi></> : null}</small>
-          <p data-testid="challenge-run-current-text" dir="auto" style={{ fontSize: 16, fontWeight: 600, color: "var(--ink)" }}>{f.stepText}</p>
+        <div className="stack ds-col" style={{ gap: 6 }}>
+          <span className="small">{c.stepNow}{f.stepName ? <> · <bdi dir="auto">{f.stepName}</bdi></> : null}</span>
+          <p data-testid="challenge-run-current-text" dir="auto" className="pb-step">{f.stepText}</p>
         </div>
       )}
-      <p data-testid="challenge-run-current-next" className="small">{f.next.kind === "night" ? c.next(f.next.n, f.next.date) : c.nextReflect(f.next.date)}</p>
       {onRecord && !f.recorded && (
-        <button type="button" data-testid="challenge-run-current-done" className="btn primary block" style={btn} onClick={onRecord} disabled={pending}>
+        <button type="button" data-testid="challenge-run-current-done" className="btn primary pb-go" style={btn} onClick={onRecord} disabled={pending}>
           <Icon name="check" size={18} />
           {planString("today.night.yes", lang)}
         </button>
@@ -129,6 +127,7 @@ export function ChallengeRunNow({ plan, now, lang, write, onRecord, onUndo }: {
           {c.undo}
         </button>
       )}
+      <p data-testid="challenge-run-current-next" className="small">{f.next.kind === "night" ? c.next(f.next.n, f.next.date) : c.nextReflect(f.next.date)}</p>
     </section>
   );
 }

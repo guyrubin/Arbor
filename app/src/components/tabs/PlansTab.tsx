@@ -36,7 +36,9 @@ import { openPrintablePlan } from "../../lib/plans/planPrint";
 import { usePlanVisibility } from "../../lib/plans/usePlanVisibility";
 import { openChallengeName, readChallengeQuery } from "../../lib/plans/challengeLinks";
 import { useShellCrumb } from "../../lib/shellSlots";
-import { DsRoot, Guide, Route, RouteHead, RouteSection, type GuideStop } from "../../design/primitives";
+import { DsRoot, RouteHead } from "../../design/primitives";
+import PlaceScene from "../scene/PlaceScene";
+import "../together/togetherStrip.css";
 import { useComposition } from "../../design/useComposition";
 import { ActionPlanStage } from "../plans/v10/ActionPlanStage";
 import { PlanPicker } from "../plans/v10/PlanPicker";
@@ -49,17 +51,10 @@ import { plansCopy } from "../plans/v10/plansCopy";
 import "../plans/v10/plans.css";
 
 /**
- * Now › Plans (v10.1, boards N-Plans and N-Challenge). The pill shows the
- * family's action plan(s) and Challenge plan(s) side by side, each named by its
- * own title; the action plan's trail and steps live here (their only home).
- *
- *   1 Your plans   the picker, then the open action plan's stage (today's step,
- *                  the trail, "I'll try it") and, beside it,
- *   2 What to say  the plan's scripts (Say / Read aloud / Avoid),
- *   3 The whole plan  "Working on:", the phases and every step (tap to move on,
- *                  edit, Delete plan),
- *   4 Start another plan  Challenge Plans · a ready-made routine or your own
- *                  routines · "Create a plan for a specific challenge".
+ * Together › Plans (painted home, 28 Dec 2026). A strip of the painted room, then the plan as an
+ * open book: today's step, "I'll try it" and the plan's steps as numbered tabs. Under it the
+ * family's other plans and Challenge Plans as rows, the whole plan phase by phase, and two ways
+ * to start another. "What to say" is the quiet column beside it (under the book on the phone).
  *
  * `#/plans?challenge=…` opens Challenge Plans here (lib/plans/challengeLinks):
  * a running plan's page, the list, or the composer (recognise → agree → preview
@@ -228,7 +223,7 @@ export default function PlansTab() {
           {suggestions.map((s) => (
             <div key={s.topic} className="stack ds-col" style={{ gap: 4, alignItems: "flex-start" }}>
               <button type="button" onClick={() => setPlanChallengeTopic(s.topic)} className="ds-pencil ds-plans-suggest min-h-11">
-                <Icon name="auto_awesome" size={15} /> <span dir="auto">{s.topic.split("—")[0].trim()}</span>
+                <Icon name="auto_awesome" size={18} /> <span dir="auto">{s.topic.split("—")[0].trim()}</span>
               </button>
               <ContentWhyLine why={s.reason} />
             </div>
@@ -253,7 +248,7 @@ export default function PlansTab() {
         className={hasPlan ? "btn ghost block" : "btn primary block"}
         {...(hasPlan ? { style: { background: "var(--card)" } } : primaryStamp)}
       >
-        {isPlanGenerating ? (<><Icon name="progress_activity" size={15} className="animate-spin" /> {t("plan.creating")}</>) : (<><Icon name="auto_awesome" size={15} /> {t("plan.createBtn")}</>)}
+        {isPlanGenerating ? (<><Icon name="progress_activity" size={15} className="animate-spin" /> {t("plan.creating")}</>) : (<><Icon name="auto_awesome" size={18} /> {t("plan.createBtn")}</>)}
       </button>
       {/* B-ASKJB-49: the crisis screen answered 409 to this challenge: the
           shared crisis card (helplines in the request's language). */}
@@ -283,13 +278,6 @@ export default function PlansTab() {
   const showScripts = !!plan && !routine && plan.scripts.length > 0;
 
   const anyPlan = hasPlan || running.length > 0;
-  const stops: GuideStop[] = [
-    ...(anyPlan || challengeCount > 0 || !plansLoaded ? [{ id: "plans-stage", title: c.yourPlans, sub: c.yourPlansSub(actionPlans.length > 0, running.length > 0) }] : []),
-    ...(showScripts ? [{ id: "plans-rail", title: c.whatToSay, sub: c.whatToSaySub }] : []),
-    ...(plan ? [{ id: "plans-whole", title: c.wholePlan, sub: c.wholePlanSub }] : []),
-    { id: "plans-start", title: desk ? c.startAnother : c.startAnotherShort, sub: c.startAnotherSub },
-  ];
-  const n = (id: string) => stops.findIndex((s) => s.id === id) + 1;
 
   const stage = plan && (routine ? (
     /* v3 FEAT-07: an active routine plan runs as its day board; the contract
@@ -316,7 +304,8 @@ export default function PlansTab() {
   ));
   const picker = (
     <PlanPicker
-      actionPlans={actionPlans}
+      /* One action plan is already the open book above; two or more are chosen here. */
+      actionPlans={actionPlans.length > 1 ? actionPlans : []}
       selectedId={plan?.id ?? null}
       challenges={running}
       lang={lang}
@@ -328,49 +317,41 @@ export default function PlansTab() {
     />
   );
   const scripts = showScripts && plan && (
-    <PlanScripts plan={plan} lang={lang} composition={composition} n={n("plans-rail")} onRefine={() => seedCoach({ prompt: t("seed.planCoreg", { title: plan.title }), source: "plans-coreg" })} />
+    <PlanScripts plan={plan} lang={lang} onRefine={() => seedCoach({ prompt: t("seed.planCoreg", { title: plan.title }), source: "plans-coreg" })} />
   );
 
   return shell("home", (
       <>
-        {stops.length > 1 && <Guide stops={stops} label={c.onThisPage} mini={!desk} />}
-        <Route composition={composition} tight={!desk}>
-          {(anyPlan || challengeCount > 0 || !plansLoaded) && (
-            <RouteSection id="plans-stage" n={1} on>
-              <div data-module="plans-yours" className="stack ds-col" style={{ gap: desk ? 0 : 12 }}>
-                <ReceiptNoteLine note={startedReceipt.note} testId="plans-started-receipt" />
-                {!plansLoaded && <SectionSkeleton title={false} rows={2} rowClassName="h-48" loaded={plansLoaded} testId="plans-skeleton" />}
-                {picker}
-                {plan && desk && (
-                  <div className="g12" data-testid={routine ? undefined : "plan-tracks"}>
-                    <div className={showScripts ? "x8" : "x12"} style={{ display: "flex", flexDirection: "column" }}>{stage}</div>
-                    {scripts}
-                  </div>
-                )}
-                {plan && !desk && <div data-testid={routine ? undefined : "plan-tracks"}>{stage}</div>}
-              </div>
-            </RouteSection>
-          )}
-          {!desk && scripts && (
-            <RouteSection id="plans-rail" n={n("plans-rail")}>{scripts}</RouteSection>
-          )}
-          {plan && (
-            <RouteSection id="plans-whole" n={n("plans-whole")} stopTop={2}>
-              <div data-module="plans-whole" className="stack ds-col" style={{ gap: 12 }}>
-                {routine ? (
-                  <>
-                    <RouteHead title={c.wholePlan} />
-                    <PlanSteps plan={plan} now={now} beside="board" />
-                  </>
-                ) : (
-                  <PlanWhole plan={plan} todayStep={step} lang={lang} composition={composition} />
-                )}
-              </div>
-            </RouteSection>
-          )}
-          <RouteSection id="plans-start" n={n("plans-start")} on={!anyPlan && plansLoaded} stopTop={2}>
-            <div data-module="plans-start" className="stack ds-col" style={{ gap: 12 }}>
-              <RouteHead title={c.startAnother} />
+        {/* The wall names the room; today's step on the open book stays the screen's one h1. */}
+        <PlaceScene scene="together" size="strip" className="tg-strip">
+          {plan ? <div className="display-title">{c.yourPlans}</div> : <h1 className="display-title">{c.yourPlans}</h1>}
+        </PlaceScene>
+        <div className="pl">
+          <div className={showScripts && desk ? "pl-cols" : undefined}>
+            <div className="pl-main">
+              {(anyPlan || challengeCount > 0 || !plansLoaded) && (
+                <section className="pl-sec" id="plans-stage" data-module="plans-yours">
+                  <ReceiptNoteLine note={startedReceipt.note} testId="plans-started-receipt" />
+                  {!plansLoaded && <SectionSkeleton title={false} rows={2} rowClassName="h-48" loaded={plansLoaded} testId="plans-skeleton" />}
+                  {plan && <div data-testid={routine ? undefined : "plan-tracks"}>{stage}</div>}
+                  {picker}
+                </section>
+              )}
+              {!desk && scripts && <section className="pl-sec" id="plans-rail">{scripts}</section>}
+              {plan && (
+                <section className="pl-sec" id="plans-whole" data-module="plans-whole">
+                  {routine ? (
+                    <>
+                      <RouteHead title={c.wholePlan} />
+                      <PlanSteps plan={plan} now={now} beside="board" />
+                    </>
+                  ) : (
+                    <PlanWhole plan={plan} todayStep={step} lang={lang} />
+                  )}
+                </section>
+              )}
+              <section className="pl-sec" id="plans-start" data-module="plans-start">
+                <RouteHead title={c.startAnother} />
               {plansLoaded && !anyPlan && (
                 /* Masterplan 4.3 teach-empty: a ghost of a filled plan card and
                    the ONE CTA focusing the challenge input below. */
@@ -397,19 +378,20 @@ export default function PlansTab() {
                   }
                 />
               )}
-              <StartAnother
-                lang={lang}
-                composition={composition}
-                childName={first}
-                readyMadeCount={readyMadeCount}
-                readyMade={<RoutineTemplates />}
-                onTogether={() => setActiveTab("practice")}
-                routines={routinesRow}
-                writeOwn={writeOwn}
-              />
+                <StartAnother
+                  lang={lang}
+                  childName={first}
+                  readyMadeCount={readyMadeCount}
+                  readyMade={<RoutineTemplates />}
+                  onTogether={() => setActiveTab("practice")}
+                  routines={routinesRow}
+                  writeOwn={writeOwn}
+                />
+              </section>
             </div>
-          </RouteSection>
-        </Route>
+            {desk && scripts && <aside className="pl-side" id="plans-rail" aria-labelledby="plans-rail-title">{scripts}</aside>}
+          </div>
+        </div>
       </>
   ));
 }
