@@ -1,11 +1,9 @@
 import React, { type ReactNode } from "react";
-import { LivingForm, MoreLink, RouteHead, Tile } from "../../../design/primitives";
+import { MoreLink, RouteHead } from "../../../design/primitives";
 import type { Composition } from "../../../design/useComposition";
 import { behaviorTypeLabel } from "../../../content/behaviorTaxonomy";
 import { domainName } from "../../../lib/domains/registry";
 import { milestoneText } from "../../../lib/milestoneData";
-import { DOMAIN_ART } from "../../../lib/parentArt";
-import { guideArtFor } from "../../../lib/guideArt";
 import type { UiLang } from "../../../lib/i18n";
 import type { WeekAreaLine } from "../../../lib/weekReport";
 import Icon from "../../ui/Icon";
@@ -79,22 +77,17 @@ export default function CarryNextWeek({
   };
 
   const byArea = (
-    <Tile
-      icon="eco"
-      kind="plan"
-      title={copy.byArea}
-      titleId="wk-areas-title"
-      link={<MoreLink onClick={onMoments}>{copy.momentsLink}</MoreLink>}
-      className="wk10-tile"
-    >
+    <section className="wk10-card wk10-byarea" aria-labelledby="wk-areas-title">
+      <div className="wk10-cardhead">
+        <h3 id="wk-areas-title" className="wk10-h3">{copy.byArea}</h3>
+        <MoreLink onClick={onMoments}>{copy.momentsLink}</MoreLink>
+      </div>
       <div data-testid="weekly-glance-areas" className="stack wk10-areas">
         {recorded.map((area) => {
-          const art = DOMAIN_ART[area.domain];
           const detail = areaDetail[area.domain];
           const hard = !!detail?.hard;
           return (
             <div key={area.domain} className={`nx-area${hard ? " hard" : ""}`} data-area={area.domain}>
-              {!phone && <LivingForm src={art.src} srcSet={art.srcSet} width={26} height={26} />}
               <span className="wk10-area-text">
                 <b>{domainName(area.domain, t)}</b>
                 <span className="small">
@@ -117,12 +110,11 @@ export default function CarryNextWeek({
       <p className="line1 wk10-note">
         <b>{recorded.length === 0 ? copy.noAreas : copy.otherAreas(others)}</b>
       </p>
-    </Tile>
+    </section>
   );
 
   /* The next visit (canvas V77): one card, the whole of it the door to
      Care › Visits ("Prepare"); its days to go, its profession and its time. */
-  const art = guideArtFor("new-words", uiLang);
   let visitTitle: string;
   let visitSub: string;
   if (visit) {
@@ -135,8 +127,7 @@ export default function CarryNextWeek({
     visitSub = copy.noVisitSub;
   }
   const nextVisit = (
-    <button type="button" className="nx-co wk10-linkcard" data-testid="weekly-next-visit" onClick={onPrepare}>
-      {art && <LivingForm src={art.src} srcSet={art.srcSet} width={52} height={37} crop={{ w: 125.4, h: 70.6, x: -68.2, y: -17.8 }} />}
+    <button type="button" className="wk10-linkcard" data-testid="weekly-next-visit" onClick={onPrepare}>
       <span className="ct">
         <b>{visitTitle}</b>
         <bdi>{visitSub}</bdi>
@@ -146,35 +137,22 @@ export default function CarryNextWeek({
   );
 
   const carry = (
-    <Tile
-      icon="flag"
-      title={copy.forNextWeek}
-      titleId="wk-carry-title"
-      link={<MoreLink onClick={onHardMoments}>{t("nav.view.behaviors")}</MoreLink>}
-      className="wk10-tile"
-    >
+    <section className="wk10-card wk10-forweek on-night" aria-labelledby="wk-carry-title">
+      <div className="wk10-cardhead">
+        <h3 id="wk-carry-title" className="wk10-h3">{copy.forNextWeek}</h3>
+        <MoreLink onClick={onHardMoments}>{t("nav.view.behaviors")}</MoreLink>
+      </div>
       {forNextWeek}
-    </Tile>
+    </section>
   );
 
   return (
     <div className="wk10-next">
-      <RouteHead id="wk-next-title" title={copy.carryTitle} sub={phone ? undefined : copy.carrySub} />
-      {phone ? (
-        <div className="stack wk10-next-stack">
-          {carry}
-          {byArea}
-          {nextVisit}
-        </div>
-      ) : (
-        <div className="g12">
-          <div className="x6">{byArea}</div>
-          <div className="x6 stack wk10-next-stack">
-            {carry}
-            {nextVisit}
-          </div>
-        </div>
-      )}
+      <RouteHead id="wk-next-title" title={copy.carryTitle} />
+      <div className="wk10-nextgrid" data-phone={phone}>
+        <div className="wk10-nextmain">{carry}{nextVisit}</div>
+        {byArea}
+      </div>
     </div>
   );
 }

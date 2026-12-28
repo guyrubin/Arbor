@@ -91,7 +91,7 @@ describe("V77 · the record by kind", () => {
     it(`${locale}: rendered, each row is one 44 px way to its place, named in words; the marks are hidden from assistive tech`, () => {
       const c = careCopy(locale).records;
       for (const composition of ["desk", "phone"] as const) {
-        const html = renderToStaticMarkup(<div className={`ds ds-${composition} care-records`}><RecordLedger composition={composition} rows={rows(locale)} copy={c} uiLang={locale} labelledBy="t" onOpen={() => {}} /></div>);
+        const html = renderToStaticMarkup(<div className={`ds ds-${composition} care-records`}><RecordLedger rows={rows(locale)} copy={c} uiLang={locale} labelledBy="t" onOpen={() => {}} /></div>);
         const buttons = html.match(/<button[^>]*class="care-ledger-open"[^>]*>/g) ?? [];
         expect(buttons.length).toBe(5);
         expect(buttons[0]).toContain(`aria-label="${c.ledgerName.moments}: 3`);

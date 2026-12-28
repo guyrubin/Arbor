@@ -32,16 +32,7 @@
 .ds .nw-chip{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:0 10px 0 3px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--ink);color:var(--ink);font-size:var(--fs-cap);font-weight:600 !important;white-space:nowrap}
 .ds .nw-ai{display:inline-flex;align-items:center;gap:5px;min-height:26px;padding:0 10px;border-radius:999px;background:var(--tint-2);border:1.5px dashed var(--pencil);color:var(--sapphire-deep);font-size:var(--fs-cap);font-weight:600 !important;white-space:nowrap}
 /* ---- the rail as a sequence: each kind of object has its own anatomy ---- */
-.ds .nw-seq{position:relative;display:flex;flex-direction:column;gap:14px;flex:1;min-height:0;padding-inline-start:22px}
-.ds .nw-seq::before{content:"";position:absolute;inset-inline-start:5px;top:10px;bottom:34px;width:2px;background:repeating-linear-gradient(to bottom,var(--hair-dash) 0 4px,transparent 4px 9px)}
 .ds .nw-step{position:relative;display:flex;flex-direction:column;gap:8px;min-width:0}
-.ds .nw-step.g1{flex:1}
-.ds .nw-step.g2{flex:1.18}
-.ds .nw-when{position:relative;display:flex;align-items:center;gap:6px;min-height:18px;font:600 12px/1 var(--font-sans) !important;letter-spacing:0;color:var(--ink-soft)}
-.ds .nw-when::before{content:"";position:absolute;inset-inline-start:-22px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;box-sizing:border-box;background:var(--card);box-shadow:inset 0 0 0 2.5px var(--when-ring)}
-.ds .nw-step.nw-now .nw-when::before{background:var(--sapphire);box-shadow:0 0 0 4px var(--tint-2)}
-.ds .nw-when b{color:var(--sapphire-deep);font-weight:700 !important}
-.ds .nw-when .d{width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.7;flex:none}
 .ds .nw-ask{position:relative;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:16px 18px 12px 23px;border-radius:18px;background:var(--tint);box-shadow:inset 0 0 0 1px var(--ask-ring);overflow:hidden;color:var(--ink)}
 .ds .nw-ask::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:5px;background:var(--sapphire)}
 .ds .nw-ask .kk{display:flex;justify-content:space-between;gap:8px;font-size:var(--fs-sm);font-weight:600 !important;color:var(--sapphire-deep)}
@@ -55,13 +46,6 @@
 .ds .nw-plan .top .btn{margin-top:10px}
 .ds .nw-plan .ck{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--rule)}
 .ds .nw-plan .ck>span{font-size:var(--fs-sm);font-weight:600 !important}
-.ds .nw-badge{display:flex;align-items:center;gap:14px;min-height:72px;padding:10px 16px;border-radius:18px;background:var(--tint-2);border:1.5px dashed var(--pencil);color:var(--ink)}
-.ds .nw-badge .fig{display:flex;align-items:center;gap:10px}
-.ds .nw-badge .fig>b{font:600 40px/.9 var(--font-display) !important;font-variant-numeric:lining-nums}
-.ds .nw-badge .fig>span{font-size:var(--fs-sm);font-weight:600 !important;line-height:1.25}
-.ds .nw-badge .fig>span small{display:block;font-weight:400 !important;font-size:var(--fs-cap);color:var(--ink-soft)}
-.ds .nw-badge .mini{display:flex;align-items:center;gap:3px;margin-inline-start:auto}
-.ds .nw-badge>svg{color:var(--sapphire-deep);flex:none}
 /* the chosen question lives in the stage as one chip; its menu is drawn open beside it */
 .ds .nw-q{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ds .nw-qc{display:inline-flex;align-items:center;flex-wrap:wrap;gap:0 4px;min-height:44px;padding:0 4px 0 14px;border-radius:22px;background:color-mix(in srgb, var(--card) 72%, transparent);box-shadow:inset 0 0 0 1.5px var(--rule-strong);font-size:var(--fs-sm);color:var(--ink-soft)}
@@ -75,17 +59,6 @@
 .ds .nw-qc.m .acts{border-top:1px solid var(--rule);margin-inline:-14px -6px;padding-inline-start:8px}
 .ds .nw-qc.m .sp{display:none}
 /* phone: tighter rhythm, badge on two rows */
-.ds .nw-seq.m{gap:10px}
-.ds .nw-seq.m .nw-step{gap:6px}
-.ds .nw-seq.m .nw-ask{padding:14px 14px 10px 19px;gap:10px}
-.ds .nw-seq.m .nw-ask .ft{font-size:var(--fs-cap)}
-.ds .nw-seq.m .nw-plan{padding:14px;gap:10px}
-.ds .nw-seq.m .nw-plan .top .btn{margin-top:8px}
-.ds .nw-seq.m .nw-plan .ck{padding-top:10px}
-.ds .nw-badge.m{flex-wrap:wrap;gap:6px 12px;padding:10px 14px}
-.ds .nw-badge.m .fig{flex:1;min-width:0}
-.ds .nw-badge.m .fig>span{white-space:nowrap}
-.ds .nw-badge.m .mini{order:3;flex-basis:100%;margin:0}
 .ds .nw-qc button{min-height:44px;padding:0 12px;border:0;border-radius:22px;background:transparent;color:var(--sapphire-deep);font:600 13px/1 var(--font-sans) !important;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 
 
@@ -161,8 +134,6 @@ html[lang="he"] .ds .nw-face .now-plan-say { font-style: normal; }
 .ds .nw-plan .top .btn { margin-top: 6px; }
 .ds .nw-plan-after { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .ds .nw-plan .ck > span[role="status"] { font-weight: 600 !important; }
-.ds .nw-badge { width: 100%; cursor: pointer; text-align: start; font: inherit; }
-.ds .nw-badge:focus-visible, .ds .nw-row:focus-visible, .ds .nw-know-link:focus-visible { outline: 3px solid var(--focus, var(--sapphire)); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, transparent); }
 .ds .nw-step [data-everyday-plans] { margin-top: 2px; }
 
 /* Stop 3 · this week */
@@ -257,7 +228,6 @@ html[lang="he"] .ds .nw-face .now-plan-say { font-style: normal; }
 .ds.now-v10 .nx-ctl { background: var(--card); box-shadow: var(--shadow-tile); }
 /* V77 states: hover one step deeper, pressed an inset ink ring, focus a 2 px sapphire ring. */
 .ds .nw-row:hover .nw-lnk, .ds .nw-badge:hover { color: var(--sapphire-deep); }
-.ds .nw-badge:hover { background: var(--badge-hover); }
 .ds .nw-row:active, .ds .nw-badge:active { box-shadow: inset 0 0 0 2px var(--ink); border-radius: 14px; }
 .ds .nw-yn button:hover { background: var(--tint-2); }
 .ds .nw-yn button:active { box-shadow: inset 0 0 0 2px var(--ink); }
@@ -331,14 +301,7 @@ html[lang="he"] .ds .nw-face .now-plan-say { font-style: normal; }
 .ds-desk .nw-stage .nw-arc > .nw-arc-face { padding-inline: 15%; }
 /* Notebook: what is already remembered sits at the row's end, a check token and its count. */
 /* B-DESIGN-09 R3: the notebook's marks take their own row under its words at every width (at 1280 they ran over "Arbor's notebook"). */
-.ds .nw-badge { flex-wrap: wrap; row-gap: 6px; }
-.ds .nw-badge .fig { flex: 1; min-width: 0; }
-.ds .nw-badge .mini { order: 3; flex-basis: 100%; flex-wrap: wrap; margin: 0; }
 /* B-DESIGN-09 R5: "4 notes waiting" in running text (the badge's own fig set the count at 40 px). */
-.ds .nw-badge .fig.text { display: block; flex: 1; min-width: 0; }
-.ds .nw-badge .fig.text > b { display: inline; font: 600 14px/1.3 var(--font-sans) !important; letter-spacing: 0; }
-.ds .nw-badge .fig.text > span { display: inline; font-size: var(--fs-sm); }
-.ds .nw-badge .fig .nw-remembered { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-weight: 400 !important; font-size: var(--fs-cap); color: var(--ink-soft); white-space: nowrap; }
 .ds .nw-actionplan .nw-plan-name { margin: 0; font-size: var(--fs-body); font-weight: 600; color: var(--ink); }
 /* Phone week head: title and range share the line, the report link closes it. */
 .ds-phone .nw-week-phone > .rhead { display: flex; align-items: baseline; gap: 8px; flex-wrap: nowrap; min-width: 0; }
@@ -357,7 +320,6 @@ html[lang="he"] .ds .nw-face .now-plan-say { font-style: normal; }
 .ds .nw-day { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-block-start: 14px; font-size: var(--fs-body); line-height: 1.35; }
 .ds .nw-day b { font-weight: 700 !important; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
 .ds .nw-day.rest { margin: 0; padding-inline: 4px; color: var(--ink-soft); }
-.ds.nh-phone .nw-day { gap: 2px 14px; margin-block-start: 6px; font-size: var(--fs-sm); }
 .ds.nh-phone .nw-day.rest { margin-block-start: 0; }
 .ds.nh-phone .place-scene-words { max-inline-size: 78%; }
 @media (min-width: 600px) { .ds.now-v10.nh-phone .nh-sheet .ans3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -390,7 +352,7 @@ html[lang="he"] .ds .nw-face .now-plan-say { font-style: normal; }
 .now-page .nw-stage-focus .practice-example > [data-testid="practice-say-label"] { position: absolute; inline-size: 1px; block-size: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 .now-page .nw-stage-focus .practice-example > bdi, .now-page .nw-stage-focus .practice-instruction:not(:has(.practice-example)) .practice-title-one { display: block; max-inline-size: 13ch; font-family: var(--font-display) !important; font-size: clamp(2.125rem, 10.6vw, 2.75rem); font-weight: var(--display-title-weight); line-height: 1; letter-spacing: -.035em; color: var(--wall-ink); text-wrap: balance; }
 .now-page .nw-stage-focus .practice-example[data-long] > bdi { max-inline-size: 17ch; font-size: clamp(1.75rem, 8vw, 2.125rem); line-height: 1.05; }
-.now-page .nw-stage-focus .practice-example ~ .practice-title-one { margin: auto 0 0; padding-block-start: 236px; font: 400 var(--fs-body)/1.45 var(--font-sans) !important; letter-spacing: 0; color: var(--paint-white); text-wrap: pretty; }
+.now-page .nw-stage-focus .practice-example ~ .practice-title-one { margin: auto 0 0; padding-block-start: clamp(150px, calc(100dvh - 608px), 236px); font: 400 var(--fs-body)/1.45 var(--font-sans) !important; letter-spacing: 0; color: var(--paint-white); text-wrap: pretty; }
 .now-page .nw-stage-focus .practice-guide-hint { color: var(--arbor-ink-soft); }
 .now-page .nw-stage-focus .practice-controls { display: flex; flex-direction: column; gap: 6px; margin: 16px 0 0; padding: 0; background: none; border: 0; }
 .now-page .nw-stage-focus .practice-controls .practice-start { inline-size: 100%; min-block-size: 56px; font-size: var(--fs-lede); }
@@ -420,3 +382,26 @@ html[lang="he"] .ds .nw-face .now-plan-say { font-style: normal; }
 .ds .nw-stage-ask .nw-ask-row .now-notice-answers.sg3 { gap: 8px; padding: 0; background: none; }
 .ds .nw-stage-ask .nw-ask-row .now-notice-answers.sg3 .now-notice-answer { border-radius: var(--r-pill); background: var(--paint-white); color: var(--paint-navy); }
 .ds .nw-stage-ask .nw-ask-row .now-notice-answers.sg3 .now-notice-answer:hover { background: var(--paint-mist); }
+
+/* ═══ What waits (painted home, 28 Dec 2026): one white card, a row per step, its "when" in plain words. ═══ */
+.ds.now-v10 .nw-rail { display: flex; flex-direction: column; gap: 6px; padding: 24px; border-radius: var(--r-xl); background: var(--card); box-shadow: none; }
+.ds.now-v10 .nw-rail .h3 { font: 700 var(--fs-h3)/1.15 var(--font-display) !important; }
+.ds .nw-seq { display: flex; flex-direction: column; min-width: 0; }
+.ds .nw-seq.m { padding: 4px 20px; border-radius: var(--r-xl); background: var(--card); }
+.ds .nw-step + .nw-step { border-block-start: 1px solid var(--rule); }
+.ds .nw-seq .nw-step { gap: 6px; padding-block: 16px; }
+.ds .nw-when { display: flex; flex-wrap: wrap; gap: 0 6px; font-size: var(--fs-body); line-height: 1.4; color: var(--ink-soft); }
+.ds .nw-when b { font-weight: 600 !important; color: var(--ink); }
+.ds .nw-when .d { align-self: center; width: 3px; height: 3px; border-radius: 50%; background: currentColor; }
+.ds .nw-badge { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); text-align: start; cursor: pointer; }
+.ds .nw-badge .fig { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 14px; flex: 1; min-width: 0; }
+.ds .nw-badge .fig > b { font: 700 44px/1 var(--font-display) !important; font-variant-numeric: lining-nums; }
+.ds .nw-badge .fig > span { font-size: var(--fs-lede); font-weight: 700 !important; line-height: 1.3; }
+.ds .nw-badge .fig > span small, .ds .nw-badge .nw-remembered { display: block; font-size: var(--fs-body); font-weight: 400 !important; color: var(--ink-soft); }
+.ds .nw-badge .nw-remembered .tok, .ds .nw-badge .mini { display: none; }
+.ds .nw-badge > svg, .ds .nw-badge > .msr { flex: none; color: var(--sapphire-deep); }
+/* Phone, when the lead is not the stage: the greeting is two lines on the open wall, clear of the faces. */
+.arbor-app .ds.nh-phone .nw-scene:not(.nw-scene-stage) .nh-hello { max-inline-size: none; font-size: 30px; line-height: 1.12; }
+.ds.nh-phone .nw-scene:not(.nw-scene-stage) .nh-hello i { display: block; }
+.ds .nh-sheet .ans3 { margin-block-start: 8px; }
+@media (max-width: 359.98px) { .arbor-app .ds.nh-phone .nw-scene:not(.nw-scene-stage) .nh-hello.display-title { font-size: 25px !important; } }

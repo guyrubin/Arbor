@@ -77,9 +77,13 @@ describe("W2-CAREPRO r2 — the talk line never crosses a border", () => {
   });
 
   it("rendered HE: the ERAN primary keeps the MDA 101 danger call, no find door", () => {
-    const card = crisisCard(render("he"));
-    expect(card).toContain("tel:101");
-    expect(card).not.toContain('data-testid="safety-find-line"');
+    const html = render("he");
+    // 28 Dec 2026: 101 stands directly under the 1201 block, above the words to say, so the
+    // large talk-line number is never the only number on the first screen.
+    const at = (needle: string) => html.indexOf(needle);
+    expect(at("tel:101")).toBeGreaterThan(at("tel:1201"));
+    expect(at("tel:101")).toBeLessThan(at('data-module="safety-crisis-language"'));
+    expect(crisisCard(html)).not.toContain('data-testid="safety-find-line"');
   });
 });
 

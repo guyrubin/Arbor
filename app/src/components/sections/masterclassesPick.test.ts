@@ -102,12 +102,12 @@ describe("LC-04 · the hub hero runs the real ranking", () => {
 });
 
 describe("W2-SHELLPLAY r1 · the pick reads first; the rail never stacks two empty states", () => {
-  // H22 → S9 FORYOU-05 (AB-ForYou-D): "Listen · N min" is the brief's navy fill and Read the soft
-  // lilac pill; Read still carries the page's one primary MOVE, never the success green or the gradient.
-  it("H22/S9: the brief's Read carries the one primary move (soft pill beside the navy Listen), never the success green as a fill", () => {
+  // Painted home, 28 Dec 2026: on the cover, Read is the one bright primary and Listen the quieter
+  // button beside it; Read still carries the page's one primary MOVE, never the success green or the gradient.
+  it("the brief's Read carries the one primary move beside a quieter Listen, never the success green as a fill", () => {
     const cta = src.slice(src.indexOf('data-testid="academy-hero-cta"'), src.indexOf("</button>", src.indexOf('data-testid="academy-hero-cta"')));
-    expect(cta).toContain('todaysRead ? "fyw-btn soft" : "fyw-btn pri"');
-    expect(src).toContain('<span className="fyw-speak pri"><SpeakButton text={listenText} lang={uiLang} label={fy.listenMin(todaysRead.card.minutes)} size="md" /></span>');
+    expect(cta).toContain('className="fyw-btn pri"');
+    expect(src).toContain('<span className="fyw-speak"><SpeakButton text={listenText} lang={uiLang} label={desk ? fy.listenMin(todaysRead.card.minutes) : fy.listen} size="md" /></span>');
     expect(cta).not.toContain('background: "var(--arbor-green-ink)"');
     expect(cta).not.toContain("--gradient-cta");
   });
@@ -116,7 +116,7 @@ describe("W2-SHELLPLAY r1 · the pick reads first; the rail never stacks two emp
     expect(src).toContain('<h1 className="display-title">{fy.h1Lead} <i>{view === "playbook" ? fy.h1Book : view === "atlas" ? ATLAS_COPY[lang].h1 : fy.h1Week}</i></h1>');
     const h2 = src.slice(src.indexOf('<h2 className="fyw-brief-t" id="fy-pick-title" dir="auto">'), src.indexOf("</h2>", src.indexOf('id="fy-pick-title"')));
     expect(h2.length).toBeGreaterThan(40);
-    expect(h2).toContain("{pickTitle ?? fy.briefNone}");
+    expect(h2).toContain("pickTitle ?? fy.briefNone}");
     // S9 FORYOU-01: a focus with no matching read names the focus, never an unrelated title.
     expect(h2).toContain("noBriefOn ? fy.briefNoneOn(");
   });
@@ -216,7 +216,7 @@ describe("v3 EXTRA-FORYOU — For you, the parent", () => {
     const why = between('<b>{fy.briefWhy}</b>', "</span>\n        )}");
     expect(why).toContain('<b data-testid="academy-pick-topic">{t("elev.learnCare.pick.topicTag")}</b>');
     expect(why.indexOf("academy-pick-topic")).toBeLessThan(why.indexOf('data-why={pickMoment ? "moment" : undefined}'));
-    expect(src.indexOf('<b>{fy.briefWhy}</b>')).toBeLessThan(src.indexOf("{desk && readMove}"));
+    expect(src.indexOf('<b>{fy.briefWhy}</b>')).toBeLessThan(src.indexOf('data-testid="academy-hero-cta"'));
   });
   it("the question is quoted whole and bidi-isolated, never spliced into a translated sentence", () => {
     expect(src).toContain("“<bdi>{pickTopic ?? pickMoment!.text}</bdi>”");
@@ -258,7 +258,7 @@ describe("v3 EXTRA-FORYOU — For you, the parent", () => {
     expect("{done} of {total}").toContain("of {total}"); // negative control
   });
   it("H22: with nothing to pick, the brief says how the week starts (naming no child)", () => {
-    expect(src).toContain("{pickTitle ?? fy.briefNone}");
+    expect(src).toContain("pickTitle ?? fy.briefNone}");
     for (const lang of ["en", "he"] as const) expect(tr(lang, "elev.hero.academy.title"), lang).not.toContain("{name}");
   });
   it("H22: the course rows left For you; the reader is reached from Your path", () => {

@@ -27,6 +27,7 @@ vi.mock("react", async (original) => ({
     return hooks.slots[at];
   },
   useEffect: () => {},
+  useLayoutEffect: () => {},
   useId: () => ":line:",
 }));
 

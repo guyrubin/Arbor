@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useArbor } from "../../context/ArborContext";
 import { translate } from "../../lib/i18n";
@@ -26,6 +26,12 @@ import "./arborLine.css";
 
 /** H03 — focus the Line and open its results (Ctrl/Cmd-K and every old search door). */
 export const LINE_FOCUS_EVENT = "arbor:line:focus";
+/** The Ask button on screen now (the phone's tab bar or the page's foot). */
+export function visibleAskButton(): HTMLElement | undefined {
+  if (typeof document === "undefined" || !document.querySelectorAll) return undefined;
+  return Array.from(document.querySelectorAll<HTMLElement>('[data-testid^="ask-button-"]')).find((el) => el.getClientRects().length > 0);
+}
+
 export function requestLineFocus(): void {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(LINE_FOCUS_EVENT));
 }
@@ -271,7 +277,8 @@ export default function ArborLine({
     inputRef.current?.blur();
   };
   const runQuick = (row: QuickRow) => {
-    setOpen(false);
+    // flushSync: focus is back on the Ask button before a sheet opens, so closing the sheet returns there.
+    flushSync(() => setOpen(false));
     row.go();
   };
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -315,7 +322,14 @@ export default function ArborLine({
     : key.startsWith("line:") ? lc(key.slice(5) as LineCopyKey, vars) : t(key, vars);
   // Painted home (28 Dec 2026): the Line is out of sight until it is wanted (the Ask button, Ctrl/Cmd-K,
   // a search door), and stays while it has something to say: results, a suggestion, a receipt, helplines.
-  const asking = open || !!crisis || !!listening || phase.kind !== "ready";
+  const asking = open || !!crisis || !!listening || phase.kind !== "ready" || typing;
+  // The bar goes out of sight when it is done: focus it held goes back to the Ask button, never to nowhere.
+  const wasAsking = useRef(false);
+  useLayoutEffect(() => {
+    const closed = wasAsking.current && !asking;
+    wasAsking.current = asking;
+    if (closed && boxRef.current?.contains(document.activeElement)) visibleAskButton()?.focus({ preventScroll: true });
+  }, [asking]);
   return (
     <div ref={setWrap} className={`arbor-line-wrap${asking ? " is-asking" : ""}`} data-testid="arbor-line-wrap" dir={uiLang === "he" ? "rtl" : "ltr"}>
       {crisis && (
@@ -335,13 +349,13 @@ export default function ArborLine({
       {open && (
         <div id={listId} role="listbox" aria-label={t("companion.line.results")} className="arbor-line-results" data-testid="line-results">
           {!typing ? (
-            <div role="group" aria-label={t("companion.line.quick")}>
+            <div role="group" aria-label={t("companion.line.quick")} className="arbor-line-quick">
               <p className="arbor-line-results-head" aria-hidden="true">{t("companion.line.quick")}</p>
               {quick.map((row, i) => (
                 <div key={row.id} id={optionId(i)} role="option" aria-selected={i === active} data-line-quick={row.id}
                   className={`arbor-line-row${i === active ? " is-active" : ""}`}
                   onPointerDown={(e) => e.preventDefault()} onClick={() => runQuick(row)} onMouseEnter={() => setActive(i)}>
-                  <Icon name={row.icon} size={20} className="arbor-line-row-icon" />
+                  <Icon name={row.icon} size={24} className="arbor-line-row-icon" />
                   <span className="arbor-line-row-text"><b>{row.label}</b></span>
                 </div>
               ))}
@@ -360,7 +374,7 @@ export default function ArborLine({
                     data-testid={row.kind === "ask" ? "line-ask-row" : row.kind === "keep" ? "line-keep-row" : undefined}
                     className={`arbor-line-row${i === active ? " is-active" : ""}`}
                     onPointerDown={(e) => e.preventDefault()} onClick={() => runSearchRow(row)} onMouseEnter={() => setActive(i)}>
-                    <Icon name={row.icon} size={18} className={`arbor-line-row-icon ${glyphMirror(row.icon) ?? ""}`.trim()} style={{ color: row.color }} />
+                    <Icon name={row.icon} size={22} className={`arbor-line-row-icon ${glyphMirror(row.icon) ?? ""}`.trim()} style={{ color: row.color }} />
                     <span className="arbor-line-row-text">
                       <b dir="auto">{row.label}</b>
                       {(row.crumb || row.sub) && <span>{row.crumb ? row.crumb.map((part, n) => <span key={n}>{n > 0 && <span className="sr-only">{CRUMB_SPOKEN_SEPARATOR}</span>}{n > 0 && <Icon name="chevron_right" size={14} className="rtl:-scale-x-100" />}{part}</span>) : row.sub}</span>}

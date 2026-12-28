@@ -145,13 +145,13 @@ export default function DeleteAccountModal({ open, onClose }: { open: boolean; o
 
   return (
     <Modal open={open} onClose={requestClose} title={t("set.acctDel.title")}>
-      <div className="space-y-4 text-sm" dir="auto">
+      <div className="space-y-4 dlg-text" dir="auto">
         <div className="space-y-4" aria-busy={busy}>
           {!retryable && (
             <>
               <p className="leading-relaxed" style={{ color: "var(--arbor-ink)" }}>{t("set.acctDel.body")}</p>
               <div>
-                <label htmlFor={inputId} className="text-xs font-semibold block mb-1.5" style={{ color: "var(--arbor-muted)" }}>
+                <label htmlFor={inputId} className="t-sm font-semibold block mb-1.5" style={{ color: "var(--arbor-muted)" }}>
                   {t("set.acctDel.typeToConfirm", { word: confirmWord })}
                 </label>
                 <input
@@ -160,8 +160,7 @@ export default function DeleteAccountModal({ open, onClose }: { open: boolean; o
                   onChange={(e) => setConfirmText(e.target.value)}
                   disabled={busy}
                   aria-describedby={error ? errorId : undefined}
-                  className="w-full rounded-xl px-3 py-2 text-sm min-h-[44px]"
-                  style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule)", color: "var(--arbor-ink)" }}
+                  className="dlg-input min-h-[44px]"
                   autoComplete="off"
                 />
               </div>
@@ -170,8 +169,7 @@ export default function DeleteAccountModal({ open, onClose }: { open: boolean; o
                 onClick={() => void runDeletion()}
                 disabled={!armed || busy}
                 aria-describedby={busy ? statusId : undefined}
-                className="inline-flex items-center gap-1.5 text-sm font-bold rounded-xl px-4 py-2.5 min-h-[44px] disabled:opacity-40"
-                style={{ background: "var(--arbor-pink-soft)", color: "var(--arbor-pink-ink)" }}
+                className="dlg-btn dlg-danger min-h-[44px]"
               >
                 {t("set.acctDel.confirm")}
               </button>
@@ -181,9 +179,9 @@ export default function DeleteAccountModal({ open, onClose }: { open: boolean; o
           {partial && (
             <>
               <p role="alert" className="font-bold" style={{ color: "var(--arbor-ink)" }}>{t("set.acctDel.partialTitle")}</p>
-              <p className="leading-relaxed text-xs" style={{ color: "var(--arbor-muted)" }}>{t("set.acctDel.partialBody")}</p>
+              <p className="dlg-note" style={{ color: "var(--arbor-muted)" }}>{t("set.acctDel.partialBody")}</p>
               {partial.classes.length > 0 && (
-                <div className="rounded-xl p-3 space-y-1 text-xs" style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule)" }}>
+                <div className="dlg-well space-y-1 t-sm">
                   <p style={{ color: "var(--arbor-ink)" }}>
                     {t("set.acctDel.receipt", { deleted: String(totalDeleted(partial)), classes: String(partial.classes.length) })}
                   </p>
@@ -202,19 +200,18 @@ export default function DeleteAccountModal({ open, onClose }: { open: boolean; o
               onClick={() => void runDeletion()}
               disabled={busy}
               aria-describedby={error ? errorId : busy ? statusId : undefined}
-              className="inline-flex items-center gap-1.5 text-sm font-bold rounded-xl px-4 py-2.5 min-h-[44px] disabled:opacity-50"
-              style={{ background: "var(--arbor-clay)", color: "var(--arbor-on-accent)" }}
+              className="dlg-btn dlg-pri min-h-[44px]"
             >
               {t("set.acctDel.retry")}
             </button>
           )}
         </div>
         {error && (
-          <p id={errorId} role="alert" className="text-xs leading-relaxed" style={{ color: "var(--arbor-ink)" }}>
+          <p id={errorId} role="alert" className="dlg-note" style={{ color: "var(--arbor-ink)" }}>
             {t(error === "parental-gate" ? "elev.gate.blocked" : "elev.accountSettings.network")}
           </p>
         )}
-        <p id={statusId} role="status" aria-live="polite" className="text-xs" style={{ color: "var(--arbor-muted)" }}>
+        <p id={statusId} role="status" aria-live="polite" className="t-sm" style={{ color: "var(--arbor-muted)" }}>
           {busy ? t("elev.accountSettings.deleting") : ""}
         </p>
       </div>

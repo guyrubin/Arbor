@@ -18,13 +18,13 @@ const card = (over: Partial<TogetherCard> = {}): TogetherCard => ({
 
 describe("TOGETHER-04: routine steps tick on the card", () => {
   const c = TOGETHER_FRAME_COPY.en.card;
-  it("draws aria-pressed step toggles, a bar and the step line; the sheet stays a secondary link", () => {
+  it("draws aria-pressed step toggles and the step line, no bar; the sheet stays a secondary link", () => {
     const html = renderToStaticMarkup(<ul><CardView card={card({ tick: { onTick: vi.fn(), line: c.stepLine(1, 3), bar: c.stepsBar(1, 3), open: { label: "Open the steps", onClick: () => {} } } })} t={t} areas={TOGETHER_FRAME_COPY.en.areas} dir="ltr" /></ul>);
     expect(html.match(/data-testid="together-card-step"/g)).toHaveLength(3);
     expect(html).toContain('aria-pressed="true"');
     expect(html.match(/aria-pressed="false"/g)).toHaveLength(2);
-    expect(html).toContain('class="tgf-bar" role="img"');
-    expect(html).toContain("inline-size:33%");
+    // painted home, 28 Dec 2026: the bar repeated the step line; the numbered steps carry the state.
+    expect(html).not.toContain("tgf-bar");
     expect(html).toContain("1 of 3 steps · tap a step as you go");
     expect(html).toContain('aria-haspopup="dialog"');
     expect(html).toContain("All steps done today");
@@ -53,14 +53,14 @@ describe("TOGETHER-06/07: the banner", () => {
     expect(recentLookBack([row(1, "bad")], now)).toBeNull();
     expect(recentLookBack([row(1, "same", " ")], now)).toBeNull();
   });
-  it("is a quiet sapphire tint from togetherFrame.css (the lead card holds the page's one filled button), with no ghost button, and its text dir follows the UI language", () => {
+  it("is a quiet text link from togetherFrame.css (the lead card holds the page's one filled button), with no ghost button, and its text dir follows the UI language", () => {
     const src = readFileSync(new URL("./TogetherFrame.tsx", import.meta.url), "utf8");
     const banner = src.slice(src.indexOf('data-testid="together-ai"'), src.indexOf("</div>", src.indexOf('data-testid="together-ai"')));
     expect(banner).toContain('className="tgf-ai-go"');
     expect(banner).not.toContain("ghostb");
     expect(banner).toContain('className="tx" dir={dir}');
     const css = readFileSync(new URL("./togetherFrame.css", import.meta.url), "utf8");
-    expect(css).toMatch(/\.ds \.tgf-ai-go\{[^}]*background:var\(--tint\);color:var\(--sapphire-deep\)/);
+    expect(css).toMatch(/\.ds \.tgf-ai-go\{[^}]*background:none;color:var\(--sapphire-deep\)/); // painted home, 28 Dec 2026
     expect(css).toMatch(/\.ds \.is-lead \.tgf-act\{[^}]*background:var\(--sapphire\)/);
   });
 });

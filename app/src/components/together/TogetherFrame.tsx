@@ -18,7 +18,6 @@ import { validEnrolments, type ProgramEnrolment } from "../../lib/programs/enrol
 import { requestKidsStudio } from "../../lib/kidsStudioBus";
 import { lastKidsStudioMinutes } from "../../lib/kidsStudioMinutes";
 import { trackKidsStudioOpen } from "../../lib/kpiEvents";
-import { studioWorldsForChild } from "../practice/studioWorlds";
 import { scrollToSection } from "../../design/primitives";
 import RoutineRunBoard from "../plans/RoutineRunBoard";
 import { Modal } from "../ui/Modal";
@@ -31,27 +30,25 @@ import { KID_ORIGINS } from "../../lib/weekGlance";
 import type { LookBackRow } from "../companion/hour/lookBackModel";
 import { TOGETHER_FRAME_COPY, type TogetherFrameCopy } from "./togetherFrameCopy";
 import { isolate } from "../../lib/i18n";
-import { placeTonight, practiceDayKeys, routineMinutes, routineOwner, storyReadToday, TOGETHER_TAB_ROUTE, TOGETHER_TABS, tonightRoutines, weekStrip, type TogetherTab } from "./togetherFrameModel";
-import { cardForms, TAB_FORM } from "./togetherArt";
+import { practiceDayKeys, routineOwner, storyReadToday, tonightRoutines, weekStrip, type TogetherTab } from "./togetherFrameModel";
+import { cardForms } from "./togetherArt";
 import type { ParentArt } from "../../lib/parentArt";
-import { domainInk, domainSoft } from "../../lib/domains/visuals";
 import PlaceScene from "../scene/PlaceScene";
 import "./togetherFrame.css";
 
 /* ════════════════════════════════════════════════════════════════════════════
-   H19 (Arbor 2.0, AB-Together-D), recomposed 25 Dec as an invitation — the
-   Together frame, the whole of every Together page (Routines · Play · Stories
-   · Programs).
+   The Together frame, the whole of every Together page (Routines · Play ·
+   Stories · Programs). Painted home, 28 Dec 2026.
 
-   1. The place scene with the page's h1, and over its lower edge the LEAD
-      card: one thing to do together now, with its picture and the page's one
-      filled button. The tab's other cards sit beside it as picture tiles:
-      each names its areas, counts what the family did and offers one action.
-   2. Tonight: the evening's routines, the bedtime story and a program's step,
-      in order, with one quiet button (the first thing not done yet).
-   3. The rail (on the phone the first two fold into one line): the last seven days (dots only on days something happened, four
-      totals, "nothing here measures …"), who runs what from the family
-      assistant, and the Kids Studio hand-over (the second door to the sheet).
+   1. The place scene with the page's h1 on the open wall.
+   2. On the sheet the LEAD: one thing to do together now, its title large, one
+      sentence, and the page's one filled button (Play's is the round tomato
+      play button). The desk gives its painting half the card, edge to edge.
+   3. The others as divided rows with a painted thumbnail (Stories: a shelf of
+      covers), then the way into the rest of the tab.
+   4. Tonight, on navy: the evening in order and one quiet way in.
+   5. One quiet column (folded on the phone): the last seven days, who runs
+      what, and the Kids Studio hand-over (the second door to the sheet).
    Nothing here is a verdict about the child: every number is an adult's tap.
    ════════════════════════════════════════════════════════════════════════════ */
 
@@ -67,6 +64,10 @@ export interface TogetherCard {
   form?: ParentArt;
   /** What the family did, in words with numerals ("Ticked on 5 days this week"). */
   count: string;
+  /** False when `count` only says that nothing happened yet: Play and Stories leave that line out. */
+  counted?: boolean;
+  /** A row's own short second line ("Not started"); without it a row says its count, else its areas. */
+  note?: string;
   /** Optional steps drawn as chips (ticked today or not). */
   steps?: { label: string; done: boolean }[];
   /** TOGETHER-04: the steps tick on the card (aria-pressed chips, a 5px bar, the step line).
@@ -74,7 +75,8 @@ export interface TogetherCard {
   tick?: { onTick: (index: number) => void; line: string; bar: string; failed?: string | null; open?: { label: string; onClick: () => void } };
   /** Optional stepping stones: `at` of `total` (weeks, nights). */
   stones?: { total: number; at: number; label: string };
-  action: { label: string; onClick: () => void; done?: boolean; testId?: string; disabled?: boolean; moveProps?: Record<string, string> };
+  /** `icon`: on the lead the action is the round tomato button with this icon; `label` stays its name. */
+  action: { label: string; icon?: string; onClick: () => void; done?: boolean; testId?: string; disabled?: boolean; moveProps?: Record<string, string> };
 }
 
 const ROUTINE_BY_ID = new Map(ROUTINES.map((r) => [r.id, r]));
@@ -120,7 +122,7 @@ export default function TogetherFrame({ tab, cards, aiAction, lede, more, childr
   lede?: string;
   /** TOGETHER-01: the one link after the lede into the tab's sheet (the rest of the tab lives there). */
   more?: { label: string; onClick: () => void; testId?: string };
-  /** The rest of this tab on the page itself (Routines' catalog), between the cards and the doors to the other views. */
+  /** The rest of this tab on the page itself (Routines' catalog), right under the cards. */
   children?: React.ReactNode;
 }) {
   const { childProfile, actionPlans = [], playLogs = [], actionLoop, setActiveTab, seedCoach } = useArbor();
@@ -156,18 +158,16 @@ export default function TogetherFrame({ tab, cards, aiAction, lede, more, childr
   };
 
   // Tonight, in order: the evening routines, the story at bedtime, then a program's evening step.
-  type Item = { key: string; icon: string; title: string; sub: string; done: boolean; go: () => void; time: string | null; steps?: number; tone: string; minutes: number };
+  type Item = { key: string; icon: string; title: string; sub: string; done: boolean; go: () => void; time: string | null; steps?: number; };
   const items: Item[] = [
     ...routines.map((r) => ({
       key: r.plan.id, icon: r.slot === "night" ? "bedtime" : "wb_sunny", title: r.title,
       sub: [r.time ?? (r.slot === "night" ? c.bedtime : c.evening), c.stepsLine(r.ticked, r.steps)].join(" · "),
-      done: r.steps > 0 && r.ticked >= r.steps, go: () => board.open(r.plan.id), time: r.time, steps: r.steps, tone: "plan", minutes: routineMinutes(r.steps),
+      done: r.steps > 0 && r.ticked >= r.steps, go: () => board.open(r.plan.id), time: r.time, steps: r.steps,
     })),
-    { key: "story", icon: "auto_stories", title: c.storyItemFor(name), sub: lastStoryTitle(runs) ?? t("elev.stories.tonight.h1"), done: storyDone, go: () => setActiveTab("stories"), time: null, tone: "moment", minutes: 18 },
-    ...(steady ? [{ key: "program", icon: "edit_note", title: c.programItem(steady.name), sub: steady.skill.split(":")[0], done: false, go: () => openProgram(setActiveTab), time: null, tone: "date", minutes: 15 }] : []),
+    { key: "story", icon: "auto_stories", title: c.storyItemFor(name), sub: lastStoryTitle(runs) ?? t("elev.stories.tonight.h1"), done: storyDone, go: () => setActiveTab("stories"), time: null },
+    ...(steady ? [{ key: "program", icon: "edit_note", title: c.programItem(steady.name), sub: steady.skill.split(":")[0], done: false, go: () => openProgram(setActiveTab), time: null }] : []),
   ];
-  // TOGETHER-02: each item sits on the evening by its minutes; the hour ticks run under the track.
-  const track = placeTonight(items.map((i) => ({ time: i.time, minutes: i.minutes })));
   const next = items.find((i) => !i.done) ?? null;
   const hasRoutine = routines.length > 0;
   const primary = !hasRoutine
@@ -177,30 +177,19 @@ export default function TogetherFrame({ tab, cards, aiAction, lede, more, childr
       : { label: c.allDoneTonight, sub: c.allDoneTonightSub, go: () => setActiveTab("weekly") };
 
   const tonight = (
-    <section className="tgf-tonight" aria-labelledby="tgf-tonight-h" data-testid="together-tonight">
-      <div className="tgf-tonight-main">
-        <div className="tgf-tonight-head">
-          <span className="tgf-eyebrow">{c.tonight}</span>
-          <h2 id="tgf-tonight-h" className="tgf-tonight-title">{items.length > 0 ? c.tonightInOrder(items.length) : c.tonightEmpty}</h2>
-        </div>
-        <ol className={phone ? "tgf-line" : "tgf-line tgf-track"} aria-label={c.tonightLabel}>
-          {items.map((it, i) => (
-            <li key={it.key} className={`tgf-seg ${it.tone}${it.done ? " done" : ""}`} data-tonight={it.key}
-              style={phone ? undefined : { insetInlineStart: `calc(${track.segs[i].left}% + 3px)`, inlineSize: `calc(${track.segs[i].width}% - 6px)` }}>
-              <span className="ic" aria-hidden="true"><Icon name={it.done ? "check" : it.icon} size={17} /></span>
-              <span className="tx"><b dir="auto">{it.title}</b><span dir="auto">{it.sub}</span></span>
-            </li>
-          ))}
-        </ol>
-        {!phone && track.ticks.length > 0 && (
-          <div className="tgf-axis" aria-hidden="true" data-testid="together-tonight-axis">
-            {track.ticks.map((tk) => <span key={tk.label} className={tk.last ? "last" : undefined} style={{ insetInlineStart: `${tk.at}%` }}>{tk.label}</span>)}
-          </div>
-        )}
-      </div>
+    <section className="tgf-tonight on-night" aria-labelledby="tgf-tonight-h" data-testid="together-tonight">
+      <h2 id="tgf-tonight-h" className="tgf-h">{c.tonight}</h2>
+      <ol className="tgf-line" aria-label={c.tonightLabel}>
+        {items.map((it) => (
+          <li key={it.key} className={`tgf-seg${it.done ? " done" : ""}`} data-tonight={it.key}>
+            <span className="ic" aria-hidden="true"><Icon name={it.done ? "check" : it.icon} size={22} /></span>
+            <span className="tx"><b dir="auto">{it.title}</b><span dir="auto">{it.sub}</span></span>
+          </li>
+        ))}
+      </ol>
       <button type="button" className="tgf-tonight-go" data-testid="together-tonight-go" onClick={primary.go}>
-        <b>{primary.label}</b>
-        <span>{primary.sub}</span>
+        <span className="tx"><b>{primary.label}</b><span>{primary.sub}</span></span>
+        <Icon name="chevron_right" size={22} className="rtl:-scale-x-100" />
       </button>
     </section>
   );
@@ -216,42 +205,29 @@ export default function TogetherFrame({ tab, cards, aiAction, lede, more, childr
     : withName(c.ai[tab], name || (lang === "he" ? "הילד" : "your child"));
   const dir = lang === "he" ? "rtl" : "ltr";
   const forms = cardForms(cards);
+  const [lead, ...rest] = cards;
+  const view = (card: TogetherCard, i: number) => <CardView key={card.key} card={card} form={phone && tab === "play" && i === 0 ? undefined : forms[i]} lead={i === 0} cover={tab === "stories"} t={t} areas={c.areas} dir={dir} />;
   const cardsNode = (
     <div className="tgf-main">
-      {cards.length === 0 ? (
+      {!lead ? (
         <p className="tgf-empty" data-testid="together-cards-empty">{c.emptyCards[tab]}</p>
       ) : (
-        <ul className="tgf-cards" aria-label={c.cardsLabel(tabName)} data-testid="together-cards">
-          {cards.map((card, i) => <CardView key={card.key} card={card} form={forms[i]} lead={i === 0} t={t} areas={c.areas} dir={dir} />)}
+        <ul className="tgf-cards" aria-label={c.cardsLabel(tabName)} data-testid="together-cards" data-shelf={tab === "stories" ? "covers" : "rows"}>
+          {view(lead, 0)}
+          {rest.map((card, i) => view(card, i + 1))}
         </ul>
       )}
-      {/* What this view is, on the phone (the desk reads it on the scene), then the one link to the rest of it. */}
-      {(phone || more) && <p className="tgf-lede tgf-after" dir={dir}>{phone && ledeText}{more && <>{" "}<button type="button" className="tgf-more" data-testid={more.testId ?? "together-more"} aria-haspopup="dialog" onClick={more.onClick}>{more.label}<Icon name="chevron_right" size={15} className="rtl:-scale-x-100" /></button></>}</p>}
+      {more && <button type="button" className="tgf-more" data-testid={more.testId ?? "together-more"} aria-haspopup="dialog" onClick={more.onClick}><span>{more.label}</span><Icon name="chevron_right" size={22} className="rtl:-scale-x-100" /></button>}
+      {/* What this view is, on the phone (the desk reads it on the scene); Routines' own line points at the catalog below it. */}
+      {phone && <p className="tgf-lede" dir={dir}>{ledeText}</p>}
+      {children && <div className="tgf-more-of">{children}</div>}
       {tonight}
-      {/* TOGETHER-06/07: the banner's words are the interface's (dir from the UI language); its one button is filled violet. */}
+      {/* TOGETHER-06/07: the words are the interface's (dir from the UI language); one quiet way in, no box. */}
       <div className="tgf-ai" data-testid="together-ai" data-lookback={lookBack ? lookBack.feel : undefined}>
-        <span className="ic" aria-hidden="true"><Icon name="auto_awesome" size={18} /></span>
         <span className="tx" dir={dir}><b>{ai.t}</b> {ai.d}</span>
         <button type="button" className="tgf-ai-go" onClick={lookBack ? () => seedCoach?.({ prompt: ai.prompt, source: `together-${tab}` }) : aiAction ?? (() => seedCoach?.({ prompt: ai.prompt, source: `together-${tab}` }))}>{ai.b}</button>
       </div>
     </div>
-  );
-
-  // The three other views of the place, as pictures: the way on once this one is read.
-  const ways = (
-    <nav className="tgf-ways" aria-labelledby="tgf-ways-h" data-testid="together-ways">
-      <h2 className="tgf-eyebrow" id="tgf-ways-h">{c.ways}</h2>
-      <ul>
-        {TOGETHER_TABS.filter((other) => other !== tab).map((other) => (
-          <li key={other}>
-            <button type="button" className="tgf-way" data-way={other} onClick={() => setActiveTab(TOGETHER_TAB_ROUTE[other])}>
-              <span className="tgf-way-art" data-art aria-hidden="true"><img src={TAB_FORM[other].src} srcSet={TAB_FORM[other].srcSet} width={TAB_FORM[other].width} height={TAB_FORM[other].height} alt="" loading="lazy" decoding="async" /></span>
-              <b>{{ routines: c.routinesT, play: c.playT, stories: c.storiesT, programs: c.programsT }[other]}</b>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </nav>
   );
 
   const weekAndWho = (
@@ -260,28 +236,22 @@ export default function TogetherFrame({ tab, cards, aiAction, lede, more, childr
       <WhoPanel c={c} lang={lang} plan={planDates} family={family} onOpen={() => setActiveTab("family-plan")} />
     </>
   );
+  const fold = (testId: string, label: string, body: React.ReactNode) => (
+    <details className="tgf-fold" data-testid={testId}>
+      <summary><b>{label}</b><Icon name="expand_more" size={22} className="tgf-fold-chev" /></summary>
+      {body}
+    </details>
+  );
   const rail = (
     <div role="complementary" className="tgf-rail" aria-label={c.tabs}>
-      {phone ? (
-        <details className="tgf-fold" data-testid="together-fold">
-          <summary><span><b>{c.week}</b><span>{c.who}</span></span><Icon name="expand_more" size={20} className="tgf-fold-chev" /></summary>
-          {weekAndWho}
-        </details>
-      ) : weekAndWho}
-      {phone ? (
-        <details className="tgf-fold" data-testid="together-kids-fold">
-          <summary><span><b>{c.kidsTitle(name)}</b><span>{c.kids}</span></span><Icon name="expand_more" size={20} className="tgf-fold-chev" /></summary>
-          <KidsPanel c={c} lang={lang} name={name} />
-        </details>
-      ) : <KidsPanel c={c} lang={lang} name={name} />}
+      {phone ? fold("together-fold", c.week, weekAndWho) : weekAndWho}
+      {fold("together-kids-fold", c.kidsTitle(name), <KidsPanel c={c} />)}
     </div>
   );
 
   return (
     <section className={`tgf${phone ? " m" : ""}`} data-module="together-tonight" data-testid="together-frame" data-tab={tab} dir={lang === "he" ? "rtl" : "ltr"}>
-      <PlaceScene scene="together" lap className="tgf-scene">
-        {/* The shell's header already names the day on desk; the phone header names the place, so the day shows here only. */}
-        {phone && <span className="eyebrow" data-testid="together-day">{new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-GB", { weekday: "long", day: "numeric", month: "long" }).format(now)}</span>}
+      <PlaceScene scene="together" className="tgf-scene">
         <h1 className="display-title">{c.dispLead} <i>{c.dispTail[tab]}</i></h1>
         {!phone && <p className="tgf-lede" dir={dir}>{ledeText}</p>}
       </PlaceScene>
@@ -289,8 +259,6 @@ export default function TogetherFrame({ tab, cards, aiAction, lede, more, childr
         {cardsNode}
         {rail}
       </div>
-      {children && <div className="tgf-more-of">{children}</div>}
-      {ways}
       {board.node}
     </section>
   );
@@ -332,60 +300,97 @@ function lastStoryTitle(runs: readonly HeroJourneyRun[]): string | null {
   return best?.title || null;
 }
 
-export function CardView({ card, form, lead = false, t, areas, dir }: { card: TogetherCard; form?: ParentArt; lead?: boolean; t: (k: string) => string; areas: TogetherFrameCopy["areas"]; dir: "rtl" | "ltr" }) {
+/** A picture that fills its frame at any size: both files by width, so a large frame takes the large one. */
+function Art({ form, sizes, lazy }: { form: ParentArt; sizes: string; lazy: boolean }) {
+  const [small, large] = form.srcSet.split(",").map((part) => part.trim().split(" ")[0]);
+  return <img src={form.src} srcSet={`${small} 480w, ${large} 960w`} sizes={sizes} width={form.width} height={form.height} alt="" loading={lazy ? "lazy" : undefined} decoding="async" />;
+}
+
+/** One card: the lead (one thing now), a divided row, or on Stories a cover on the shelf. */
+export function CardView({ card, form, lead = false, cover = false, t, areas, dir }: { card: TogetherCard; form?: ParentArt; lead?: boolean; cover?: boolean; t: (k: string) => string; areas: TogetherFrameCopy["areas"]; dir: "rtl" | "ltr" }) {
   const steps = card.steps ?? [];
-  const ticked = steps.filter((s) => s.done).length;
-  return (
-    <li className={`tgf-card ${lead ? "is-lead" : "is-tile"}${card.tick ? " has-tick" : ""}${card.action.done ? " is-done" : ""}`} data-card={card.key}>
-      {card.art
-        ? <img src={card.art} alt="" className="tgf-card-art" loading="lazy" decoding="async" />
-        : form && <span className="tgf-card-art is-form" data-art aria-hidden="true" style={{ background: domainSoft(card.areas[0] ?? "family") }}>
-          <img src={form.src} srcSet={form.srcSet} width={form.width} height={form.height} alt="" loading={lead ? undefined : "lazy"} decoding="async" />
-        </span>}
+  const { action, tick } = card;
+  const areaWords = card.areas.map((a) => <span key={a} title={domainName(a, t)}>{areas[a]}</span>);
+  const counted = card.counted !== false;
+  const art = card.art
+    ? <span className="tgf-card-art"><img src={card.art} alt="" loading="lazy" decoding="async" /></span>
+    : form && <span className={cover ? "tgf-card-art is-form is-cover" : "tgf-card-art is-form"} data-art aria-hidden="true">
+      <Art form={form} sizes={lead ? "(min-width: 768px) 560px, 50vw" : cover ? "240px" : "96px"} lazy={!lead} />
+      {cover && <b dir="auto">{card.title}</b>}
+    </span>;
+  const stepList = steps.length > 0 && (tick ? (
+    <div className="tgf-run" data-testid="together-card-steps">
+      <ol className="tgf-steps">
+        {steps.map((s, i) => (
+          <li key={i}>
+            <button type="button" className={s.done ? "on" : undefined} aria-pressed={s.done} data-testid="together-card-step" onClick={() => tick.onTick(i)}>
+              <b aria-hidden="true">{s.done ? "✓" : i + 1}</b><span dir="auto">{s.label}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <span className="tgf-stepline" dir={dir}>
+        {tick.line}
+        {tick.open && <>{" · "}<button type="button" className="tgf-inline" aria-haspopup="dialog" onClick={tick.open.onClick}>{tick.open.label}</button></>}
+      </span>
+      {tick.failed && <span className="tgf-stepline" role="alert">{tick.failed}</span>}
+    </div>
+  ) : lead && (
+    <ol className="tgf-steps">
+      {steps.map((s, i) => (
+        <li key={i} className={s.done ? "on" : undefined}><b aria-hidden="true">{s.done ? "✓" : i + 1}</b><span dir="auto">{s.label}</span></li>
+      ))}
+    </ol>
+  ));
+  const stones = card.stones && (
+    <span className="tgf-stones" role="img" aria-label={card.stones.label}>
+      {Array.from({ length: card.stones.total }, (_, i) => <i key={i} className={i < card.stones!.at - 1 ? "d" : i === card.stones!.at - 1 ? "n" : undefined} />)}
+    </span>
+  );
+  const round = lead && !!action.icon;
+  const button = (
+    <button type="button" className={`tgf-act${round ? " is-round" : ""}${action.done ? " done" : ""}`} data-testid={action.testId} {...action.moveProps} onClick={action.onClick} disabled={action.disabled}
+      aria-label={lead ? (round ? action.label : undefined) : `${action.label}: ${card.title}`} title={round ? action.label : undefined}>
+      {round ? <Icon name={action.done ? "check" : action.icon!} size={34} fill={1} /> : action.done && <Icon name="check" size={18} />}
+      {!round && (lead || tick) ? action.label : null}
+    </button>
+  );
+  const heading = <h2 className="tgf-card-title" dir="auto">{card.title}</h2>;
+
+  if (lead) return (
+    <li className={`tgf-card is-lead${round ? " has-round" : ""}${action.done ? " is-done" : ""}`} data-card={card.key}>
+      {art}
       <div className="tgf-card-body">
-      <div className="tgf-card-top">
-        {card.areas.map((a) => <span key={a} className="tgf-area" style={{ background: domainSoft(a), color: domainInk(a) }} title={domainName(a, t)}>{areas[a]}</span>)}
-        <span className="tgf-meta">{card.meta}</span>
-      </div>
-      <h2 className="tgf-card-title" dir="auto">{card.title}</h2>
-      {card.desc && <p className="tgf-card-desc" dir="auto">{card.desc}</p>}
-      {steps.length > 0 && card.tick ? (
-        <div className="tgf-run" data-testid="together-card-steps">
-          <span className="tgf-bar" role="img" aria-label={card.tick.bar}><i style={{ inlineSize: `${steps.length ? Math.round((ticked / steps.length) * 100) : 0}%` }} /></span>
-          <ol className="tgf-steps">
-            {steps.map((s, i) => (
-              <li key={i}>
-                <button type="button" className={s.done ? "on" : undefined} aria-pressed={s.done} data-testid="together-card-step" onClick={() => card.tick!.onTick(i)}>
-                  <b aria-hidden="true">{s.done ? "✓" : i + 1}</b><span dir="auto">{s.label}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-          <span className="tgf-stepline" dir={dir}>
-            {card.tick.line}
-            {card.tick.open && <>{" · "}<button type="button" className="tgf-inline" aria-haspopup="dialog" onClick={card.tick.open.onClick}>{card.tick.open.label}</button></>}
-          </span>
-          {card.tick.failed && <span className="tgf-stepline" role="alert">{card.tick.failed}</span>}
+        <div className="tgf-card-words">
+          {heading}
+          {card.desc && <p className="tgf-card-desc" dir="auto">{card.desc}</p>}
+          <p className="tgf-meta" dir={dir}><b>{card.meta}</b>{areaWords}</p>
         </div>
-      ) : steps.length > 0 && (
-        <ol className="tgf-steps">
-          {steps.map((s, i) => (
-            <li key={i} className={s.done ? "on" : undefined}><b aria-hidden="true">{s.done ? "✓" : i + 1}</b><span dir="auto">{s.label}</span></li>
-          ))}
-        </ol>
-      )}
-      {card.stones && (
-        <span className="tgf-stones" role="img" aria-label={card.stones.label}>
-          {Array.from({ length: card.stones.total }, (_, i) => <i key={i} className={i < card.stones!.at - 1 ? "d" : i === card.stones!.at - 1 ? "n" : undefined} />)}
-        </span>
-      )}
-      <div className="tgf-card-foot">
-        <span className="tgf-count" dir={dir}>{card.count}</span>
-        <button type="button" className={card.action.done ? "tgf-act done" : "tgf-act"} data-testid={card.action.testId} {...card.action.moveProps} onClick={card.action.onClick} disabled={card.action.disabled}>
-          {card.action.done && <Icon name="check" size={15} />}{card.action.label}
-        </button>
+        {round && button}
+        {stepList}
+        {stones}
+        {counted && <span className="tgf-count" dir={dir}>{card.count}</span>}
+        {!round && button}
       </div>
-      </div>
+    </li>
+  );
+
+  const second = <span className="tgf-count" dir={dir}>{card.note ?? (counted ? card.count : card.areas.map((a) => areas[a]).join(" · "))}</span>;
+  // A routine under way opens in place: its steps tick inside the row.
+  if (tick) return (
+    <li className={`tgf-card is-row has-tick${action.done ? " is-done" : ""}`} data-card={card.key}>
+      <details>
+        <summary>{art}<span className="tgf-card-words">{heading}{second}</span><span className="tgf-meta">{action.done && <Icon name="check" size={18} />}{card.meta}</span><Icon name="expand_more" size={22} className="tgf-fold-chev" /></summary>
+        <div className="tgf-card-body">{stepList}{button}</div>
+      </details>
+    </li>
+  );
+  return (
+    <li className={`tgf-card ${cover ? "is-book" : "is-row"}${action.done ? " is-done" : ""}`} data-card={card.key}>
+      {art}
+      <span className="tgf-card-words">{heading}{stones}{second}</span>
+      {!cover && <span className="tgf-meta">{action.done && <Icon name="check" size={18} />}{card.meta}</span>}
+      {button}
     </li>
   );
 }
@@ -404,10 +409,7 @@ function WeekPanel({ c, lang, name, now, plans, runs, playLogs, programs, title 
   const totals = strip.totals;
   return (
     <section className="tgf-side" aria-labelledby="tgf-week-h" data-testid="together-week">
-      <div className="tgf-side-head">
-        <h2 className="tgf-eyebrow" id="tgf-week-h">{c.week}</h2>
-        <span className="tgf-small">{c.weekRange(dm.format(strip.days[0].date), dm.format(strip.days[6].date))}</span>
-      </div>
+      <h2 className="tgf-h" id="tgf-week-h">{c.week}</h2>
       {strip.rows.length === 0 ? (
         <p className="tgf-small">{c.weekEmpty}</p>
       ) : (
@@ -427,11 +429,13 @@ function WeekPanel({ c, lang, name, now, plans, runs, playLogs, programs, title 
           </tbody>
         </table>
       )}
-      <dl className="tgf-totals">
-        {(["routineSteps", "storiesRead", "gamesPlayed", "programDays"] as const).map((k) => (
-          <div key={k}><dt>{c.totals[k]}</dt><dd>{totals[k]}</dd></div>
-        ))}
-      </dl>
+      {Object.values(totals).some((n) => n > 0) && (
+        <dl className="tgf-totals">
+          {(["routineSteps", "storiesRead", "gamesPlayed", "programDays"] as const).map((k) => (
+            <div key={k}><dt>{c.totals[k]}</dt><dd>{totals[k]}</dd></div>
+          ))}
+        </dl>
+      )}
       <p className="tgf-small">{c.weekNote(name)}</p>
     </section>
   );
@@ -444,7 +448,7 @@ function WhoPanel({ c, lang, plan, family, onOpen }: {
   const rows = lanes(plan.dates, family.adults).filter((l) => l.dates.length > 0);
   return (
     <section className="tgf-side" aria-labelledby="tgf-who-h" data-testid="together-who">
-      <h2 className="tgf-eyebrow" id="tgf-who-h">{c.who}</h2>
+      <h2 className="tgf-h" id="tgf-who-h">{c.who}</h2>
       {rows.length === 0 ? (
         <p className="tgf-small">{c.whoEmpty}</p>
       ) : (
@@ -461,25 +465,20 @@ function WhoPanel({ c, lang, plan, family, onOpen }: {
           })}
         </ul>
       )}
-      <p className="tgf-small">{c.whoNote}</p>
+      {rows.length > 0 && <p className="tgf-small">{c.whoNote}</p>}
       <button type="button" className="tgf-link" onClick={onOpen}>{c.whoOpen}<Icon name="chevron_right" size={16} className="rtl:-scale-x-100" /></button>
     </section>
   );
 }
 
-function KidsPanel({ c, lang, name }: { c: TogetherFrameCopy; lang: "en" | "he"; name: string }) {
-  const { childProfile } = useArbor();
-  const { t } = useLanguage();
-  const { worlds } = studioWorldsForChild(lang, childProfile);
+/** The hand-over, under its own summary line ("Hand over to Dylan"). */
+function KidsPanel({ c }: { c: TogetherFrameCopy }) {
   const open = () => { trackKidsStudioOpen("together"); requestKidsStudio({ source: "together" }); };
   return (
-    <section className="tgf-side tgf-kids" aria-labelledby="tgf-kids-h" data-testid="together-kids">
-      <div className="tgf-side-head"><span className="tgf-eyebrow kids">{c.kids}</span><span className="tgf-small">{c.kidsAlso}</span></div>
-      <h2 className="tgf-kids-title" id="tgf-kids-h">{c.kidsTitle(name)}</h2>
-      {worlds.length > 0 && <div className="tgf-kids-chips">{worlds.slice(0, 3).map((w) => <span key={w.id}>{t(w.kidNameKey)}</span>)}</div>}
-      <p>{c.kidsBody}</p>
+    <section className="tgf-side tgf-kids" aria-label={c.kids} data-testid="together-kids">
+      <p className="tgf-small">{c.kidsBody}</p>
       <button type="button" className="tgf-kids-go" data-testid="together-kids-start" aria-haspopup="dialog" onClick={open}>{c.kidsStart(lastKidsStudioMinutes())}</button>
-      <span className="tgf-kids-note">{c.kidsNote}</span>
+      <p className="tgf-small">{c.kidsNote}</p>
     </section>
   );
 }

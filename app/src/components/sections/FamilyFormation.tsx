@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import Icon from "../ui/Icon";
-import { PageHeader, SectionCard, cardCls, IconBadge, type PastelKey } from "../ui/kit";
+import PlaceScene from "../scene/PlaceScene";
+import "../together/togetherStrip.css";
 import { useLanguage } from "../../context/LanguageContext";
 import { useArbor } from "../../context/ArborContext";
 import { PendingLine, Receipt } from "../ui/Receipt";
@@ -12,18 +13,8 @@ import { FAMILY_WAY_APPLIED_EVENT, noteFamilyWayChange } from "../../lib/familyW
 // B-PLAY-21: the ONE tone sheet (B-ASKJB-12's) — same component, same store
 // (selectedLens → the prompt's lens). No lens bodies are imported here.
 import ToneSheet, { toneLabel } from "../coach/ToneSheet";
-import type { FrameId } from "../../lib/masterclasses";
-
-// Each ritual → its Material Symbols Rounded glyph (UC-2 visual-match).
-const RITUAL_ICON: Record<string, string> = {
-  "truth-practice-weekly": "verified_user",
-  "responsibility-ladder": "checklist",
-  "family-story-canon": "menu_book",
-  "weekly-reflection-sunday-reset": "event",
-};
-const FRAME_TONE: Record<FrameId, PastelKey> = {
-  aim: "sky", twoAxes: "mint", story: "lav", shadow: "coral", marriage: "pink", shepherd: "yellow",
-};
+import { ritualArt } from "../nextopen/ritualArt";
+import "./familyFormation.css";
 
 /** Arbor Academy › Family Formation. The Family Charter is a real, persisted tool;
  *  the rituals are real, repeatable practices (family as the first institution).
@@ -146,172 +137,130 @@ export default function FamilyFormation({ embedded = false }: { embedded?: boole
     );
   };
 
-  return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className={embedded ? "space-y-6" : "space-y-6 max-w-[1180px]"}>
-      {embedded
-        ? <div><h2 className="h3" style={{ margin: 0 }}>{t("sec.family.title")}</h2><p className="small">{t("sec.family.sub")}</p></div>
-        : <PageHeader title={t("sec.family.title")} subtitle={t("sec.family.sub")} />}
-
-      {/* Family Charter — the real, editable tool (names the family's aim) */}
-      {/* Item 11 (IA-02): the surface contract reaches the DOM. `data-module`
-          marks a top-level sibling module (what moduleBudget counts);
-          `data-primary-move` marks the ONE control that performs the move
-          surfaceContract.ts declares for this route. */}
-      {/* W2-SHELLPLAY critic r1: a real block (display:contents rendered no
-          box, so space-y-6 collapsed to ~6 px above the rituals). */}
-      <div data-module={embedded ? undefined : "family-charter"}>
-      {/* W2-SHELLPLAY critic r2 (B-PLAY-21 target order): ONE compact "Our
-          family's way" line between the header and the ritual turn — the
-          charter values as text, the current tone, and a 44 px Edit that opens
-          the charter editor + the tone row in place. Device-local until Guy's
-          gate §8 rules on the synced charter; the line claims nothing more. */}
-      <section data-testid="family-way" className={`${cardCls} p-4`} aria-labelledby="family-way-title">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-baseline gap-x-1.5">
-              <h2 id="family-way-title" className="t-xs font-extrabold uppercase tracking-wider" style={{ color: "var(--arbor-green-ink)" }}>{t("elev.family.way.title")}</h2>
-              {!saved && values.length > 0 && (
-                <span data-testid="family-way-starter" className="t-xs" style={{ color: "var(--arbor-muted)" }}>· {t("elev.family.way.starter")}</span>
-              )}
-            </div>
-            {/* r3 P2-2: each separator rides on the value before it, so a wrap
-                never opens a line with "·". */}
-            <p className="t-sm font-bold mt-1" dir="auto" style={{ color: "var(--arbor-ink)" }}>
-              {values.length > 0 ? (
-                <bdi>
-                  {values.map((v, i) => (
-                    <React.Fragment key={v}>
-                      <span className="whitespace-nowrap">{v}{i < values.length - 1 ? " ·" : ""}</span>
-                      {i < values.length - 1 ? " " : null}
-                    </React.Fragment>
-                  ))}
-                </bdi>
-              ) : t("elev.family.way.empty")}
-            </p>
-            <p className="t-xs mt-0.5" style={{ color: "var(--arbor-muted)" }}>{t("elev.family.way.tone", { tone: toneLabel(selectedLens, t) })}</p>
-          </div>
-          <button
-            type="button"
-            data-testid="family-way-edit"
-            aria-expanded={wayOpen}
-            onClick={() => setWayOpen((v) => !v)}
-            className="inline-flex min-h-11 items-center gap-1 rounded-xl px-3 t-sm font-bold flex-shrink-0"
-            style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule)" }}
-          >
-            <Icon name={wayOpen ? "expand_less" : "edit"} size={16} /> {t(wayOpen ? "elev.family.way.done" : "elev.family.way.edit")}
-          </button>
-        </div>
+  // The charter comes first in the file and second on the page: the ritual is the page's one move.
+  const way = (
+    <div data-module={embedded ? undefined : "family-charter"}>
+      {/* ONE compact "Our family's way": the charter values as text, the current tone, and an Edit
+          that opens the charter editor and the tone row in place. */}
+      <section data-testid="family-way" className="ffm-way" aria-labelledby="family-way-title">
+        <h2 id="family-way-title" className="ffm-h">{t("elev.family.way.title")}</h2>
+        {!saved && values.length > 0 && (<p data-testid="family-way-starter">{t("elev.family.way.starter")}</p>)}
+        {/* r3 P2-2: each separator rides on the value before it, so a wrap never opens a line with "·". */}
+        <p className="ffm-values" dir="auto">
+          {values.length > 0 ? (
+            <bdi>
+              {values.map((v, i) => (
+                <React.Fragment key={v}>
+                  <span className="whitespace-nowrap">{v}{i < values.length - 1 ? " ·" : ""}</span>
+                  {i < values.length - 1 ? " " : null}
+                </React.Fragment>
+              ))}
+            </bdi>
+          ) : t("elev.family.way.empty")}
+        </p>
+        <p>{t("elev.family.way.tone", { tone: toneLabel(selectedLens, t) })}</p>
+        <button type="button" data-testid="family-way-edit" aria-expanded={wayOpen} onClick={() => setWayOpen((v) => !v)} className="ffm-link min-h-11" style={{ color: "var(--arbor-clay)" }}>
+          <Icon name={wayOpen ? "expand_less" : "edit"} size={18} /> {t(wayOpen ? "elev.family.way.done" : "elev.family.way.edit")}
+        </button>
       </section>
       {wayOpen && (
-      <div className="mt-3">
-      <SectionCard title={he ? "מגילת המשפחה" : "Family Charter"} icon={<Icon name="history_edu" size={20} />} tone="mint">
-        <p className="text-sm mb-4" dir="auto" style={{ color: "var(--arbor-muted)" }}>
-          {he
-            ? "תנו שם לערכים שאתם מגדלים סביבם את המשפחה. ארבור משתמש בהם כדי לשמור שההכוונה והסיפורים נשארים מחוברים למה שחשוב לכם."
-            : "Name the values you're forming your family around. Arbor uses these to keep guidance and stories aligned with what matters to you."}
-        </p>
-        <div className="flex flex-wrap gap-2 mb-4">
-          {values.map((v) => (
-            <span key={v} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold" dir="auto" style={{ background: "var(--arbor-green-soft)", color: "var(--arbor-green-ink)" }}>
-              {v}
-              <button onClick={() => remove(v)} aria-label={t("elev.charter.remove", { value: v })} className="inline-flex items-center justify-center min-h-11 min-w-11 -my-2.5 -me-2"><Icon name="close" size={14} /></button>
-            </span>
-          ))}
-          {values.length === 0 && <span className="text-sm" style={{ color: "var(--arbor-muted)" }}>{he ? "הוסיפו ערך כדי להתחיל." : "Add a value to begin your charter."}</span>}
-        </div>
-        <div className="flex gap-2 max-w-md">
-          <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder={he ? "הוסיפו ערך (למשל סבלנות)…" : "Add a value (e.g. Patience)…"} dir="auto" className="flex-1 min-h-11 rounded-xl px-3 py-2.5 text-sm" style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule-strong)" }} />
-          {/* W2-SHELLPLAY critic r1: 44 px, and a ghost — the page's one
-              filled CTA is the ritual start above. */}
-          <button onClick={add} className="inline-flex min-h-11 items-center gap-1 font-bold text-sm rounded-xl px-4" style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-clay-deep)", border: "1px solid var(--arbor-rule)" }}><Icon name="add" size={16} /> {he ? "הוסיפו" : "Add"}</button>
-        </div>
-        {/* B-PLAY-21: "Our family's way" — how Arbor talks with you sits beside
-            the charter. The SAME sheet Ask opens, writing the same selectedLens
-            the companion prompt already reads. */}
-        <div className="mt-5 pt-4 flex flex-wrap items-center justify-between gap-3" style={{ borderTop: "1px solid var(--arbor-rule)" }} data-testid="family-tone-row">
-          <div className="min-w-0">
-            <p className="text-sm font-bold" style={{ color: "var(--arbor-ink)" }}>{t("coach.tone.title")}</p>
-            <p className="text-xs mt-0.5" style={{ color: "var(--arbor-muted)" }}>{toneLabel(selectedLens, t)}</p>
+        <section className="ffm-edit" aria-label={he ? "מגילת המשפחה" : "Family Charter"}>
+          <p dir="auto">
+            {he
+              ? "תנו שם לערכים שאתם מגדלים סביבם את המשפחה. ארבור משתמש בהם כדי לשמור שההכוונה והסיפורים נשארים מחוברים למה שחשוב לכם."
+              : "Name the values you're forming your family around. Arbor uses these to keep guidance and stories aligned with what matters to you."}
+          </p>
+          <div className="ffm-vals">
+            {values.map((v) => (
+              <span key={v} dir="auto">
+                {v}
+                <button onClick={() => remove(v)} aria-label={t("elev.charter.remove", { value: v })} className="inline-flex items-center justify-center min-h-11 min-w-11"><Icon name="close" size={14} /></button>
+              </span>
+            ))}
+            {values.length === 0 && <span>{he ? "הוסיפו ערך כדי להתחיל." : "Add a value to begin your charter."}</span>}
           </div>
-          <button type="button" onClick={() => setToneOpen(true)} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-[13px] font-bold" style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule)" }}>
-            <Icon name="tune" size={16} /> {t("coach.tone.change")}
-          </button>
-        </div>
-      </SectionCard>
-      </div>
+          <div className="ffm-add">
+            <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} aria-label={he ? "הוסיפו ערך (למשל סבלנות)…" : "Add a value (e.g. Patience)…"} placeholder={he ? "הוסיפו ערך (למשל סבלנות)…" : "Add a value (e.g. Patience)…"} dir="auto" className="min-h-11" />
+            {/* A ghost: the page's one filled CTA is the ritual start. */}
+            <button onClick={add} className="ffm-quiet min-h-11"><Icon name="add" size={18} /> {he ? "הוסיפו" : "Add"}</button>
+          </div>
+          {/* B-PLAY-21: how Arbor talks with you sits beside the charter. The SAME sheet Ask opens,
+              writing the same selectedLens the companion prompt already reads. */}
+          <div className="ffm-tone" data-testid="family-tone-row">
+            <div className="min-w-0">
+              <b>{t("coach.tone.title")}</b>
+              <p>{toneLabel(selectedLens, t)}</p>
+            </div>
+            <button type="button" onClick={() => setToneOpen(true)} className="ffm-quiet min-h-11">
+              <Icon name="tune" size={18} /> {t("coach.tone.change")}
+            </button>
+          </div>
+        </section>
       )}
       <ToneSheet open={toneOpen} onClose={() => setToneOpen(false)} selectedLens={selectedLens} onSelect={setSelectedLens} t={t} />
+    </div>
+  );
 
+  /* Family rituals: real, repeatable practices. The declared move is stamped on ONE real control,
+     the turn card's "Start it this week". */
+  const rituals = (
+    <div className="ffm-main" data-module={embedded ? undefined : "family-rituals"}>
+      <h2 className="ffm-h">{he ? "טקסי משפחה" : "Family rituals"}</h2>
+      {/* B-GROWTH-03 / ENG-25 — the ritual whose turn has come round, beside the rituals it belongs to. */}
+      <div className="empty:hidden"><RitualTurnCard onStart={startRitual} started={ritualStarted} primaryMoveProps={embedded ? undefined : RITUAL_MOVE} onTurnChange={onTurnChange} charterValues={saved ? values : []} childName={childProfile?.name} childAge={childProfile?.age} startDisabled={startPending()} startFeedback={startFeedback} /></div>
+      <div className="ffm-rows">
+        {FAMILY_RITUALS.filter((r) => r.id !== turnId).map((r) => {
+          const isOpen = openId === r.id;
+          const art = ritualArt(r.id);
+          return (
+            <div key={r.id} className="ffm-row">
+              <button onClick={() => setOpenId(isOpen ? null : r.id)} aria-expanded={isOpen} aria-controls={`ritual-${r.id}`}>
+                <span className="ffm-art" aria-hidden="true" data-art><img src={art.src} srcSet={art.srcSet} width={art.width} height={art.height} alt="" loading="lazy" decoding="async" /></span>
+                <span className="ffm-row-words">
+                  <h3 dir="auto">{he ? r.titleHe : r.title}</h3>
+                  <span dir="auto">{he ? r.cadenceHe : r.cadence}</span>
+                </span>
+                <Icon name="expand_more" size={24} className="ffm-row-chev" />
+              </button>
+              {isOpen && (
+                <div id={`ritual-${r.id}`} className="ffm-row-body">
+                  <p dir="auto">{he ? r.purposeHe : r.purpose}</p>
+                  <ol className="ffm-steps">
+                    {(he ? r.stepsHe : r.steps).map((s, i) => (
+                      <li key={i} dir="auto"><span>{i + 1}</span><span>{s}</span></li>
+                    ))}
+                  </ol>
+                  <p dir="auto"><b>{he ? "למה זה חשוב" : "Why it matters"}</b><br />{he ? r.whyHe : r.why}</p>
+                  {/* LC-22: the ritual's first step onto today. Capacity "tiny": meant to be doable tonight. */}
+                  <button onClick={() => startRitual(r)} disabled={startPending() || ritualStarted(r)} data-testid={`ritual-start-${r.id}`} className="ffm-quiet min-h-11">
+                    <Icon name={ritualStarted(r) ? "check_circle" : "add_task"} size={18} fill={ritualStarted(r) ? 1 : 0} />
+                    {ritualStarted(r) ? t("elev.learnCare.ritual.started") : t("elev.learnCare.ritual.start")}
+                  </button>
+                  {startFeedback(r)}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
+    </div>
+  );
 
-      {/* Family rituals — real, repeatable practices. W2-SHELLPLAY critic r1:
-          the module leads the page (the charter follows), and the declared
-          move is stamped on ONE real control — the turn card's "Start it this
-          week" — not on this wrapper. */}
-      <div data-module={embedded ? undefined : "family-rituals"}>
-        <h2 className="t-lg font-extrabold mb-3" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>{he ? "טקסי משפחה" : "Family rituals"}</h2>
-        {/* B-GROWTH-03 / ENG-25 — the ritual whose turn has come round, beside
-            the rituals it belongs to (moved from #/development). Renders
-            nothing when no ritual is due. */}
-        <div className="mb-4 empty:hidden"><RitualTurnCard onStart={startRitual} started={ritualStarted} primaryMoveProps={embedded ? undefined : RITUAL_MOVE} onTurnChange={onTurnChange} charterValues={saved ? values : []} childName={childProfile?.name} childAge={childProfile?.age} startDisabled={startPending()} startFeedback={startFeedback} /></div>
-        <div className="grid sm:grid-cols-2 gap-4">
-          {FAMILY_RITUALS.filter((r) => r.id !== turnId).map((r) => {
-            const glyph = RITUAL_ICON[r.id] ?? "history_edu";
-            const isOpen = openId === r.id;
-            return (
-              <div key={r.id} className={`${cardCls} p-5`}>
-                <button
-                  onClick={() => setOpenId(isOpen ? null : r.id)}
-                  aria-expanded={isOpen}
-                  aria-controls={`ritual-${r.id}`}
-                  className="w-full flex items-start gap-4 text-start"
-                >
-                  <IconBadge tone={FRAME_TONE[r.frame]}><Icon name={glyph} size={20} /></IconBadge>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="t-base font-extrabold flex items-center justify-between gap-2" dir="auto" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>
-                      <span>{he ? r.titleHe : r.title}</span>
-                      <Icon name="expand_more" size={16} className={`flex-shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`} style={{ color: "var(--arbor-muted)" }} />
-                    </h3>
-                    <p className="text-xs mt-1 leading-relaxed" dir="auto" style={{ color: "var(--arbor-muted)" }}>{he ? r.purposeHe : r.purpose}</p>
-                    <span className="inline-block text-[12px] font-bold mt-2 px-2 py-0.5 rounded-full" style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-muted)" }}>{he ? r.cadenceHe : r.cadence}</span>
-                  </div>
-                </button>
-
-                {isOpen && (
-                  <div id={`ritual-${r.id}`} className="mt-4 pt-4 space-y-3" style={{ borderTop: "1px solid var(--arbor-rule)" }}>
-                    <ol className="space-y-2">
-                      {(he ? r.stepsHe : r.steps).map((s, i) => (
-                        <li key={i} className="flex items-start gap-2.5 text-[13px] leading-relaxed" dir="auto" style={{ color: "var(--arbor-ink-soft)" }}>
-                          <span className="mt-0.5 w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 text-[12px] font-extrabold" style={{ background: "var(--arbor-clay)", color: "var(--arbor-on-accent)" }}>{i + 1}</span>
-                          <span>{s}</span>
-                        </li>
-                      ))}
-                    </ol>
-                    <div className="rounded-xl p-3" style={{ background: "var(--arbor-green-soft)" }}>
-                      <p className="text-[12px] uppercase tracking-widest font-bold mb-1" style={{ color: "var(--arbor-green-ink)" }}>{he ? "למה זה חשוב" : "Why it matters"}</p>
-                      <p className="text-[12px] leading-relaxed" dir="auto" style={{ color: "var(--arbor-ink)" }}>{he ? r.whyHe : r.why}</p>
-                    </div>
-                    {/* LC-22 — the one move this surface was missing. Capacity
-                        "tiny": a first step is meant to be doable tonight. */}
-                    <button
-                      onClick={() => startRitual(r)}
-                      disabled={startPending() || ritualStarted(r)}
-                      data-testid={`ritual-start-${r.id}`}
-                      className="inline-flex items-center gap-1.5 font-bold text-[13px] rounded-xl px-4 min-h-11 transition active:scale-[0.98] focus:outline-none focus-visible:ring-2 disabled:opacity-70"
-                      style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-green-ink)", border: "1px solid var(--arbor-rule)" }}
-                    >
-                      <Icon name={ritualStarted(r) ? "check_circle" : "add_task"} size={16} fill={ritualStarted(r) ? 1 : 0} />
-                      {ritualStarted(r) ? t("elev.learnCare.ritual.started") : t("elev.learnCare.ritual.start")}
-                    </button>
-                    {startFeedback(r)}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+  return (
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+      {!embedded && (
+        <PlaceScene scene="together" size="strip" className="tg-strip">
+          <h1 className="display-title">{t("sec.family.title")}</h1>
+        </PlaceScene>
+      )}
+      <div className={embedded ? "ffm is-embedded" : "ffm"}>
+        {embedded && <div><h2 className="ffm-h">{t("sec.family.title")}</h2><p className="ffm-lede">{t("sec.family.sub")}</p></div>}
+        {rituals}
+        <div className="ffm-way">
+          {way}
+          {!embedded && <p className="ffm-lede">{t("sec.family.sub")}</p>}
         </div>
       </div>
-
     </motion.div>
   );
 }

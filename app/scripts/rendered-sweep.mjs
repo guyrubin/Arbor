@@ -120,6 +120,7 @@ import { DESIGN_VIEWPORT_IDS } from "./capture/route-accounting.mjs";
 import { PAGE_TZ, SWEEP_CLOCK, sweepClock } from "./capture/sweep-clock.mjs";
 import { captureFontContextOptions, installOfflineFonts, captureScreenshot } from "./capture/font-runtime.mjs";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { openLine } from './lib/ask-line.mjs';
 
 const APP_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO_DIR = path.resolve(APP_DIR, "..");
@@ -1942,7 +1943,7 @@ const STATES = {
       name: "search",
       from: "overview",
       run: async (h) => {
-        const input = await h.need("[data-testid=line-input]", "the Arbor Line");
+        const input = await openLine(h.page);
         await input.click();
         await input.fill(SHELL_SEARCH[h.lang]);
         await h.need("[data-testid=line-results]", "the Line's results");
@@ -1954,7 +1955,7 @@ const STATES = {
       name: "line-keep",
       from: "overview",
       run: async (h) => {
-        await h.click("[data-testid=line-input]", [], "the Arbor Line");
+        await openLine(h.page);
         await h.need("[data-testid=line-results] [data-line-quick=write]", "the Line's Keep rows");
       },
     },

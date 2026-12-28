@@ -93,9 +93,9 @@ export function FamilyBoard(props: FamilyBoardProps) {
   }, [phoneInspect, selectedId]);
 
   const header = (
-    <FamilyHead kicker={b.crumb(range)} titleId="fb-title" title={<>{b.titleA} <i>{b.titleEm}</i></>} lead={desk ? b.lead : undefined} tabs={tabs}
+    <FamilyHead titleId="fb-title" title={<>{b.titleA} <i>{b.titleEm}</i></>} lead={desk ? range : undefined} tabs={tabs}
       end={items.length > 0 ? (
-        <button type="button" className={`btn ${needsSomeone ? "ghost" : "primary"} sm fb-add`} onClick={onAddMessage} {...(needsSomeone ? {} : stamp.primary("add"))}>
+        <button type="button" className={`btn ${needsSomeone ? "ghost" : "primary"} fb-add`} onClick={onAddMessage} {...(needsSomeone ? {} : stamp.primary("add"))}>
           <Icon name="description" size={16} />{c.addMessage}
         </button>
       ) : null} />
@@ -135,7 +135,6 @@ export function FamilyBoard(props: FamilyBoardProps) {
     {header}
     <div className="fb-page">
       <section className="fp-col fb-main" style={{ gap: 14 }} {...stamp.module("family-board")} aria-labelledby="fb-title">
-        {!desk && <p className="small fb-lead">{b.lead}</p>}
         <div className="fb-tools">
           <div className="fp-views fb-group" role="group" aria-label={b.groupLabel} data-testid="family-board-group">
             {(["status", "person"] as const).map((g) => (

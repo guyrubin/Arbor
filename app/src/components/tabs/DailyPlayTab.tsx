@@ -368,8 +368,10 @@ function ScopedDailyPlayTab() {
       title: a.title,
       desc: a.whatItBuilds,
       count: cardCopy.played(playsThisWeek(playLogs, p.activity.id, nowDate)),
+      counted: playsThisWeek(playLogs, p.activity.id, nowDate) > 0,
       action: {
         label: playedToday ? cardCopy.playedToday : frameCopy.playNowT,
+        icon: "play_arrow",
         done: playedToday,
         onClick: () => setSheet({ kind: "pick", id: p.activity.id }),
         testId: "together-card-play",

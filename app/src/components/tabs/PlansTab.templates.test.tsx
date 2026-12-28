@@ -124,7 +124,7 @@ describe("B-ASKJB-26 · after a start, the page answers where the parent is look
 
   it("the receipt sits on Your plans (where the new plan leads) and says Started today in both languages", () => {
     const tab = readFileSync(path.resolve(__dirname, "PlansTab.tsx"), "utf8");
-    const active = tab.indexOf('<div data-module="plans-yours"');
+    const active = tab.indexOf('data-module="plans-yours"');
     expect(active).toBeGreaterThan(-1);
     expect(tab.indexOf('testId="plans-started-receipt"')).toBeGreaterThan(active);
     expect(tab).toContain('text: `${lead.title} · ${t("elev.plans.startedToday")}`,');

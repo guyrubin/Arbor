@@ -16,6 +16,7 @@ import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { practiceClockScript, practiceLayout, practiceOutcome } from './capture/practice-states.mjs';
 import { atlasOpening, atlasOpeningFailures } from './capture/atlas-opening.mjs';
+import { launcher as askLauncher, openLine } from './lib/ask-line.mjs';
 
 const base = (process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 assert.match(base, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, 'local sandbox required');
@@ -442,7 +443,7 @@ try {
           await checkFrame(byId('knowledge-atlas'));
         }
         const calls = sends;
-        await byId('line-input').press('Enter');
+        await (await openLine(page)).press('Enter');
         const conversation = page.locator('.companion-conversation:not([hidden])');
         await visible(conversation.getByTestId('companion-composer'));
         for (const w of [1280, 1023, 1024, 1280]) {
@@ -453,7 +454,7 @@ try {
           await shot('ask');
         }
         await conversation.locator('.companion-conversation-heading > button').last().click();
-        await visible(byId('arbor-line'));
+        await visible(askLauncher(page));
         // Closing Ask focuses the launcher and may open its quick actions.
         // Return to the topics before measuring or photographing their text.
         await page.keyboard.press('Escape');

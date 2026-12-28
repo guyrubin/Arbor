@@ -683,13 +683,13 @@ export default function CoachAnswerCards({
   const view = answerViewCopy(lang);
   const makes = host ? answerButtonsFor(contract, kind, host) : [];
   const allForms = makes.every((b) => FORM_BUTTONS.has(b.id));
-  const sideGroup = (key: string, title: string, tone: string, children: React.ReactNode, testId?: string) => (
+  const sideGroup = (key: string, title: string, children: React.ReactNode, testId?: string) => (
     <section className="answer-side__card" data-side={key} data-testid={testId} aria-labelledby={`${seeId}-${key}`}>
-      <h3 className="answer-side__head" id={`${seeId}-${key}`} style={{ color: tone }}><i aria-hidden="true" style={{ background: tone }} />{title}</h3>
+      <h3 className="answer-side__head" id={`${seeId}-${key}`}>{title}</h3>
       {children}
     </section>
   );
-  const usedGroup = sideGroup("used", view.usedTitle, "var(--arbor-a-explain)", <>
+  const usedGroup = sideGroup("used", view.usedTitle, <>
     {used}
     {sourceList}
     <footer className="coach-report__footer answer-side__foot" data-testid="coach-answer-footer">
@@ -698,7 +698,7 @@ export default function CoachAnswerCards({
       <p className="coach-report__meta">{t("answer.sources.note")} <span data-testid="answer-ai-line">{view.aiLine}</span></p>
     </footer>
   </>);
-  const makesGroup = makes.length > 0 ? sideGroup("makes", view.makesTitle, "var(--arbor-a-do)", <>
+  const makesGroup = makes.length > 0 ? sideGroup("makes", view.makesTitle, <>
     <ul className="answer-makes" data-testid="answer-makes">
       {makes.map((b) => (
         <li key={b.id} className="answer-makes__row" data-answer-button={b.id}>
@@ -940,12 +940,11 @@ export default function CoachAnswerCards({
 
       {sections.length > 0 && (
         <div className="answer-path" data-testid="answer-path" data-sections={sections.length}>
-          {sections.map((section, index) => (
+          {sections.map((section) => (
             <AnswerSectionFrame
               key={section.role}
               role={section.role}
               title={t(section.headerKey)}
-              next={sections[index + 1]?.role ?? null}
               testId={SECTION_TESTID[section.role]}
               id={section.role === "say" ? `${reportId}-script` : undefined}
             >

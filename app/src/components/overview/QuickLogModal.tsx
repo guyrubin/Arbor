@@ -491,9 +491,6 @@ export default function QuickLogModal({
     if (typeof document === "undefined") return;
     document.getElementById(hardMoment ? "quick-log-trigger" : "quick-log-moment")?.focus();
   };
-  const segment = (on: boolean) => on
-    ? { background: "var(--arbor-ink)", color: "var(--arbor-paper)" }
-    : { background: "transparent", color: "var(--arbor-ink)" };
 
   // Photo mode opens the picker on arrival — the tap on the tile is the
   // gesture (same 120 ms hand-off the Behaviors form uses); the visible
@@ -809,8 +806,8 @@ export default function QuickLogModal({
   };
 
   const optionalDetails = (
-    <details open={detailsOpen} onToggle={(e) => setDetailsOpen(e.currentTarget.open)} className="rounded-xl px-3" style={{ border: "1px solid var(--arbor-rule)" }}>
-      <summary className="min-h-11 cursor-pointer py-3 text-xs font-bold" style={{ color: "var(--arbor-ink-soft)" }}>{t("companion.capture.details")}</summary>
+    <details open={detailsOpen} onToggle={(e) => setDetailsOpen(e.currentTarget.open)} className="dlg-more">
+      <summary className="min-h-11 cursor-pointer py-3 t-sm font-bold" style={{ color: "var(--arbor-ink-soft)" }}>{t("companion.capture.details")}</summary>
       <div className="space-y-3 pb-3">
         {hardMoment && <div data-testid="quicklog-starters" className="space-y-2">
           <p className="t-sm font-bold">{t("beh.quickFill")}</p>
@@ -825,19 +822,19 @@ export default function QuickLogModal({
         </div>}
 
         {hardMoment && <div className="space-y-1">
-          <label htmlFor="quick-log-context" className="block text-xs font-bold">{t("ql.review.context")}</label>
-          <select id="quick-log-context" value={newLogContext} onChange={(e) => setNewLogContext(e.target.value as BehaviorContext | "")} className="min-h-11 w-full rounded-xl p-2 text-sm" style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)" }}>
+          <label htmlFor="quick-log-context" className="block t-sm font-bold">{t("ql.review.context")}</label>
+          <select id="quick-log-context" value={newLogContext} onChange={(e) => setNewLogContext(e.target.value as BehaviorContext | "")} className="dlg-input min-h-11">
             <option value="">{t("companion.capture.noPlace")}</option>
             {EXTRACT_CONTEXTS.map((context) => <option key={context} value={context}>{contextLabel(context, t)}</option>)}
           </select>
         </div>}
         {hardMoment && <div className="space-y-1">
-          <label htmlFor="quick-log-duration" className="block text-xs font-bold">{t("ql.review.duration")}</label>
-          <input id="quick-log-duration" type="number" min={0} value={newLogDuration} onChange={(e) => setNewLogDuration(Math.max(0, Number(e.target.value) || 0))} className="min-h-11 w-full rounded-xl p-2 text-sm" style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)" }}/>
+          <label htmlFor="quick-log-duration" className="block t-sm font-bold">{t("ql.review.duration")}</label>
+          <input id="quick-log-duration" type="number" min={0} value={newLogDuration} onChange={(e) => setNewLogDuration(Math.max(0, Number(e.target.value) || 0))} className="dlg-input min-h-11"/>
         </div>}
         <div className="space-y-1">
-          <label htmlFor="quick-log-notes" className="block text-xs font-bold">{t("beh.notes")}</label>
-          <textarea id="quick-log-notes" dir="auto" value={newLogNotes} onChange={(e) => setNewLogNotes(e.target.value)} rows={3} className="min-h-11 w-full rounded-xl p-2 text-sm" style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)" }}/>
+          <label htmlFor="quick-log-notes" className="block t-sm font-bold">{t("beh.notes")}</label>
+          <textarea id="quick-log-notes" dir="auto" value={newLogNotes} onChange={(e) => setNewLogNotes(e.target.value)} rows={3} className="dlg-input dlg-area min-h-11"/>
         </div>
       </div>
     </details>
@@ -846,23 +843,22 @@ export default function QuickLogModal({
   // V15 UX-03: one native day control, in the existing edit sheet only.
   const editDayField = editedLog ? (
     <div className="space-y-1">
-      <label htmlFor="quick-log-day" className="block text-xs font-bold">{t("elev.waveR.record.dateLabel")}</label>
+      <label htmlFor="quick-log-day" className="block t-sm font-bold">{t("elev.waveR.record.dateLabel")}</label>
       <input
         id="quick-log-day" type="date" data-testid="quicklog-edit-day" value={recordDay}
         min={dayBounds.min} max={dayBounds.max} required
         aria-invalid={Boolean(dayProblem)} aria-describedby={dayProblem && recordDay ? "quick-log-day-error" : undefined}
         onChange={(e) => setRecordDay(e.target.value)}
-        className="min-h-[44px] w-full rounded-xl p-2 text-sm"
-        style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule)" }}
+        className="dlg-input min-h-[44px]"
       />
-      {dayProblem && recordDay && <p id="quick-log-day-error" data-testid="quicklog-edit-day-error" role="alert" className="text-xs" style={{ color: "var(--arbor-ink)" }}>{t(RECORD_DAY_ERROR_KEYS[dayProblem])}</p>}
+      {dayProblem && recordDay && <p id="quick-log-day-error" data-testid="quicklog-edit-day-error" role="alert" className="t-sm" style={{ color: "var(--arbor-ink)" }}>{t(RECORD_DAY_ERROR_KEYS[dayProblem])}</p>}
     </div>
   ) : null;
 
   const Surface = useCompactSurface() ? Sheet : Modal;
   return (
     <Surface open={open} onClose={closeSheet} scrimBlur title={editLogId ? t("beh.editMoment") : hardMomentNow ? t("elev.capture.hard.title") : t("companion.capture.keepTitle")}>
-      {!editLogId && !hardMomentNow && !reply && <p data-testid="quicklog-keep-sub" className="-mt-2 mb-4 text-[13px] leading-snug" style={{ color: "var(--arbor-muted)" }}>{t("companion.capture.keepSub")}</p>}
+      {!editLogId && !hardMomentNow && !reply && <p data-testid="quicklog-keep-sub" className="-mt-2 mb-4 t-sm leading-snug" style={{ color: "var(--arbor-muted)" }}>{t("companion.capture.keepSub")}</p>}
       {saveError && <p role="alert" className="mb-4 rounded-xl p-3 text-sm" style={{ color: "var(--arbor-peach-ink)", background: "var(--arbor-peach-soft)" }}>{saveError}</p>}
       <fieldset disabled={saving} className="min-w-0 border-0 p-0">
       {reply ? (
@@ -920,14 +916,14 @@ export default function QuickLogModal({
                   setSayCopied(true);
                 }}
               />
-              <p className="px-1 text-xs" style={{ color: "var(--arbor-muted)" }}>{hardMomentPilotText(replyLocale).status}</p>
+              <p className="px-1 t-sm" style={{ color: "var(--arbor-muted)" }}>{hardMomentPilotText(replyLocale).status}</p>
             </div>
           ) : (
             <button
               type="button"
               data-testid="quicklog-reply-ask"
               onClick={() => { seedCoach({ prompt: reply.seed, source: "post-capture" }); onClose(); }}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl px-4 text-[13px] font-extrabold"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl px-4 t-sm font-extrabold"
               style={{ border: "1px solid var(--arbor-green-ink)", color: "var(--arbor-green-ink)", background: "transparent" }}
             >
               {t("companion.capture.talk")}
@@ -943,7 +939,7 @@ export default function QuickLogModal({
                 type="button"
                 data-testid="quicklog-reply-another"
                 onClick={anotherMoment}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 text-xs font-extrabold"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 t-sm font-extrabold"
                 style={{ background: "transparent", border: "1px solid var(--arbor-rule-strong)", color: "var(--arbor-ink)" }}
               >
                 <Icon name="add" size={16} />{t("companion.capture.another")}
@@ -952,7 +948,7 @@ export default function QuickLogModal({
                 href={`#${routeHash("timeline", { view: "time" })}`}
                 onClick={closeSheet}
                 data-testid="quicklog-reply-moments"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 t-sm font-extrabold"
                 style={{ background: "transparent", border: "1px solid var(--arbor-rule-strong)", color: "var(--arbor-ink)" }}
               >
                 <Icon name="photo_album" size={16} />{t("companion.moments.open")}
@@ -965,7 +961,7 @@ export default function QuickLogModal({
               data-testid="quicklog-reply-undo"
               onClick={() => void undoReply()}
               disabled={saving}
-              className="inline-flex min-h-11 items-center px-3 text-xs font-bold"
+              className="inline-flex min-h-11 items-center px-3 t-sm font-bold"
               style={{ color: "var(--arbor-muted)" }}
             >
               {t("elev.capture.reply.undo")}
@@ -974,7 +970,7 @@ export default function QuickLogModal({
               type="button"
               data-testid="quicklog-reply-done"
               onClick={closeSheet}
-              className="inline-flex min-h-11 items-center rounded-xl px-5 text-xs font-extrabold"
+              className="inline-flex min-h-11 items-center rounded-xl px-5 t-sm font-extrabold"
               style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule-strong)", color: "var(--arbor-ink)" }}
             >
               {t("elev.capture.reply.done")}
@@ -1003,25 +999,25 @@ export default function QuickLogModal({
       )}
       {hardGuide && !reviewing && !escalationMarkdown && (
         <section data-testid="quicklog-hard-guide" className="mb-4 space-y-3">
-          <p className="text-[13px] leading-snug" style={{ color: "var(--arbor-muted)" }}>{t("elev.capture.hard.lead")}</p>
+          <p className="t-sm leading-snug" style={{ color: "var(--arbor-muted)" }}>{t("elev.capture.hard.lead")}</p>
           <HardMomentGuideContent
             card={hardGuide.card}
             context={hardGuide.context}
             childName={(childProfile.name || "").split(" ")[0]}
             t={t}
           />
-          <p className="pt-1 text-xs font-bold" style={{ color: "var(--arbor-muted)" }}>{t("elev.capture.hard.logLead")}</p>
+          <p className="pt-1 t-sm font-bold" style={{ color: "var(--arbor-muted)" }}>{t("elev.capture.hard.logLead")}</p>
         </section>
       )}
-      {!reply && !reviewing && !escalationMarkdown && <div role="group" aria-label={t("companion.capture.modes")} data-testid="quicklog-modes" className="mb-3 flex gap-0.5 rounded-xl p-[3px]" style={{ background: "var(--arbor-paper-deep)" }}>
-        <button type="button" data-capture-mode="write" aria-pressed={!listening && captureMode === "text"} onClick={() => { stopCaptureWork(); setCaptureMode("text"); focusMomentField(); }} className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-bold" style={segment(!listening && captureMode === "text")}><Icon name="edit_note" size={18} />{t("companion.capture.mode.write")}</button>
-        <button type="button" data-capture-mode="dictate" onClick={startVoice} disabled={saving || drafting} aria-pressed={listening} className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-bold" style={segment(listening)}><Icon name={listening ? "stop" : "mic"} size={18} />{listening ? inputText(uiLang, "companion.input.finish-dictating") : t("companion.capture.mode.dictate")}</button>
-        <button type="button" data-capture-mode="photo" aria-pressed={!listening && captureMode === "photo"} disabled={photoPreparing} onClick={() => { stopCaptureWork(); setCaptureMode("photo"); if (!photo) photoInputRef.current?.click(); }} className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-bold" style={segment(!listening && captureMode === "photo")}><Icon name="photo_camera" size={18} />{t("companion.capture.mode.photo")}</button>
+      {!reply && !reviewing && !escalationMarkdown && <div role="group" aria-label={t("companion.capture.modes")} data-testid="quicklog-modes" className="dlg-seg mb-5">
+        <button type="button" data-capture-mode="write" aria-pressed={!listening && captureMode === "text"} onClick={() => { stopCaptureWork(); setCaptureMode("text"); focusMomentField(); }} className="inline-flex min-h-11 items-center justify-center gap-2 px-2"><Icon name="edit_note" size={18} />{t("companion.capture.mode.write")}</button>
+        <button type="button" data-capture-mode="dictate" onClick={startVoice} disabled={saving || drafting} aria-pressed={listening} className="inline-flex min-h-11 items-center justify-center gap-2 px-2"><Icon name={listening ? "stop" : "mic"} size={18} />{listening ? inputText(uiLang, "companion.input.finish-dictating") : t("companion.capture.mode.dictate")}</button>
+        <button type="button" data-capture-mode="photo" aria-pressed={!listening && captureMode === "photo"} disabled={photoPreparing} onClick={() => { stopCaptureWork(); setCaptureMode("photo"); if (!photo) photoInputRef.current?.click(); }} className="inline-flex min-h-11 items-center justify-center gap-2 px-2"><Icon name="photo_camera" size={18} />{t("companion.capture.mode.photo")}</button>
       </div>}
       {voiceNotice && <MicrophoneNotice message={voiceNotice} lang={uiLang} onRetry={startVoice} onDismiss={() => setVoiceNotice(null)} />}
       {!reviewing && !escalationMarkdown && (
           <div className="mb-4 space-y-1.5" data-testid="quicklog-photo">
-            {photoPreparing && <p role="status" className="text-xs" style={{ color: "var(--arbor-muted)" }}>{t("companion.capture.photoPreparing")}</p>}
+            {photoPreparing && <p role="status" className="t-sm" style={{ color: "var(--arbor-muted)" }}>{t("companion.capture.photoPreparing")}</p>}
             {photo ? (
               <div className="flex items-center gap-3">
                 <img src={photo} alt={t("elev.capture.photo.alt")} className="h-24 w-24 flex-none rounded-xl object-cover" style={{ border: "1px solid var(--arbor-rule)" }} />
@@ -1029,7 +1025,7 @@ export default function QuickLogModal({
                   type="button"
                   onClick={() => { sessionRef.current.retire("photo"); setPhotoPreparing(false); attachPhoto(""); }}
                   data-testid="quicklog-photo-remove"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-bold"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 t-sm font-bold"
                   style={{ border: "1px solid var(--arbor-rule-strong)", color: "var(--arbor-muted)" }}
                 >
                   <Icon name="close" size={16} /> {t("elev.capture.photo.remove")}
@@ -1037,7 +1033,7 @@ export default function QuickLogModal({
               </div>
             ) : (
               <div>
-                {captureMode === "photo" && <button type="button" onClick={() => photoInputRef.current?.click()} disabled={photoPreparing} className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl px-3 text-xs font-bold" style={{ color: "var(--arbor-ink)", background: "var(--arbor-paper-deep)", border: "1px dashed var(--arbor-rule-strong)" }}>
+                {captureMode === "photo" && <button type="button" onClick={() => photoInputRef.current?.click()} disabled={photoPreparing} className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl px-3 t-sm font-bold" style={{ color: "var(--arbor-ink)", background: "var(--arbor-paper-deep)", border: "1px dashed var(--arbor-rule-strong)" }}>
                   <Icon name="add_a_photo" size={18} style={{ color: "var(--arbor-clay)" }} /> {t("beh.addPhoto")}
                 </button>}
                 <input
@@ -1051,7 +1047,7 @@ export default function QuickLogModal({
                 />
               </div>
             )}
-            {(captureMode === "photo" || !!photo) && <p data-testid="quicklog-photo-note" className="text-xs leading-snug" style={{ color: "var(--arbor-muted)" }}>{t("companion.capture.photoNote")}</p>}
+            {(captureMode === "photo" || !!photo) && <p data-testid="quicklog-photo-note" className="t-sm leading-snug" style={{ color: "var(--arbor-muted)" }}>{t("companion.capture.photoNote")}</p>}
           </div>
         )}
       {escalationMarkdown ? (
@@ -1064,14 +1060,14 @@ export default function QuickLogModal({
           <p style={{ color: "var(--arbor-ink)" }}>{t("elev.safety.crisis.danger")}</p>
           <UrgentSupport testId="quicklog-urgent-support" requestLang={getAiLanguage()} showInstructions={false} onSafety={() => { closeSheet(); setActiveTab("safety"); }}
             className="flex min-w-0 flex-wrap items-center gap-x-2 text-sm text-[var(--arbor-ink)]" />
-          <details data-testid="quicklog-escalation-more" className="rounded-xl px-3" style={{ border: "1px solid var(--arbor-rule)" }}>
-            <summary className="flex min-h-11 cursor-pointer items-center text-xs font-bold" style={{ color: "var(--arbor-ink)" }}>{t("elev.safety.paused.more")}</summary>
-            <MarkdownBlock text={escalationMarkdown} className="space-y-2 pb-3 text-xs leading-relaxed" />
+          <details data-testid="quicklog-escalation-more" className="dlg-more">
+            <summary className="flex min-h-11 cursor-pointer items-center t-sm font-bold" style={{ color: "var(--arbor-ink)" }}>{t("elev.safety.paused.more")}</summary>
+            <MarkdownBlock text={escalationMarkdown} className="space-y-2 pb-3 t-sm leading-relaxed" />
           </details>
           <button
             type="button"
             onClick={() => setEscalationMarkdown(null)}
-            className="min-h-11 w-full rounded-xl px-3 text-xs font-bold"
+            className="min-h-11 w-full rounded-xl px-3 t-sm font-bold"
             style={{ border: "1px solid var(--arbor-rule-strong)", color: "var(--arbor-muted)" }}
           >
             {t("beh.escalation.dismiss")}
@@ -1108,13 +1104,13 @@ export default function QuickLogModal({
         onConfirm={confirm}
       /> : !hardMoment ? <form onSubmit={saveMoment} aria-busy={saving} className="space-y-4 text-sm" data-testid="quicklog-moment-form">
         {promptKey && (
-          <p dir="auto" data-testid="quicklog-prompt-cue" className="rounded-xl px-3 py-2 text-[13px] font-semibold leading-snug" style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)" }}>
+          <p dir="auto" data-testid="quicklog-prompt-cue" className="rounded-xl px-3 py-2 t-sm font-semibold leading-snug" style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)" }}>
             {t(promptKey)}
           </p>
         )}
 
         <div className="space-y-1.5">
-          <label htmlFor="quick-log-moment" className="text-xs font-bold" style={{ color: "var(--arbor-muted)" }}>{mode === "photo" || photo ? t("elev.capture.photo.label") : t("ql.moment.label")}</label>
+          <label htmlFor="quick-log-moment" className="t-sm font-bold" style={{ color: "var(--arbor-muted)" }}>{mode === "photo" || photo ? t("elev.capture.photo.label") : t("ql.moment.label")}</label>
           <input
             id="quick-log-moment"
             dir="auto"
@@ -1122,8 +1118,7 @@ export default function QuickLogModal({
             onChange={(e) => changeTrigger(e.target.value)}
             placeholder={t("ql.moment.ph")}
             autoFocus={mode !== "photo"}
-            className="min-h-11 w-full rounded-xl p-2.5 text-sm focus:outline-none"
-            style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule-strong)", color: "var(--arbor-ink)" }}
+            className="dlg-input min-h-11"
           />
           {/* B-GA-11: typed or dictated words in this field can go to Arbor's
               AI to fill the form, so the Art. 50 line sits directly under it
@@ -1131,23 +1126,22 @@ export default function QuickLogModal({
           <AiDisclosureLine language={uiLang === "he" ? "he" : "en"} />
         </div>
         {!editLogId && <fieldset data-testid="quicklog-keep-as" className="min-w-0 space-y-2 border-0 p-0" lang={uiLang} dir={uiLang === "he" ? "rtl" : "ltr"}>
-          <legend className="text-xs" style={{ color: "var(--arbor-muted)" }}>{t("kept.capture.label")}</legend>
+          <legend className="t-sm" style={{ color: "var(--arbor-muted)" }}>{t("kept.capture.label")}</legend>
           <div className="flex flex-wrap gap-2">
             {(["said", "by_herself", "first"] as const).map(kind => <button
               key={kind} type="button" data-kept-kind={kind} aria-pressed={kept === kind} disabled={!keepAllowed}
               onClick={() => { if (keepAllowed && !busyRef.current) setKeepDraft(draft => ({ ...draft, selected: draft.selected === kind ? undefined : kind, manual: true })); }}
-              className="min-h-11 rounded-xl px-3 text-xs disabled:opacity-60"
-              style={{ border: "1px solid var(--arbor-rule-strong)", color: "var(--arbor-ink)", background: kept === kind ? "var(--arbor-paper-deep)" : "transparent" }}
+              className="dlg-chip min-h-11"
             >{t(kind === "first" ? "kept.capture.first" : keepLabels[kind])}</button>)}
           </div>
-          {!!newLogTrigger.trim() && !keepAllowed && <p className="text-xs" style={{ color: "var(--arbor-muted)" }}>{t(source === "ai-draft" ? "kept.capture.freshMoment" : "kept.capture.ownNote")}</p>}
+          {!!newLogTrigger.trim() && !keepAllowed && <p className="t-sm" style={{ color: "var(--arbor-muted)" }}>{t(source === "ai-draft" ? "kept.capture.freshMoment" : "kept.capture.ownNote")}</p>}
         </fieldset>}
         <CaptureWhereArea place={newLogContext} onPlace={(c) => setNewLogContext(c)} area={area} onArea={setArea} showArea={!editLogId} />
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 py-2" style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule)" }}>
+        <label className="dlg-check min-h-11">
           <input type="checkbox" checked={hardMoment} onChange={(e) => toggleHardMoment(e.target.checked)} className="h-5 w-5" style={{ accentColor: "var(--arbor-clay)" }} />
           <span className="min-w-0">
-            <span className="block text-xs font-bold" style={{ color: "var(--arbor-ink)" }}>{t("ql.moment.hard")}</span>
-            <span className="block text-xs" style={{ color: "var(--arbor-muted)" }}>{t("ql.moment.hardHint")}</span>
+            <span className="block t-sm font-bold" style={{ color: "var(--arbor-ink)" }}>{t("ql.moment.hard")}</span>
+            <span className="block t-sm" style={{ color: "var(--arbor-muted)" }}>{t("ql.moment.hardHint")}</span>
           </span>
         </label>
         {editDayField}
@@ -1155,23 +1149,23 @@ export default function QuickLogModal({
         {/* B-STATUS-01: while Arbor drafts from the parent's words, ONE quiet
             line after 400 ms (never a spinner, never a flash). */}
         <PendingLine active={drafting} testId="quicklog-drafting">{t("beh.parsing")}</PendingLine>
-        <p data-testid="quicklog-privacy" className="text-xs leading-snug" style={{ color: "var(--arbor-muted)" }}>{t("companion.capture.privacy")}</p>
-        <button type="submit" disabled={saving || drafting || photoPreparing} className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 py-3 font-extrabold text-xs rounded-xl transition active:scale-[0.98]" style={{ background: "var(--arbor-clay)", color: "var(--arbor-on-accent)" }}>
+        <p data-testid="quicklog-privacy" className="t-sm leading-snug" style={{ color: "var(--arbor-muted)" }}>{t("companion.capture.privacy")}</p>
+        <button type="submit" disabled={saving || drafting || photoPreparing} className="dlg-btn dlg-pri min-h-11">
           {!saving && !editLogId && <Icon name="bookmark_add" size={18} />}
           {saving ? t("companion.family-topic-sheet.saving") : editLogId ? t("companion.capture.saveChanges") : t("companion.capture.keep")}
         </button>
       </form> : <form onSubmit={submit} className="space-y-4 text-sm">
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 py-2" style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule)" }}>
+        <label className="dlg-check min-h-11">
           <input type="checkbox" checked={hardMoment} onChange={(e) => toggleHardMoment(e.target.checked)} className="h-5 w-5" style={{ accentColor: "var(--arbor-clay)" }} />
-          <span className="block text-xs font-bold" style={{ color: "var(--arbor-ink)" }}>{t("ql.moment.hard")}</span>
+          <span className="block t-sm font-bold" style={{ color: "var(--arbor-ink)" }}>{t("ql.moment.hard")}</span>
         </label>
         <div className="space-y-1.5">
-          <label htmlFor="quick-log-type" className="text-xs font-bold" style={{ color: "var(--arbor-muted)" }}>{t("ql.type")}</label>
+          <label htmlFor="quick-log-type" className="t-sm font-bold" style={{ color: "var(--arbor-muted)" }}>{t("ql.type")}</label>
           {/* AI-CAP-8: options render from the ONE shared taxonomy module — no
               duplicated option literals across capture forms. TJB-01: the
               incident form lists incident types only; the neutral Moment is
               the other branch of this modal. */}
-          <select id="quick-log-type" required aria-invalid={!isIncidentType(newLogType)} value={newLogType} onChange={(e) => setNewLogType(e.target.value)} className="min-h-11 w-full rounded-xl p-2.5 text-xs focus:outline-none" style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule-strong)", color: "var(--arbor-ink)" }}>
+          <select id="quick-log-type" required aria-invalid={!isIncidentType(newLogType)} value={newLogType} onChange={(e) => setNewLogType(e.target.value)} className="dlg-input min-h-11">
             {!isIncidentType(newLogType) && <option value="" disabled>{t("ql.type.choose")}</option>}
             {BEHAVIOR_TYPES.map((b) => (
               isIncidentType(b.value) ? <option key={b.value} value={b.value}>{t(b.shortLabelKey)}</option> : null
@@ -1180,13 +1174,13 @@ export default function QuickLogModal({
         </div>
 
         <div className="space-y-1">
-          <label htmlFor="quick-log-intensity" className="text-xs font-bold" style={{ color: "var(--arbor-muted)" }}>{t("ql.intensity")}</label>
+          <label htmlFor="quick-log-intensity" className="t-sm font-bold" style={{ color: "var(--arbor-muted)" }}>{t("ql.intensity")}</label>
           <input id="quick-log-intensity" type="range" min={1} max={5} value={newLogIntensity} aria-valuetext={t(intensityWordKey(newLogIntensity))} onChange={(e) => setNewLogIntensity(parseInt(e.target.value))} className="min-h-11 w-full" style={{ accentColor: "var(--arbor-clay)" }} />
-          <div className="flex justify-between text-xs" style={{ color: "var(--arbor-muted)" }} aria-hidden="true"><span>{t(INTENSITY_WORDS[0])}</span><span>{t(INTENSITY_WORDS[4])}</span></div>
+          <div className="flex justify-between t-sm" style={{ color: "var(--arbor-muted)" }} aria-hidden="true"><span>{t(INTENSITY_WORDS[0])}</span><span>{t(INTENSITY_WORDS[4])}</span></div>
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="quick-log-trigger" className="text-xs font-bold" style={{ color: "var(--arbor-muted)" }}>{t("ql.trigger")}</label>
+          <label htmlFor="quick-log-trigger" className="t-sm font-bold" style={{ color: "var(--arbor-muted)" }}>{t("ql.trigger")}</label>
           <input
             id="quick-log-trigger"
             value={newLogTrigger}
@@ -1203,16 +1197,15 @@ export default function QuickLogModal({
               }
             }}
             placeholder={t("ql.triggerPh")}
-            className="min-h-11 w-full rounded-xl p-2.5 text-xs focus:outline-none"
-            style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule-strong)", color: "var(--arbor-ink)" }}
+            className="dlg-input min-h-11"
           />
           {/* B-GA-11: the hard-moment field drafts the log through Arbor's AI too. */}
           <AiDisclosureLine language={uiLang === "he" ? "he" : "en"} />
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="quick-log-response" className="text-xs font-bold" style={{ color: "var(--arbor-muted)" }}>{t("ql.response")}</label>
-          <input id="quick-log-response" value={newLogResponse} onChange={(e) => setNewLogResponse(e.target.value)} placeholder={t("ql.responsePh")} className="min-h-11 w-full rounded-xl p-2.5 text-xs focus:outline-none" style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule-strong)", color: "var(--arbor-ink)" }} />
+          <label htmlFor="quick-log-response" className="t-sm font-bold" style={{ color: "var(--arbor-muted)" }}>{t("ql.response")}</label>
+          <input id="quick-log-response" value={newLogResponse} onChange={(e) => setNewLogResponse(e.target.value)} placeholder={t("ql.responsePh")} className="dlg-input min-h-11" />
         </div>
 
         {/* B-DATA-16: the words the parent said they used (from the guide's
@@ -1221,10 +1214,10 @@ export default function QuickLogModal({
           <div data-testid="quicklog-script" className="flex min-w-0 items-start justify-between gap-2" lang={uiLang} dir={uiLang === "he" ? "rtl" : "ltr"}>
             <div className="min-w-0">
               <p data-testid="quicklog-script-words" className="text-sm leading-snug" style={{ color: "var(--arbor-ink)" }}><bdi>{usedScriptQuote}</bdi></p>
-              <p className="mt-0.5 text-xs" style={{ color: "var(--arbor-muted)" }}><bdi>{usedScriptFrom}</bdi></p>
+              <p className="mt-0.5 t-sm" style={{ color: "var(--arbor-muted)" }}><bdi>{usedScriptFrom}</bdi></p>
             </div>
             <button type="button" data-testid="quicklog-script-remove" onClick={() => setNewLogScript("")}
-              className="inline-flex min-h-11 flex-none items-center gap-1 rounded-xl px-3 text-xs font-bold" style={{ color: "var(--arbor-muted)" }}>
+              className="inline-flex min-h-11 flex-none items-center gap-1 rounded-xl px-3 t-sm font-bold" style={{ color: "var(--arbor-muted)" }}>
               <Icon name="close" size={16} /> {t("elev.closeloop.hm.usedRemove")}
             </button>
           </div>
@@ -1235,7 +1228,7 @@ export default function QuickLogModal({
         {/* B-STATUS-01: the drafting spinner in the button became the ONE
             pending line — quiet, after 400 ms; the button keeps its label. */}
         <PendingLine active={drafting} testId="quicklog-drafting">{t("beh.parsing")}</PendingLine>
-        <button type="submit" disabled={drafting || saving || photoPreparing} className="min-h-11 w-full py-3 font-extrabold text-xs rounded-xl transition active:scale-[0.98] disabled:opacity-60" style={{ background: "var(--arbor-clay)", color: "var(--arbor-on-accent)" }}>
+        <button type="submit" disabled={drafting || saving || photoPreparing} className="dlg-btn dlg-pri min-h-11">
           {t("ql.save")}
         </button>
       </form>}

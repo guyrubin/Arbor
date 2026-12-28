@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { Icon } from "../../ui/Icon";
-import { RouteHead, Snap, SnapDots } from "../../../design/primitives";
-import type { Composition } from "../../../design/useComposition";
+import { RouteHead } from "../../../design/primitives";
 import { useArbor } from "../../../context/ArborContext";
 import { translate, type UiLang } from "../../../lib/i18n";
 import { demoteObservationSteps } from "../../../lib/plans/stepOrder";
@@ -13,12 +12,10 @@ import { flatSteps, type FlatStep } from "./ActionPlanStage";
 import { plansCopy } from "./plansCopy";
 
 /**
- * Stop 3, the whole plan (the plan's only home): production's "Working on:"
- * sentence, each phase as a stretch of the trail (one token per step) over its
- * step list. A step's token is its 44 px status button — one tap moves it on
- * (not started → in progress → done, TJB-16) — and each row keeps its edit
- * pencil; "Delete plan" sits with the plan. Desktop: the phases side by side.
- * Phone: one phase per card in a snap row, with Delete plan below.
+ * The whole plan (the plan's only home): "Working on:", then each phase as one fold over its
+ * step list, the phase with today's step open. A step's token is its 44 px status button — one
+ * tap moves it on (not started → in progress → done, TJB-16) — and each row keeps its edit
+ * pencil; "Delete plan" closes the plan.
  */
 
 /** "Phase 1 · Safe home departure", unless the plan's own name already says "Phase 1: …". */
@@ -45,7 +42,7 @@ function StepToken({ s, today, planId, lang, size }: { s: FlatStep; today: boole
   );
 }
 
-function Phase({ plan, phaseIdx, steps, todayStep, lang, onEdit }: { plan: ActionPlan; phaseIdx: number; steps: FlatStep[]; todayStep: TodaysPlanStep | null; lang: UiLang; onEdit: (s: StepTarget) => void }) {
+function Phase({ plan, phaseIdx, steps, todayStep, lang, open, onEdit }: { plan: ActionPlan; open: boolean; phaseIdx: number; steps: FlatStep[]; todayStep: TodaysPlanStep | null; lang: UiLang; onEdit: (s: StepTarget) => void }) {
   const c = plansCopy(lang === "he" ? "he" : "en");
   const t = (key: string, vars?: Record<string, string | number>) => translate(lang, key, vars);
   const name = plan.phases[phaseIdx]?.name;
@@ -54,11 +51,14 @@ function Phase({ plan, phaseIdx, steps, todayStep, lang, onEdit }: { plan: Actio
   const rows = demoteObservationSteps(steps.map((s) => ({ ...s, id: `${s.phaseIdx}:${s.stepIdx}` })));
   const done = steps.filter((s) => s.status === "done").length;
   return (
-    <>
-      <div className="stack ds-col" style={{ gap: 2 }}>
-        <b className="ds-plans-phase" dir="auto">{phaseLabel(c.phaseN(phaseIdx + 1), name)}</b>
-        <span className="small" style={{ fontVariantNumeric: "lining-nums" }}>{c.phaseDone(done, steps.length)}</span>
-      </div>
+    <details className="pl-phase" open={open}>
+      <summary>
+        <span>
+          <b className="ds-plans-phase" dir="auto">{phaseLabel(c.phaseN(phaseIdx + 1), name)}</b>
+          <span className="small">{c.phaseDone(done, steps.length)}</span>
+        </span>
+        <Icon name="expand_more" size={24} className="pl-chev" />
+      </summary>
       <ol className="nx-steps" aria-label={t("elev.plans.steps.title")}>
         {rows.map((s) => {
           const today = isToday(s);
@@ -76,77 +76,34 @@ function Phase({ plan, phaseIdx, steps, todayStep, lang, onEdit }: { plan: Actio
           );
         })}
       </ol>
-    </>
+    </details>
   );
 }
 
-export function PlanWhole({ plan, todayStep, lang, composition }: { plan: ActionPlan; todayStep: TodaysPlanStep | null; lang: UiLang; composition: Composition }) {
-  const c = plansCopy(lang === "he" ? "he" : "en");
+export function PlanWhole({ plan, todayStep, lang }: { plan: ActionPlan; todayStep: TodaysPlanStep | null; lang: UiLang }) {
   const t = (key: string, vars?: Record<string, string | number>) => translate(lang, key, vars);
   const [editing, setEditing] = useState<StepTarget | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const steps = flatSteps(plan);
   const phases = plan.phases.map((_, i) => i).filter((i) => steps.some((s) => s.phaseIdx === i));
   const working = plan.issue ? t("elev.plans.focusIssue", { issue: plan.issue }) : null;
-  const del = (
-    <button type="button" className="sq" aria-label={t("aria.deletePlan")} onClick={() => setConfirmDelete(true)} style={{ width: 44, height: 44 }}>
-      <Icon name="delete" size={18} />
-    </button>
-  );
-  const modals = (
-    <>
+  const openPhase = todayStep?.phaseIdx ?? phases[0];
+  return (
+    <div className="stack ds-col" style={{ gap: 12 }} data-testid="plan-header">
+      <RouteHead title={<bdi dir="auto">{plan.title}</bdi>} />
+      {working && <p className="pl-lede" dir="auto">{working}</p>}
+      <div className="pl-card">
+        {phases.map((i) => (
+          <Phase key={i} plan={plan} phaseIdx={i} open={i === openPhase} steps={steps.filter((s) => s.phaseIdx === i)} todayStep={todayStep} lang={lang} onEdit={setEditing} />
+        ))}
+      </div>
+      <p className="small">{t("elev.plans.hint")}</p>
+      <button type="button" className="ds-link min-h-11" style={{ alignSelf: "flex-start" }} onClick={() => setConfirmDelete(true)}>
+        <Icon name="delete" size={18} />
+        {t("elev.plans.delete.cta")}
+      </button>
       <PlanStepEditModal plan={plan} editing={editing} onClose={() => setEditing(null)} />
       <PlanDeleteModal plan={plan} open={confirmDelete} onClose={() => setConfirmDelete(false)} />
-    </>
-  );
-
-  if (composition === "desk") {
-    return (
-      <>
-        <RouteHead title={<bdi dir="auto">{plan.title}</bdi>} />
-        <section className="vt x12" style={{ gap: 12 }} data-testid="plan-header" aria-label={plan.title}>
-          <div className="line between" style={{ gap: 20, alignItems: "flex-start" }}>
-            <div className="stack ds-col" style={{ gap: 4, maxWidth: 800 }}>
-              {working && <p dir="auto" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.4, color: "var(--ink)" }}>{working}</p>}
-              <p className="small" style={{ color: "var(--ink-soft)" }}>{t("elev.plans.hint")}</p>
-            </div>
-            <span className="line" style={{ gap: 8, flex: "none" }}>{del}</span>
-          </div>
-          <div className="ds-plans-phases" style={{ gridTemplateColumns: phases.length > 1 ? `1.32fr ${"1fr ".repeat(phases.length - 1)}` : "1fr" }}>
-            {phases.map((i) => (
-              <div key={i} className="nx-col">
-                <Phase plan={plan} phaseIdx={i} steps={steps.filter((s) => s.phaseIdx === i)} todayStep={todayStep} lang={lang} onEdit={setEditing} />
-              </div>
-            ))}
-          </div>
-        </section>
-        {modals}
-      </>
-    );
-  }
-  return (
-    <div className="stack ds-col" style={{ gap: 10 }} data-testid="plan-header">
-      <RouteHead title={c.wholePlan} />
-      <p style={{ fontSize: "var(--fs-sm)", lineHeight: 1.4, margin: 0 }} dir="auto">
-        <b style={{ fontWeight: 600 }}>{plan.title}.</b>
-        {working && <> {working}</>}
-      </p>
-      <Snap label={c.wholePlan}>
-        {phases.map((i) => (
-          <article key={i} className="nx-phc">
-            <Phase plan={plan} phaseIdx={i} steps={steps.filter((s) => s.phaseIdx === i)} todayStep={todayStep} lang={lang} onEdit={setEditing} />
-          </article>
-        ))}
-      </Snap>
-      {phases.length > 1 && <SnapDots count={phases.length} caption={c.phaseOf(1, phases.length)} />}
-      <p className="small" style={{ color: "var(--ink-soft)", margin: 0 }}>{t("elev.plans.hint")}</p>
-      <div className="line" style={{ gap: 8 }}>
-        <button type="button" className="btn ghost sm grow" style={{ background: "var(--card)" }} onClick={() => setConfirmDelete(true)}>
-          <Icon name="delete" size={15} />
-          {t("elev.plans.delete.cta")}
-        </button>
-      </div>
-      {modals}
     </div>
   );
 }

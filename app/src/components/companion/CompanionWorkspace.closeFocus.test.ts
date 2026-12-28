@@ -63,7 +63,7 @@ async function mountedCloseProof() {
     if (name === "./familyTopicEvents") return { openFamilyTopicSheet() {} };
     // H03: the Arbor Line is the launcher. Its field is the focus-return target; an empty
     // Enter (onOpen) opens the conversation, as the dock's Ask did.
-    if (name === "../line/ArborLine") return { __esModule: true, LINE_FOCUS_EVENT: "test-line-focus", requestLineFocus() {}, default: props => {
+    if (name === "../line/ArborLine") return { __esModule: true, LINE_FOCUS_EVENT: "test-line-focus", requestLineFocus() {}, visibleAskButton: () => undefined, default: props => {
       callbacks.launch = props.onOpen;
       return React.createElement("div", { ref: props.rootRef }, React.createElement("input", { ref: props.inputRef, className: "arbor-line-input" }));
     } };

@@ -224,7 +224,7 @@ export const careV10Copy: Record<"en" | "he", CareV10Copy> = {
       stopWho: "Who sees what",
       stopWhoSub: "adults and invites",
       stopMoreSub: "who, until when",
-      stopWhoNone: "only you so far",
+      stopWhoNone: "Only you so far",
       adults: (n) => (n === 1 ? "person you share with" : "people you share with"),
       adultsSub: "Every share is one you chose, and you can stop it.",
       adultsSee: (name) => `adults see ${isolate(name)}'s record`,

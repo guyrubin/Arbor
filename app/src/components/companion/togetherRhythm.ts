@@ -1,9 +1,7 @@
 import { localized, type Routine } from "../../lib/routines";
 import type { UiLang } from "../../lib/i18n";
-import type { PastelKey } from "../../lib/tokens";
 import { routineRunToday, routineStepCount } from "../../lib/routineTemplates";
 import type { ActionPlan } from "../../types";
-import type { BrandChipTone } from "../ui/BrandChip";
 
 /* ════════════════════════════════════════════════════════════════════════════
    v4 — Today's rhythm: the routines a family started, in the order of the day.
@@ -40,19 +38,6 @@ export const ROUTINE_SLOT: Readonly<Record<string, RhythmSlot>> = {
 
 export function routineSlot(routineId: string): RhythmSlot {
   return ROUTINE_SLOT[routineId] ?? "anytime";
-}
-
-/** The routine's own pastel as a brand chip tone (one icon object in v4). */
-const TONE: Readonly<Record<PastelKey, BrandChipTone>> = {
-  yellow: "amber",
-  sky: "sky",
-  coral: "peach",
-  lav: "lav",
-  mint: "green",
-  pink: "pink",
-};
-export function routineChipTone(routine: Pick<Routine, "tone">): BrandChipTone {
-  return TONE[routine.tone] ?? "sapphire";
 }
 
 export interface RhythmCard {

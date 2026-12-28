@@ -44,6 +44,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { openLine } from './lib/ask-line.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -200,7 +201,7 @@ try {
     assert.deepEqual(writes.slice(before), [], `${id} closing sent nothing`);
 
     // ── 3 · the app search → an approved Learn card → that card
-    const line = page.locator('[data-testid="line-input"]');
+    const line = await openLine(page);
     await line.click();
     await line.fill(L.query);
     const row = page.getByRole('option').filter({ hasText: L.card }).first();

@@ -241,18 +241,18 @@
     {
       "file": "scene-care",
       "prompt": "New scene in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture, simplified faces. The paint fills the whole canvas edge to edge, no border. Scene: a friendly professional in ordinary clothes sitting cross legged on a rug rolling a ball to a small child who leans against a seated parent, warm and relaxed, no medical equipment. The upper 45 percent is one large empty flat soft mint wall (#a9d9c6). Cobalt blue, navy, coral, butter yellow accents. No text, no letters.",
-      "promptWide": "New wide scene in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture, simplified faces. Paint fills the whole canvas edge to edge, no border. Scene on the right 40 percent only: a friendly professional in ordinary clothes sitting cross legged on a rug rolling a ball to a small child who leans against a seated parent, warm and relaxed, no medical equipment. The left 60 percent is one large empty flat soft mint wall (#a9d9c6). Cobalt blue, navy, coral, butter yellow accents. No text, no letters.",
-      "model": "Higgsfield auto (nano_banana_3)",
+      "promptWide": "New wide scene in exactly the same gouache painting style as the reference: bold flat shapes, visible dry brush texture, simplified faces. Paint fills the whole canvas edge to edge, no border. Scene on the right 40 percent only: a friendly professional in ordinary clothes sitting cross legged on a rug rolling a ball to a small child who leans against a seated parent, warm and relaxed, no medical equipment. The left 60 percent is one large empty flat soft mint wall (#a9d9c6). Cobalt blue, navy, coral, butter yellow accents. No text, no letters. Then one repair edit of that picture: the rug no longer stops at a straight vertical line; one wooden floor runs along the whole picture with the rug lying on it, its edge fringed. People, poses and wall kept.",
+      "model": "Higgsfield auto (nano_banana_3); wide repair edit: Higgsfield auto (seedream_5_5)",
       "date": "2026-12-28",
       "reviewer": "Claude visual QA at phone and desktop crops; direction chosen by the product owner (Painted home)",
       "masterSha256": [
         "95b1f96b6cb74669739cc6a493f34b628b68d45259f9d84d0d7a15ad70f68615",
-        "46d23672f78a4d1e0d2cc728f605d019c84763a0645051fbab23b6b4cc31c901"
+        "30eb331c7bf05c6a56ae3d41b2c49c97fc67b62277543528321ae24c75eb0471"
       ],
       "exports": [
         {
           "path": "public/visuals/parent/painted/scene-care-wide.webp",
-          "bytes": 81328,
+          "bytes": 116182,
           "width": 2000,
           "height": 1125
         },

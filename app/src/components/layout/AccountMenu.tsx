@@ -93,8 +93,8 @@ export function SwitcherChildOption({
         alignItems: "center",
         gap: "10px",
         width: "100%",
-        padding: "8px 10px",
-        borderRadius: "10px",
+        padding: "8px 12px",
+        borderRadius: "18px",
         textAlign: "start",
         background: active ? "var(--arbor-paper-deep)" : "transparent",
         border: "none",
@@ -102,13 +102,13 @@ export function SwitcherChildOption({
         minHeight: "44px",
       }}
     >
-      <Avatar name={p.name} photoURL={childPicture(p).url} size={28} />
+      <Avatar name={p.name} photoURL={childPicture(p).url} size={40} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <span
           dir="auto"
           style={{
             display: "block",
-            fontSize: "var(--t-sm)",
+            fontSize: "var(--t-base)",
             fontWeight: 700,
             color: "var(--arbor-ink)",
             /* B-SHELL-35: the chip ellipsizes a long name; the menu reads it in full. */
@@ -118,7 +118,7 @@ export function SwitcherChildOption({
           {p.name}
         </span>
         {p.demo === true && <DemoChip t={t} />}
-        <span data-switcher-age dir="auto" style={{ display: "block", fontSize: "12px", color: "var(--arbor-muted)" }}>
+        <span data-switcher-age dir="auto" style={{ display: "block", fontSize: "var(--t-sm)", color: "var(--arbor-muted)" }}>
           {formatChildAge(p, t)}
         </span>
       </div>
@@ -193,20 +193,20 @@ function MenuRow({ icon, glyph, label, onClick, row, tone = "ink" }: { icon: str
         alignItems: "center",
         gap: "10px",
         width: "100%",
-        padding: "8px 10px",
-        borderRadius: "10px",
+        padding: "8px 12px",
+        borderRadius: "18px",
         textAlign: "start",
         background: "transparent",
         border: "none",
         cursor: "pointer",
         color: tone === "muted" ? "var(--arbor-muted)" : tone === "safety" ? "var(--arbor-peach-ink)" : "var(--arbor-ink)",
-        minHeight: "44px",
-        fontSize: "var(--t-sm)",
+        minHeight: "56px",
+        fontSize: "var(--t-base)",
         fontWeight: 600,
       }}
     >
-      <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "28px", height: "28px", borderRadius: "10px", background: "var(--arbor-paper-deep)", color: "var(--arbor-ink-soft)", flexShrink: 0 }}>
-        {glyph ? <PlaceIcon name={glyph} size={17} /> : <Icon name={icon} size={16} />}
+      <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "32px", height: "32px", color: "var(--arbor-ink)", flexShrink: 0 }}>
+        {glyph ? <PlaceIcon name={glyph} size={24} /> : <Icon name={icon} size={24} />}
       </span>
       <span dir="auto" style={{ minWidth: 0, overflowWrap: "anywhere" }}>{label}</span>
     </button>

@@ -42,7 +42,7 @@ export default function QuestionsCard({ role, all, onWrite, bare = false }: {
   return (
     <section className={bare ? "flex flex-col gap-2 min-w-0" : "c2-card"} aria-labelledby="c2-q-t" data-testid="care-questions">
       <div className="c2-between">
-        <h3 id="c2-q-t" className="c2-hd kicker"><i aria-hidden="true" />{c.title}</h3>
+        <h3 id="c2-q-t" className="c2-t">{c.title}</h3>
         {!adding && <button type="button" className="c2-link" onClick={() => setAdding(true)} data-testid="care-question-add">{c.add}</button>}
       </div>
       {adding && (

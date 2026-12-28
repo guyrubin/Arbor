@@ -33,10 +33,10 @@ import type { BookLang, BookReaderChild } from "../../lib/library/types";
 import { fillHero, heGender, lineFor } from "../../lib/library/bookText";
 import { screenForImmediateEscalation } from "../../safety/escalation";
 import { UrgentSupport } from "../safety/UrgentSupport";
-import { DsRoot, Fig, Guide, Route, RouteHead, RouteSection, Scene, SideRail, StartHere, Tile } from "../../design/primitives";
+import { DsRoot, RouteHead } from "../../design/primitives";
 import { useComposition, type Composition } from "../../design/useComposition";
 import { ChallengeBook } from "./v10/ChallengeBook";
-import { mirrorPoints, Road, zigzagPoints } from "./v10/Road";
+import { JourneyBar } from "./v10/JourneyBar";
 import { plansCopy } from "./v10/plansCopy";
 import { stepName } from "../../lib/plans/planNames";
 import { fmtDayV10 } from "../../lib/formatDate";
@@ -52,26 +52,6 @@ const QUIET = "btn ghost";
 
 /** Which of the journey's five stops a composer stage belongs to. */
 const STOP_OF: Record<ComposerState["stage"], 0 | 1 | 2> = { door: 0, redLines: 0, care: 0, steps: 1, "the-box": 1, preview: 2, approved: 2 };
-
-/** The journey road, compact: Recognise · Agree · Preview · Try · Reflect, the current stop ringed. */
-function JourneyStrip({ current, lang }: { current: 0 | 1 | 2; lang: BookLang }) {
-  const c = plansCopy(lang);
-  const names = [c.stopsShort.recognise, c.stopsShort.agree, c.stopsShort.preview, c.stopsShort.try, c.stopsShort.reflect];
-  const pts = mirrorPoints(zigzagPoints(5, { low: 76, high: 24 }), lang === "he");
-  return (
-    <div style={{ padding: "6px 30px 0" }}>
-      <div className="gfx cp-jr" style={{ marginBottom: 34, maxWidth: 560, marginInline: "auto" }} role="img" aria-label={`${c.journey}: ${names.join(", ")}. ${names[current]}.`}>
-        <Road points={pts} width={640} height={84} strokeWidth={18} stretches={[0, current]} />
-        {names.map((n, i) => (
-          <React.Fragment key={i}>
-            <i className={`at tok plan md${i === current ? " here" : i > current ? " open" : ""}`} style={{ left: `${pts[i].x}%`, top: `${pts[i].y}%` }} aria-hidden="true" />
-            <span className={`jl${i === current ? " cur" : ""}`} style={{ left: `${pts[i].x}%`, top: "calc(100% + 6px)", fontSize: "var(--fs-cap)" }} aria-hidden="true">{n}</span>
-          </React.Fragment>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 export interface PlanComposerProps {
   def: PatternDef;
@@ -159,7 +139,7 @@ export default function PlanComposer({ def, child, onSaved, onClose, onSafety, o
           </button>
           {!deskAgree && <span className="small">{c.stopOf(stop + 1, 5, stopNames[stop])}</span>}
         </header>
-        {!deskAgree && <JourneyStrip current={stop} lang={lang} />}
+        {!deskAgree && <JourneyBar current={stop} lang={lang} />}
         {/* S1 4(b): owner only — the shared plates paint themselves in the background; no button. */}
         {ownerPaint && paint.painting && (
           <p role="status" className="line small" style={{ gap: 8 }} data-plan-painting={paint.done}>
@@ -170,14 +150,12 @@ export default function PlanComposer({ def, child, onSaved, onClose, onSafety, o
         {state.stage === "door" && (
           <section data-plan-stage="door" className="stack ds-col" style={{ gap: 14 }}>
             <div className="scene plan" style={{ padding: 18, gap: 14 }}>
-              <i className="orb" aria-hidden="true" data-art="living-forms" style={{ width: 240, height: 240, left: -150, bottom: -150, opacity: 0.55 }} />
-              <i className="orb b" aria-hidden="true" data-art="living-forms" style={{ width: 220, height: 220, right: -120, top: -130, opacity: 0.75 }} />
               <span className="kicker">{s("stage.door.kicker")}</span>
               <div style={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: 14, alignItems: "center" }}>
-                <ChallengeBook title={title} width={92} label={c.book(title)} />
+                <ChallengeBook pattern={def.id} title={title} width={92} label={c.book(title)} />
                 <div className="stack ds-col" style={{ gap: 6 }}>
                   <h1 className="cp-h" dir="auto">{title}</h1>
-                  <p className="cp-lede" dir="auto" style={{ fontFamily: "var(--font-editorial)", fontStyle: "italic", fontSize: "var(--fs-body)" }}>{c.quoted(def.parentWords[lang])}</p>
+                  <p className="cp-lede" dir="auto" >{c.quoted(def.parentWords[lang])}</p>
                   <span className="line" style={{ gap: 6, flexWrap: "wrap" }}>
                     <span className="cp-st2">{s("chooser.age", { age: def.ageText })}</span>
                     <span className="cp-st2">{c.days(def.defaultDurationDays)}</span>
@@ -410,11 +388,6 @@ function StepsStage({ def, lang, childName, gender, state, dispatch, problems, o
       return line ? kid(line) : "";
     };
     const last = book?.pages[book.pages.length - 1];
-    const guide = [
-      { id: "cp-agree", title: c.agreeGuide.steps, sub: c.agreeGuide.stepsSub },
-      { id: "cp-hears", title: c.agreeGuide.hears(childName), sub: c.agreeGuide.hearsSub(childName) },
-      { id: "cp-yours", title: c.agreeGuide.yours, sub: c.agreeGuide.yoursSub },
-    ];
     const cards = ([1, 2, 3] as const).map((slot) => {
       const menuId = state.stepMenuIds[slot - 1];
       const isOwn = menuId === OWN_STEP;
@@ -472,20 +445,14 @@ function StepsStage({ def, lang, childName, gender, state, dispatch, problems, o
     };
     return (
       <section data-plan-stage="steps" data-plan-agree-desk="" className="stack ds-col" style={{ gap: 0 }}>
-        <Guide stops={guide} label={c.onThisPage} />
-        <Route composition="desk">
-          <RouteSection id="cp-agree" n={1} on>
-            <div className="g12">
-              <div className="x8" style={{ display: "flex", flexDirection: "column" }}>
-                <Scene field="plan" style={{ padding: 0, gap: 0, flex: 1 }} orbs={[{ size: 440, left: -250, bottom: -280, opacity: 0.6 }, { size: 380, right: -180, top: -250, opacity: 0.8, b: true }]}>
-                  <div className="cp-aghead">
-                    <div className="stack ds-col" style={{ gap: 8, minWidth: 0 }}>
-                      <span className="gsec">
-                        <span className="kicker">{`${def.title[lang]} · ${c.stageOf(2, 5)}`}</span>
-                        <StartHere>{c.startHere}</StartHere>
-                      </span>
-                      <h1 className="hero" style={{ fontSize: "var(--fs-h2)", lineHeight: 1.08 }}>{s("stage.steps.title")}</h1>
-                      <p style={{ fontSize: "var(--fs-sm)", lineHeight: 1.42, color: "var(--ink-soft)", maxWidth: 420 }}>{s("stage.steps.body")}</p>
+        <div className="stack ds-col" style={{ gap: 48 }}>
+          <div id="cp-agree" className="pl-cols">
+              <section className="pl-main" style={{ gap: 20 }}>
+                    <JourneyBar current={1} lang={lang} />
+                    <div className="stack ds-col" style={{ gap: 12 }}>
+                      <p className="pb-at">{`${def.title[lang]} · ${c.stageOf(2, 5)}`}</p>
+                      <h1 className="cp-h cp-h1">{s("stage.steps.title")}</h1>
+                      <p className="pl-lede">{s("stage.steps.body")}</p>
                       {/* The board draws "Preview the book" under the cards; at 1280×800 that is below the
                           dock, so the one primary sits under the lede (the sweep's fold bar). */}
                   <div className="line" style={{ gap: 14, paddingTop: 6, flexWrap: "wrap" }}>
@@ -495,13 +462,10 @@ function StepsStage({ def, lang, childName, gender, state, dispatch, problems, o
                     <span className="small">{c.notSaved}</span>
                   </div>
                     </div>
-                    <div className="cp-agjr"><JourneyStrip current={1} lang={lang} /></div>
-                  </div>
-                  <ol className="ds-plans-agree" style={{ gap: 14, listStyle: "none", margin: 0, padding: "18px 28px 0" }}>{cards}</ol>
-                  <div style={{ height: 24 }} />
-                </Scene>
-              </div>
-              <SideRail id="cp-hears" n={2} title={c.agreeGuide.hears(childName)} sub={c.whatToSaySub} titleId="cp-hears-title" className="x4">
+                  <ol className="ds-plans-agree pl-card" style={{ listStyle: "none", margin: 0 }}>{cards}</ol>
+              </section>
+              <aside id="cp-hears" className="pl-side" aria-labelledby="cp-hears-title">
+                <RouteHead id="cp-hears-title" title={c.agreeGuide.hears(childName)} sub={c.whatToSaySub} />
                 {([1, 2, 3] as const).map((slot) => (
                   <article key={slot} className="cp-hear" data-plan-step-text="" data-plan-hears={slot}>
                     <small>{pageCount && pageOfSlot(slot) > 0 ? c.stepOnPage(slot, pageOfSlot(slot), pageCount) : c.stepN(slot)}</small>
@@ -514,16 +478,17 @@ function StepsStage({ def, lang, childName, gender, state, dispatch, problems, o
                     <p dir="auto">{kid(last.text)}</p>
                   </article>
                 )}
-              </SideRail>
-            </div>
-          </RouteSection>
-          <RouteSection id="cp-yours" n={3} stopTop={2}>
+              </aside>
+          </div>
+          <section id="cp-yours" className="pl-sec">
             <RouteHead title={c.makeItYours} sub={c.makeItYoursSub} />
-            <div className="g12">
-              <Tile className="x4" icon="edit" kind="plan" title={s("stage.steps.own")} titleId="cp-own-title">
+            <div className="cp-yours">
+              <section className="pl-card pl-write" aria-labelledby="cp-own-title">
+                <h3 className="pl-h" id="cp-own-title">{s("stage.steps.own")}</h3>
                 {state.ownStep ? ownPending : <div className="stack ds-col" style={{ gap: 10 }} data-plan-own="">{ownFields}</div>}
-              </Tile>
-              <Tile className="x4" icon="bookmark" kind="plan" title={s("stage.box.title")} titleId="cp-box-title">
+              </section>
+              <section className="pl-card pl-write" aria-labelledby="cp-box-title">
+                <h3 className="pl-h" id="cp-box-title">{s("stage.box.title")}</h3>
                 <p style={{ fontSize: "var(--fs-sm)", lineHeight: 1.45, color: "var(--ink-soft)" }} dir="auto">{c.boxLedeDesk(childName)}</p>
                 <ul className="line" style={{ gap: 8, flexWrap: "wrap", listStyle: "none", margin: 0, padding: 0 }}>
                   {def.boxItems.map((b) => {
@@ -536,25 +501,23 @@ function StepsStage({ def, lang, childName, gender, state, dispatch, problems, o
                   })}
                 </ul>
                 <div className="line between" style={{ gap: 10, marginTop: "auto", flexWrap: "wrap" }} role="radiogroup" aria-label={s("stage.box.duration")} data-plan-duration="">
-                  <Fig n={state.durationDays} unit={c.daysUnit} sub={c.firstAtBedtime} size="md" />
+                  <p className="pb-count"><b>{state.durationDays}</b> <span>{c.daysUnit}, {c.firstAtBedtime}</span></p>
                   <span className="line" style={{ gap: 6 }}>
                     {[14, 21, 28].map((d) => (
                       <button key={d} type="button" role="radio" aria-checked={state.durationDays === d} className={state.durationDays === d ? "cp-chip on ds-plans-chipbtn" : "cp-chip ds-plans-chipbtn"} data-plan-duration-pick={d} onClick={() => dispatch({ type: "duration", durationDays: d })}>{d}</button>
                     ))}
                   </span>
                 </div>
-              </Tile>
-              <Tile className="x4" icon="menu_book" title={c.whereFrom} titleId="cp-src-title">
-                <div className="cp-src">
-                  <b>{c.sourcesLabel}</b>
-                  <ul className="stack ds-col" style={{ gap: 8, margin: 0, padding: 0, listStyle: "none" }} data-plan-sources="">
-                    {def.sources.map((src) => <li key={src.id} dir="auto">{src.url ? <a href={src.url} target="_blank" rel="noopener noreferrer" style={{ color: "var(--ink)", textDecoration: "underline", textUnderlineOffset: 2 }}>{src.label[lang]}</a> : src.label[lang]}</li>)}
+              </section>
+              <section className="pl-card pl-write" aria-labelledby="cp-src-title">
+                <h3 className="pl-h" id="cp-src-title">{c.whereFrom}</h3>
+                  <ul className="cp-src" aria-label={c.sourcesLabel} data-plan-sources="">
+                    {def.sources.map((src) => <li key={src.id} dir="auto">{src.url ? <a href={src.url} target="_blank" rel="noopener noreferrer">{src.label[lang]}</a> : src.label[lang]}</li>)}
                   </ul>
-                </div>
-              </Tile>
+              </section>
             </div>
-          </RouteSection>
-        </Route>
+          </section>
+        </div>
       </section>
     );
   }
@@ -643,7 +606,7 @@ function PreviewBook({ def, state, child, lang }: { def: PatternDef; state: Comp
   const [opening, setOpening] = useState(0);
   useEffect(() => setOpening((n) => n + 1), [book]);
   return (
-    <div className="ds-plans-preview" style={{ position: "relative", minHeight: 560, borderRadius: 18, overflow: "hidden" }} data-plan-preview="">
+    <div className="ds-plans-preview" data-plan-preview="">
       <BookReader key={opening} book={book} lang={lang} child={child} onClose={() => setOpening((n) => n + 1)} narration="off" initialBox={{ width: 390, height: 560 }} />
     </div>
   );

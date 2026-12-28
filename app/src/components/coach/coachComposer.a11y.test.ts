@@ -62,7 +62,7 @@ describe("OBJ-ASK-01 · the composer has an accessible name", () => {
     // Photo/file/dictation/live-voice share one 44px CSS rule.
     expect(composer).toContain('className="companion-composer-tools"');
     expect(composerCss).toMatch(/\.companion-composer-tools button\{[^}]*min-height:44px/);
-    expect(composerCss).toMatch(/\.companion-input-well>button\{[^}]*width:46px;height:46px/);
+    expect(composerCss).toMatch(/\.companion-input-well>button\{[^}]*width:52px;height:52px/); // painted home, 28 Dec 2026
     expect(composerCss).toMatch(/\.companion-attachments button\{[^}]*min-width:44px;min-height:44px/);
     expect(composerCss).toContain("outline:2px solid var(--arbor-clay)");
     // F-TALK-1 re-pin: the on-demand history list has no "+ New" (New lives

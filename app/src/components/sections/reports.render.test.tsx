@@ -70,21 +70,17 @@ beforeEach(() => {
 
 describe("W2-CAREPRO r2 · one layer of chrome, one row family, a measure", () => {
   for (const locale of ["en", "he"] as const) {
-    it(`${locale}: no 'Exportable reports' header; row titles are body-face p (no h3); a 720 px measure`, () => {
+    it(`${locale}: no 'Exportable reports' header; row titles are plain (no h3); the record beside a quieter column`, () => {
       harness.locale = locale;
       const html = renderToStaticMarkup(<Reports />);
       expect(html).not.toContain(translate(locale, "elev.reports.section"));
       const catalogue = html.slice(html.indexOf('data-module="reports-catalogue"'));
       expect(catalogue).not.toMatch(/<h3/);
-      const titles = catalogue.match(/<p data-testid="reports-row-title" class="([^"]*)" style="([^"]*)"/g) ?? [];
+      const titles = catalogue.match(/<b data-testid="reports-row-title">/g) ?? [];
       // W2-CAREPRO c2 r1: the lead is the combined record; all five documents are quiet rows.
       expect(titles.length).toBe(5);
-      for (const tag of titles) {
-        expect(tag).toContain("t-sm font-bold");
-        expect(tag).toContain("var(--font-sans)");
-      }
-      // design v10.1: the record's scene beside the documents rail (no stretched column)
-      expect(html).toContain("care-records-row");
+      // painted home, 28 Dec 2026: the record and its documents in the main column, the doors in the side one
+      expect(html).toContain('class="care-cols"');
       expect(html).toContain('id="records-docs"');
       expect(html).not.toContain("max-w-[1180px]");
     });
@@ -125,7 +121,8 @@ describe("B-CAREPRO-NEW-2e · the lead line counts what the parent logged (numer
       // V77 audit: the heading is the record itself; on a phone (this harness) the date the record began sits under it
       // ("Since …"), on a desktop in the kicker ("Your full record · since …").
       expect(/<p data-testid="reports-lead-since"[^>]*>([^<]*)<\/p>/.exec(html)![1]).toBe(c.ledgerSince(fmtDayV10(start, locale)));
-      expect(html).toContain(`<span class="kicker">${translate(locale, "sec.reports.title")}</span>`);
+      // painted home, 28 Dec 2026: no kicker above the record's own name
+      expect(html).not.toContain('class="kicker"');
       expect(/<h1[^>]*data-testid="reports-lead-title"[^>]*>([^<]*)<\/h1>/.exec(html)![1].replace(/&#x27;/g, "'")).toBe(translate(locale, "elev.reports.record.title", { name: "Dylan" }));
       // the counts sentence gave way to the ledger (one row per kind that has records)
       expect(html).not.toContain('data-testid="reports-lead-counts"');
@@ -186,10 +183,11 @@ describe("B-CAREPRO-NEW-2f · kept this week, in the parent's words", () => {
       const html = renderToStaticMarkup(<Reports />);
       expect(html).not.toContain("var(--arbor-peach-wash)");
       expect(html).not.toContain("--arbor-peach-soft");
-      // One gradient on the page: the stamped CTA. The Consult door chip is neutral.
-      expect((html.match(/gradient/g) ?? []).length).toBe(1);
+      // painted home, 28 Dec 2026: one bright primary, the stamped Save, and no gradient; the Consult door is a plain card
+      expect(html).not.toMatch(/gradient/);
+      expect((html.match(/class="btn primary/g) ?? []).length).toBe(1);
       const door = html.slice(html.indexOf('data-testid="reports-consult-door"'), html.indexOf("</button>", html.indexOf('data-testid="reports-consult-door"')));
-      expect(door).toContain("background:var(--arbor-paper-deep);color:var(--arbor-muted)");
+      expect(door).not.toContain("primary");
       harness.logs = [];
       const empty = renderToStaticMarkup(<Reports />);
       expect(empty).not.toMatch(/data-kind="moments"/);

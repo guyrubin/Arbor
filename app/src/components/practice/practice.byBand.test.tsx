@@ -93,7 +93,8 @@ describe("B-PLAY-24 · Together by band", () => {
       // v4 re-pin: the "All" three-world preview is gone; Play lists every fitting world once,
       // by the kid name the child will see.
       for (const w of worlds) expect(plain(html)).toContain(translate(lang, w.kidNameKey));
-      expect(html.match(/class="pl-gm /g)).toHaveLength(worlds.length);
+      // painted home, 28 Dec 2026: one row class on both compositions.
+      expect(html.match(/class="pl-gm"/g)).toHaveLength(worlds.length);
       // H19: Routines has no doors at any age; the Kids Studio door is the frame's rail.
       const routines = renderWith(TogetherView, DYLAN, lang);
       expect(routines).not.toContain('data-testid="together-door-');

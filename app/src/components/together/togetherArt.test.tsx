@@ -4,22 +4,22 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ROUTINES } from "../../lib/routines";
 import { DOMAIN_ART, SHELF_ART, TOGETHER_ART, allParentArtFiles } from "../../lib/parentArt";
-import { cardForms, routineForm, TAB_FORM } from "./togetherArt";
+import { cardForms, routineForm } from "./togetherArt";
 import { CardView, type TogetherCard } from "./TogetherFrame";
 import { TOGETHER_FRAME_COPY } from "./togetherFrameCopy";
-import { TOGETHER_TABS } from "./togetherFrameModel";
+import { GUIDE_TOPICS, guideArtFiles } from "../../lib/guideArt";
 
 /* 25 Dec: Together as an invitation: one lead card, picture tiles, one filled button. */
 
 const card = (key: string, over: Partial<TogetherCard> = {}): TogetherCard => ({ key, areas: ["playing"], meta: "12 min", title: key, count: "Not played yet this week", action: { label: "Play now", onClick: () => {} }, ...over });
 
 describe("Together's pictures", () => {
-  it("every ready-made routine and every view has a form from the art registry", () => {
-    const known = new Set(allParentArtFiles());
+  it("every ready-made routine has a painting from the art registry or the guides", () => {
+    const known = new Set([...allParentArtFiles(), ...GUIDE_TOPICS.flatMap((topic) => guideArtFiles(topic))]);
     for (const r of ROUTINES) expect(known.has(routineForm(r.id).src), r.id).toBe(true);
-    for (const tab of TOGETHER_TABS) expect(known.has(TAB_FORM[tab].src), tab).toBe(true);
+    // painted home, 28 Dec 2026: the view doors at the foot went (the header holds them), and routines wear the guides' paintings.
     expect(routineForm("answer")).toBe(TOGETHER_ART);
-    expect(routineForm("bedtime")).toBe(SHELF_ART.sleep);
+    expect(routineForm("bedtime").src).toBe(guideArtFiles("bedtime")[0]);
   });
   it("three cards of one area wear three different forms, the area's own first; a card's own form wins", () => {
     const forms = cardForms([card("a"), card("b"), card("c")]);

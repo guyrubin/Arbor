@@ -35,6 +35,7 @@ import { FamilyOpening, FAMILY_PHASE_STEP, type FamilyPhase } from "./FamilyOpen
 import { familyFirstEnabled } from "../../lib/familyFirst";
 import type { ActionPlan } from "../../types";
 import "./onboardingFirstRun.css";
+import { DoorArt } from "./DoorArt";
 import { screenForImmediateEscalation } from "../../safety/escalation";
 import { speechSupported } from "../../lib/speech";
 
@@ -204,7 +205,6 @@ export function StepChild({ state, onEdit, onNext, onTopic, onMode, voice, onVoi
     </button></div>
   </section>;
   return <section className="first-run-step" data-testid="onboarding-about" data-mode="tap">
-    <p className="first-run-kicker">{t("ob.tap.welcome")}</p>
     <h1>{t("ob.tap.title")}</h1>
     <p className="first-run-hint" id="onboarding-topic-hint">{t("ob.tap.pick")}</p>
     <div className="first-run-choices first-run-topics" role="group" aria-label={t("ob.tap.title")} aria-describedby="onboarding-topic-hint">
@@ -550,13 +550,24 @@ export default function OnboardingFlow() {
     if (wantRoutine && routine ? !(await startRoutine(routine)) : !(await dropRoutine())) return;
     await controller.finish(rendered, { accept: ui.starts.card });
   };
-  return <main className="arbor-app first-run" dir={uiLang === "he" ? "rtl" : "ltr"}>
-    <div className="first-run-shell"><header className="first-run-header">
-      {(family ? !!familyBack : state.step > 1) ? <button type="button" className="touch-target" onClick={() => void goBack()} disabled={state.busy} aria-label={t("ob.step.back")} data-testid="onboarding-back"><Icon name="chevron_left" size={20} style={uiLang === "he" ? { transform: "scaleX(-1)" } : undefined} /></button> : <ArborMark size={32} />}
+  // Each step opens at its own top, on the sheet and on the page.
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const place = `${state.step}:${state.mode}:${ui.familyPhase}`, shownPlace = useRef(place);
+  useEffect(() => {
+    if (shownPlace.current === place) return;
+    shownPlace.current = place;
+    sheetRef.current?.scrollTo?.({ top: 0 });
+    sheetRef.current?.closest("main")?.scrollIntoView?.({ block: "start" });
+  }, [place]);
+  return <main className="arbor-app door first-run" data-ground="child" dir={uiLang === "he" ? "rtl" : "ltr"}>
+    <DoorArt scene="child" />
+    <div className="first-run-shell" data-later={state.step > 1 || (family && ui.familyPhase !== "share") ? "" : undefined}><header className="first-run-header">
+      {(family ? !!familyBack : state.step > 1) ? <button type="button" className="touch-target" onClick={() => void goBack()} disabled={state.busy} aria-label={t("ob.step.back")} data-testid="onboarding-back"><Icon name="chevron_left" size={24} style={uiLang === "he" ? { transform: "scaleX(-1)" } : undefined} /></button> : <ArborMark size={40} />}
       <div role="progressbar" aria-valuemin={1} aria-valuemax={progress.total} aria-valuenow={progress.step} aria-label={t("ob.progress.step", progress)} className="first-run-progress">
         {Array.from({ length: progress.total }, (_, i) => i + 1).map(step => <span key={step} data-active={step === progress.step} />)}
       </div>
     </header>
+    <div className="first-run-sheet" ref={sheetRef}>
       {verifySent && state.step === 1 && <p role="status" className="first-run-hint first-run-sent" data-testid="onboarding-verify-sent">{t("elev.auth.signup.verifySent")}</p>}
       {state.step === 1 && !showSituation && trial && !trial.moment && <p className="first-run-hint" data-testid="trial-setup-context">{t("elev.auth.trial.setup")}</p>}
       {state.step === 1 && !showSituation && trial?.moment && <p className="first-run-hint" data-testid="trial-setup-context">{t(trial.kept ? "elev.situation.setup.kept" : "elev.situation.setup.moment")}</p>}
@@ -592,6 +603,7 @@ export default function OnboardingFlow() {
         starts={ui.starts} onStarts={starts => uiStore.patch({ starts })} routine={routine} />}
       {!family && !tap && state.step >= 2 && state.describe.items.length > 0 && <TalkProfilePanel state={state} />}
       {(state.error || ui.failed) && <p role="alert" className="first-run-error">{t("ob.fail")}</p>}
+    </div>
     </div>
   </main>;
 }

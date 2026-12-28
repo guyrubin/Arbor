@@ -8,7 +8,7 @@ import "./arborLine.css";
 
 /**
  * Painted home (28 Dec 2026): the one door to Arbor on every parent page. On the phone it is the
- * round button at the end of the tab bar; from md it is the pill at the foot of the page. It opens
+ * round button at the end of the tab bar; from md it is the button at the foot of the page, with its words from 1280 px. It opens
  * the Arbor Line (type, talk, keep a photo, search), which stays out of sight until it is wanted.
  * It never opens a microphone: that is the Line's own button, one deliberate tap further.
  * Safety has no Line (COPY-RULES 8), so it has no Ask button either.
@@ -19,7 +19,7 @@ export default function AskButton({ where }: { where: "tab-bar" | "page" }) {
   if (activeTab === "safety") return null;
   const open = () => { void selectionHaptic(); requestLineFocus(); };
   return (
-    <button type="button" data-testid={`ask-button-${where}`} className={`ask-button is-${where} min-h-11 min-w-11`} onClick={open} aria-label={where === "tab-bar" ? t("companion.ask.button") : undefined}>
+    <button type="button" data-testid={`ask-button-${where}`} className={`ask-button is-${where} min-h-11 min-w-11`} onClick={open} aria-label={t("companion.ask.button")}>
       <Icon name="chat_bubble" size={where === "tab-bar" ? 24 : 22} fill={1} />
       {where === "page" && <span>{t("companion.ask.button")}</span>}
     </button>

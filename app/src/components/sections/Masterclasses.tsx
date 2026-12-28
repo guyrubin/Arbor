@@ -1,19 +1,15 @@
-import { fmtDayMonthLongV10, fmtDayV10 } from "../../lib/formatDate";
+import { fmtDayV10 } from "../../lib/formatDate";
 import { useReaderToday } from "./useReaderToday";
 import React, { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { celebrate } from "../../lib/celebrate";
 import { Icon } from "../ui/Icon";
 import { SpeakButton } from "../ui/SpeakButton";
-import { EvidenceChip } from "../ui/EvidenceChip";
-import { IconBadge, type PastelKey } from "../ui/kit";
 import { useLanguage } from "../../context/LanguageContext";
 import { useArbor } from "../../context/ArborContext";
-import { MASTERCLASSES, FRAME_LABELS, type FrameId, type Masterclass } from "../../lib/masterclasses";
-import { loadCharter, aimVirtues } from "../../lib/becoming";
+import { MASTERCLASSES, FRAME_LABELS, type Masterclass } from "../../lib/masterclasses";
 // W0.7 — age-fit filtering (shared helper; banding reused from playbank/stages)
-import { filterByAge, loadShowAllAges, saveShowAllAges, windowFromYears } from "../../lib/ageFilter";
-import { agefilterText } from "../../lib/i18nElevation/agefilter";
+import { filterByAge, loadShowAllAges, windowFromYears } from "../../lib/ageFilter";
 import { ageMonthsFromProfile } from "../../lib/childAge";
 import { track } from "../../lib/analytics";
 // LC-04 — the Learn hub's "today's pick" is the REAL ranking, not file order.
@@ -24,27 +20,20 @@ import { recentBehaviorTypes } from "../../content/hardMomentSurface";
 import { readLearnFeedback, setLearnFeedback, type LearnFeedback } from "../../learn/learnFeedback";
 import { LEARN_CARDS } from "../../learn/learnCards";
 import type { LearnRankSignals } from "../../learn/learnLibrary";
-import { devMapHasSignal, pickDayKey, todaysLearnPick } from "../../learn/todaysPick";
+import { devMapHasSignal, pickDayKey } from "../../learn/todaysPick";
 // v3 EXTRA-FORYOU: courses and reads by area (the ONE domain registry: names,
 // glyphs, order) and the family-ritual door's picture.
-import { courseArea, courseAreaCounts, readArea } from "../../learn/courseAreas";
-import { domainName, type DomainId } from "../../lib/domains/registry";
-import { DOMAIN_ART, EMPTY_ART, TOGETHER_ART } from "../../lib/parentArt";
-import type { DevelopmentMetricId } from "../../types";
-// AP-055: Scholar Hub weekly concept feed
-import ScholarHubCard from "./ScholarHubCard";
+import { courseArea, readArea } from "../../learn/courseAreas";
+import { DOMAIN_ART } from "../../lib/parentArt";
 import { TrustLink } from "../trust/TrustLink";
-// AP-053: Academy "For You" — copilot focus + Learning Map join
-import AcademyForYou from "./AcademyForYou";
 // v10.1 — the design system's For you composition (N-ForYou-D / N-ForYou-M).
-import { DsRoot, Guide, MoreLink, Route, RouteHead, RouteSection, Row12, Scene, StartHere, Tile, type GuideStop } from "../../design/primitives";
+import { DsRoot } from "../../design/primitives";
 import { useComposition } from "../../design/useComposition";
 import { forYouCopy } from "../foryou/forYouCopy";
-import { AreaForm } from "../foryou/AreaForm";
+import { CoverArt } from "../foryou/CoverArt";
 import { ForYouShelf } from "../foryou/ForYouShelf";
 import PlaceScene from "../scene/PlaceScene";
-import { domainSoft } from "../../lib/domains/visuals";
-import { ForYouPrograms, openProgramPage, programWeekLine, useForYouProgram } from "../foryou/ForYouPrograms";
+import { openProgramPage, useForYouProgram } from "../foryou/ForYouPrograms";
 import YourPlaybook from "../foryou/YourPlaybook";
 import KnowledgeAtlas from "../foryou/atlas/KnowledgeAtlas";
 import { ATLAS_COPY } from "../foryou/atlas/atlasCopy";
@@ -56,24 +45,6 @@ import { goToRoute, useHashQuery } from "../../hooks/useHashQuery";
 import "../foryou/forYouWeek.css";
 import { TOGETHER_FRAME_COPY } from "../together/togetherFrameCopy";
 import "../foryou/foryou.css";
-
-const FRAME_TONE: Record<FrameId, PastelKey> = {
-  aim: "sky",
-  twoAxes: "mint",
-  story: "lav",
-  shadow: "coral",
-  marriage: "pink",
-  shepherd: "yellow",
-};
-
-/** Which virtues each masterclass builds — used to recommend by the Family Charter. */
-const MASTERCLASS_VIRTUES: Record<string, DevelopmentMetricId[]> = {
-  "holding-the-line-without-anger": ["wisdom", "responsibility"],
-  "building-responsibility-by-age": ["responsibility"],
-  "repair-after-conflict": ["empathy", "truth"],
-  "raising-courage-without-harshness": ["courage", "resilience"],
-};
-
 
 const DONE_KEY = "arbor.masterclasses.done";
 export const loadDone = (): Record<string, boolean> => {
@@ -96,8 +67,6 @@ export default function Masterclasses() {
   const arbor = useArbor();
   const { childProfile, behaviorLogs, savedLearnIds, requestLearnRead, setActiveTab, activeFamilyTopic, seedCoach } = arbor;
   const query = useHashQuery();
-  // H22: the brief's sources list (page state only).
-  const [srcOpen, setSrcOpen] = useState(false);
   // S9 FORYOU-09: static titles, chips and course names follow the page's language (uiLang);
   // aiLang only steers model-generated text.
   const he = uiLang === "he";
@@ -246,36 +215,20 @@ export default function Masterclasses() {
   const listenText = todaysRead ? [he ? todaysRead.card.title.he : todaysRead.card.title.en, ...(todaysRead.card.keyPoints ?? []).map((k) => (he ? k.he : k.en))].join(". ") : "";
   const askChips = todaysRead ? [he ? todaysRead.card.ask.he : todaysRead.card.ask.en, fy.askStart, fy.askNotWorking] : [];
   const hasPick = !!todaysRead || (!noBriefOn && !!nextCourse);
-  // The ONE primary move opens the brief: the soft "Read" pill on a desk; on the phone
-  // (AB-ForYou-Phone: Listen · Car · sources fit one line) the brief's title itself.
-  const readMove = (
-    <button
-      type="button"
-      data-primary-move="open-todays-pick"
-      data-testid="academy-hero-cta"
-      className={!desk ? "fyw-brief-open" : todaysRead ? "fyw-btn soft" : "fyw-btn pri"}
-      onClick={() => todaysRead ? requestLearnRead({ cardId: todaysRead.card.id, source: "learn-hub-todays-pick" }) : setOpenId(nextCourse!.id)}
-    >
-      {desk ? <><Icon name="menu_book" size={16} />{todaysRead ? fy.read : t("elev.hero.academy.cta")}</> : pickTitle}
-    </button>
+  // The ONE primary move opens the brief; Listen stands beside it. What is behind the read
+  // (its sources, the car, the questions to ask) is one tap away under the sources line.
+  const askList = askChips.length > 0 && (
+    <div className="fyw-col fyw-asks">
+      <span className="fyw-ai">{fy.askAbout}</span>
+      {askChips.map((a) => <button key={a} type="button" className="fyw-q" dir="auto" onClick={() => seedCoach?.({ prompt: a, source: "foryou-brief" })}>{a}</button>)}
+    </div>
   );
   const pickScene = (
-    <section className="fyw-brief" data-testid="academy-hub-hero" data-focus={focus ? focus.source : undefined} aria-labelledby="fy-pick-title">
-      {pickArt && (
-        <span className="fyw-brief-art" aria-hidden="true" style={{ "--fyw-ground": domainSoft(pickArea ?? "family") } as React.CSSProperties}>
-          <AreaForm art={pickArt} width={desk ? 176 : 140} ratio={0.74} zoom={1} />
-        </span>
-      )}
-      <div className="fyw-col" style={{ gap: 10, minWidth: 0, flex: 1 }}>
-        <div className="fyw-row">
-          {pickMinutes != null && <span className="fyw-ai" data-testid="academy-pick-minutes">{todaysRead ? (desk ? fy.briefKicker(pickMinutes, sources.length + 1) : fy.briefKickerShort(pickMinutes)) : copy.pickKickerCourse(pickMinutes)}</span>}
-          {noBriefOn && <span className="fyw-ai">{fy.briefFocusKicker}</span>}
-          {pickArea && <span className="fyw-area" title={domainName(pickArea, t)}>{TOGETHER_FRAME_COPY[lang].areas[pickArea]}{todaysRead ? ` · ${fy.ages(todaysRead.card.ageMin, todaysRead.card.ageMax)}` : ""}</span>}
-        </div>
-        {/* The phone has no Read pill (AB-ForYou-Phone: Listen · Car · sources fit one line): the title opens the read. */}
-        <h2 className="fyw-brief-t" id="fy-pick-title" dir="auto">
-          {noBriefOn ? fy.briefNoneOn(topicInSentence(noBriefOn.topic, lang)) : !desk && hasPick ? readMove : <>{pickTitle ?? fy.briefNone}</>}
-        </h2>
+    <section className="fyw-cover on-night" data-testid="academy-hub-hero" data-focus={focus ? focus.source : undefined} data-area={pickArea ?? undefined} aria-labelledby="fy-pick-title">
+      {pickArt && <CoverArt art={pickArt} className="fyw-cover-art" eager />}
+      <div className="fyw-cover-words">
+        <h2 className="fyw-brief-t" id="fy-pick-title" dir="auto">{noBriefOn ? fy.briefNoneOn(topicInSentence(noBriefOn.topic, lang)) : pickTitle ?? fy.briefNone}</h2>
+        {pickMinutes != null && <span className="fyw-ai" data-testid="academy-pick-minutes">{todaysRead ? fy.briefKickerShort(pickMinutes) : copy.pickKickerCourse(pickMinutes)}</span>}
         {noBriefOn && <p className="fyw-p" data-testid="foryou-brief-none">{fy.briefNoneOnD}</p>}
         {todaysRead && (
           <span className="fyw-why" dir="auto">
@@ -286,35 +239,39 @@ export default function Masterclasses() {
           </span>
         )}
         {hasPick && (
-          <div className="fyw-row fyw-brief-row">
-            {todaysRead && <span className="fyw-speak pri"><SpeakButton text={listenText} lang={uiLang} label={fy.listenMin(todaysRead.card.minutes)} size="md" /></span>}
-            {desk && readMove}
-            {todaysRead && (
-              <span className="fyw-speak car" title={fy.carNote} data-testid="foryou-brief-car">
-                <SpeakButton text={listenText} lang={uiLang} label={desk ? fy.car : fy.carShort} size="md" />
-              </span>
-            )}
-            {todaysRead && <button type="button" className="fyw-btn" aria-expanded={srcOpen} onClick={() => setSrcOpen((v) => !v)}><Icon name="menu_book" size={15} className="fyw-src-ic" />{fy.sources(sources.length + 1)}</button>}
+          <div className="fyw-cover-acts">
+            <button
+              type="button"
+              data-primary-move="open-todays-pick"
+              data-testid="academy-hero-cta"
+              className="fyw-btn pri"
+              onClick={() => todaysRead ? requestLearnRead({ cardId: todaysRead.card.id, source: "learn-hub-todays-pick" }) : setOpenId(nextCourse!.id)}
+            >
+              {todaysRead ? fy.read : t("elev.hero.academy.cta")}
+            </button>
+            {todaysRead && <span className="fyw-speak"><SpeakButton text={listenText} lang={uiLang} label={desk ? fy.listenMin(todaysRead.card.minutes) : fy.listen} size="md" /></span>}
           </div>
         )}
         {noBriefOn && (
-          <div className="fyw-row">
-            <button type="button" className="fyw-q" dir="auto" onClick={() => seedCoach?.({ prompt: fy.briefNoneAsk(topicInSentence(noBriefOn.topic, lang)), source: "foryou-brief" })}>{fy.briefNoneAsk(topicInSentence(noBriefOn.topic, lang))}</button>
-          </div>
+          <button type="button" className="fyw-q" dir="auto" onClick={() => seedCoach?.({ prompt: fy.briefNoneAsk(topicInSentence(noBriefOn.topic, lang)), source: "foryou-brief" })}>{fy.briefNoneAsk(topicInSentence(noBriefOn.topic, lang))}</button>
         )}
-        {srcOpen && todaysRead && (
-          <ul className="fyw-sources" data-testid="foryou-brief-sources">
-            {sources.map((s) => <li key={s.title}><b>{s.org}</b><span dir="auto">{s.title}{s.year ? ` (${s.year})` : ""}</span></li>)}
-            <li><b>{fy.arborSummary}</b><span>{fy.arborSummaryT}</span></li>
-          </ul>
+        {todaysRead && (
+          <details className="fyw-more" data-testid="foryou-brief-more">
+            <summary><span>{fy.sources(sources.length + 1)}</span><Icon name="expand_more" size={20} /></summary>
+            <div>
+              <ul className="fyw-sources" data-testid="foryou-brief-sources">
+                {sources.map((s) => <li key={s.title}><b>{s.org}</b><span dir="auto">{s.title}{s.year ? ` (${s.year})` : ""}</span></li>)}
+                <li><b>{fy.arborSummary}</b><span>{fy.arborSummaryT}</span></li>
+              </ul>
+              <span className="fyw-small">{TOGETHER_FRAME_COPY[lang].areas[readArea(todaysRead.card.category)]} · {fy.ages(todaysRead.card.ageMin, todaysRead.card.ageMax)}</span>
+              <span className="fyw-speak" title={fy.carNote} data-testid="foryou-brief-car">
+                <SpeakButton text={listenText} lang={uiLang} label={fy.car} size="md" />
+              </span>
+              {askList}
+              {!desk && <TrustLink surface="foryou-pick" />}
+            </div>
+          </details>
         )}
-        {askChips.length > 0 && (
-          <div className="fyw-col fyw-asks">
-            <span className="fyw-ai">{fy.askAbout}</span>
-            <div className="fyw-row">{askChips.map((a) => <button key={a} type="button" className="fyw-q" dir="auto" onClick={() => seedCoach?.({ prompt: a, source: "foryou-brief" })}>{a}</button>)}</div>
-          </div>
-        )}
-        {!desk && <TrustLink surface="foryou-pick" />}
       </div>
     </section>
   );
@@ -371,7 +328,7 @@ export default function Masterclasses() {
 
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mx-auto w-full min-w-0 max-w-[1180px]">
-      <DsRoot composition={composition} className="stack fy-col fy-page fyw" style={{ gap: desk ? 20 : 14 }} data-testid="foryou-page" data-view={view} dir={lang === "he" ? "rtl" : "ltr"}>
+      <DsRoot composition={composition} className="stack fy-col fy-page fyw" style={{ gap: desk ? 24 : 16 }} data-testid="foryou-page" data-view={view} dir={lang === "he" ? "rtl" : "ltr"}>
         {head}
         {view === "playbook" ? (
           <div className="fyw-book">
@@ -380,20 +337,20 @@ export default function Masterclasses() {
         ) : view === "atlas" ? (
           <KnowledgeAtlas lang={lang} query={query} />
         ) : (
-          /* The lead piece, with the parent's own notes beside it; then the shelf; then what was made for them. */
+          /* The cover; Arbor's read with the parent's own notes beside it; the shelf; what was made for them. */
           <div className="fyw-stack">
-            <div className={desk ? "fyw-grid" : "fyw-stack"}>
-              <div data-module="academy-today" className="fyw-col">{pickScene}</div>
-              <aside data-module="foryou-aside" className="fyw-col fyw-aside" style={{ gap: 14 }} aria-label={fy.h1Week}>
-                <WeekRead c={fy} name={firstName} signals={signals} lang={lang} onOpenBook={() => openBook(signals.focusRow?.id)}
-                  onNotThisBrief={todaysRead ? () => setFeedback(setLearnFeedback(todaysRead.card.id, -1)) : null} />
+            <div data-module="academy-today">{pickScene}</div>
+            <div data-module="foryou-aside" className="fyw-grid">
+              <WeekRead c={fy} name={firstName} signals={signals} lang={lang} onOpenBook={() => openBook(signals.focusRow?.id)}
+                onNotThisBrief={todaysRead ? () => setFeedback(setLearnFeedback(todaysRead.card.id, -1)) : null} />
+              <aside className="fyw-aside" aria-label={fy.h1Week}>
                 <CheckIn c={fy} lang={lang} onSafety={() => setActiveTab("safety")} helpLine={helpLine} helpWords={{ call: t("elev.carehonesty.safety.callPrimary", { number: helpLine.entry.number }), name: t(`elev.safety.helpline.${helpLine.entry.id}`), find: fy.helpFind }} />
                 <NextForYou c={fy} lang={lang} items={nextItems} />
                 <CoachEntry c={fy} onOpen={goProgram} />
               </aside>
             </div>
-            <ForYouShelf c={fy} lang={lang} desk={desk} />
-            <div data-module="foryou-made" className={desk ? "fyw-pair" : "fyw-col"} style={desk ? undefined : { gap: 16 }}>
+            <ForYouShelf c={fy} lang={lang} />
+            <div data-module="foryou-made" className="fyw-pair">
               <ScriptCard c={fy} focusRow={signals.focusRow} briefTitle={pickTitle} focusName={focus?.topic.name ?? null} compact={!desk} lang={lang} />
               <YourPath c={fy} programs={program.models} courses={pathCourses} programDays={programDays} onOpenPrograms={() => setActiveTab("programs" as never)} onOpenCourse={nextCourse ? () => setOpenId(nextCourse.id) : null} />
             </div>
@@ -420,7 +377,6 @@ export function MasterclassReader({ m, isDone: isDoneProp, onDone: onDoneProp, o
   // S9 FORYOU-09: the course's static text in the page's language.
   const he = uiLang === "he";
   const frameLabel = he ? FRAME_LABELS[m.frame].he : FRAME_LABELS[m.frame].en;
-  const tone = FRAME_TONE[m.frame];
   // Self-contained persistence when the caller does not own it (Learn's Courses).
   const [ownDone, setOwnDone] = useState<boolean>(() => !!loadDone()[m.id]);
   const [ownReflection, setOwnReflection] = useState<string>(() => loadReflection()[m.id] || "");
@@ -458,110 +414,97 @@ export function MasterclassReader({ m, isDone: isDoneProp, onDone: onDoneProp, o
     onDone();
   };
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-5 max-w-[760px]">
-      <button onClick={onBack} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold" style={{ color: "var(--arbor-muted)" }}>
-        <Icon name="arrow_back" size={16} className="rtl:-scale-x-100" /> {t("master.all")}
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="rd">
+      <button onClick={onBack} className="rd-back">
+        <Icon name="arrow_back" size={20} className="rtl:-scale-x-100" /> {t("master.all")}
       </button>
 
-      <div>
-        <div className="flex items-center gap-2 mb-2">
-          <IconBadge tone={tone}><Icon name="school" size={20} /></IconBadge>
-          <span className="text-xs font-bold uppercase tracking-wide px-2 py-0.5 rounded-full" style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-muted)" }}>{frameLabel}</span>
-          <span className="inline-flex items-center gap-1 text-xs font-bold" style={{ color: "var(--arbor-muted)" }}><Icon name="schedule" size={13} /> {m.durationMin} {t("master.min")}</span>
+      <div className="rd-hero bg-[var(--arbor-paper-elevated)]">
+        <CoverArt art={DOMAIN_ART[courseArea(m.id) ?? "family"]} eager />
+        <div className="rd-words">
+          <h1 className="rd-title" dir="auto">
+            {he ? m.titleHe : m.title}
+          </h1>
+          <p className="rd-lede" dir="auto">
+            {he ? m.hookHe : m.hook}
+          </p>
+          <p className="rd-meta">{frameLabel} · {m.durationMin} {t("master.min")}</p>
+          {/* B-PLAY-17: the Learn reader's actions: Add to today, Ask Arbor, Listen. */}
+          <div className="rd-acts" data-testid="course-reader-actions">
+            <button
+              type="button"
+              onClick={today.onAddToday}
+              disabled={today.saving}
+              aria-busy={today.saving}
+              data-testid="course-add-today"
+              className="min-h-11 disabled:opacity-70"
+              style={today.added
+                ? { background: "var(--arbor-green-soft)", color: "var(--arbor-green-ink)" }
+                : today.view
+                  ? { background: "var(--arbor-paper-deep)", color: "var(--arbor-ink-soft)", border: "1px solid var(--arbor-rule)" }
+                  : { background: "var(--gradient-cta)", color: "var(--arbor-on-accent)" }}
+            >
+              <Icon name={today.icon} size={20} fill={today.added ? 1 : 0} />
+              {today.label}
+            </button>
+            <button
+              type="button"
+              onClick={ask}
+              data-testid="course-ask"
+              className="min-h-11"
+              style={{ background: "var(--arbor-tint)", color: "var(--arbor-clay-deep)" }}
+            >
+              {t("nav.tab.coach")}
+            </button>
+            <SpeakButton text={listenText} lang={uiLang} label={t("learn.listen")} size="md" className="touch-target" />
+          </div>
+          <p role="status" aria-atomic="true" data-testid={today.failed ? "course-add-today-failed" : "course-add-today-status"}
+            className="rd-note">{today.status}</p>
         </div>
-        <h1 className="text-2xl md:text-[34px] leading-tight tracking-tight" dir="auto" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>
-          {he ? m.titleHe : m.title}
-        </h1>
-        <p className="text-[15px] leading-relaxed mt-2" dir="auto" style={{ color: "var(--arbor-ink-soft)" }}>
-          {he ? m.hookHe : m.hook}
-        </p>
       </div>
 
-      {/* B-PLAY-17: the Learn reader's actions — Add to today · Ask Arbor · Listen. */}
-      <div className="flex flex-wrap items-center gap-2" data-testid="course-reader-actions">
-        <button
-          type="button"
-          onClick={today.onAddToday}
-          disabled={today.saving}
-          aria-busy={today.saving}
-          data-testid="course-add-today"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-[13px] font-bold transition disabled:opacity-70"
-          style={today.added
-            ? { background: "var(--arbor-green-soft)", color: "var(--arbor-green-ink)" }
-            : today.view
-              ? { background: "var(--arbor-paper-deep)", color: "var(--arbor-ink-soft)", border: "1px solid var(--arbor-rule)" }
-              : { background: "var(--gradient-cta)", color: "var(--arbor-on-accent)" }}
-        >
-          {/* W2-SHELLPLAY r2 (learn design): the course reader's one --gradient-cta is the
-              target's own move, "Add to today"; "Mark complete" below is a ghost. */}
-          <Icon name={today.icon} size={16} fill={today.added ? 1 : 0} />
-          {today.label}
-        </button>
-        <button
-          type="button"
-          onClick={ask}
-          data-testid="course-ask"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-[13px] font-bold transition"
-          style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule)" }}
-        >
-          <Icon name="forum" size={16} /> {t("nav.tab.coach")}
-        </button>
-        <SpeakButton text={listenText} lang={uiLang} label={t("learn.listen")} size="md" className="touch-target" />
-      </div>
-      <p role="status" aria-atomic="true" data-testid={today.failed ? "course-add-today-failed" : "course-add-today-status"}
-        className="t-sm" style={{ color: "var(--arbor-ink-soft)" }}>{today.status}</p>
+      {m.sections.map((s, i) => (
+        <section key={i}>
+          <h2 className="rd-h" dir="auto">{he ? s.headingHe : s.heading}</h2>
+          <p className="rd-p text-[length:var(--t-base)] leading-relaxed" dir="auto" style={{ color: "var(--arbor-ink-soft)" }}>{he ? s.bodyHe : s.body}</p>
+        </section>
+      ))}
 
-      <div className="space-y-5">
-        {m.sections.map((s, i) => (
-          <section key={i}>
-            <h2 className="text-[15px] font-extrabold mb-1" dir="auto" style={{ color: "var(--arbor-ink)" }}>{he ? s.headingHe : s.heading}</h2>
-            <p className="text-[length:var(--t-base)] leading-relaxed" dir="auto" style={{ color: "var(--arbor-ink-soft)" }}>{he ? s.bodyHe : s.body}</p>
-          </section>
-        ))}
-      </div>
-
-      {/* What to say — the verbatim parent script */}
-      <div className="rounded-2xl p-4" style={{ background: "var(--arbor-green-soft)", border: "1px solid rgba(52,178,119,0.25)" }}>
-        <p className="text-xs uppercase tracking-widest font-bold mb-1.5 inline-flex items-center gap-1.5" style={{ color: "var(--arbor-green-ink)" }}>
-          <Icon name="format_quote" size={15} fill={1} /> {t("master.whatToSay")}
-        </p>
-        <p className="t-base leading-relaxed" dir="auto" style={{ color: "var(--arbor-ink)", fontFamily: "var(--font-sans)", fontStyle: "normal" }}>{he ? m.parentScriptHe : m.parentScript}</p>
-      </div>
+      {/* What to say: the verbatim parent script */}
+      <section className="rd-block paint">
+        <h2 className="rd-h">{t("master.whatToSay")}</h2>
+        <p className="t-base rd-say" dir="auto" style={{ color: "var(--arbor-ink)", fontFamily: "var(--font-sans)", fontStyle: "normal" }}>{he ? m.parentScriptHe : m.parentScript}</p>
+      </section>
 
       {/* Try tonight */}
-      <div className="rounded-2xl p-4" style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule)" }}>
-        <p className="text-xs uppercase tracking-widest font-bold mb-1.5 inline-flex items-center gap-1.5" style={{ color: "var(--arbor-muted)" }}>
-          <Icon name="bedtime" size={15} fill={1} /> {t("master.tryTonight")}
-        </p>
-        <p className="text-[length:var(--t-base)] leading-relaxed" dir="auto" style={{ color: "var(--arbor-ink)" }}>{he ? m.tryTonightHe : m.tryTonight}</p>
-      </div>
+      <section className="rd-block on-night">
+        <h2 className="rd-h">{t("master.tryTonight")}</h2>
+        <p className="rd-say" dir="auto">{he ? m.tryTonightHe : m.tryTonight}</p>
+      </section>
 
       {/* Wave-8: private parent reflection — client-only localStorage, never sent or stored server-side. */}
-      <div className="rounded-2xl p-4" style={{ background: "var(--arbor-paper-elevated)", border: "1px solid var(--arbor-rule)" }}>
-        {/* B-PLAY-17: a real <label> names the field (was a <p> caption). */}
-        <label htmlFor={`course-reflect-${m.id}`} className="text-xs uppercase tracking-widest font-bold mb-1.5 inline-flex items-center gap-1.5" style={{ color: "var(--arbor-muted)" }}>
-          <Icon name="edit_note" size={16} fill={1} /> {t("master.reflect.label")}
-        </label>
+      <section>
+        {/* B-PLAY-17: a real <label> names the field. */}
+        <label htmlFor={`course-reflect-${m.id}`} className="rd-h">{t("master.reflect.label")}</label>
         <textarea
           id={`course-reflect-${m.id}`}
           value={reflection}
           onChange={(e) => onReflect(e.target.value)}
           placeholder={t("master.reflect.placeholder")}
           dir="auto"
-          rows={2}
-          className="w-full text-[length:var(--t-base)] leading-relaxed rounded-lg px-3 py-2 resize-y min-h-[64px] focus:outline-none focus:ring-2"
-          style={{ color: "var(--arbor-ink)", background: "var(--arbor-paper-sunk)", border: "1px solid var(--arbor-rule)" }}
+          rows={3}
+          className="rd-field"
         />
-        <p className="text-xs mt-1.5" style={{ color: "var(--arbor-faint)" }}>{t("master.reflect.hint")}</p>
-      </div>
+        <p className="rd-note">{t("master.reflect.hint")}</p>
+      </section>
 
       {isDone ? (
-        <div className="text-center text-sm font-bold inline-flex items-center justify-center gap-2 w-full" style={{ color: "var(--arbor-green-ink)" }}>
-          <Icon name="check" size={17} fill={1} /> {t("master.markedComplete")}
-        </div>
+        <p className="rd-meta inline-flex items-center gap-2" style={{ color: "var(--arbor-green-ink)" }}>
+          <Icon name="check" size={20} fill={1} /> {t("master.markedComplete")}
+        </p>
       ) : (
-        <button onClick={onComplete} data-testid="course-mark-complete" className="w-full min-h-11 py-3 font-bold text-sm rounded-2xl flex items-center justify-center gap-2 active:scale-[0.98]" style={{ background: "transparent", color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule)" }}>
-          <Icon name="check" size={17} fill={1} /> {t("master.markComplete")}
+        <button onClick={onComplete} data-testid="course-mark-complete" className="rd-btn min-h-11 self-start" style={{ background: "var(--arbor-paper-elevated)", color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule)" }}>
+          <Icon name="check" size={20} /> {t("master.markComplete")}
         </button>
       )}
     </motion.div>

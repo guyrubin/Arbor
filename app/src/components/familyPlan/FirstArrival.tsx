@@ -7,6 +7,7 @@ import { suggestAdults, type FortnightRow } from "../../lib/familyPlan/week";
 import type { FamilyPlanCopy } from "./familyPlanCopy";
 import { adultLabel, dayNum, weekdayShort, type Lang } from "./format";
 import { EVENING_TIME_KEY, eveningTime } from "./FamilyInbox";
+import { FamilyHead } from "./FamilyHead";
 import { StateMark, coveredLine, reasonLine, stateWord } from "./weekParts";
 import { AdultAvatar, type AdultIdentity } from "./adultTone";
 import { dateChildNames, type PlanKid } from "./dateChildren";
@@ -17,8 +18,8 @@ const seen = () => { try { return window.localStorage.getItem(EVENING_OFFER_KEY)
 
 /**
  * JOURNEY-06 (AB-Onboard-Family screen 4, "The first plan"): where the
- * family opening lands (`#/family-plan?view=weeks&arrival=family`). No hero,
- * no guide: the one date that needs someone with Ask / I'll take it right on
+ * family opening lands (`#/family-plan?view=weeks&arrival=family`). A strip of
+ * the family table, no guide: the one date that needs someone with Ask / I'll take it right on
  * it (the ask is never sent until the parent sends it from the sheet), what
  * is coming up, a once-only offer of the evening line's time (it only sets a
  * time; nothing is sent), and a card that starts the child's portrait only
@@ -54,10 +55,10 @@ export function FirstArrival({ plan, lang, c, childName, kids, onOpen, onAsk, on
   const row = (r: FortnightRow) => (
     <li key={r.item.id}>
       <button type="button" className="fw-row" onClick={() => onOpen(r.item.id)} data-state={r.state} data-testid="family-week-row">
-        <span className="d">{weekdayShort(r.item.date, lang)}<br /><b style={{ fontSize: "var(--fs-body)", color: "var(--ink)" }}>{dayNum(r.item.date)}</b></span>
+        <span className="d">{weekdayShort(r.item.date, lang)}<br /><b>{dayNum(r.item.date)}</b></span>
         <span className="t">
           <b dir="auto">{r.item.time ? `${r.item.title}, ${r.item.time}` : r.item.title}</b>
-          <bdi>{forWho(r)}{r.state === "covered" || r.state === "done" ? coveredLine(r.item, plan, c) : reasonLine(r, plan, c)}</bdi>
+          <span>{forWho(r)}{r.state === "covered" || r.state === "done" ? coveredLine(r.item, plan, c) : reasonLine(r, plan, c)}</span>
         </span>
         <span className="s">{r.item.holder ? <AdultAvatar adult={r.item.holder} id={identity} c={c} size="xs" /> : <StateMark state={r.state} />}{stateWord(r.state, c)}</span>
       </button>
@@ -65,11 +66,9 @@ export function FirstArrival({ plan, lang, c, childName, kids, onOpen, onAsk, on
   );
   const coming = f.covered.slice(0, 3);
   return (
-    <div className="fp-col fa-first" style={{ gap: 14 }} data-testid="family-first-arrival">
-      {tabs}
-      <section className="fp-col" style={{ gap: 10 }} {...stamp.module("family-week-list-head")} aria-labelledby="fa-title">
-        <span className="kicker">{c.famCrumb(c.views.weeks)}</span>
-        <h1 className="hero" id="fa-title" style={{ fontSize: "var(--fs-h2)", lineHeight: 1.1 }}>{c.openNextTwoWeeks}</h1>
+    <div className="fp-col fa-first" data-testid="family-first-arrival">
+      <section {...stamp.module("family-week-list-head")} aria-labelledby="fa-title">
+        <FamilyHead size="strip" titleId="fa-title" title={c.openNextTwoWeeks} tabs={tabs} />
       </section>
       <section className="fp-col" style={{ gap: 10 }} {...stamp.module("family-week-list")} aria-labelledby={need ? "fa-needs" : undefined}>
         {need ? (
@@ -86,10 +85,10 @@ export function FirstArrival({ plan, lang, c, childName, kids, onOpen, onAsk, on
             ) : null}
           </>
         ) : <p className="small">{c.queueEmpty}</p>}
-        {(!need || !canAsk) && <button type="button" className="btn primary block" style={{ minHeight: 48 }} onClick={onAddMessage} {...stamp.primary("add")}>{c.addMessage}</button>}
+        {(!need || !canAsk) && <button type="button" className="btn primary block" onClick={onAddMessage} {...stamp.primary("add")}>{c.addMessage}</button>}
         {coming.length > 0 && (
           <>
-            <h2 className="fw-hd" style={{ color: "var(--ink-soft)" }}>{c.comingUp}</h2>
+            <h2 className="fw-hd">{c.comingUp}</h2>
             <ol className="fw-list">{coming.map(row)}</ol>
           </>
         )}

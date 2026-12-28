@@ -96,7 +96,8 @@ describe("B-CAREPRO-26 · the card on #/sharing (source)", () => {
     expect(stamps).toHaveLength(1);
     const stampAt = card.indexOf(STAMP);
     const btn = card.slice(card.lastIndexOf("<button", stampAt), card.indexOf("</button>", stampAt));
-    expect(btn).toContain("var(--gradient-cta)");
+    // painted home, 28 Dec 2026: the one bright primary is the flat button, on the navy block.
+    expect(btn).toContain('className="btn primary"');
     expect(btn).not.toMatch(/disabled=\{!weekEmailValid\}|disabled:opacity-40/);
     expect(btn).not.toContain('"visibility"');
     // the handler: hint (focus) or grant — never a preview-only step
@@ -118,11 +119,14 @@ describe("B-CAREPRO-26 · the card on #/sharing (source)", () => {
 
   it("W2-CAREPRO r2: two columns at lg; the trust line lives inside the card; an empty roster is one muted line", () => {
     const card = /data-testid="share-week-card"[\s\S]*?<\/section>/.exec(sharing)?.[0] ?? "";
-    expect(card).toContain("lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]");
+    // painted home, 28 Dec 2026: the two columns live in care.css, on the block's own class.
+    expect(card).toContain("care-week");
+    expect(readFileSync(path.join(HERE, "../care/v10/care.css"), "utf8")).toMatch(/@media \(min-width: 1024px\) \{\s*\.care-v10 \.care-week \{ display: grid; grid-template-columns: minmax\(0, 1fr\) 360px;/);
     expect(card).toContain('data-testid="sharing-trust-line"');
     expect(sharing).toMatch(/!loading && team\.length === 0 \? \(\s*<p data-testid="sharing-roster-empty"/);
     // design V77 audit (N-People): the scene's kicker is the page's name ("Trusted sharing"), its H1 the question it answers
-    expect(sharing).toMatch(/<PeopleScene[^>]*kicker=\{t\("sec\.sharing\.title"\)\}[^>]*title=\{careCopy\(uiLang\)\.people\.lanesLabel\(first\)\}/);
+    // painted home, 28 Dec 2026: no kicker over the title; the title is still the question.
+    expect(sharing).toMatch(/<PeopleScene[^>]*title=\{careCopy\(uiLang\)\.people\.lanesLabel\(first\)\}/);
     // NEGATIVE CONTROL: the pre-audit shape (the title as the H1, a sub line) no longer matches
     expect(sharing).not.toMatch(/<PeopleScene[^>]*title=\{t\("sec\.sharing\.title"\)\}/);
     for (const lang of ["en", "he"] as const) {
@@ -223,7 +227,8 @@ describe("W2-CAREPRO c2 r1 · the week is true, at rest and in the preview", () 
     expect(sharing).toMatch(/packet\.sections\.find\(\(s\) => s\.id === "moments"\)/);
     expect(sharing.slice(at, at + 1200)).toContain('<q dir="auto">');
     expect(sharing.slice(at, at + 1200)).toContain("<bdi>");
-    expect(sharing.slice(at, at + 1200)).toContain('borderInlineStart: "2px solid var(--arbor-sky-ink)"');
+    // painted home, 28 Dec 2026: the words sit in a white block, no coloured bar.
+    expect(sharing.slice(at, at + 1200)).toContain('className="care-said"');
     for (const lang of ["en", "he"] as const) {
       expect(translate(lang, "elev.learnCare.share.week.atRest")).not.toBe("elev.learnCare.share.week.atRest");
       expect(translate(lang, "elev.learnCare.share.week.atRestEmpty")).not.toBe("elev.learnCare.share.week.atRestEmpty");

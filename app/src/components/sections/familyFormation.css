@@ -1,0 +1,73 @@
+/* Together › Family formation (painted home, 28 Dec 2026): the family ritual whose turn it is as
+   one large card, the other rituals as divided rows, "Our family's way" as the quiet column.
+   Tokens and logical properties only. */
+.ffm { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 48px; align-items: start; min-inline-size: 0; color: var(--arbor-ink); }
+.ffm-main { display: flex; flex-direction: column; gap: 20px; min-inline-size: 0; }
+.ffm-lede { margin: 0; font-size: 18px; line-height: 1.5; color: var(--arbor-ink-soft); text-wrap: pretty; }
+.ffm-h { margin: 0; font-family: var(--font-display); font-size: 28px; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; }
+.ffm :is(button, input):focus-visible { outline: 3px solid var(--focus, var(--arbor-sapphire-bright)); outline-offset: 2px; }
+
+/* the turn: words on one half, its painting on the other */
+.ffm-turn { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); overflow: hidden; border-radius: var(--r-sheet); background: var(--arbor-paper-elevated); }
+.ffm-turn-words { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-inline-size: 0; padding: 32px; }
+.ffm-turn p { margin: 0; font-size: 17px; line-height: 1.5; color: var(--arbor-ink-soft); }
+.ffm-turn h3 { margin: 0; font-family: var(--font-display); font-size: 34px; font-weight: 700; line-height: 1.05; letter-spacing: -.025em; overflow-wrap: break-word; }
+.ffm-turn p.ffm-close { font-size: 20px; font-weight: 600; color: var(--arbor-ink); }
+.ffm-chip { display: inline-flex; padding-inline: 10px; border-radius: 999px; font-weight: 700; }
+.ffm-art { position: relative; display: block; flex: none; overflow: hidden; }
+.ffm-art img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; max-inline-size: none; object-fit: cover; }
+.ffm-row .ffm-art img[src*="/guides/"] { object-position: 92% 50%; }
+.ffm-do { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ffm-go, .ffm-quiet { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-block-size: 52px; padding-inline: 26px; border: 0; border-radius: 999px; font: 700 16px var(--font-sans); cursor: pointer; }
+.ffm-go:disabled { cursor: default; }
+.ffm-quiet { background: var(--arbor-tint); color: var(--arbor-ink); }
+.ffm-quiet:hover { background: var(--arbor-tint-2); }
+.ffm-quiet:disabled { opacity: .7; cursor: default; }
+.ffm-link { display: inline-flex; align-items: center; gap: 6px; min-block-size: 44px; padding: 0; border: 0; background: none; font: 600 16px var(--font-sans); text-align: start; cursor: pointer; }
+.ffm-steps { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; font-size: 17px; line-height: 1.45; }
+.ffm-steps li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 14px; align-items: start; }
+.ffm-steps li > :first-child { display: grid; place-items: center; inline-size: 32px; block-size: 32px; margin-block-start: -3px; border-radius: 50%; background: var(--paint-butter); color: var(--paint-navy); font-weight: 700; }
+
+/* the other rituals */
+.ffm-rows { display: flex; flex-direction: column; }
+.ffm-row { border-block-start: 1px solid var(--arbor-rule); }
+.ffm-row > button { display: flex; align-items: center; gap: 18px; inline-size: 100%; min-block-size: 104px; padding-block: 12px; border: 0; background: none; color: var(--arbor-ink); text-align: start; cursor: pointer; }
+.ffm-row > button .ffm-art { inline-size: 112px; block-size: 80px; border-radius: 20px; }
+.ffm-row h3 { margin: 0; font-family: var(--font-display); font-size: 20px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+.ffm-row-words { display: flex; flex-direction: column; gap: 2px; flex: 1; min-inline-size: 0; font-size: 16px; font-weight: 400; line-height: 1.4; color: var(--arbor-ink-soft); }
+.ffm-row-chev { flex: none; color: var(--arbor-ink-soft); transition: transform 160ms ease; }
+.ffm-row [aria-expanded="true"] .ffm-row-chev { transform: rotate(180deg); }
+.ffm-row-body { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; padding-block: 4px 28px; font-size: 17px; line-height: 1.5; }
+.ffm-row-body p { margin: 0; color: var(--arbor-ink-soft); }
+.ffm-row-body p b { color: var(--arbor-ink); }
+
+/* our family's way */
+.ffm-way { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.ffm-way .ffm-h { font-size: 24px; }
+.ffm-way p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--arbor-ink-soft); }
+.ffm-way p.ffm-values { font-size: 18px; font-weight: 600; color: var(--arbor-ink); }
+.ffm-edit { display: flex; flex-direction: column; gap: 16px; margin-block-start: 16px; padding: 22px; border-radius: 24px; background: var(--arbor-paper-elevated); font-size: 16px; line-height: 1.5; }
+.ffm-edit p { margin: 0; color: var(--arbor-ink-soft); }
+.ffm-vals { display: flex; flex-wrap: wrap; gap: 8px; }
+.ffm-vals > span[dir] { display: inline-flex; align-items: center; min-block-size: 44px; padding-inline: 16px 4px; border-radius: 999px; background: var(--arbor-tint); color: var(--arbor-ink); font-weight: 600; }
+.ffm-add { display: flex; flex-wrap: wrap; gap: 10px; }
+.ffm-add input { flex: 1 1 180px; min-inline-size: 0; min-block-size: 52px; padding-inline: 18px; border: 1.5px solid var(--arbor-rule-strong); border-radius: 20px; background: var(--arbor-paper-deep); color: var(--arbor-ink); font: 500 16px var(--font-sans); }
+.ffm-tone { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-block-start: 16px; border-block-start: 1px solid var(--arbor-rule); }
+
+/* inside Stories, and on narrow screens: one column */
+.ffm.is-embedded { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+@media (max-width: 1099.98px) { .ffm { grid-template-columns: minmax(0, 1fr); gap: 40px; } }
+@media (max-width: 767.98px) {
+  .ffm-lede { font-size: 16px; }
+  /* The ritual itself is the first thing said; the section name stays for a screen reader. */
+  .ffm:not(.is-embedded) .ffm-main > .ffm-h { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ffm-turn { display: flex; flex-direction: column; overflow: visible; border-radius: 0; background: none; }
+  .ffm-turn-words { padding: 0; gap: 12px; }
+  .ffm-turn h3 { font-size: 30px; }
+  .ffm-turn > .ffm-art { order: 2; aspect-ratio: 16 / 9; margin-block-start: 16px; border-radius: 24px; }
+  .ffm-do, .ffm-go { inline-size: 100%; }
+  .ffm-row > button { gap: 14px; min-block-size: 88px; }
+  .ffm-row > button .ffm-art { inline-size: 76px; block-size: 64px; border-radius: 18px; }
+  .ffm-row h3 { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .ffm-row-chev { transition: none; } }

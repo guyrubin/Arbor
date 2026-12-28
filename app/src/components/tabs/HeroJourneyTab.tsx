@@ -1038,10 +1038,10 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
     </button>
     );
     const tonightTitle = tonightStory ? (he ? tonightStory.titleHe : tonightStory.title) : null;
-    // H19: tonight's book first, then two more from the shelf, as Together cards.
+    // H19: tonight's book first, then the next four from the shelf, as covers.
     const cardCopy = TOGETHER_FRAME_COPY[he ? "he" : "en"].card;
     const cardNow = new Date();
-    const storyCards: TogetherCard[] = [...(tonightStory ? [tonightStory] : []), ...displayStories.filter((st) => st.id !== tonightStory?.id)].slice(0, 3).map((st) => {
+    const storyCards: TogetherCard[] = [...(tonightStory ? [tonightStory] : []), ...displayStories.filter((st) => st.id !== tonightStory?.id)].slice(0, 5).map((st) => {
       const read = storyNights(runs, st.id, cardNow);
       const isTonight = st.id === tonightStory?.id;
       return {
@@ -1051,6 +1051,7 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
         title: he ? st.titleHe : st.title,
         art: storyCover(st.id)?.src,
         count: cardCopy.nights(read.nights, read.thisWeek),
+        counted: read.nights > 0,
         // TOGETHER-01: the page's one move, read tonight's story, is tonight's card's one action.
         action: { label: isTonight ? cardCopy.readToday : cardCopy.read, disabled: !!loadingId, onClick: () => { if (!loadingId) void startJourney(st); }, testId: "together-card-story", ...(isTonight ? { moveProps: READ_TONIGHT_MOVE } : {}) },
       };

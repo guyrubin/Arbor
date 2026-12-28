@@ -158,6 +158,7 @@ function ScopedTogetherView() {
       desc: localized(r.why, lang).replace(/\{name\}/g, name),
       steps: r.steps.slice(0, 5).map((st) => ({ label: localized(st.label, lang), done: false })),
       count: frameCopy.notStartedYet,
+      note: frameCopy.notStarted,
       action: { label: frameCopy.seeRoutine, onClick: () => { setCatalogOpen(true); window.setTimeout(() => scrollToSection(`band-${BAND_OF[routineSlot(r.id)]}`), 0); }, testId: "together-card-routine" },
     }));
 
@@ -166,8 +167,7 @@ function ScopedTogetherView() {
     <DsRoot composition={composition} className="ds-mychild together-v10" data-testid="together-routines-screen" dir={lang === "he" ? "rtl" : "ltr"}>
       <div className="tg-stack" style={{ gap: phone ? 12 : 16 }}>
         {/* H19: the scene (the page's one h1), this tab's cards, Tonight, the seven days, who runs what and Kids Studio. */}
-        <TogetherFrame tab="routines" cards={frameCards} lede={started ? undefined : frame.ledeRoutinesNone}
-          more={templates.length > 0 ? { label: frame.more.routines, testId: "together-more-routines", onClick: () => { setCatalogOpen(true); window.setTimeout(() => scrollToSection("routines"), 0); } } : undefined}>
+        <TogetherFrame tab="routines" cards={frameCards} lede={started ? undefined : frame.ledeRoutinesNone}>
         {/* FEAT-05: the question line is the chip that opens the question sheet (no count, no dot). */}
         {activeFamilyTopic && <div className="companion-topic-context" data-testid="together-question-row">
           <button type="button" className="companion-topic-chip" data-testid="together-topic-chip" aria-haspopup="dialog" onClick={() => openFamilyTopicSheet()}>
@@ -178,12 +178,12 @@ function ScopedTogetherView() {
         {/* H19: the one way to start a routine — the ready-made catalog, by time of day. */}
         {templates.length > 0 || routinePlans.some((p) => routineIdOfPlan(p) === "answer") ? (
           <details className="tg-catalog group" id="routines" data-module="together-routines" data-testid="together-catalog" open={catalogOpen} onToggle={(e) => setCatalogOpen(e.currentTarget.open)}>
-            <summary className="tg-catalog-sum" aria-controls={catalogId}>
+            <summary className="tg-catalog-sum" data-testid="together-more-routines" aria-controls={catalogId}>
               <span className="tg-catalog-tx">
                 <b id={`${catalogId}-h`}>{frame.catalog}</b>
                 <span>{frame.catalogSub(templates.length)}</span>
               </span>
-              <Icon name="expand_more" size={20} className="tg-catalog-chev transition group-open:rotate-180" />
+              <Icon name="expand_more" size={22} className="tg-catalog-chev transition group-open:rotate-180" />
             </summary>
             <div id={catalogId} className="tg-catalog-body">
               <TogetherRoutines composition={composition} headingId={`${catalogId}-h`} primaryMoveProps={START_ROUTINE_MOVE} />

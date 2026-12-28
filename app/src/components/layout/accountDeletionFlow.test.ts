@@ -177,7 +177,6 @@ function settings(source = settingsSource) {
     "./YourDataSheet": { default: "YourDataSheet", __esModule: true },
     // v10: the sheet's design-system root and its own copy/stylesheet.
     "../../design/primitives": { DsRoot: "DsRoot" },
-    "./settingsViewCopy": { settingsCopy: () => ({ lead: "" }) },
     "./settingsV10.css": {},
     // B-DATA-05: the analytics opt-out row under the child-data row.
     "../privacy/AnalyticsOptOutRow": { AnalyticsOptOutRow: "AnalyticsOptOutRow" },

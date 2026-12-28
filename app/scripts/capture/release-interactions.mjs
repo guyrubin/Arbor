@@ -36,6 +36,7 @@ import { installSingleGoalNetworkGuard, recordSingleGoalDenial, singleGoalAssetP
 import { FIRST_RUN_PREVIEW_STATES, FIRST_RUN_PREVIEW_BOUNDARY, FIRST_RUN_PREVIEW_LIMITATIONS, firstRunPreviewApiDisposition, firstRunPreviewPrimaryShot, validFirstRunPreviewCell, validFirstRunNetworkEvidence } from './first-run-preview-contract.mjs';
 import { collectFirstRunPreviewStates } from './first-run-preview-states.mjs';
 import { installFirstRunPreviewBoundary, isCaptureDemoFamilyUrl, createFirstRunPreviewScope, firstRunNetworkSnapshot } from './first-run-preview-network.mjs';
+import { launcher as askLauncher, openLine } from '../lib/ask-line.mjs';
 
 const rows = (route, states) => states.map(state => ({ route, state }));
 export const RELEASE_INTERACTION_STATES = Object.freeze({
@@ -365,10 +366,10 @@ export async function collectReleaseInteractions({ output, bundle, viewport, gro
     const dependent = reached => { if (!reached) throw new Error('DEPENDENT_STATE_UNREACHED'); };
     const rect = async locator => { await fontReady(); return locator.boundingBox(); };
     const openConversation = async () => {
-      if (!await conversation().isVisible()) { entryMode = 'launcher'; await byId('line-input').press('Enter'); }
+      if (!await conversation().isVisible()) { entryMode = 'launcher'; await (await openLine(page)).press('Enter'); }
       await composer().locator('textarea').waitFor({ state: 'visible', timeout: 15000 });
     };
-    const closeConversation = async () => { await conversation().locator('.companion-conversation-heading > button').last().click(); await byId('arbor-line').waitFor({ state: 'visible' }); };
+    const closeConversation = async () => { await conversation().locator('.companion-conversation-heading > button').last().click(); await askLauncher(page).waitFor({ state: 'visible' }); };
     const clickWithEvidence = async target => {
       // Observation only: no preventDefault, state mutation or synthetic event.
       await target.evaluate(el => {
@@ -529,17 +530,17 @@ export async function collectReleaseInteractions({ output, bundle, viewport, gro
       const lineInput = () => byId('line-input');
       const lineResults = () => byId('line-results');
       const quick = () => lineResults().locator('[data-line-quick]');
-      const launcherReady = await screen('shell', 'keep-closed', async cell => { await load('overview'); await visible(cell, 'LINE_INPUT_VISIBLE', lineInput()); check(cell, 'KEEP_INITIALLY_CLOSED', await lineResults().count() === 0); });
-      await screen('shell', 'keep-open', async cell => { dependent(launcherReady); await lineInput().click(); await visible(cell, 'LINE_RESULTS_VISIBLE', lineResults()); check(cell, 'KEEP_OPEN', await lineInput().getAttribute('aria-expanded') === 'true'); check(cell, 'THREE_KEEP_OPTIONS', await quick().count() === 3); });
+      const launcherReady = await screen('shell', 'keep-closed', async cell => { await load('overview'); await openLine(page); await visible(cell, 'LINE_INPUT_VISIBLE', lineInput()); check(cell, 'KEEP_INITIALLY_CLOSED', await lineResults().count() === 0); });
+      await screen('shell', 'keep-open', async cell => { dependent(launcherReady); await (await openLine(page)).click(); await visible(cell, 'LINE_RESULTS_VISIBLE', lineResults()); check(cell, 'KEEP_OPEN', await lineInput().getAttribute('aria-expanded') === 'true'); check(cell, 'THREE_KEEP_OPTIONS', await quick().count() === 3); });
       await screen('shell', 'keep-toggle-closed', async cell => { if (await lineResults().count() === 0) throw new Error('DEPENDENT_STATE_UNREACHED'); await page.keyboard.press('Escape'); check(cell, 'KEEP_TOGGLE_CLOSED', await lineResults().count() === 0); });
-      await screen('shell', 'keep-escape', async cell => { dependent(launcherReady); await lineInput().focus(); await page.keyboard.press('ArrowDown'); await visible(cell, 'LINE_RESULTS_VISIBLE', lineResults()); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Escape'); check(cell, 'KEEP_ESCAPE_CLOSED', await lineResults().count() === 0); check(cell, 'KEEP_FOCUS_RETURNED', await lineInput().evaluate(el => document.activeElement === el)); });
-      await screen('shell', 'keep-write', async cell => { dependent(launcherReady); await lineInput().click(); await quick().first().click(); await visible(cell, 'WRITE_FORM_VISIBLE', byId('quicklog-moment-form')); await visible(cell, 'WRITE_INPUT_VISIBLE', page.locator('#quick-log-moment')); check(cell, 'KEEP_CLOSED_BEHIND_WRITE', await lineResults().count() === 0); check(cell, 'NO_RECORDING_STARTED', await byId('composer-listening').count() === 0); });
+      await screen('shell', 'keep-escape', async cell => { dependent(launcherReady); await (await openLine(page)).focus(); await page.keyboard.press('ArrowDown'); await visible(cell, 'LINE_RESULTS_VISIBLE', lineResults()); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Escape'); check(cell, 'KEEP_ESCAPE_CLOSED', await lineResults().count() === 0); check(cell, 'KEEP_FOCUS_RETURNED', await lineInput().evaluate(el => document.activeElement === el)); });
+      await screen('shell', 'keep-write', async cell => { dependent(launcherReady); await (await openLine(page)).click(); await quick().first().click(); await visible(cell, 'WRITE_FORM_VISIBLE', byId('quicklog-moment-form')); await visible(cell, 'WRITE_INPUT_VISIBLE', page.locator('#quick-log-moment')); check(cell, 'KEEP_CLOSED_BEHIND_WRITE', await lineResults().count() === 0); check(cell, 'NO_RECORDING_STARTED', await byId('composer-listening').count() === 0); });
 
       await screen('shell', 'keep-close-focus', async cell => {
         await visible(cell, 'WRITE_FORM_BEFORE_CLOSE', byId('quicklog-moment-form'));
         await page.keyboard.press('Escape'); await byId('quicklog-moment-form').waitFor({ state: 'hidden' });
-        await page.waitForFunction(() => document.activeElement?.matches('[data-testid=line-input]'), null, { timeout: 5000 }).catch(() => {});
-        check(cell, 'KEEP_CLOSE_RETURNS_TO_VISIBLE_LINE', await lineInput().isVisible() && await lineInput().evaluate(el => document.activeElement === el));
+        await page.waitForFunction(() => document.activeElement?.matches('[data-testid^="ask-button-"], [data-testid=line-input]'), null, { timeout: 5000 }).catch(() => {});
+        check(cell, 'KEEP_CLOSE_RETURNS_TO_VISIBLE_LINE', await askLauncher(page).evaluate(el => document.activeElement === el));
       });
 
       await collectPracticeStates({ page, fixture, load, screen, check, visible, byId });
@@ -601,7 +602,7 @@ export async function collectReleaseInteractions({ output, bundle, viewport, gro
       await screen('practice', 'together-dock-closed', async cell => {
         dependent(dock); await closeConversation(); await visible(cell, 'TOGETHER_REVEALED', invitation); await page.waitForTimeout(3000);
         const after = await togetherGeometry(); cell.geometryObservation = after; cell.geometry = after.geometry;
-        check(cell, 'DOCK_CLOSE_FOCUS_RETURNS_TO_LAUNCHER', await byId('line-input').evaluate(el => document.activeElement === el));
+        check(cell, 'DOCK_CLOSE_FOCUS_RETURNS_TO_LAUNCHER', await askLauncher(page).evaluate(el => document.activeElement === el));
         check(cell, 'TOGETHER_RESTORED_AFTER_DOCK', geometryStable(preDockGeometry.geometry, after.geometry), { before: preDockGeometry.geometry, after: after.geometry, tolerancePx: 2 });
         check(cell, 'TOGETHER_DOCK_SCROLL_RESTORED', togetherScrollStable(preDockGeometry.scrollOffsets, after.scrollOffsets), { before: preDockGeometry.scrollOffsets, after: after.scrollOffsets });
       });
@@ -674,7 +675,7 @@ export async function collectReleaseInteractions({ output, bundle, viewport, gro
           check(cell, 'NO_DOCK_TALK', await byId('dock-talk').count() === 0);
           await visible(cell, 'KIDS_STUDIO_BUTTON_VISIBLE', page.locator('[data-testid=kids-studio-button]:visible').first());
           await visible(cell, 'SCOPE_CHIP_VISIBLE', page.locator('[data-testid=account-menu-trigger]:visible').first());
-          await visible(cell, 'LINE_ABOVE_TABS', byId('arbor-line'));
+          await visible(cell, 'ASK_BUTTON_ENDS_TABS', byId('ask-button-tab-bar'));
         });
         const profileReached = await screen('profile', 'record-profile', async cell => {
           dependent(tabsReady); await tabs().nth(2).click(); await page.waitForFunction(() => location.hash.startsWith('#/development'));
@@ -697,12 +698,12 @@ export async function collectReleaseInteractions({ output, bundle, viewport, gro
         // H03 (WCAG 2.4.3): Enter in the empty Line opens the conversation over the page (no
         // route change), and an explicit close gives focus back to the Line's field.
         await screen('shell', 'line-focus-return', async cell => {
-          await load('overview'); await byId('line-input').focus(); await page.keyboard.press('Escape'); await page.keyboard.press('Enter');
+          await load('overview'); await (await openLine(page)).press('Enter');
           await visible(cell, 'LINE_OPENS_CONVERSATION', conversation());
           check(cell, 'LINE_KEEPS_ROUTE', new URL(page.url()).hash.startsWith('#/overview'));
           await conversation().locator('.companion-conversation-heading > button').last().click();
-          await page.waitForFunction(() => document.activeElement?.getAttribute('data-testid') === 'line-input', null, { timeout: 5000 }).catch(() => {});
-          check(cell, 'LINE_FOCUS_RETURNED', await byId('line-input').evaluate(el => document.activeElement === el));
+          await page.waitForFunction(() => document.activeElement?.matches('[data-testid^="ask-button-"], [data-testid=line-input]'), null, { timeout: 5000 }).catch(() => {});
+          check(cell, 'LINE_FOCUS_RETURNED', await askLauncher(page).evaluate(el => document.activeElement === el));
           cell.interactionScope = 'the Arbor Line by keyboard, then the conversation close button';
         });
       } else {
@@ -726,7 +727,7 @@ export async function collectReleaseInteractions({ output, bundle, viewport, gro
       const closeReview = () => consent().getByRole('button', { name: he ? 'חזרה לטיוטה' : 'Back to my draft', exact: true }).click();
       const draft = he ? 'זו טיוטת דוגמה מומצאת על בחירת ספר יחד.' : 'This is an invented draft about choosing a book together.';
       const launcherReady = await screen('shell', group === 'ask-diagnostic' ? 'launcher-composer' : 'tools-closed', async cell => {
-        await load('overview'); await visible(cell, 'LAUNCHER_VISIBLE', byId('arbor-line')); await openConversation(); await visible(cell, 'COMPOSER_VISIBLE', composer());
+        await load('overview'); await visible(cell, 'LAUNCHER_VISIBLE', askLauncher(page)); await openConversation(); await visible(cell, 'COMPOSER_VISIBLE', composer());
         // The narrow diagnostic deliberately works on the older baseline too.
         // It cannot depend on controls introduced by the release under test.
         if (group !== 'ask-diagnostic') check(cell, 'TOOLS_INITIALLY_COLLAPSED', await toggle().getAttribute('aria-expanded') === 'false' && !await tools().isVisible());
@@ -758,7 +759,7 @@ export async function collectReleaseInteractions({ output, bundle, viewport, gro
         repeated.before = await page.evaluate(observeReactStage).catch(() => ({ unavailable: true }));
         try {
           await closeConversation();
-          repeated.closedToLauncher = await byId('arbor-line').isVisible();
+          repeated.closedToLauncher = await askLauncher(page).isVisible();
           await openConversation();
           repeated.reopenedWithComposer = await composer().locator('textarea').isVisible();
         } catch (error) { repeated.failures.push(knownFailure(error)); }

@@ -1,0 +1,50 @@
+/* The way in (painted home, 28 Dec 2026): sign-in and first run stand in one painting, edge to
+   edge, with one sheet on it. Tokens only, logical properties, 44 px targets. */
+.door { position: relative; isolation: isolate; min-block-size: 100dvh; background: var(--wall) !important; color: var(--arbor-ink); }
+.door-art { position: absolute; z-index: -1; inset-inline: 0; inset-block-start: 0; block-size: min(76dvh, 133vw); overflow: hidden; }
+.door-art img { display: block; inline-size: 100%; block-size: 100%; max-inline-size: none; object-fit: cover; object-position: 50% 100%; }
+[dir="rtl"] .door-art img { transform: scaleX(-1); }
+@media (min-width: 768px) and (orientation: landscape) {
+  .door-art { position: fixed; block-size: 100dvh; }
+}
+
+/* ── sign-in ── */
+.login { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(34dvh, 1fr) auto auto auto; }
+.login > * { min-inline-size: 0; }
+.login-brand { display: flex; align-items: center; gap: 10px; padding: max(20px, env(safe-area-inset-top)) 22px 0; color: var(--wall-ink); }
+.arbor-app .login-brand h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-h3); line-height: 1; }
+.arbor-app .login-title { margin: 0; padding: 20px 22px 0; font-family: var(--font-display); font-size: clamp(2.5rem, 11.5vw, 3.25rem); line-height: .98; letter-spacing: -.035em !important; text-wrap: balance; color: var(--wall-ink); }
+.login-sheet { grid-row: 4; display: flex; flex-direction: column; gap: 12px; padding: 28px 22px 10px; border-start-start-radius: var(--r-sheet, 32px); border-start-end-radius: var(--r-sheet, 32px); background: var(--arbor-paper); }
+.login-btn { display: flex; align-items: center; justify-content: center; gap: 12px; inline-size: 100%; min-block-size: 58px; padding: 10px 24px; border: 0; border-radius: 999px; background: var(--arbor-paper-elevated); color: var(--arbor-ink); font-size: var(--fs-lede); font-weight: 700; cursor: pointer; }
+.login-btn.pri { background: var(--arbor-clay); color: var(--arbor-on-accent); }
+.login-btn:disabled { opacity: .6; cursor: default; }
+.login-btn .g { display: grid; place-items: center; flex: none; inline-size: 34px; block-size: 34px; border-radius: 50%; background: var(--arbor-paper-elevated); }
+.login-form { display: flex; flex-direction: column; gap: 12px; }
+.arbor-app .login-form input { inline-size: 100%; min-block-size: 58px; padding: 0 24px; border: 0 !important; border-radius: 999px; background: var(--arbor-paper-elevated) !important; color: var(--arbor-ink); font-size: var(--fs-lede); }
+.login-form input::placeholder { color: var(--arbor-muted); opacity: 1; }
+.login-form input:focus-visible { outline: 3px solid var(--arbor-clay); outline-offset: 2px; }
+.login-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; }
+.login-links button { color: var(--arbor-clay-deep); font-weight: 600; }
+.login-note { margin: 0; font-size: var(--fs-body); line-height: 1.45; color: var(--arbor-ink-soft); }
+.login-error { padding: 14px 18px; border-radius: var(--r, 18px); background: var(--arbor-pink-soft); color: var(--arbor-pink-ink); font-size: var(--fs-body); line-height: 1.4; }
+.login-why { grid-row: 5; display: flex; flex-direction: column; gap: 14px; padding: 16px 22px; background: var(--arbor-paper); font-size: var(--fs-body); line-height: 1.45; }
+.login-why ul { list-style: none; margin-block: 0; padding: 0; }
+.login-why li { padding-block: 12px; font-weight: 600; }
+.login-why li + li { border-block-start: 1px solid var(--arbor-rule); }
+.login-why p { margin-block: 0; }
+.login-legal { grid-row: 6; padding: 0 22px max(16px, env(safe-area-inset-bottom)); background: var(--arbor-paper); }
+@media (min-width: 768px) and (orientation: landscape) {
+  .login { grid-template-columns: minmax(0, 480px); grid-template-rows: auto; align-content: center; gap: 24px; padding: 40px clamp(32px, 6vw, 96px); }
+  .login > :not(.door-art) { grid-row: auto; padding: 0; }
+  .arbor-app .login-title { font-size: clamp(3rem, 5vw, 4.5rem); }
+  .login > .login-sheet { padding: 28px; border-radius: var(--r-sheet, 32px); }
+  .login-why, .login-legal { background: none; color: var(--wall-ink); }
+  .login-why li + li { border-color: color-mix(in srgb, var(--wall-ink) 22%, transparent); }
+  .login-legal nav { color: var(--wall-ink) !important; justify-content: flex-start; }
+}
+/* a tablet held upright keeps the phone's picture and sheet; the controls stay a hand wide */
+@media (min-width: 600px) and (orientation: portrait) {
+  .arbor-app .login-title { font-size: 4rem; }
+  .login { grid-template-rows: auto auto minmax(46dvh, 1fr) auto auto auto; }
+  .login-sheet > *, .login-why > :is(ul, p, div), .login-legal > * { inline-size: 100%; max-inline-size: 560px; margin-inline: auto; }
+}

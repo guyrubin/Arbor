@@ -109,7 +109,7 @@ export default function CircleCard({ childName, people, selected, onSelect, phon
 
   return (
     <section className="c2-circle" aria-labelledby="c2-circle-t" data-testid="care-circle">
-      <h2 id="c2-circle-t" className="c2-hd kicker">{c.title} · {c.sub}</h2>
+      <h2 id="c2-circle-t" className="c2-t">{c.title} · {c.sub}</h2>
       {people.length === 0 && !form && <p className="c2-body">{c.empty(childName)}</p>}
       {list}
       {!form && (

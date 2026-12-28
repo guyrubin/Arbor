@@ -1,10 +1,9 @@
 import React from "react";
-import { LivingForm, MoreLink, RouteHead } from "../../../design/primitives";
+import { MoreLink, RouteHead } from "../../../design/primitives";
 import type { Composition } from "../../../design/useComposition";
 import Icon from "../../ui/Icon";
 import { DAY_PARTS, type DayField, type DayPart } from "../../../lib/dayField";
 import type { DayWindowsSummary } from "../../../growth/dayWindowsAgg";
-import { guideArtFor } from "../../../lib/guideArt";
 import type { UiLang } from "../../../lib/i18n";
 import { formatHour } from "../../../lib/pulse";
 import type { WeeklyCopy } from "./weeklyCopy";
@@ -18,7 +17,7 @@ const CELL_MAX = 3;
 const EVENING_FROM = 17;
 
 /**
- * Stop 4 — Your day at a glance, the home of the time-of-day chart (the
+ * Your day at a glance, the home of the time-of-day chart (the
  * `day-windows` route lands here). Left: when the parent logs, by weekday and
  * part of the day (lib/dayField, the rhythm window). Right: the hard moments by
  * hour, the day-windows read production ships (growth/dayWindowsAgg: one ink,
@@ -36,6 +35,7 @@ export default function YourDay({
   onHardMoments,
   aside,
   foot = "",
+  titled = true,
 }: {
   composition: Composition;
   copy: WeeklyCopy;
@@ -49,6 +49,8 @@ export default function YourDay({
   aside?: React.ReactNode;
   /** The lead line from the same logs ("12 at home, 4 on a Saturday."), or "". */
   foot?: string;
+  /** False where the page's own h1 already says "Your day at a glance". */
+  titled?: boolean;
 }) {
   const phone = composition === "phone";
   const partName: Record<DayPart, string> = { morning: copy.morning, afternoon: copy.afternoon, evening: copy.eveningPart, night: copy.night };
@@ -56,16 +58,12 @@ export default function YourDay({
   // Weekday headers, Sunday first: 4 Jan 1970 was a Sunday.
   const weekdays = Array.from({ length: 7 }, (_, i) => new Date(1970, 0, 4 + i));
   const head = (d: Date, style: "short" | "narrow" | "long") => d.toLocaleDateString(locale, { weekday: style });
-  const art = guideArtFor("bedtime", uiLang);
   const busiest = field.busiest;
 
   const dayFieldView = (
     <div className="wk10-dayfield">
       {busiest && (
-        <div className="line wk10-dayfig">
-          {art && !phone && <LivingForm src={art.src} srcSet={art.srcSet} width={52} height={34} crop={{ w: 131.4, h: 73.9, x: -72, y: -20.9 }} />}
-          <h3 className="h3 wk10-dayhead">{copy.dayHead(partName[busiest], partSpan[busiest], field.totals[busiest])}</h3>
-        </div>
+        <h3 className="wk10-dayhead">{copy.dayHead(partName[busiest], partSpan[busiest], field.totals[busiest])}</h3>
       )}
       <div className={`wk-df${phone ? " m" : ""}`} aria-hidden="true" data-testid="weekly-day-field">
         <span />
@@ -191,9 +189,9 @@ export default function YourDay({
   );
 
   return (
-    <div className="wk10-day" role="region" aria-labelledby="wk-day-title">
-      <RouteHead id="wk-day-title" title={copy.dayTitle} sub={copy.daySubV} />
-      <section className="vt wk10-tile wk10-daycard">
+    <div className="wk10-day" role="region" aria-labelledby={titled ? "wk-day-title" : "weekly-title"}>
+      {titled && <RouteHead id="wk-day-title" title={copy.dayTitle} sub={copy.daySubV} />}
+      <section className="wk10-card wk10-daycard">
         {dayFieldView}
         {hourStrip}
         <p className="line1 wk10-guard" role="note">

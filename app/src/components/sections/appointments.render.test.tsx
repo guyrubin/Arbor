@@ -60,10 +60,11 @@ describe("W2-CAREPRO r2 · the visit lifecycle renders from a seeded record", ()
 });
 
 describe("W2-CAREPRO r2 · one rhythm, a one-line CTA, a quiet disclosure", () => {
-  it("PageHeader is flush (no mb-7 stacked on the column's gap-6)", () => {
+  it("the head is flush (no mb-7 stacked on the column's gap-6)", () => {
     const html = renderToStaticMarkup(<Appointments />);
-    const header = /<div class="([^"]*)"><div><h1/.exec(html)![1];
-    expect(header).not.toContain("mb-7");
+    // painted home, 28 Dec 2026: the page's h1 stands under Care's painting, in the shared head
+    expect(html).toMatch(/<h1 class="display-title care-h1"/);
+    expect(html).not.toContain("mb-7");
     expect(html).toContain("flex flex-col gap-6");
   });
 

@@ -12,7 +12,6 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 export const WEEK_COPY = {
   en: {
-    eyebrow: (span: string) => `Now › Week · ${span}`,
     title: { week: ["Your week,", "at a glance"], month: ["Your month,", "at a glance"] } satisfies Record<WeekRange, readonly [string, string]>,
     and: " and ",
     rangeAria: "Range",
@@ -128,7 +127,6 @@ export const WEEK_COPY = {
     stopFamilySub: "Across the family",
   },
   he: {
-    eyebrow: (span: string) => `עכשיו › שבוע · ${span}`,
     title: { week: ["השבוע שלכם,", "במבט אחד"], month: ["החודש שלכם,", "במבט אחד"] } satisfies Record<WeekRange, readonly [string, string]>,
     and: " ו־",
     rangeAria: "טווח",

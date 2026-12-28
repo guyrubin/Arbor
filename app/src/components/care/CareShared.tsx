@@ -41,19 +41,18 @@ const AVATAR_INKS = ["var(--arbor-clay)", "var(--arbor-pink-ink)", "var(--arbor-
 
 type Roster = { state: "loading" } | { state: "failed" } | { state: "ready"; grants: ShareGrant[] };
 
-const cardCls = "min-w-0 rounded-[var(--r-lg)] border p-4 sm:p-5 flex flex-col gap-3";
-const cardStyle: React.CSSProperties = { borderColor: "var(--arbor-rule)", background: "var(--arbor-paper-elevated)", boxShadow: "var(--shadow-sm)" };
-const rowCls = "flex items-center gap-3 rounded-xl px-3 py-2 min-w-0";
-const rowStyle: React.CSSProperties = { background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule)" };
+const cardCls = "care-card";
+const cardStyle: React.CSSProperties = {};
+const rowCls = "care-row";
+const rowStyle: React.CSSProperties = {};
 /** The card's foot door; mt-auto keeps both cards' doors on one line. */
-const linkCls = "mt-auto self-start inline-flex items-center gap-1 rounded-full min-h-[44px] t-sm font-bold";
+const linkCls = "ds-link self-start min-h-[44px]";
 
 function CardHead({ id, icon, tone, shape, title, sub }: { id: string; icon: string; tone: "sapphire" | "peach"; shape: "leaf" | "arch"; title: string; sub: string }) {
   return (
     <div className="flex items-center gap-3">
-      <BrandChip icon={icon} tone={tone} shape={shape} size={38} />
       <div className="min-w-0 flex-1">
-        <h2 id={id} className="t-base font-extrabold leading-snug" style={{ color: INK }}>{title}</h2>
+        <h2 id={id} className="care-t">{title}</h2>
         <p className="t-xs" style={{ color: MUTED }}>{sub}</p>
       </div>
     </div>
@@ -83,7 +82,7 @@ export function WhoSeesWhat({ state, rows }: { state: "loading" | "failed" | "re
       ) : rows.length === 0 ? (
         <p data-testid="care-aside-sharing-none" className="t-sm" style={{ color: INK }}>{t("elev.consult.sharing.none")}</p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="care-rows">
           {rows.slice(0, SHOWN_GRANTS).map((row, index) => (
             <li key={row.id} data-testid="care-aside-grant" className={rowCls} style={rowStyle}>
               <span aria-hidden="true" className="flex-none inline-flex items-center justify-center w-8 h-8 rounded-full t-xs font-bold" style={{ background: AVATAR_INKS[index % AVATAR_INKS.length], color: "var(--arbor-on-accent)" }}>
@@ -142,7 +141,7 @@ export function PastExports({ rows, onPrepareAgain, showRecordLink = true }: { r
       {rows.length === 0 ? (
         <p data-testid="care-past-none" className="t-sm" style={{ color: INK }}>{t("elev.consult.past.none")}</p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="care-rows">
           {rows.slice(0, SHOWN_EXPORTS).map((row) => (
             <li key={`${row.kind}:${row.kind === "audience" ? row.audience : "weekly"}`} className="min-w-0">
               <button

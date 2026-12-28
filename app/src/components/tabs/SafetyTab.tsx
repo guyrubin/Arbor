@@ -18,11 +18,15 @@ import {
   type HelplineRegion,
 } from "../../safety/escalation";
 import { loadAttribution } from "../../lib/attribution";
-import { SectionCard, cardCls, PastelKey } from "../ui/kit";
 // v10.1 (N-Safety-D/M): the lightest touch. The design system's root and its
 // display title; the page, its paths and its numbers stay production's own
 // (B-GA-04 is re-verifying the helplines; nothing here adds or changes one).
 import { useComposition } from "../../design/useComposition";
+
+/** One part of the folded directory: a title and its rows on the one white card. */
+const Part = ({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) => (
+  <section className="safety-part"><div className="safety-part-head"><h2>{title}</h2>{action}</div>{children}</section>
+);
 
 type Contact = { id: string; name: string; role: string; phone: string; notes: string };
 
@@ -75,6 +79,7 @@ export default function SafetyTab() {
   // B-CAREPRO-NEW-1n: the crisis card names the child; the family's own first
   // contact sits under the one tap (only when the parent saved one with a phone).
   const crisisFirstName = (childProfile.name || "").trim().split(" ")[0];
+  const callLine = t("elev.carehonesty.safety.callPrimary", { number: primaryHelpline.number }).split(primaryHelpline.number);
   const expandedGroups = helplineOrder.slice(0, HELPLINE_EXPANDED_GROUPS);
   const foldedGroups = helplineOrder.slice(HELPLINE_EXPANDED_GROUPS);
 
@@ -134,21 +139,20 @@ export default function SafetyTab() {
   /** One helpline group: heading + every directory entry as a tel: link. */
   const renderHelplineGroup = (region: HelplineRegion) => (
     <div key={region}>
-      <h3 className="text-xs font-extrabold uppercase tracking-wider mb-2" style={{ color: "var(--arbor-muted)" }}>
+      <h3>
         {t(`elev.safety.helplines.group.${region}`)}
       </h3>
-      <div className="space-y-2">
+      <div className="safety-rows">
         {HELPLINE_DIRECTORY.filter((h) => h.region === region).map((h) => (
           <a
             key={h.id}
             href={`tel:${h.tel}`}
             onClick={() => track("safety_helpline_tel_tap", { code: h.tel })}
-            className={`${cardCls} flex items-center gap-3 px-3.5 py-2 min-h-[44px] text-xs font-bold transition hover:shadow-[var(--shadow-xs)]`}
-            style={{ color: "var(--arbor-ink)" }}
+            className="safety-row min-h-[44px]"
           >
             <span className="flex-1 min-w-0">{t(`elev.safety.helpline.${h.id}`)}</span>
-            <span dir="ltr" className="text-sm font-extrabold whitespace-nowrap" style={{ color: "var(--arbor-pink-ink)" }}>{h.number}</span>
-            <Icon name="call" size={16} style={{ color: "var(--arbor-pink-ink)" }} />
+            <span dir="ltr" className="n">{h.number}</span>
+            <Icon name="call" size={20} />
           </a>
         ))}
       </div>
@@ -156,7 +160,7 @@ export default function SafetyTab() {
   );
 
   return (
-    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="max-w-[1180px]">
+    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="min-w-0">
       {/* DsRoot's own markup, spelled as a plain element so the white-label
           contrast audit can prove the add-contact submit's ancestry. */}
       <div className={composition === "desk" ? "ds ds-desk safety-page space-y-6" : "ds ds-phone safety-page space-y-6"} data-composition={composition}>
@@ -182,29 +186,34 @@ export default function SafetyTab() {
         data-primary-move="call-helpline"
         href={`tel:${primaryHelpline.tel}`}
         onClick={() => track("safety_helpline_tel_tap", { code: primaryHelpline.tel, primary: true })}
-        // W2-CAREPRO r1: a start-aligned two-line stack — "Call {n}" never
-        // wraps, and the line that says WHO answers wraps instead of being
-        // truncated (it was cut to "Emergency services (EU-wide; also f…" at
-        // 375). The fill is the page's one CTA gradient (pink-ink is a text
-        // ink, not a fill); no opacity hierarchy (CR-01).
-        className="w-full flex items-start gap-3 rounded-[18px] min-h-[56px] lg:min-h-[120px] px-5 py-3 lg:py-5 text-start transition hover:brightness-105"
-        style={{ background: "var(--gradient-cta)", color: "var(--arbor-on-accent)", boxShadow: "var(--shadow-md)" }}
+        // Painted home, 28 Dec 2026: the number itself is the biggest thing on the page; the
+        // sentence ("Call 112") is the same string, with its number set large.
+        data-line={dangerLine?.kind === "emergency" ? "talk" : "emergency"}
+        className="safety-call w-full min-h-[56px]"
       >
-        <Icon name="call" size={22} fill={1} className="mt-0.5 flex-shrink-0" />
-        <span className="min-w-0 flex flex-col">
-          <span className="t-lg lg:t-xl font-extrabold whitespace-nowrap">{t("elev.carehonesty.safety.callPrimary", { number: primaryHelpline.number })}</span>
-          <span className="t-sm font-bold">{t(`elev.safety.helpline.${primaryHelpline.id}`)}</span>
-        </span>
+        <span className="say whitespace-nowrap">{callLine[0]}<b dir="ltr">{primaryHelpline.number}</b>{callLine[1]}</span>
+        <span className="who">{t(`elev.safety.helpline.${primaryHelpline.id}`)}</span>
       </a>
+      {/* 28 Dec 2026: where the one tap dials an emotional line (HE: ער״ן), the ambulance number sits
+          directly under it, on the first screen: a huge number must never be mistaken for it. */}
+      {dangerLine?.kind === "emergency" && (
+        <a
+          data-testid="safety-danger-call"
+          href={`tel:${dangerLine.entry.tel}`}
+          onClick={() => track("safety_helpline_tel_tap", { code: dangerLine.entry.tel, primary: false })}
+          className="safety-danger min-h-[72px]"
+        >
+          <Icon name="call" size={24} /> <span>{t("elev.safety.crisis.dangerCall", { number: dangerLine.entry.number, name: t(`elev.safety.helpline.${dangerLine.entry.id}`) })}</span>
+        </a>
+      )}
       {contacts[0]?.phone && dialable(contacts[0].phone) && (
         <a
           data-testid="safety-first-contact"
           href={`tel:${dialable(contacts[0].phone)}`}
           onClick={() => track("safety_contact_tel_tap")}
-          className="flex items-center gap-2 rounded-[14px] px-4 min-h-[44px] t-sm font-bold"
-          style={{ color: "var(--arbor-ink)", background: "var(--arbor-paper-elevated)", border: "1px solid var(--arbor-rule)" }}
+          className="safety-first min-h-[44px]"
         >
-          <Icon name="person" size={16} /> {t("elev.safety.firstContact", { name: crisisFirstName || t("elev.safety.yourChild"), contact: contacts[0].name })}
+          {t("elev.safety.firstContact", { name: crisisFirstName || t("elev.safety.yourChild"), contact: contacts[0].name })}
           <bdi className="ms-auto" dir="ltr">{contacts[0].phone}</bdi>
         </a>
       )}
@@ -212,15 +221,13 @@ export default function SafetyTab() {
       </div>
 
       {/* Pinned crisis-language card */}
-      <div data-module="safety-crisis-language" className="rounded-[18px] p-6 space-y-2" style={{ background: "var(--arbor-pink-wash)" }}>
-        <span className={`text-xs font-extrabold flex items-center gap-1.5 ${uiLang === "he" ? "" : "uppercase tracking-wider"}`} style={{ color: "var(--arbor-pink-ink)" }}>
-          <Icon name="warning" size={16} /> <span>{crisisFirstName ? t("elev.safety.crisis.kickerNamed", { name: `⁨${crisisFirstName}⁩` }) : t("elev.safety.crisis.kicker")}</span>
-        </span>
+      <div data-module="safety-crisis-language" className="safety-say">
+        <h2>{crisisFirstName ? t("elev.safety.crisis.kickerNamed", { name: `⁨${crisisFirstName}⁩` }) : t("elev.safety.crisis.kicker")}</h2>
         {/* Words to use in a difficult moment: the same readable upright
             body face in both languages. This is not an editorial quotation. */}
         <p
           data-testid="safety-crisis-script"
-          className="t-base leading-relaxed max-w-[60ch]"
+          className="t-base max-w-[60ch]"
           style={{ color: "var(--arbor-ink)", fontFamily: "var(--font-sans)", fontStyle: "normal" }}
         >
           {t("elev.safety.crisis.script")}
@@ -229,26 +236,15 @@ export default function SafetyTab() {
             market's emergency number when the one tap dials an emotional line
             (HE: ער״ן), or naming the emotional line when the one tap already
             is the emergency number (EN: 112). No second stamp, no new module. */}
-        {dangerLine?.kind === "emergency" ? (
-          <a
-            data-testid="safety-danger-call"
-            href={`tel:${dangerLine.entry.tel}`}
-            onClick={() => track("safety_helpline_tel_tap", { code: dangerLine.entry.tel, primary: false })}
-            className="inline-flex items-center gap-2 min-h-[44px] t-sm font-bold underline underline-offset-2"
-            style={{ color: "var(--arbor-ink)" }}
-          >
-            <Icon name="call" size={16} /> {t("elev.safety.crisis.dangerCall", { number: dangerLine.entry.number, name: t(`elev.safety.helpline.${dangerLine.entry.id}`) })}
-          </a>
-        ) : (
+        {dangerLine?.kind !== "emergency" && (
           <>
-            <p className="t-xs" style={{ color: "var(--arbor-muted)" }}>{t("elev.safety.crisis.danger")}</p>
+            <p>{t("elev.safety.crisis.danger")}</p>
             {dangerLine?.kind === "find" && (
               <button
                 type="button"
                 data-testid="safety-find-line"
                 onClick={openHelplines}
-                className="inline-flex items-center gap-2 min-h-[44px] t-sm font-bold underline underline-offset-2 text-start"
-                style={{ color: "var(--arbor-ink)" }}
+                className="safety-line min-h-[44px]"
               >
                 <Icon name="public" size={16} /> {t("elev.safety.crisis.findLine")}
               </button>
@@ -258,8 +254,7 @@ export default function SafetyTab() {
                 data-testid="safety-danger-call"
                 href={`tel:${dangerLine.entry.tel}`}
                 onClick={() => track("safety_helpline_tel_tap", { code: dangerLine.entry.tel, primary: false })}
-                className="inline-flex items-center gap-2 min-h-[44px] t-sm font-bold underline underline-offset-2"
-                style={{ color: "var(--arbor-ink)" }}
+                className="safety-line min-h-[44px]"
               >
                 <Icon name="call" size={16} /> {t("elev.safety.crisis.talkLine", { number: dangerLine.entry.number, name: t(`elev.safety.helpline.${dangerLine.entry.id}`) })}
               </a>
@@ -267,7 +262,7 @@ export default function SafetyTab() {
           </>
         )}
         {/* B-CAREPRO-NEW-1m: the B-07 review date, visible — trust the parent can see. */}
-        <p data-testid="safety-numbers-checked" className="t-xs" style={{ color: "var(--arbor-muted)" }}>
+        <p data-testid="safety-numbers-checked" className="checked">
           {t("elev.safety.numbersChecked", { date: fmtDayV10(`${HELPLINES_REVIEWED_ON}T12:00:00`, uiLang === "he" ? "he" : "en") })}
         </p>
       </div>
@@ -281,32 +276,29 @@ export default function SafetyTab() {
           while the fold belongs to the primary move. Demoted modules keep their
           own `data-module` stamp and add `data-module-demoted`, which is what
           makes the budget rule countable: top-level = stamps minus demoted. */}
-      <details ref={moreRef} id="safety-more" data-module-disclosure="safety-more" className={`${cardCls} p-0 overflow-hidden`}>
-        <summary className="cursor-pointer list-none px-6 py-4 min-h-[44px] flex items-center gap-3">
-          <span className="grid place-items-center w-9 h-9 rounded-[18px] flex-shrink-0" style={{ background: "var(--arbor-pink-wash)", color: "var(--arbor-pink-ink)" }}>
-            <Icon name="call" size={18} />
-          </span>
+      <details ref={moreRef} id="safety-more" data-module-disclosure="safety-more" className="safety-more">
+        <summary className="min-h-[44px]">
           <span className="min-w-0">
-            <span className="block text-[15px] font-extrabold" style={{ color: "var(--arbor-ink)" }}>{t("elev.safety.more.title")}</span>
-            <span className="block text-[12px]" style={{ color: "var(--arbor-muted)" }}>{t("elev.safety.more.sub")}</span>
+            <b className="block">{t("elev.safety.more.title")}</b>
+            <span className="block">{t("elev.safety.more.sub")}</span>
           </span>
-          <Icon name="expand_more" size={20} className="ms-auto" style={{ color: "var(--arbor-muted)" }} />
+          <Icon name="expand_more" size={24} className="ms-auto" />
         </summary>
-        <div className="px-4 pb-4 space-y-4">
+        <div className="safety-more-in">
       {/* Crisis helplines — real numbers, one tap to call. LC-14: market group
           first, EU second; the remaining regions fold under "Other countries". */}
       <div data-module="safety-helplines" data-module-demoted style={{ display: "contents" }}>
-      <SectionCard title={t("elev.safety.helplines.title")} icon={<Icon name="call" size={20} />} tone="pink">
-        <p className="text-xs mb-4" style={{ color: "var(--arbor-muted)" }}>{t("elev.safety.helplines.sub")}</p>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-5">
+      <Part title={t("elev.safety.helplines.title")}>
+        <p>{t("elev.safety.helplines.sub")}</p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
           {expandedGroups.map((region) => renderHelplineGroup(region))}
         </div>
         {foldedGroups.length > 0 && (
           <details className="mt-4">
-            <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 min-h-[44px] text-xs font-extrabold" style={{ color: "var(--arbor-muted)" }}>
+            <summary className="safety-line min-h-[44px]">
               <Icon name="expand_more" size={16} /> {t("elev.carehonesty.safety.otherCountries")}
             </summary>
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-4 gap-y-5 mt-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-6 mt-3">
               {foldedGroups.map((region) => renderHelplineGroup(region))}
             </div>
           </details>
@@ -315,20 +307,19 @@ export default function SafetyTab() {
           href={FIND_A_HELPLINE_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 min-h-[44px] mt-2 text-xs font-bold"
-          style={{ color: "var(--arbor-sky-ink)" }}
+          className="safety-line min-h-[44px]"
         >
           <Icon name="public" size={15} /> {t("elev.safety.helplines.findLocal")}
         </a>
-      </SectionCard>
+      </Part>
       </div>
 
       {/* Warning-sign checklist + review cadence */}
       <div data-module="safety-checklist" data-module-demoted className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <SectionCard title={t("elev.safety.checklist.title")} icon={<Icon name="warning" size={20} />} tone="coral">
-          <div className="space-y-2">
+        <Part title={t("elev.safety.checklist.title")}>
+          <div className="safety-rows">
             {WARNING_SIGN_KEYS.map((n, i) => (
-              <label key={n} data-touch-shell="checklist-row" className={`${cardCls} flex items-start gap-3 p-2.5 min-h-11 transition cursor-pointer text-xs`}>
+              <label key={n} data-touch-shell="checklist-row" className="safety-row flex items-start min-h-11 cursor-pointer">
                 {/* B-CAREPRO-03 (law 1): a ticked sign goes bold in ink — never a
                     colour change on a row about the child. */}
                 <input type="checkbox" checked={!!checked[i]} onChange={() => toggleSign(i)} className="mt-0.5 w-5 h-5 flex-shrink-0" style={{ accentColor: "var(--arbor-ink)" }} />
@@ -344,12 +335,11 @@ export default function SafetyTab() {
               data-testid="safety-sign-call-row"
               href={`tel:${primaryHelpline.tel}`}
               onClick={() => track("safety_helpline_tel_tap", { code: primaryHelpline.tel, from: "warning_sign" })}
-              className={`${cardCls} flex items-center gap-3 px-3.5 py-2 mt-3 min-h-[44px] text-xs font-bold transition hover:shadow-[var(--shadow-xs)]`}
-              style={{ color: "var(--arbor-ink)" }}
+              className="safety-row min-h-[44px]"
             >
-              <Icon name="call" size={16} fill={1} style={{ color: "var(--arbor-pink-ink)" }} />
+              <Icon name="call" size={20} />
               <span className="flex-1 min-w-0">{t("elev.safety.signs.callRow")}</span>
-              <span dir="ltr" className="text-sm font-extrabold whitespace-nowrap" style={{ color: "var(--arbor-pink-ink)" }}>{primaryHelpline.number}</span>
+              <span dir="ltr" className="n">{primaryHelpline.number}</span>
             </a>
           )}
           {anySignTicked && (
@@ -357,36 +347,35 @@ export default function SafetyTab() {
               type="button"
               data-testid="safety-sign-prepare"
               onClick={prepareConversation}
-              className={`${cardCls} w-full flex items-center gap-3 px-3.5 py-2 mt-2 min-h-[44px] text-xs font-bold text-start transition hover:shadow-[var(--shadow-xs)]`}
-              style={{ color: "var(--arbor-green-ink)" }}
+              className="safety-row min-h-[44px]"
             >
               <Icon name="forum" size={16} />
               <span className="flex-1 min-w-0">{t("elev.safety.signs.prepare")}</span>
               <Icon name="arrow_forward" size={14} className="rtl:-scale-x-100" />
             </button>
           )}
-          <p className="text-xs mt-3" style={{ color: "var(--arbor-muted)" }}>{t("elev.safety.checklist.note")}</p>
-        </SectionCard>
+          <p>{t("elev.safety.checklist.note")}</p>
+        </Part>
 
-        <SectionCard title={t("elev.safety.review.title")} icon={<Icon name="event_available" size={20} />} tone="sky"
+        <Part title={t("elev.safety.review.title")}
           action={
-            <button onClick={markReviewed} className="inline-flex items-center font-extrabold text-xs px-3 min-h-11 rounded-[10px] transition" style={{ background: "var(--arbor-green-soft)", color: "var(--arbor-green-ink)" }}>{t("elev.safety.review.mark")}</button>
+            <button onClick={markReviewed} className="btn sm min-h-11">{t("elev.safety.review.mark")}</button>
           }
         >
-          <p className="text-sm" style={{ color: "var(--arbor-ink)" }}>
+          <p>
             {t("elev.safety.review.last")} <strong>{lastReviewed ? fmtDayV10(lastReviewed, uiLang === "he" ? "he" : "en") : t("elev.safety.review.notYet")}</strong>
           </p>
           {reviewStale && (
-            <div className="text-xs rounded-[14px] px-3 py-2 mt-3" style={{ background: "var(--arbor-yellow-soft)", color: "var(--arbor-yellow-ink)" }}>
+            <div className="safety-stale">
               {t("elev.safety.review.stale")}
             </div>
           )}
-        </SectionCard>
+        </Part>
       </div>
 
       {/* Saved contacts (per-child, Firestore) */}
       <div data-module="safety-contacts" data-module-demoted style={{ display: "contents" }}>
-      <SectionCard title={t("elev.safety.contacts.title")} icon={<Icon name="call" size={20} />} tone="mint">
+      <Part title={t("elev.safety.contacts.title")}>
         {!contactsCol.loaded ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
             <Skeleton className="h-16" />
@@ -395,40 +384,39 @@ export default function SafetyTab() {
         ) : contacts.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
             {contacts.map((c) => (
-              <div key={c.id} className={`${cardCls} p-3 flex items-start justify-between gap-2`}>
-                <div className="text-xs">
+              <div key={c.id} className="safety-row">
+                <div className="flex-1 min-w-0">
                   <strong className="block" style={{ color: "var(--arbor-ink)" }}>{c.name}</strong>
                   <span style={{ color: "var(--arbor-muted)" }}>{c.role}</span>
                   {c.phone && (
                     <a
                       href={`tel:${dialable(c.phone)}`}
                       onClick={() => track("safety_contact_tel_tap")}
-                      className="flex items-center gap-1.5 min-h-[44px] font-extrabold"
-                      style={{ color: "var(--arbor-green-ink)" }}
+                      className="safety-line min-h-[44px]"
                     >
                       <Icon name="call" size={14} /> <span dir="ltr">{c.phone}</span>
                     </a>
                   )}
-                  {c.notes && <p className="text-xs mt-1" style={{ color: "var(--arbor-muted)" }}>{c.notes}</p>}
+                  {c.notes && <p>{c.notes}</p>}
                 </div>
                 <button onClick={() => void contactsCol.remove(c.id)} className="touch-target flex-shrink-0 transition" style={{ color: "var(--arbor-muted)" }} aria-label={t("aria.removeContact")}>
-                  <Icon name="delete" size={14} />
+                  <Icon name="delete" size={20} />
                 </button>
               </div>
             ))}
           </div>
         )}
 
-        <form onSubmit={addContact} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+        <form onSubmit={addContact} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t("elev.safety.contacts.name")} className={inputCls} style={inputStyle} />
           <input value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} placeholder={t("elev.safety.contacts.role")} className={inputCls} style={inputStyle} />
           <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder={t("elev.safety.contacts.phone")} className={inputCls} style={inputStyle} />
           <div className="flex gap-2">
             <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder={t("elev.safety.contacts.notes")} className={`flex-1 ${inputCls}`} style={inputStyle} />
-            <button type="submit" aria-label={t("aria.addContact")} className="touch-target text-white font-extrabold px-3 rounded-[10px]" style={{ background: "var(--arbor-clay)" }}><Icon name="add" size={16} /></button>
+            <button type="submit" aria-label={t("aria.addContact")} className="touch-target font-extrabold px-4 rounded-full" style={{ background: "var(--arbor-clay)", color: "var(--arbor-on-accent)" }}><Icon name="add" size={20} /></button>
           </div>
         </form>
-      </SectionCard>
+      </Part>
       </div>
 
       {/* B-CAREPRO-14: the memory ledger has one home (Child Memory, Profile
@@ -438,25 +426,18 @@ export default function SafetyTab() {
         type="button"
         data-testid="safety-memory-link"
         onClick={() => setActiveTab("memory")}
-        className={`${cardCls} w-full flex items-center gap-3 px-4 py-2 min-h-[44px] text-sm font-bold text-start transition hover:shadow-[var(--shadow-xs)]`}
-        style={{ color: "var(--arbor-ink)" }}
+        className="safety-row min-h-[44px]"
       >
-        <Icon name="neurology" size={18} style={{ color: "var(--arbor-muted)" }} />
         <span className="flex-1 min-w-0">{t("elev.safety.memory.link")}</span>
         <Icon name="arrow_forward" size={16} className="rtl:-scale-x-100" style={{ color: "var(--arbor-muted)" }} />
       </button>
 
       {/* Static safeguards */}
-      <div data-module="safety-safeguards" data-module-demoted className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-        {[
-          { icon: <Icon name="stethoscope" size={20} />, tone: "yellow" as PastelKey, key: "medical" },
-          { icon: <Icon name="lock" size={20} />, tone: "sky" as PastelKey, key: "gdpr" },
-          { icon: <Icon name="group" size={20} />, tone: "mint" as PastelKey, key: "handoff" },
-        ].map((s) => (
-          <div key={s.key} className={`${cardCls} p-5 space-y-3`}>
-            <div className="w-10 h-10 rounded-[14px] flex items-center justify-center" style={{ background: "var(--tint-2)", color: "var(--sapphire-deep)" }}>{s.icon}</div>
-            <h3 className="font-extrabold text-sm" style={{ color: "var(--arbor-ink)" }}>{t(`elev.safety.guard.${s.key}.title`)}</h3>
-            <p className="leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{t(`elev.safety.guard.${s.key}.body`)}</p>
+      <div data-module="safety-safeguards" data-module-demoted className="safety-guards">
+        {["medical", "gdpr", "handoff"].map((key) => (
+          <div key={key}>
+            <h3>{t(`elev.safety.guard.${key}.title`)}</h3>
+            <p>{t(`elev.safety.guard.${key}.body`)}</p>
           </div>
         ))}
       </div>

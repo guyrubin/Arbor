@@ -27,8 +27,8 @@ export default function WeekSevenDays({ coming, now, lang, c, titleOf, pending }
 }) {
   const locale = lang === "he" ? "he-IL" : "en-GB";
   return (
-    <section className="wk14-seven place-scene-lap" aria-labelledby="week-seven-title" data-testid="week-seven">
-      <h2 id="week-seven-title" className="kicker wk14-hd wk14-hd-plain"><i aria-hidden="true" />{c.sevenTitle}</h2>
+    <section className="wk14-seven" aria-labelledby="week-seven-title" data-testid="week-seven">
+      <h2 id="week-seven-title" className="sr-only">{c.sevenTitle}</h2>
       <ol className="wk14-days">
         {sevenDays(coming, now).map((day, i) => {
           const date = new Date(day.ms);

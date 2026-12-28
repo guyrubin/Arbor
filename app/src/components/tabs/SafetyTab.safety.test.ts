@@ -168,7 +168,7 @@ describe("B-CAREPRO-03 — ticked sign renders a tel: link", () => {
   const src = tabSource.replace(/\r\n/g, "\n");
 
   it("ticked sign renders a tel: link to the page's primary helpline, inside the checklist card", () => {
-    const card = /<SectionCard title=\{t\("elev\.safety\.checklist\.title"\)\}[\s\S]*?<\/SectionCard>/.exec(src);
+    const card = /<Part title=\{t\("elev\.safety\.checklist\.title"\)\}[\s\S]*?<\/Part>/.exec(src);
     expect(card, "checklist card extracted").toBeTruthy();
     const row = /\{anySignTicked && \([\s\S]*?<\/a>\s*\)\}/.exec(card![0]);
     expect(row, "the call row is conditional on a ticked sign and lives inside the checklist card").toBeTruthy();
@@ -203,7 +203,7 @@ describe("B-CAREPRO-03 — a ticked sign can prepare a conversation in Consult",
   const src = tabSource.replace(/\r\n/g, "\n");
 
   it("the button is conditional on a ticked sign and lives inside the checklist card", () => {
-    const card = /<SectionCard title=\{t\("elev\.safety\.checklist\.title"\)\}[\s\S]*?<\/SectionCard>/.exec(src);
+    const card = /<Part title=\{t\("elev\.safety\.checklist\.title"\)\}[\s\S]*?<\/Part>/.exec(src);
     expect(card).toBeTruthy();
     const btn = /\{anySignTicked && \(\s*<button[\s\S]*?<\/button>\s*\)\}/.exec(card![0]);
     expect(btn, "prepare button extracted").toBeTruthy();
@@ -295,8 +295,10 @@ describe("W2-CAREPRO r1 — both answers above the fold; the CTA says who answer
     expect("entry" in enLine).toBe(false);
   });
 
-  it("the danger call is a 44 px tel: link in the crisis card, no second stamp", () => {
-    const card = tabSource.slice(tabSource.indexOf('data-module="safety-crisis-language"'), tabSource.indexOf('data-module-disclosure="safety-more"'));
+  it("the danger call is a 44 px tel: link beside the one tap or in the crisis card, no second stamp", () => {
+    // 28 Dec 2026: the emergency variant moved up, right under the one tap; the talk variant stays in the card.
+    const card = tabSource.slice(tabSource.indexOf('data-module="safety-one-tap"'), tabSource.indexOf('data-module-disclosure="safety-more"'));
+    expect(card).toMatch(/className="safety-danger min-h-\[72px\]"/);
     expect((card.match(/data-testid="safety-danger-call"/g) ?? []).length).toBe(2);
     expect(card).toContain("href={`tel:${dangerLine.entry.tel}`}");
     expect(card).toContain("min-h-[44px]");
@@ -307,11 +309,15 @@ describe("W2-CAREPRO r1 — both answers above the fold; the CTA says who answer
     }
   });
 
-  it("the primary CTA never truncates who answers, uses no opacity hierarchy and is the CTA gradient", () => {
+  it("the primary CTA never truncates who answers, uses no opacity hierarchy and sets the number largest", () => {
     const cta = tabSource.slice(tabSource.indexOf('data-primary-move="call-helpline"'), tabSource.indexOf("</a>", tabSource.indexOf('data-primary-move="call-helpline"')));
     expect(cta).not.toMatch(/\btruncate\b/);
     expect(cta).not.toMatch(/opacity-\d/);
-    expect(cta).toContain("var(--gradient-cta)");
+    // painted home, 28 Dec 2026: a flat navy block, its number the biggest thing on the page (was the CTA gradient)
+    expect(cta).toContain('className="safety-call');
+    expect(cta).toContain('<b dir="ltr">{primaryHelpline.number}</b>');
+    const css = readFileSync(path.join(here, "safety.css"), "utf8");
+    expect(css).toMatch(/\.safety-call \.say b \{[^}]*clamp\(6\.5rem/);
     expect(cta).not.toContain('background: "var(--arbor-pink-ink)"');
     expect(cta).toContain("whitespace-nowrap");
     // NEGATIVE CONTROL: the pre-change sub-label is caught
@@ -399,9 +405,10 @@ describe("W2-CAREPRO c2 r1 — copy versus persistence; flat crisis wash", () =>
     expect(writes).toEqual(["reviewedKey"]);
   });
 
-  it("the crisis card and its chip are a flat wash — the CTA is the page's one gradient", () => {
+  it("the crisis card is plain, and nothing on the page is a gradient", () => {
     expect(tabSource).not.toContain("var(--arbor-pink-soft)");
-    expect((tabSource.match(/var\(--arbor-pink-wash\)/g) ?? []).length).toBe(2);
+    // painted home, 28 Dec 2026: a plain white card (was a pink wash), and no gradient anywhere on the page
+    expect(tabSource).not.toMatch(/arbor-pink-wash|gradient/);
     const css = readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "index.css"), "utf8");
     const wash = /--arbor-pink-wash:\s*([^;]+);/.exec(css);
     expect(wash?.[1].trim()).toMatch(/^#[0-9a-f]{6}$/i);

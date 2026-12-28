@@ -5,6 +5,7 @@ import { BASE, FONT_LIMITATION, assertLoopbackOnly } from './config.mjs';
 import { SMALL_FIXTURE, initializeSyntheticOnline, missingSmallEvidence } from './small-state.mjs';
 import { fontMode } from './font-cache.mjs';
 import { SOURCE_FONT_NOTE, captureFontContextOptions, installOfflineFonts, captureScreenshot } from './font-runtime.mjs';
+import { launcher as askLauncher, openLine } from '../lib/ask-line.mjs';
 
 assertLoopbackOnly(networkInterfaces());
 if (process.platform !== 'linux' || !existsSync('/.dockerenv')) throw new Error('OFFLINE_CONTAINER_REQUIRED');
@@ -109,10 +110,10 @@ try {
       save();
       return cell.reached;
     };
-    await screen('overview', 'now', async () => { await load('overview'); await page.locator('[data-testid=arbor-line]').waitFor({ state: 'visible' }); });
+    await screen('overview', 'now', async () => { await load('overview'); await askLauncher(page).waitFor({ state: 'visible' }); });
     const opened = await screen('shell', 'launcher-open', async (cell) => {
       const startedAt = Date.now();
-      await page.locator('[data-testid=line-input]').press('Enter');
+      await (await openLine(page)).press('Enter');
       const composer = page.locator('.companion-conversation [data-testid=companion-composer] textarea');
       try { await composer.waitFor({ state: 'visible', timeout: 8_000 }); }
       catch (error) {

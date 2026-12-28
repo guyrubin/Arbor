@@ -161,6 +161,8 @@ html .arbor-app[data-ground="care"], html .arbor-app[data-ground="care"] .arbor-
 
 /* ── the shell stands in the wall's colour; the page is the sheet ── */
 html .arbor-app[data-ground] { background: var(--wall) !important; }
+/* the layer that holds pop-up messages borrows the tokens, not the page */
+html .arbor-app[data-toast-layer] { background: transparent !important; }
 html .arbor-app[data-ground] main.arbor-parent { background: var(--arbor-paper) !important; }
 /* a notice above the painting stands on the wall */
 html .arbor-app[data-ground] main.arbor-parent:has(.place-scene) { background: linear-gradient(var(--wall) 160px, var(--arbor-paper) 160px) local !important; }
@@ -189,6 +191,8 @@ html .arbor-app .on-night {
   --sapphire: var(--arbor-clay); --sapphire-deep: var(--arbor-clay); --rule: var(--arbor-rule); --rule-strong: var(--arbor-outline);
   color: var(--arbor-ink);
 }
+
+html .arbor-app .on-night .btn.primary:not(.arbor-play *) { color: var(--arbor-on-accent); }
 
 /* ── buttons are pills ── */
 html .arbor-app .ds .btn:not(.arbor-play *) { border-radius: 999px; min-height: 52px; font-weight: 700 !important; }

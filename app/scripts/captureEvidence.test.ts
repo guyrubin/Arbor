@@ -74,7 +74,7 @@ describe('bounded mobile evidence source contracts, without browser or sockets',
     expect(probe).toContain("for (const lang of ['en', 'he'])");
     expect(probe).toContain('width: 375, height: 812');
     // H07 / H03 re-pin: the launcher is the Arbor Line's field; the Menu sheet is the scope chip's menu.
-    for (const selector of ['line-input', 'companion-composer', 'coach-send', 'coach-answer-cards', 'together-invitation', 'account-menu-trigger']) expect(probe).toContain(selector);
+    for (const selector of ['openLine', 'companion-composer', 'coach-send', 'coach-answer-cards', 'together-invitation', 'account-menu-trigger']) expect(probe).toContain(selector);
     for (const state of ['now', 'launcher-open', 'structured-answer', 'understanding', 'next', 'together-first-ready', 'together-after-3s', 'timeline', 'mobile-scope-menu']) expect(probe).toContain(state);
     expect(probe).toContain("await load('journal')");
     expect(probe).toContain("screen('journal', 'journal'");

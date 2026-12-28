@@ -1,20 +1,44 @@
-/* Safety & urgent help (v10.1, N-Safety-D/M): the lightest touch. The title in
-   the display face at the board's size; production's cards, paths and numbers
-   are unchanged. */
-.ds .safety-head { display: flex; flex-direction: column; gap: 4px; }
-.ds .safety-head .hero { font-size: var(--fs-h2); line-height: 1.1; margin: 0; }
-.ds-phone .safety-head .hero { font-size: var(--fs-h3); }
-.ds .safety-sub { margin: 0; font-size: var(--fs-lede); color: var(--ink-soft); }
-.ds [data-testid="safety-crisis-script"] { font-size: var(--fs-lede); }
-/* V77: one kind palette. The section badges (shared IconBadge, inline pastel)
-   take the sapphire tile every Safety board uses; radius on the 10/14/18 scale. */
-.ds.safety-page .inline-flex.rounded-2xl.flex-shrink-0 { background: var(--tint-2) !important; color: var(--sapphire-deep) !important; border-radius: 14px; }
-/* V77 N-Safety: the one-tap call is the sapphire card with a round phone
-   glyph and "Call 112" in the display face. */
-.ds.safety-page [data-module="safety-one-tap"] { background: var(--sapphire) !important; align-items: center; gap: 16px; border-radius: 22px !important; }
-.ds.safety-page [data-module="safety-one-tap"] > .msr { width: 52px; height: 52px; margin: 0 !important; border-radius: 999px; background: #ffffff29; display: inline-grid; place-items: center; }
-.ds.safety-page [data-module="safety-one-tap"] .t-lg { font-family: var(--font-display) !important; font-weight: 600 !important; font-size: var(--fs-h2); line-height: 1.05; }
-.ds-phone.safety-page [data-module="safety-one-tap"] .t-lg { font-size: var(--fs-h2); }
-.ds-phone.safety-page [data-module="safety-one-tap"] { padding-block: 22px !important; }
-.ds.safety-page [data-module="safety-one-tap"] .t-sm { font-weight: 500 !important; font-size: var(--fs-sm); }
-.ds.safety-page [data-module="safety-crisis-language"] { border-radius: 22px !important; }
+/* Safety & urgent help (painted home, 28 Dec 2026): calm and plain, no painting. The number to call
+   is the biggest thing on the page; the words to say stand beside it; everything else is one
+   disclosure with plain rows. */
+.ds.safety-page { font-size: var(--fs-body); line-height: 1.5; color: var(--ink); }
+.ds.safety-page .safety-head { display: flex; flex-direction: column; gap: 6px; }
+.ds.safety-page .safety-head .hero { margin: 0; font: 700 var(--fs-h2)/1.08 var(--font-display) !important; }
+.ds.safety-page .safety-sub { margin: 0; font-size: var(--fs-lede); color: var(--ink-soft); }
+.ds.safety-page p { margin: 0; color: var(--ink-soft); }
+.ds.safety-page .safety-call { display: flex; flex-direction: column; gap: 10px; min-height: 200px; justify-content: space-between; padding: 24px; border-radius: var(--r-xl); background: var(--paint-navy); color: var(--paint-white); text-align: start; text-decoration: none; }
+.ds.safety-page .safety-call .say { font: 700 var(--fs-h3)/1 var(--font-display) !important; white-space: nowrap; }
+.ds.safety-page .safety-call .say b { display: block; margin-block-start: 6px; font: 700 clamp(6.5rem, 34vw, 9rem)/.86 var(--font-display) !important; letter-spacing: -.04em; color: var(--paint-butter); text-align: start; }
+[dir="rtl"] .ds.safety-page .safety-call .say b, html[lang="he"] .ds.safety-page .safety-call .say b { text-align: end; }
+.ds.safety-page .safety-call .who { font-size: var(--fs-lede); line-height: 1.35; }
+/* a talk line leads: its number steps down and the ambulance call stands right under it */
+.ds.safety-page .safety-call[data-line="talk"] { min-height: 0; }
+.ds.safety-page .safety-call[data-line="talk"] .say b { font-size: clamp(4rem, 21vw, 6rem) !important; }
+.ds.safety-page .safety-danger { display: flex; align-items: center; gap: 14px; padding: 16px 24px; border-radius: var(--r-xl); background: var(--paint-butter); color: var(--paint-navy); font: 700 var(--fs-lede)/1.3 var(--font-display); text-decoration: none; }
+.ds.safety-page .safety-danger:focus-visible { outline: 3px solid var(--paint-navy); outline-offset: 3px; }
+.ds.safety-page .safety-first { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-height: 60px; padding: 14px 24px; border-radius: var(--r-lg); background: var(--card); font-weight: 600; color: var(--ink); text-decoration: none; }
+.ds.safety-page .safety-say { display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: var(--r-xl); background: var(--card); }
+.ds.safety-page :is(.safety-say, .safety-part) h2 { margin: 0; font: 700 var(--fs-h3)/1.2 var(--font-display) !important; letter-spacing: 0; text-transform: none; color: var(--ink); text-wrap: balance; }
+.ds.safety-page .safety-say [data-testid="safety-crisis-script"] { font-size: 20px; line-height: 1.55; color: var(--ink); }
+.ds.safety-page .safety-say .checked { font-size: var(--fs-sm); }
+.ds.safety-page .safety-line { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--sapphire-deep); text-align: start; text-decoration: none; cursor: pointer; list-style: none; }
+@media (min-width: 1024px) {
+  .ds.safety-page .safety-call { min-height: 360px; padding: 36px; }
+  .ds.safety-page .safety-call .say b { font-size: clamp(8rem, 12.4vw, 11.5rem) !important; }
+  .ds.safety-page .safety-say { padding: 36px; min-height: 360px; }
+}
+/* the folded rest */
+.ds.safety-page .safety-more { border-radius: var(--r-xl); background: var(--card); }
+.ds.safety-page .safety-more > summary { display: flex; align-items: center; gap: 12px; padding: 20px 24px; color: var(--ink-soft); list-style: none; cursor: pointer; }
+.ds.safety-page summary::-webkit-details-marker { display: none; }
+.ds.safety-page .safety-more > summary b { font-size: var(--fs-lede); font-weight: 700 !important; color: var(--ink); }
+.ds.safety-page .safety-more-in { display: flex; flex-direction: column; gap: 32px; padding: 8px 24px 28px; }
+.ds.safety-page .safety-part { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ds.safety-page .safety-part-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.ds.safety-page .safety-more-in h3 { margin: 0; font: 700 var(--fs-lede)/1.3 var(--font-sans) !important; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.ds.safety-page .safety-row { display: flex; align-items: center; gap: 14px; inline-size: 100%; min-height: 56px; padding: 12px 0; border: 0; background: none; font: inherit; color: var(--ink); text-align: start; text-decoration: none; }
+.ds.safety-page .safety-rows > * + * { border-block-start: 1px solid var(--rule); }
+.ds.safety-page .safety-row .n { font: 700 22px/1 var(--font-display) !important; white-space: nowrap; color: var(--ink); }
+.ds.safety-page .safety-stale { padding: 14px 18px; border-radius: var(--r-sm); background: var(--paint-cream); color: var(--ink); }
+.ds.safety-page .safety-guards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 24px; }
+.ds.safety-page form input { font-size: 16px; min-width: 0; }

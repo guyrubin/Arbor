@@ -185,26 +185,26 @@
    Colour sits on the header and its icon only; text stays ink. Logical
    properties throughout, so Hebrew mirrors. Nothing here animates unless the
    parent allows motion. */
-/* ANSWER-10: the card lifts off the page, board e2 on a phone, e3 from 600 px. */
-.coach-report.answer { --answer-e2: 0 0 0 1px color-mix(in srgb, var(--arbor-ink) 6%, transparent), 0 12px 32px -18px color-mix(in srgb, var(--arbor-ink) 28%, transparent); padding: 18px; border-radius: 24px; background: var(--arbor-paper-elevated); box-shadow: var(--answer-e2); }
-.answer > * + * { margin-block-start: 16px; }
+/* Painted home (28 Dec 2026): one plain sheet, large words, no rail, no card in the card. */
+.coach-report.answer { padding: 24px 20px; border-radius: var(--r-sheet, 32px); background: var(--arbor-paper-elevated); }
+.answer > * + * { margin-block-start: 24px; }
 @container (min-width: 600px) {
-  .coach-report.answer { padding: 26px 32px; border-radius: 28px; box-shadow: var(--arbor-shadow-primary); }
-  .answer > * + * { margin-block-start: 22px; }
+  .coach-report.answer { padding: 40px 44px; }
+  .answer > * + * { margin-block-start: 32px; }
 }
 /* The wide grid of the v10.3 layer does not apply to the reading path. */
 @container (min-width: 860px) {
   .coach-report.answer { display: block; }
-  .coach-report.answer > * + * { margin-block-start: 22px !important; }
+  .coach-report.answer > * + * { margin-block-start: 32px !important; }
 }
 
-/* 1 · the safety line: calm ink on a quiet well, a dashed hairline, never
+/* 1 · the safety line: calm ink on a quiet well, never
    red, never pink, never "SOS". */
-.answer-safety { padding: 10px 12px; border: 1.5px dashed var(--arbor-outline); border-radius: 14px; background: var(--arbor-paper-deep); color: var(--arbor-ink); }
+.answer-safety { padding: 16px 18px; border-radius: var(--r-tile, 24px); background: var(--arbor-paper-deep); color: var(--arbor-ink); }
 .answer-safety__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .answer-safety__icon { color: var(--arbor-ink-soft); flex: none; }
-.answer-safety__line { flex: 1 1 200px; margin: 0; font-size: var(--t-base); font-weight: 600; line-height: 1.4; }
-.answer-safety__open { display: inline-flex; align-items: center; min-block-size: var(--touch-min); padding-inline: 16px; border-radius: 999px; background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1.5px var(--arbor-outline); color: var(--arbor-ink); font-size: var(--t-sm); font-weight: 600; text-decoration: none; }
+.answer-safety__line { flex: 1 1 200px; margin: 0; font-size: var(--fs-lede); font-weight: 600; line-height: 1.4; }
+.answer-safety__open { display: inline-flex; align-items: center; min-block-size: var(--touch-min); padding-inline: 16px; border-radius: 999px; background: var(--arbor-paper-elevated); color: var(--arbor-ink); font-size: var(--fs-body); font-weight: 700; text-decoration: none; }
 .answer-safety__head { margin: 10px 0 4px; font-size: var(--t-sm); font-weight: 600; color: var(--arbor-ink-soft); }
 .answer-safety__lines { margin: 0; padding-inline-start: 20px; list-style: disc; font-size: var(--t-base); line-height: 1.5; }
 .answer-safety__lines > li + li { margin-block-start: 6px; }
@@ -214,87 +214,57 @@
 .answer-about__mark { display: inline-grid; place-items: center; flex: none; }
 .answer-about__text { display: flex; flex-direction: column; min-inline-size: 0; }
 .answer-about__text > b { font-size: var(--fs-body); font-weight: 600; line-height: 1.3; }
-.answer-about__from { font-size: var(--t-sm); color: var(--arbor-muted); line-height: 1.4; }
-.answer-about__see { min-block-size: var(--touch-min); padding-inline: 2px; color: var(--arbor-clay-deep); font-size: var(--t-sm); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.answer-about__from { font-size: var(--fs-body); color: var(--arbor-ink-soft); line-height: 1.4; }
+.answer-about__see { min-inline-size: 44px; min-block-size: var(--touch-min); padding-inline: 2px; color: var(--arbor-clay-deep); font-size: var(--fs-body); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .answer-used { display: grid; gap: 14px; padding: 14px 16px; border-radius: 18px; background: var(--arbor-paper-deep); }
 
-/* 3–6 · the reading rail: one thin line joins the header icons, a 2 px
-   gradient from each header's colour to the next. Drawn artwork (data-art). */
-.answer-path { display: grid; }
-.answer-sec { display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 12px; }
-.answer-sec__rail { display: flex; flex-direction: column; align-items: center; }
-.answer-sec__icon { display: grid; place-items: center; inline-size: 30px; block-size: 30px; border-radius: 50%; flex: none; }
-.answer-rail { flex: 1; inline-size: 2px; min-block-size: 18px; margin-block: 6px; border-radius: 1px; }
-.answer-sec__body { display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; padding-block: 4px 16px; }
-.answer-sec:last-child .answer-sec__body { padding-block-end: 4px; }
-.answer .answer-sec__hd { margin: 0; font-family: var(--font-sans); font-size: var(--fs-cap); font-weight: 700; letter-spacing: .09em; text-transform: uppercase; line-height: 1.6; }
-html[lang="he"] .answer .answer-sec__hd, [dir="rtl"] .answer .answer-sec__hd { font-size: var(--fs-cap); letter-spacing: 0; text-transform: none; }
-.answer-sec.is-quiet .answer-sec__icon { opacity: 1; filter: saturate(.4); }
-.answer-sec.is-quiet .answer-sec__hd { color: var(--arbor-muted) !important; }
-/* Polish 2 Dec (T-Answer-D, T-Answer-Phone): the headers are h3s, so the app's display
-   face (forced on every .arbor-app h3) is overridden: caps sans, as the boards draw them. */
-.arbor-app .answer .answer-sec__hd { font-family: var(--font-sans) !important; font-weight: 700 !important; }
+/* 3–6 · the sections: a large plain header over its words. */
+.answer-path { display: grid; gap: 32px; }
+.answer-sec__body { display: flex; flex-direction: column; gap: 12px; min-inline-size: 0; }
+.arbor-app .answer .answer-sec__hd { margin: 0; font-family: var(--font-display); font-size: var(--fs-h3); line-height: 1.15; color: var(--arbor-ink); }
+/* the read is the answer itself: its header steps back to one quiet line over the largest words */
+.arbor-app .answer .answer-sec--explain .answer-sec__hd { font-family: var(--font-sans) !important; font-size: var(--fs-body); font-weight: 600 !important; letter-spacing: 0 !important; color: var(--arbor-ink-soft); }
+.answer-sec.is-quiet .answer-sec__hd { color: var(--arbor-muted); }
 /* the quiet "Anyone hurt? · Safety" line that opens a Right-now answer: one soft well, no dash */
 .answer-safety.answer-safety--quiet { padding: 6px 6px 6px 12px; padding-inline: 12px 6px; border: 0; background: var(--arbor-paper-deep); }
 .answer-safety--quiet .answer-safety__line { flex: 1 1 auto; font-size: var(--fs-sm); font-weight: 500; color: var(--arbor-ink-soft); }
-/* Right now on a phone (T-Answer-Phone): no rail; each header a 4 px bar in its colour;
-   the steps at 17 px; Say this in the large display italic without a bubble. */
-@container (max-width: 599.98px) {
-  .answer[data-answer-kind="right_now"] .answer-sec { grid-template-columns: minmax(0, 1fr); }
-  .answer[data-answer-kind="right_now"] .answer-sec__rail { display: none; }
-  .answer[data-answer-kind="right_now"] .answer-sec__body { padding-block: 0 16px; }
-  .answer[data-answer-kind="right_now"] .answer-sec__hd { display: flex; align-items: center; gap: 8px; font-size: var(--fs-cap); }
-  .answer[data-answer-kind="right_now"] .answer-sec__hd::before { content: ""; display: block; flex: none; inline-size: 4px; block-size: 15px; border-radius: 2px; background: currentColor; }
-  .answer[data-answer-kind="right_now"] .answer-step__text { font-size: var(--fs-lede); line-height: 1.45; font-weight: 400; }
-  .answer[data-answer-kind="right_now"] .answer-step:first-child .answer-step__text { font-weight: 400; }
-  .answer[data-answer-kind="right_now"] :is(.answer-say__bubble) { flex-direction: column; padding: 0; background: transparent; align-items: flex-start; gap: 6px; }
-  .answer[data-answer-kind="right_now"] .answer-say__words { font-size: var(--fs-h3); font-weight: 400; line-height: 1.25; }
-  .answer[data-answer-kind="right_now"] .answer-lines { font-size: var(--fs-body); color: var(--arbor-ink-soft); }
-}
-@container (min-width: 600px) {
-  .answer-sec { grid-template-columns: 38px minmax(0, 1fr); column-gap: 16px; }
-  .answer-sec__icon { inline-size: 38px; block-size: 38px; }
-  .answer-sec__body { padding-block: 8px 22px; }
-  .answer .answer-sec__hd { font-size: var(--fs-sm); }
-  html[lang="he"] .answer .answer-sec__hd, [dir="rtl"] .answer .answer-sec__hd { font-size: var(--fs-sm); }
-}
-/* the read: the display face, at most two lines by its own length */
-.answer-read > p { margin-block: 0 10px; font-size: var(--t-base); line-height: 1.55; color: var(--arbor-ink-soft); }
-.answer-read > p:first-child { font-family: var(--font-display); font-size: var(--fs-h3); font-weight: 500; line-height: 1.25; color: var(--arbor-ink); }
-.answer-read.is-long > p:first-child { font-family: var(--font-sans); font-size: var(--t-base); line-height: 1.6; }
+/* the read: the display face, large; a long one keeps the reading face */
+.answer-read > p { margin-block: 0 12px; font-size: var(--fs-lede); line-height: 1.6; color: var(--arbor-ink-soft); }
+.answer-read > p:first-child { font-family: var(--font-display); font-size: 1.75rem; font-weight: 600; line-height: 1.18; letter-spacing: -.015em; text-wrap: pretty; color: var(--arbor-ink); }
+.answer-read.is-long > p:first-child { font-family: var(--font-sans); font-size: 1.25rem; font-weight: 500; letter-spacing: 0; line-height: 1.55; }
 .answer-read > :last-child { margin-block-end: 0; }
-@container (min-width: 600px) { .answer-read > p:first-child { font-size: var(--fs-h3); line-height: 1.22; } }
-.answer-soft { margin: 0; font-size: var(--t-base); line-height: 1.5; color: var(--arbor-ink-soft); }
+@container (min-width: 600px) { .answer-read:not(.is-long) > p:first-child { font-size: 2.25rem; line-height: 1.12; } }
+.answer-soft { margin: 0; font-size: var(--fs-lede); line-height: 1.5; color: var(--arbor-ink-soft); }
 /* the steps: ≤3, each a 44 px row; step 1 filled; a step tried today is a
    quiet green tick (tried, never a grade); no streaks. */
-.answer-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
-.answer-step__row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; inline-size: 100%; min-block-size: var(--touch-min); padding: 6px 8px; margin-inline: -8px; border-radius: 14px; text-align: start; font-size: var(--t-base); line-height: 1.4; color: var(--arbor-ink); }
-button.answer-step__row:hover { background: var(--arbor-a-do-w); }
-.answer-step__n { display: grid; place-items: center; inline-size: 28px; block-size: 28px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--arbor-a-do); color: var(--arbor-a-do); font-size: var(--fs-sm); font-weight: 700; }
-.answer-step__n.is-first { background: var(--arbor-a-do); color: var(--arbor-on-accent); box-shadow: none; }
+.answer-steps { margin: 0; padding: 0; list-style: none; display: grid; }
+.answer-step + .answer-step { border-block-start: 1px solid var(--arbor-rule); }
+.answer-step__row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 14px; inline-size: 100%; min-block-size: var(--touch-min); padding: 14px 0; text-align: start; font-size: 1.25rem; line-height: 1.35; color: var(--arbor-ink); }
+button.answer-step__row:hover .answer-step__text { text-decoration: underline; text-underline-offset: 4px; }
+.answer-step__n { display: grid; place-items: center; inline-size: 36px; block-size: 36px; border-radius: 50%; background: var(--arbor-tint); color: var(--arbor-clay-deep); font-size: var(--fs-body); font-weight: 700; }
+.answer-step__n.is-first { background: var(--arbor-ink); color: var(--arbor-on-accent); }
 .answer-step__n.is-tried { background: var(--arbor-k-plan); color: var(--arbor-on-accent); box-shadow: none; }
 /* ANSWER-07: only step 1 is emphasised; the row is a button, whose own weight must not bold the rest. */
 .answer-step__text { font-weight: 400; }
 .answer-step:first-child .answer-step__text { font-weight: 600; }
-@container (min-width: 600px) { .answer-step__row { font-size: var(--fs-lede); line-height: 1.45; } }
 .answer-step[data-state="accepted"] .answer-step__text { color: var(--arbor-ink-soft); }
 .answer-step__go { color: var(--arbor-muted); }
 .answer-step__undo { display: inline-flex; align-items: center; min-block-size: var(--touch-min); min-inline-size: var(--touch-min); justify-content: center; padding-inline: 8px; color: var(--arbor-clay-deep); font-size: var(--t-sm); font-weight: 600; }
 .answer-step__hint { margin: 2px 0 0; font-size: var(--t-sm); color: var(--arbor-muted); }
 .answer-step__hint[data-state="accepted"] { color: var(--arbor-k-plan-i); font-weight: 600; }
-.answer-lines { margin: 0; padding-inline-start: 20px; list-style: disc; font-size: var(--t-base); line-height: 1.5; }
+.answer-lines { margin: 0; padding-inline-start: 20px; list-style: disc; font-size: var(--fs-lede); line-height: 1.55; }
 .answer-lines > li + li { margin-block-start: 6px; }
 .answer-lines--soft { color: var(--arbor-ink-soft); }
-/* Say this: a speech bubble, teal wash, the display italic, one short corner. */
-.answer-say__bubble { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-start-start-radius: 20px; border-start-end-radius: 20px; border-end-end-radius: 20px; border-end-start-radius: 6px; background: var(--arbor-a-say-w); }
-.answer-say__words { flex: 1; min-inline-size: 0; margin: 0; font-family: var(--font-display); font-style: normal; font-size: var(--fs-lede); line-height: 1.38; color: var(--arbor-ink); overflow-wrap: anywhere; }
-@container (min-width: 600px) { .answer-say__words { font-size: var(--fs-h3); } .answer-say__bubble { padding: 14px 16px; } }
-/* ANSWER-06: one filled teal circle, 36 on a phone, 44 from 600 px; the word is its accessible name only.
+/* Say this: the words to use, large on one flat block of butter, one short corner on the speaker's side. */
+.answer-say__bubble { display: flex; align-items: center; gap: 14px; padding: 22px 20px; border-start-start-radius: 24px; border-start-end-radius: 24px; border-end-end-radius: 24px; border-end-start-radius: 6px; background: var(--paint-butter); }
+.answer-say__words { flex: 1; min-inline-size: 0; margin: 0; font-family: var(--font-display); font-style: normal; font-weight: 600; font-size: var(--fs-h3); line-height: 1.28; color: var(--arbor-ink); overflow-wrap: anywhere; }
+@container (min-width: 600px) { .answer-say__words { font-size: 1.75rem; } .answer-say__bubble { padding: 28px 30px; } }
+/* ANSWER-06: one filled ink circle, 36 on a phone, 44 from 600 px; the word is its accessible name only.
    The 36 px circle keeps a 44 px hit area through its margin-free touch overhang. */
-.answer-say__speak { position: relative; display: grid !important; place-items: center; flex: none; inline-size: 36px; block-size: 36px; min-inline-size: 0 !important; min-block-size: 0 !important; padding: 0; border-radius: 50%; background: var(--arbor-a-say); color: var(--arbor-on-accent) !important; }
+.answer-say__speak { position: relative; display: grid !important; place-items: center; flex: none; inline-size: 36px; block-size: 36px; min-inline-size: 0 !important; min-block-size: 0 !important; padding: 0; border-radius: 50%; background: var(--arbor-ink); color: var(--arbor-on-accent) !important; }
 .answer-say__speak::before { content: ""; position: absolute; inset: -4px; }
 .answer-say__speak > span:not(.msr) { display: none; }
-.answer-say__speak[aria-pressed="true"] { background: var(--arbor-ink); }
+.answer-say__speak[aria-pressed="true"] { background: var(--arbor-clay); }
 @container (min-width: 600px) { .answer-say__speak { inline-size: 44px; block-size: 44px; } .answer-say__speak::before { inset: 0; } }
 .answer-say__controls { display: flex; justify-content: flex-end; }
 .answer-say__copy { display: inline-flex; align-items: center; gap: 6px; min-block-size: var(--touch-min); padding-inline: 8px; color: var(--arbor-muted); font-size: var(--t-sm); font-weight: 600; }
@@ -302,12 +272,12 @@ button.answer-step__row:hover { background: var(--arbor-a-do-w); }
 /* 7 · three buttons: only the first is filled. Desk 1.3 · 1 · 1; a phone
    puts the first full width, the other two halves under it. Labels may wrap
    before they shrink (Hebrew runs longer). */
-.answer-actions { display: grid; gap: 12px; padding-block-start: 20px; border-block-start: 1px solid var(--arbor-rule); }
+.answer-actions { display: grid; gap: 12px; }
 .answer-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .answer-buttons > :first-child { grid-column: 1 / -1; }
 .answer-buttons[data-count="2"] > :first-child { grid-column: auto; }
-.answer-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-block-size: 46px; padding: 6px 14px; border-radius: 999px; background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1.5px var(--arbor-outline); color: var(--arbor-ink); font-size: var(--t-sm); font-weight: 600; line-height: 1.25; text-align: center; }
-.answer-btn.is-primary { background: var(--arbor-clay); color: var(--arbor-on-accent); box-shadow: none; }
+.answer-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-block-size: 52px; padding: 8px 18px; border-radius: 999px; background: var(--arbor-tint); color: var(--arbor-clay-deep); font-size: var(--fs-body); font-weight: 700; line-height: 1.25; text-align: center; }
+.answer-btn.is-primary { min-block-size: 58px; background: var(--arbor-clay); color: var(--arbor-on-accent); font-size: var(--fs-lede); }
 .answer-btn.is-primary:hover { background: var(--arbor-clay-deep); }
 .answer-btn:not(.is-primary):hover { background: var(--arbor-paper-deep); }
 .answer-btn:disabled { cursor: not-allowed; }
@@ -317,7 +287,6 @@ button.answer-step__row:hover { background: var(--arbor-a-do-w); }
   .answer-buttons[data-count="2"] { grid-template-columns: 1.3fr 1fr; }
   .answer-buttons[data-count="1"] { grid-template-columns: minmax(0, 360px); }
   .answer-buttons > :first-child { grid-column: auto; }
-  .answer-btn { min-block-size: 52px; font-size: var(--fs-body); } /* ANSWER-02 (T-Answer-System §2): 52 on a desk */
 }
 /* 8 · ANSWER-09 the receipt: an ink bar, a mint tick, white 14 px words that are
    themselves the way to where it landed, Undo in mint. No separate Open. */
@@ -365,17 +334,11 @@ button.answer-step__row:hover { background: var(--arbor-a-do-w); }
 .answer-day { display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--arbor-outline); background: var(--arbor-paper-elevated); color: var(--arbor-ink); font-size: var(--t-sm); font-weight: 600; }
 .answer-day[aria-pressed="true"] { background: var(--arbor-clay); color: var(--arbor-on-accent); box-shadow: none; }
 /* Polish 2 Dec (T-Answer-Phone, T-Answer-D): the short forms as the boards draw them.
-   The header is the form's eyebrow (a round arrow token, then the caps line); one
-   full-width filled button, "Not now" quiet beneath it. The routine continues "Try
+   One full-width filled button, "Not now" quiet beneath it. The routine continues "Try
    this": its violet fills the days, rings the steps and fills the one button. */
 .answer-form { --af-ink: var(--arbor-clay); --af-wash: var(--arbor-a-explain-w); --af-well: var(--arbor-paper-deep); gap: 12px; }
 .answer-form[data-tone="do"] { --af-ink: var(--arbor-a-do); --af-wash: var(--arbor-a-do-w); }
-[role="dialog"]:has(.answer-form) h3[id] { display: flex; align-items: center; gap: 10px; font-family: var(--font-sans) !important; font-size: var(--fs-cap) !important; font-weight: 700 !important; letter-spacing: .09em !important; text-transform: uppercase; color: var(--arbor-muted) !important; }
-[role="dialog"]:has(.answer-form) h3[id]::before { content: "→"; display: inline-grid; place-items: center; flex: none; inline-size: 24px; block-size: 24px; border-radius: 50%; background: var(--arbor-clay); color: var(--arbor-on-accent); font-size: var(--fs-sm); letter-spacing: 0; }
-[role="dialog"]:has(.answer-form[data-tone="do"]) h3[id]::before { background: var(--arbor-a-do); }
-html[dir="rtl"] [role="dialog"]:has(.answer-form) h3[id]::before { content: "←"; }
-html[lang="he"] [role="dialog"]:has(.answer-form) h3[id] { text-transform: none; letter-spacing: 0 !important; font-size: var(--fs-sm) !important; }
-.answer-form__lands { font-size: var(--fs-sm); font-weight: 500; color: var(--arbor-muted); }
+html[dir="rtl"] html[lang="he"] .answer-form__lands { font-size: var(--fs-sm); font-weight: 500; color: var(--arbor-muted); }
 .answer-form__actions { flex-direction: column; gap: 4px; margin-block-start: 4px; }
 .answer-form__actions > .answer-btn.answer-form__confirm { flex: none; inline-size: 100%; min-block-size: 52px; font-size: var(--fs-body); background: var(--af-ink); }
 .answer-form__actions > .answer-btn.answer-form__confirm:hover { background: color-mix(in srgb, var(--af-ink) 88%, black); }
@@ -411,34 +374,34 @@ html[lang="he"] [role="dialog"]:has(.answer-form) h3[id] { text-transform: none;
 .answer-side[hidden] { display: none; }
 .answer-side.is-inline { padding: 14px 16px; border-radius: 18px; background: var(--arbor-paper-deep); }
 .answer-side__card { display: flex; flex-direction: column; gap: 4px; min-inline-size: 0; }
-.answer-side.is-column .answer-side__card { padding: 18px 20px; border-radius: 22px; background: var(--arbor-paper-elevated); box-shadow: var(--arbor-shadow-card); }
-.answer-side.is-sheet .answer-side__card + .answer-side__card, .answer-side.is-inline .answer-side__card + .answer-side__card { padding-block-start: 14px; border-block-start: 1px solid var(--arbor-rule); }
-.arbor-app .answer-side__head { display: flex; align-items: center; gap: 8px; margin: 0; padding-block-end: 6px; font-family: var(--font-sans) !important; font-size: var(--fs-cap); font-weight: 700 !important; letter-spacing: .09em; text-transform: uppercase; line-height: 1.5; }
-html[lang="he"] .arbor-app .answer-side__head { font-size: var(--fs-cap); letter-spacing: 0; text-transform: none; }
-.answer-side__head > i { display: block; flex: none; inline-size: 3px; block-size: 12px; border-radius: 2px; }
+.answer-side.is-column { gap: 0; padding: 8px 26px; border-radius: var(--r-sheet, 32px); background: var(--arbor-paper-elevated); }
+.answer-side.is-column .answer-side__card { padding-block: 20px; }
+.answer-side .answer-side__card + .answer-side__card { border-block-start: 1px solid var(--arbor-rule); }
+.answer-side:not(.is-column) .answer-side__card + .answer-side__card { padding-block-start: 16px; }
+.arbor-app .answer-side__head { margin: 0; padding-block-end: 4px; font-family: var(--font-display); font-size: 1.25rem; line-height: 1.25; color: var(--arbor-ink); }
 .answer-side .coach-used-title { display: none; }
 .answer-side .coach-used { margin: 0; padding: 0; background: transparent; box-shadow: none; }
 /* beside the card the record reads as a list (T-Answer-D: one row per item, a hairline between) */
 .answer-side .coach-used-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
-.answer-side .coach-used-tile { padding: 10px 0; border-radius: 0; background: transparent; border-block-start: 1px solid var(--arbor-rule); }
+.answer-side .coach-used-tile { padding: 8px 0; border-radius: 0; background: transparent; }
 .answer-side .coach-used-text > b { font-size: var(--fs-sm); }
 .answer-side .coach-used-text small { font-size: var(--fs-sm); line-height: 1.45; }
 .answer-side.is-sheet [data-side="used"] > .answer-side__head { display: none; }
-.answer-side__foot { display: grid; gap: 6px; margin-block-start: 6px; padding-block-start: 8px; border-block-start: 1px solid var(--arbor-rule); }
-.answer-side__foot .coach-report__meta { margin: 0; font-size: var(--fs-cap); line-height: 1.45; color: var(--arbor-muted); }
-.answer-side__note { margin: 0; padding-block-start: 8px; border-block-start: 1px solid var(--arbor-rule); font-size: var(--fs-cap); line-height: 1.45; color: var(--arbor-muted); }
+.answer-side__foot { display: grid; gap: 6px; margin-block-start: 6px; }
+.answer-side__foot .coach-report__meta { margin: 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--arbor-muted); }
+.answer-side__note { margin: 0; padding-block-start: 6px; font-size: var(--fs-sm); line-height: 1.45; color: var(--arbor-muted); }
 .answer-makes { display: grid; margin: 0; padding: 0; list-style: none; }
-.answer-makes__row { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: center; padding-block: 10px; border-block-start: 1px solid var(--arbor-rule); }
-.answer-makes__icon { display: grid; place-items: center; inline-size: 34px; block-size: 34px; border-radius: 11px; background: var(--arbor-a-do-w); color: var(--arbor-a-do); }
+.answer-makes__row { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: center; padding-block: 8px; }
+.answer-makes__icon { display: grid; place-items: center; inline-size: 34px; block-size: 34px; border-radius: 11px; background: var(--arbor-tint); color: var(--arbor-clay-deep); }
 .answer-makes__text { display: flex; flex-direction: column; min-inline-size: 0; }
-.answer-makes__text > b { font-size: var(--fs-sm); font-weight: 600; line-height: 1.35; }
-.answer-makes__text > span { font-size: var(--fs-cap); line-height: 1.4; color: var(--arbor-muted); }
+.answer-makes__text > b { font-size: var(--fs-body); font-weight: 600; line-height: 1.35; }
+.answer-makes__text > span { font-size: var(--fs-sm); line-height: 1.4; color: var(--arbor-muted); }
 /* S6 (T-Answer-States §4): the answer's remaining tools wait behind one quiet
    link under the card, never a third side card or a stack of panels. */
 .answer-more { display: grid; justify-items: start; gap: 8px; min-inline-size: 0; }
-.answer-more__toggle { display: inline-flex; align-items: center; gap: 4px; min-block-size: 44px; padding: 0 6px; border: 0; background: transparent; font-size: var(--fs-sm); font-weight: 600; color: var(--arbor-muted); cursor: pointer; }
+.answer-more__toggle { display: inline-flex; align-items: center; gap: 4px; min-block-size: 44px; padding: 0 6px; border: 0; background: transparent; font-size: var(--fs-body); font-weight: 600; color: var(--arbor-muted); cursor: pointer; }
 .answer-more__toggle:hover { color: var(--arbor-ink); text-decoration: underline; text-underline-offset: 3px; }
 .answer-more__toggle[aria-expanded="true"] .answer-more__chev { transform: rotate(180deg); }
-.answer-more__body { display: grid; gap: 12px; inline-size: 100%; box-sizing: border-box; padding: 14px 16px; border-radius: 18px; background: var(--arbor-paper-deep); color: var(--arbor-ink); }
+.answer-more__body { display: grid; gap: 12px; inline-size: 100%; box-sizing: border-box; padding: 24px; border-radius: var(--r-tile, 24px); background: var(--arbor-paper-elevated); color: var(--arbor-ink); }
 .answer-more__body[hidden] { display: none; }
 .answer-more__body > .coach-report__section + .coach-report__section { margin-block-start: 0; }

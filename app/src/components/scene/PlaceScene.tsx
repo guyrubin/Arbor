@@ -39,7 +39,7 @@ export default function PlaceScene({
   return (
     <header {...rest} className={`place-scene is-${size}${lap ? " has-lap" : ""} ${className}`.trim()} data-scene={scene}>
       <picture className="place-scene-art" data-art aria-hidden="true">
-        <source media="(min-width: 768px)" srcSet={art.wide} width={2000} height={1125} />
+        <source media={size === "stage" ? "(min-width: 768px) and (orientation: landscape), (min-width: 1280px)" : "(min-width: 768px)"} srcSet={art.wide} width={2000} height={1125} />
         <img src={art.phone} alt="" width={1080} height={1440} decoding="async" fetchPriority="high" draggable={false} />
       </picture>
       <div className="place-scene-words">{children}</div>

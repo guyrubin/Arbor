@@ -51,14 +51,14 @@ export default function ParentalGatePanel() {
 
   const promises = (
     <div className="space-y-1.5" data-testid="settings-kid-promises">
-      <ul className="flex flex-wrap gap-1.5" aria-label={t("elev.practice.door.aria")}>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1.5" aria-label={t("elev.practice.door.aria")}>
         {([pinSet ? "elev.practice.door.locked" : "elev.practice.door.gated", "elev.practice.door.private", "elev.practice.door.stars"] as const).map((key) => (
-          <li key={key} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold" style={{ border: "1px solid var(--arbor-rule)", background: "var(--arbor-paper-elevated)", color: "var(--arbor-ink-soft)" }}>
+          <li key={key} className="inline-flex items-center gap-1 t-sm font-semibold" style={{ color: "var(--arbor-ink-soft)" }}>
             <Icon name="verified_user" size={13} />{t(key)}
           </li>
         ))}
       </ul>
-      <p className="text-xs leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{t("practice.studio.note")}</p>
+      <p className="t-sm leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{t("practice.studio.note")}</p>
     </div>
   );
 
@@ -95,7 +95,7 @@ export default function ParentalGatePanel() {
   if (restricted && !pinSet) {
     return (
       <div className="space-y-2">
-        <p className="text-xs leading-relaxed" style={{ color: "var(--arbor-muted)" }}>
+        <p className="t-sm leading-relaxed" style={{ color: "var(--arbor-muted)" }}>
           {t("elev.gate.set.blockedSetup")}
         </p>
         {promises}
@@ -106,7 +106,7 @@ export default function ParentalGatePanel() {
   if (restricted) {
     return (
       <div className="space-y-2">
-        <p className="text-xs leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{t("elev.gate.blocked")}</p>
+        <p className="t-sm leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{t("elev.gate.blocked")}</p>
         <div className="flex items-center gap-2 flex-wrap">
           <input
             type="password"
@@ -119,11 +119,11 @@ export default function ParentalGatePanel() {
             aria-invalid={wrong || undefined}
             style={fieldStyle}
           />
-          <button onClick={unlock} className="text-xs font-bold rounded-xl px-3 min-h-11" style={{ background: "var(--arbor-clay)", color: "var(--arbor-on-accent)" }}>
+          <button onClick={unlock} className="set-act set-fill min-h-11">
             {t("elev.gate.unlock")}
           </button>
         </div>
-        {wrong && <p className="text-xs font-semibold" style={{ color: "var(--arbor-pink-ink)" }}>{t("elev.gate.pinWrong")}</p>}
+        {wrong && <p className="t-sm font-semibold" style={{ color: "var(--arbor-pink-ink)" }}>{t("elev.gate.pinWrong")}</p>}
         {promises}
       </div>
     );
@@ -131,7 +131,7 @@ export default function ParentalGatePanel() {
 
   return (
     <div className="space-y-2">
-      <p className="text-xs leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{t("elev.gate.setPinHint")}</p>
+      <p className="t-sm leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{t("elev.gate.setPinHint")}</p>
       <div className="flex items-center gap-2 flex-wrap">
         {pinSet && (
           <input
@@ -156,11 +156,11 @@ export default function ParentalGatePanel() {
           aria-label={t("elev.gate.setPinAria")}
           style={fieldStyle}
         />
-        <button onClick={save} className="text-xs font-bold rounded-xl px-3 min-h-11" style={{ background: "var(--arbor-clay)", color: "var(--arbor-on-accent)" }}>
+        <button onClick={save} className="set-act set-fill min-h-11">
           {t(pinSet ? "elev.gate.set.change" : "elev.gate.set.cta")}
         </button>
       </div>
-      {wrong && <p className="text-xs font-semibold" style={{ color: "var(--arbor-pink-ink)" }}>{t("elev.gate.pinWrong")}</p>}
+      {wrong && <p className="t-sm font-semibold" style={{ color: "var(--arbor-pink-ink)" }}>{t("elev.gate.pinWrong")}</p>}
       <ReceiptNoteLine note={gateReceipt.note} testId="gate-receipt" size="sm" />
       {promises}
     </div>

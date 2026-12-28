@@ -1,7 +1,7 @@
 /**
  * v10.1 Now › Plans — the new pieces render from data alone (synthetic rows,
  * no server, no model call): the Challenge plan page and list, the plan
- * picker, the deep-link address, the road geometry, and the copy module.
+ * picker, the deep-link address, and the copy module.
  * Firewall: counts only — no percentage, score or verdict reaches the text.
  */
 import React from "react";
@@ -16,7 +16,6 @@ vi.mock("../../../context/LanguageContext", async () => {
 import { ChallengeScreen, type ChallengeScreenProps } from "./ChallengeScreen";
 import { PlanPicker } from "./PlanPicker";
 import { PLANS_COPY } from "./plansCopy";
-import { mirrorPoints, wavePoints } from "./Road";
 import { challengePlanHref, readChallengeQuery } from "../../../lib/plans/challengeLinks";
 import { authoredPatterns, getPattern } from "../../../lib/library/plans/planBooks";
 import { activePlans } from "../../../lib/plans/planWeek";
@@ -50,7 +49,7 @@ describe("Challenge Plans page (N-Challenge)", () => {
     expect(html).toContain("<b>9</b>");
     expect(html).toContain('data-plan-running="plan-dropoff"');
     for (const stop of Object.values(PLANS_COPY.en.stops)) expect(text(html)).toContain(stop);
-    expect((html.match(/<li class="cp-st">/g) ?? []).length).toBe(3);
+    expect((html.match(/<li class="cp-st"[^>]*>/g) ?? []).length).toBe(3);
     // Every action the old card had: open, print, change, close; the night question.
     for (const a of ["data-plan-open", "data-plan-print", "data-plan-change", "data-plan-close", "data-plan-night-yes", "data-plan-night-no"]) expect(html).toContain(a);
   });
@@ -102,21 +101,24 @@ describe("Challenge Plans page (N-Challenge)", () => {
   it("with nothing running: the list only, every composable pattern offered once (dark patterns are not)", () => {
     const composable = authoredPatterns().filter((d) => d.id !== "plan-new-food");
     const html = screen({ planRows: [], composable });
-    // No stage without a running plan, so the list's title is the screen's one h1.
+    // No stage without a running plan, so the list's title is the screen's one h1 (painted home, 28 Dec 2026: on the painted wall).
     expect(html.match(/<h1\b/g) ?? []).toHaveLength(1);
-    expect(html).toContain(`<h1 class="h3">${planString("section.hard", "en")}</h1>`);
+    expect(html).toContain(`<h1 class="display-title">${planString("section.hard", "en")}</h1>`);
     expect(text(html)).toContain(PLANS_COPY.en.noRunning);
     const doors = [...html.matchAll(/data-plan-door="([a-z-]+)"/g)].map((m) => m[1]);
     expect(doors).toEqual(composable.map((d) => d.id));
     expect(doors).not.toContain("plan-new-food");
   });
 
-  it("Hebrew: the Hebrew book title, the renamed label, and the road starts on the right", () => {
+  it("Hebrew: the Hebrew book title, the renamed label, and the journey in reading order", () => {
     const html = screen({ lang: "he", planRows: [row({ lang: "he" })] });
     expect(html).toContain(dropoff.title.he);
     expect(text(html)).toContain(PLANS_COPY.he.challengePlan);
-    const firstStop = html.match(/class="at tok plan[^"]*" style="left:([\d.]+)%/);
-    expect(Number(firstStop?.[1])).toBeGreaterThan(50);
+    // painted home, 28 Dec 2026: the journey is a row of five in reading order; it mirrors with dir, no geometry to mirror by hand.
+    const way = text(html.slice(html.indexOf('class="pb-way"')));
+    const stops = Object.values(PLANS_COPY.he.stops).map((w) => way.indexOf(w));
+    expect(stops.every((i) => i > -1)).toBe(true);
+    expect([...stops].sort((a, b) => a - b)).toEqual(stops);
   });
 
   it("phone: N-Challenge-M's sections in its order (plan, steps, nights, all), one tree", () => {
@@ -177,14 +179,7 @@ describe("the Challenge Plans address", () => {
   });
 });
 
-describe("road geometry and copy", () => {
-  it("mirrors for a right-to-left reader", () => {
-    const pts = wavePoints(5);
-    expect(pts[0].x).toBeLessThan(pts[4].x);
-    const m = mirrorPoints(pts, true);
-    expect(m[0].x).toBeGreaterThan(m[4].x);
-    expect(mirrorPoints(pts, false)).toBe(pts);
-  });
+describe("copy", () => {
   it("EN and HE copy have the same keys; the rename is in both languages", () => {
     expect(Object.keys(PLANS_COPY.he).sort()).toEqual(Object.keys(PLANS_COPY.en).sort());
     expect(PLAN_STRINGS.en["section.title"]).toBe("Challenge Plans");

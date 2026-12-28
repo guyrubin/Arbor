@@ -161,14 +161,15 @@ const tagButton = (html: string, id: string) => new RegExp(`<button [^>]*data-te
 
 describe("WeekReadGuide — How to read this week (N-Week-D/M)", () => {
   for (const lang of LANGS) {
-    for (const composition of ["desk", "phone"] as const) {
-      it(`${lang} · ${composition}: four stops, each a drawing (decor) and one line; no record, no claim about the child`, () => {
+    {
+      it(`${lang}: four stops, each a drawing (decor) and one line; no record, no claim about the child`, () => {
         const c = WEEKLY_COPY[lang];
-        const html = renderToStaticMarkup(<WeekReadGuide composition={composition} copy={c} />);
+        const html = renderToStaticMarkup(<WeekReadGuide copy={c} />);
         expect(html).toContain(c.readTitle);
         for (const line of [c.readWeek, c.readHelped, c.readNext, c.readDay]) expect(text(html)).toContain(line.replace(/[’']/g, (m) => m));
         expect(html.match(/<svg [^>]*aria-hidden="true"/g)).toHaveLength(4);
-        if (composition === "phone") expect(html).toContain(c.readOf(1, 4));
+        // painted home, 28 Dec 2026: folded, all four at once, so no carousel counter.
+        expect(html).toMatch(/^<details [^>]*><summary>/);
         expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
         expect(text(html)).not.toMatch(FIREWALL);
       });
@@ -245,12 +246,14 @@ describe("Fidelity re-audit (N-Week-D/M)", () => {
 
 describe("WhatHelped — the words card's glyph tile (N-Week-M)", () => {
   const props = { copy: WEEKLY_COPY.en, t: t("en"), uiLang: "en" as const, locale: "en", childFirst: "Noa", hardCount: 0, steps: [], heldWords: <p>held</p>, hasHeldWords: true, words: [], onPlans: () => {}, onHardMoments: () => {} };
-  it("phone: the words card leads with a decorative music-note tile", () => {
-    const html = renderToStaticMarkup(<WhatHelped composition="phone" {...props} />);
-    expect(html).toMatch(/<span class="wk-tw" aria-hidden="true" data-testid="weekly-words-glyph">[\s\S]*?music_note/);
+  // painted home, 28 Dec 2026: the card is a painted block led by its title; the 15 px glyph is gone.
+  it("the words card leads with its title at every width", () => {
+    for (const composition of ["phone", "desk"] as const) {
+      const html = renderToStaticMarkup(<WhatHelped composition={composition} {...props} />);
+      expect(html).toContain(`data-testid="weekly-thread-words"><h3 class="wk10-h3">${WEEKLY_COPY.en.wordsYouUsed}</h3>`);
+    }
   });
-  it("negative controls: no tile on desktop (the board draws none there), and none without held words", () => {
-    expect(renderToStaticMarkup(<WhatHelped composition="desk" {...props} />)).not.toContain("weekly-words-glyph");
-    expect(renderToStaticMarkup(<WhatHelped composition="phone" {...props} hasHeldWords={false} heldWords={null} />)).not.toContain("weekly-words-glyph");
+  it("negative control: no card without held words", () => {
+    expect(renderToStaticMarkup(<WhatHelped composition="phone" {...props} hasHeldWords={false} heldWords={null} />)).not.toContain("weekly-thread-words");
   });
 });

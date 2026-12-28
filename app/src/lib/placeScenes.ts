@@ -37,7 +37,7 @@ export function sceneForHour(hour: number): PlaceSceneId {
 
 /** The room a route stands in: the shell paints its wall with this (design/painted.css data-ground). */
 export function groundFor(tab: ActiveTab, hour: number): PlaceSceneId {
-  if (tab === "weekly") return "week";
+  if (tab === "weekly" || tab === "day-windows") return "week";
   const home = homeIdForTab(tab);
   if (home === "now" || home === "talk") return sceneForHour(hour);
   return home === "learn" ? "foryou" : home;

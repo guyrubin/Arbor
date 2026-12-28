@@ -300,8 +300,8 @@ function ConsultContent({ query, isOwnerCurrent }: { query: URLSearchParams; isO
      More sheet). */
   const landing = activeTab === "consult";
   const homeEntry = !summary && !awaiting && (
-    <section className="rcard care-home">
-      {!homeOpen ? <button type="button" className="xrow care-home-open" onClick={() => setHomeOpen(true)}><Icon name="home" size={18} /><span className="grow">{t("elev.pilot.i.have.recommendations.for.home")}</span><Icon name="chevron_right" size={18} className="rtl:-scale-x-100" /></button>
+    <section className="care-home">
+      {!homeOpen ? <button type="button" className="care-home-open" onClick={() => setHomeOpen(true)}><Icon name="home" size={18} /><span className="grow">{t("elev.pilot.i.have.recommendations.for.home")}</span><Icon name="chevron_right" size={18} className="rtl:-scale-x-100" /></button>
         : <HomeProgramEntry key={childProfile.id} childId={childProfile.id} profession={null} nextVisit={null} rows={programsCol.items} existingGoals={familyGoalsCol.items} onConfirm={saveHomeProgram} onCancel={() => setHomeOpen(false)} />}
     </section>
   );
@@ -312,7 +312,7 @@ function ConsultContent({ query, isOwnerCurrent }: { query: URLSearchParams; isO
      (a teacher stored on this device or a teacher visit would put the School
      Brief editor under the summary H1); School brief is its own pill. */
   const heading = (
-    <h1 data-testid="consult-h1" id="consult-h1" tabIndex={-1} className="hero care-h1">
+    <h1 data-testid="consult-h1" id="consult-h1" tabIndex={-1} className="display-title care-h1">
       {summary
         ? t("elev.consult.h1.summary")
         : headingKind === "visit" && visit
@@ -341,7 +341,7 @@ function ConsultContent({ query, isOwnerCurrent }: { query: URLSearchParams; isO
         <p data-testid="consult-visit-line" className="care-sub">{t("elev.consult.visitLine", { profession: appointmentRoleLabel(visit, t), date: fmtDayV10(visit.whenIso!, uiLang) })}</p>
       )}
       {/* The Teacher brief's own title names the child; "for {name}" would say it twice. */}
-      {firstName && chosen !== "teacher" && !(landing && visit) && <p className="care-sub muted">{t("elev.consult.forName", { name: firstName })}</p>}
+      {firstName && chosen !== "teacher" && !(landing && visit) && <p className="care-sub">{t("elev.consult.forName", { name: firstName })}</p>}
       {/* B-PROG-10 (E3 canon): Care is a warm handoff to the family's own
           professionals and, in the guided pilot only, Arbor's light coach. */}
       {!summary && guidedTierOn() && (
@@ -357,8 +357,8 @@ function ConsultContent({ query, isOwnerCurrent }: { query: URLSearchParams; isO
     <div className="care-followup">
       <ReceiptNoteLine note={receipt.note} testId="consult-receipt" />
       {awaiting && (
-        <section data-testid="consult-visit-outcome" className="rcard care-outcome">
-          <label htmlFor="consult-visit-outcome-input" className="rt">
+        <section data-testid="consult-visit-outcome" className="care-card care-outcome">
+          <label htmlFor="consult-visit-outcome-input" className="care-t">
             {t("elev.consult.visitOutcome.q", { profession: appointmentRoleLabel(awaiting, t), date: fmtDayV10(awaiting.whenIso!, uiLang) })}
           </label>
           <div className="care-outcome-row">
@@ -377,7 +377,7 @@ function ConsultContent({ query, isOwnerCurrent }: { query: URLSearchParams; isO
               onClick={() => { void saveOutcome(); }}
               disabled={!outcome.trim() || savingOutcome}
               aria-busy={savingOutcome}
-              className="mbtn care-btn"
+              className="btn"
             >
               <Icon name="check" size={16} /> {savingOutcome ? t("elev.consult.visitOutcome.saving") : t("elev.learnCare.appt.followUp.save")}
             </button>
