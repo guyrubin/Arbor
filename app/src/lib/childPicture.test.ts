@@ -47,7 +47,7 @@ describe("B-SHELL-27 — every mount reads the one resolver (the same URL everyw
     // v10: About's face and the Create-hero gate live in the child's tile.
     const profile = read("../components/about/AboutChildTile.tsx");
     expect(profile).toContain("{asksForHero(childProfile) && (");
-    expect(profile).toContain("<Avatar name={childProfile.name} photoURL={picture.url} size={40} />");
+    expect(profile).toContain("<Avatar name={childProfile.name} photoURL={picture.url} size={64} />"); // painted home, 28 Dec 2026: larger face
     expect(profile).not.toMatch(/<HeroAvatar size=\{56\}/);
     expect(read("../components/tabs/HeroJourneyTab.tsx")).toContain("{!kidMode && asksForHero(childProfile) && (");
     // Re-pin (F-NOW-1 now-heading-identity, 12 Oct): Now's heading carries no picture of the child,

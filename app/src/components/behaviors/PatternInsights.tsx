@@ -17,9 +17,8 @@ const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
  *  never a verdict on the child. Strings flow through t() for He/En + RTL. */
 export default function PatternInsights({ logs, compact, actions }: {
   logs: BehaviorLog[];
-  /** N-Hard (v10.3): the rail's form, the headline and its moves only —
-   *  "tile" is its own rail tile, "inline" sits inside the What helped tile (phone). */
-  compact?: "tile" | "inline";
+  /** The Hard moments page's form: the headline and its moves only. */
+  compact?: boolean;
   actions?: React.ReactNode;
 }) {
   const { t } = useLanguage();
@@ -78,21 +77,11 @@ export default function PatternInsights({ logs, compact, actions }: {
       : t("beh.pattern.empty");
 
   if (compact) {
-    const body = (
-      <>
-        <p className="hm-pat-h" dir="auto">{headline}</p>
+    return (
+      <section className="hd-card hd-pat" data-testid="behaviors-pattern-insights">
+        <h2>{t("beh.pattern.title")}</h2>
+        <p dir="auto">{headline}</p>
         {actions}
-      </>
-    );
-    return compact === "inline" ? (
-      <div className="hm-pat inline" data-testid="behaviors-pattern-insights">
-        <span className="hm-pat-k">{t("beh.pattern.title")}</span>
-        {body}
-      </div>
-    ) : (
-      <section className="vt hm-pat" data-testid="behaviors-pattern-insights">
-        <div className="vh"><span className="gi" aria-hidden="true"><Icon name="monitoring" size={16} /></span><h3 className="h3">{t("beh.pattern.title")}</h3></div>
-        {body}
       </section>
     );
   }

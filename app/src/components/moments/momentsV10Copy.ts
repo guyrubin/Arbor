@@ -6,8 +6,6 @@
  * Pattern: components/companion/nowViewCopy.ts (one object, `en` and `he`).
  */
 export type MomentsV10Copy = {
-  onThisPage: string;
-  startHere: string;
   sub: { areas: string; time: string; places: string; reader: string };
   guide: { kinds: string; kindsSub: string; stage: (view: string) => string; stageSub: string; kindsShort: string };
   /** The band's figure: marks across areas on the moments in view. */
@@ -27,7 +25,6 @@ export type MomentsV10Copy = {
   saidMeta: (languages: string[]) => string;
   kindMeta: { all: (range: string) => string; kept: string; hardSettled: string; hardSome: (n: number) => string };
   allMoments: string;
-  howToRead: string;
   steps: { pick: string; read: string; newest: string };
   keyMoment: string;
   keyNone: string;
@@ -78,15 +75,8 @@ export type MomentsV10Copy = {
     onlyIn: (language: string) => string;
   };
   hard: {
-    kicker: string;
     title: string;
     sub: string;
-    guideEntries: string; guideEntriesSub: string; guideHour: string; guideHourSub: string;
-    /** N-Hard: stop 1 names how many entries the index holds (desk / phone). */
-    guideEntriesN: (n: number) => string;
-    guideEntriesShort: (n: number) => string;
-    guideHourShort: string;
-    guideGuides: string; guideGuidesSub: string; guideGuidesShort: string;
     /** The stage's last-time card. */
     lastTime: string;
     lastUsed: string;
@@ -105,24 +95,17 @@ export type MomentsV10Copy = {
     stage: string;
     selected: (when: string) => string;
     dialCenter: string;
-    dialCaption: string;
     dialLabel: (hours: string) => string;
     noEntries: string;
-    steps: { pick: string; read: string; use: string };
-    keyHard: string;
-    keyHelped: string;
     helped: string;
     helpedNone: string;
     helpedKey: string;
     dayAtAGlance: string;
-    tokenHelped: string;
   };
 };
 
 export const MOMENTS_V10_COPY: Readonly<Record<"en" | "he", MomentsV10Copy>> = {
   en: {
-    onThisPage: "On this page",
-    startHere: "Start here",
     sub: {
       areas: "A moment can sit in more than one area.",
       time: "Newest month first. Open a moment to see where it came from.",
@@ -146,7 +129,6 @@ export const MOMENTS_V10_COPY: Readonly<Record<"en" | "he", MomentsV10Copy>> = {
       hardSome: (n) => (n === 1 ? "1 you marked settled" : `${n} you marked settled`),
     },
     allMoments: "All moments",
-    howToRead: "How to read this page",
     steps: { pick: "Pick a kind", read: "Read area by month", newest: "Open the newest" },
     keyMoment: "A moment you kept",
     keyNone: "No record",
@@ -193,14 +175,8 @@ export const MOMENTS_V10_COPY: Readonly<Record<"en" | "he", MomentsV10Copy>> = {
       onlyIn: (language) => `${language} only`,
     },
     hard: {
-      kicker: "My child · Hard moments",
       title: "Hard moments, in your words.",
       sub: "What you logged, and what helped.",
-      guideEntries: "The newest", guideEntriesSub: "Pick an entry", guideHour: "Its hour", guideHourSub: "What helped, a step",
-      guideEntriesN: (n) => (n === 3 ? "The three" : n === 2 ? "The two" : "The newest"),
-      guideEntriesShort: (n) => (n === 3 ? "Three" : n === 2 ? "Two" : "Newest"),
-      guideHourShort: "Hour",
-      guideGuides: "Closest guides", guideGuidesSub: "Short reads", guideGuidesShort: "Guides",
       lastTime: "Last time, this helped",
       lastUsed: "Last time you used these words",
       wordsKept: "The words you used · kept with the moment",
@@ -216,22 +192,15 @@ export const MOMENTS_V10_COPY: Readonly<Record<"en" | "he", MomentsV10Copy>> = {
       stage: "When they happened",
       selected: (when) => `${when} selected`,
       dialCenter: "hour of the day",
-      dialCaption: "Hour of the day",
       dialLabel: (hours) => `Hour of the day of each hard moment you logged: ${hours}`,
       noEntries: "Nothing logged yet. When you log a hard moment, its hour shows here.",
-      steps: { pick: "Pick an entry", read: "Read its hour", use: "Review what you tried" },
-      keyHard: "A hard moment you logged",
-      keyHelped: "A time you followed the plan",
       helped: "Plans you followed",
       helpedNone: "Steps you marked as followed appear here.",
       helpedKey: "Each mark records your action.",
       dayAtAGlance: "Your day at a glance",
-      tokenHelped: "step you followed",
     },
   },
   he: {
-    onThisPage: "בעמוד הזה",
-    startHere: "מתחילים כאן",
     sub: {
       areas: "רגע אחד יכול להופיע ביותר מתחום אחד.",
       time: "החודש האחרון קודם. פותחים רגע כדי לראות מאיפה הגיע.",
@@ -255,7 +224,6 @@ export const MOMENTS_V10_COPY: Readonly<Record<"en" | "he", MomentsV10Copy>> = {
       hardSome: (n) => (n === 1 ? "אחד שסימנתם שנרגע" : `${n} שסימנתם שנרגעו`),
     },
     allMoments: "כל הרגעים",
-    howToRead: "איך לקרוא את העמוד",
     steps: { pick: "בוחרים סוג", read: "קוראים תחום לפי חודש", newest: "פותחים את האחרון" },
     keyMoment: "רגע ששמרתם",
     keyNone: "אין תיעוד",
@@ -302,14 +270,8 @@ export const MOMENTS_V10_COPY: Readonly<Record<"en" | "he", MomentsV10Copy>> = {
       onlyIn: (language) => `רק ב${language}`,
     },
     hard: {
-      kicker: "הילד שלי · רגעים קשים",
       title: "רגעים קשים, במילים שלכם.",
       sub: "מה שתיעדתם, ומה שעזר.",
-      guideEntries: "האחרונים", guideEntriesSub: "בוחרים רשומה", guideHour: "השעה שלה", guideHourSub: "מה עזר, צעד",
-      guideEntriesN: (n) => (n === 3 ? "שלושת האחרונים" : n === 2 ? "שני האחרונים" : "האחרונים"),
-      guideEntriesShort: (n) => (n === 3 ? "שלושה" : n === 2 ? "שניים" : "אחרונים"),
-      guideHourShort: "שעה",
-      guideGuides: "המדריכים הקרובים", guideGuidesSub: "קריאה קצרה", guideGuidesShort: "מדריכים",
       lastTime: "בפעם הקודמת, זה עזר",
       lastUsed: "בפעם הקודמת השתמשתם במילים האלה",
       wordsKept: "המילים שבהן השתמשתם · נשמרו עם הרגע",
@@ -325,17 +287,12 @@ export const MOMENTS_V10_COPY: Readonly<Record<"en" | "he", MomentsV10Copy>> = {
       stage: "מתי זה קרה",
       selected: (when) => `${when} נבחר`,
       dialCenter: "שעה ביום",
-      dialCaption: "שעה ביום",
       dialLabel: (hours) => `השעה ביום של כל רגע קשה שתיעדתם: ${hours}`,
       noEntries: "עדיין לא תועד כלום. כשמתעדים רגע קשה, השעה שלו מופיעה כאן.",
-      steps: { pick: "בוחרים רשומה", read: "קוראים את השעה", use: "בודקים מה ניסיתם" },
-      keyHard: "רגע קשה שתיעדתם",
-      keyHelped: "פעם שביצעתם את התוכנית",
       helped: "תוכניות שביצעתם",
       helpedNone: "צעדים שסימנתם שביצעתם יופיעו כאן.",
       helpedKey: "כל סימן מתעד פעולה שלכם.",
       dayAtAGlance: "היום שלכם במבט אחד",
-      tokenHelped: "צעד שביצעתם",
     },
   },
 };

@@ -63,6 +63,8 @@ async function mountedRouteProof() {
     "react": react,
     "react/jsx-runtime": require("react/jsx-runtime"),
     "motion/react": motion,
+    // Painted home, 28 Dec 2026: the journal's own stylesheet; it has no part in this proof.
+    "../journal/journalPages.css": {},
     "../../context/ArborContext": { useArbor: () => React.useContext(Context) },
     "../../context/LanguageContext": { useLanguage: () => ({ t, uiLang: "en" }) },
     "../../context/ToastContext": { useToast: () => ({ toast: noOp }) },

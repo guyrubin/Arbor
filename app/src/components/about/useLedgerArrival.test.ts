@@ -34,6 +34,7 @@ vi.mock("react", () => ({
 import { useLedgerArrival } from "./useLedgerArrival";
 
 const scroll = vi.fn();
+const FACT = "fact:m1";
 const render = (asked: boolean, section: string | null) => {
   rt.cursor = 0;
   const out = useLedgerArrival(asked, section, scroll);
@@ -45,23 +46,30 @@ beforeEach(() => { rt.slots = []; rt.pending = []; scroll.mockReset(); vi.useFak
 afterEach(() => { vi.useRealTimers(); });
 
 describe("B-CAREPRO-38 · the ledger opens once per arrival, then the toggle owns it", () => {
-  it("arriving on #/memory: open, and ONE scroll to the ledger after the page settles", () => {
+  // painted home, 28 Dec 2026 (product decision): the bare address opens the page at its top.
+  it("arriving on the bare #/memory: the ledger is open, and the page stays at its top", () => {
     expect(render(true, null)[0]).toBe(true);
+    vi.advanceTimersByTime(300);
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it("arriving on a link that names a fact: open, and ONE scroll to it after the page settles", () => {
+    expect(render(true, FACT)[0]).toBe(true);
     vi.advanceTimersByTime(300);
     expect(scroll).toHaveBeenCalledTimes(1);
   });
 
   it("a re-render (an area sheet opening and closing) never scrolls back, and the toggle closes", () => {
-    render(true, null);
+    render(true, FACT);
     vi.advanceTimersByTime(300);
-    for (let i = 0; i < 4; i += 1) { render(true, null); vi.advanceTimersByTime(300); }
+    for (let i = 0; i < 4; i += 1) { render(true, FACT); vi.advanceTimersByTime(300); }
     expect(scroll).toHaveBeenCalledTimes(1);
-    const [, toggle] = render(true, null);
+    const [, toggle] = render(true, FACT);
     toggle();
-    expect(render(true, null)[0]).toBe(false);
-    render(true, null);
+    expect(render(true, FACT)[0]).toBe(false);
+    render(true, FACT);
     vi.advanceTimersByTime(300);
-    expect(render(true, null)[0]).toBe(false);
+    expect(render(true, FACT)[0]).toBe(false);
     expect(scroll).toHaveBeenCalledTimes(1);
   });
 
@@ -73,14 +81,14 @@ describe("B-CAREPRO-38 · the ledger opens once per arrival, then the toggle own
 
   it("on #/profile it starts closed; leaving and arriving again is a new arrival", () => {
     expect(render(false, null)[0]).toBe(false);
-    render(true, null);
+    render(true, FACT);
     vi.advanceTimersByTime(300);
-    expect(render(true, null)[0]).toBe(true);
-    const [, toggle] = render(true, null);
+    expect(render(true, FACT)[0]).toBe(true);
+    const [, toggle] = render(true, FACT);
     toggle();
     render(false, null);
-    render(true, null); // the arrival's effect opens it after this render
-    expect(render(true, null)[0]).toBe(true);
+    render(true, FACT); // the arrival's effect opens it after this render
+    expect(render(true, FACT)[0]).toBe(true);
     vi.advanceTimersByTime(300);
     expect(scroll).toHaveBeenCalledTimes(2);
   });
