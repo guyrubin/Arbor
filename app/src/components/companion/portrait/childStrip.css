@@ -9,5 +9,11 @@
   .arbor-app .place-scene.child-strip .display-title { max-inline-size: 13ch; font-size: clamp(2.5rem, 4.6vw, 4.25rem) !important; }
 }
 /* a longer sentence takes two smaller lines above the rug */
-@media (max-width: 767.98px) { .arbor-app .place-scene.child-strip.long .display-title { max-inline-size: 22ch; font-size: 1.75rem !important; line-height: 1.05; text-wrap: balance; } }
+@media (max-width: 767.98px) { .arbor-app .place-scene.child-strip.long .display-title { max-inline-size: 22ch; font-size: 1.75rem !important; line-height: 1.05; text-wrap: balance; }
+  .place-scene.child-strip.long .place-scene-art img { object-position: 50% 62%; } }
 @media (min-width: 768px) { .arbor-app .place-scene.child-strip.long .display-title { max-inline-size: 15ch; font-size: clamp(2.25rem, 3.8vw, 3.5rem) !important; } }
+/* the smallest phones: two short lines, and the rug moves down to clear them */
+@media (max-width: 359.98px) {
+  .arbor-app .place-scene.child-strip.child-strip .display-title { font-size: 1.5rem !important; line-height: 1.05; }
+  .place-scene.child-strip.child-strip .place-scene-art img { object-position: 50% 61%; }
+}
