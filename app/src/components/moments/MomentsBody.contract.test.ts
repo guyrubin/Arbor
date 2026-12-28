@@ -35,7 +35,7 @@ describe("AB-Child-D Moments: one dated journal", () => {
   // Painted home, 28 Dec 2026: the family's words come first. The title is on the painted head, then which
   // moments, then the weeks; the days and the ask card follow (was: ask, days, chips, weeks).
   it("opens on the painted title, then the area chips and the weeks, then the days and the ask card — no views, stepper or guide", () => {
-    expect(body).toContain("<ChildStrip title={reader ? v.headline.reader : c.title}");
+    expect(body).toContain("<ChildStrip title={reader ? t(\"kept.title\", { name: firstName }) : c.title}");
     const order = ["{!reader && filterChips}", "{journal}", "{!reader && stripCard}", "{!reader && askCard}"].map(s => body.indexOf(s));
     expect(order.every(i => i > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);

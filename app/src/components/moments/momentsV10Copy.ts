@@ -8,9 +8,6 @@
 export type MomentsV10Copy = {
   onThisPage: string;
   startHere: string;
-  kicker: string;
-  /** The page's h1, per view. */
-  headline: { areas: string; time: string; places: string; reader: string };
   sub: { areas: string; time: string; places: string; reader: string };
   guide: { kinds: string; kindsSub: string; stage: (view: string) => string; stageSub: string; kindsShort: string };
   /** The band's figure: marks across areas on the moments in view. */
@@ -126,13 +123,6 @@ export const MOMENTS_V10_COPY: Readonly<Record<"en" | "he", MomentsV10Copy>> = {
   en: {
     onThisPage: "On this page",
     startHere: "Start here",
-    kicker: "My child · Moments",
-    headline: {
-      areas: "What you kept, area by area.",
-      time: "What you kept, month by month.",
-      places: "What you kept, place by place.",
-      reader: "Everything you kept, month by month.",
-    },
     sub: {
       areas: "A moment can sit in more than one area.",
       time: "Newest month first. Open a moment to see where it came from.",
@@ -242,13 +232,6 @@ export const MOMENTS_V10_COPY: Readonly<Record<"en" | "he", MomentsV10Copy>> = {
   he: {
     onThisPage: "בעמוד הזה",
     startHere: "מתחילים כאן",
-    kicker: "הילד שלי · רגעים",
-    headline: {
-      areas: "מה ששמרתם, תחום אחר תחום.",
-      time: "מה ששמרתם, חודש אחר חודש.",
-      places: "מה ששמרתם, מקום אחר מקום.",
-      reader: "כל מה ששמרתם, חודש אחר חודש.",
-    },
     sub: {
       areas: "רגע אחד יכול להופיע ביותר מתחום אחד.",
       time: "החודש האחרון קודם. פותחים רגע כדי לראות מאיפה הגיע.",

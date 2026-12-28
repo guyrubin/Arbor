@@ -4,13 +4,12 @@ import Icon from "../ui/Icon";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
 import type { MemoryReviewItem } from "../../types";
-import { SectionCard, Chip, cardCls } from "../ui/kit";
+import "./childMemory.css";
 import { ErrorState } from "../ui/ErrorState";
 import { ContentWhyLine } from "../ui/ContentActionBar";
 import { learnCardById } from "../../learn/learnCards";
-import { learnCategoryById, type LearnCard } from "../../learn/learnLibrary";
+import { type LearnCard } from "../../learn/learnLibrary";
 import { fmtDay } from "../../lib/formatDate";
-import { PASTEL } from "../../lib/tokens";
 // GP-13 — the flagship trust mechanic let a parent DELETE but not CORRECT
 // ("she is 3" → "she is 4"), and coloured the safest property the ledger has
 // (it forgets on its own) in the delete tone with no date attached.
@@ -99,12 +98,12 @@ export default function ChildMemory({ hidePendingIds, focusFactId, keepsakesOpen
     .filter((c): c is LearnCard => c !== undefined);
 
   return (
-    <motion.div initial={pendingOnly ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex flex-col gap-6 max-w-[920px]">
+    <motion.div initial={pendingOnly ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mem flex flex-col gap-6">
       {/* B-CAREPRO-38 (merged-tree finding): About owns the page header, but the ledger
           keeps its ONE approval promise and its door to how Arbor decides (GP-22: the
           memory queue is a trust-chain surface; whyLineTrustChain pins both). */}
-      <p className="t-sm" dir="auto" style={{ color: "var(--arbor-muted)" }}>{t("sec.mem.sub", { name: first })}</p>
-      <ContentWhyLine why="" trustLink surface="child-memory" className="-mt-3" />
+      <p className="mem-sub" dir="auto">{t("sec.mem.sub", { name: first })}</p>
+      <ContentWhyLine why="" trustLink surface="child-memory" className="mem-why" />
 
       {/* AI-11: this is the surface where a parent APPROVES or FORGETS what
           Arbor may remember about their child. Its titles, its empty state and
@@ -145,7 +144,7 @@ export default function ChildMemory({ hidePendingIds, focusFactId, keepsakesOpen
           `data-primary-move` marks the ONE control that performs the move
           surfaceContract.ts declares for this route. */}
       {keptTopic && (
-        <p data-testid="memory-kept" role="status" className="t-sm rounded-[14px] px-4 py-3 motion-safe:transition-opacity motion-safe:duration-200" style={{ background: "var(--arbor-green-soft)", color: "var(--arbor-green-ink)" }}>
+        <p data-testid="memory-kept" role="status" className="mem-kept">
           {keptTopic === "other"
             ? t("elev.childmem.kept.any")
             : t("elev.childmem.kept.topic", { topic: domainName(keptTopic, t) })}
@@ -155,15 +154,12 @@ export default function ChildMemory({ hidePendingIds, focusFactId, keepsakesOpen
         <div data-module="memory-pending" {...demoted} style={{ display: "contents" }}>
         {/* B-CAREPRO-25: one group per topic (newest fact shown, "See all N",
             "Dismiss all N"); the heading counts groups; neutral lav tone. */}
-        <SectionCard
-          // W2-CAREPRO r1: a sole catch-all group is not "1 topic" — it is notes waiting.
-          title={soleOther
+        <section className="mem-card" aria-labelledby="mem-pending-title">
+          {/* W2-CAREPRO r1: a sole catch-all group is not "1 topic" — it is notes waiting. */}
+          <h2 id="mem-pending-title">{soleOther
             ? t(pendingQueue.length === 1 ? "elev.childmem.pending.notes.one" : "elev.childmem.pending.notes", { count: pendingQueue.length })
-            : t(pendingGroups.length === 1 ? "elev.childmem.pending.groups.one" : "elev.childmem.pending.groups", { count: pendingGroups.length })}
-          icon={<Icon name="verified_user" size={20} />}
-          tone="lav"
-        >
-          <div data-testid="memory-groups" className="flex flex-col">
+            : t(pendingGroups.length === 1 ? "elev.childmem.pending.groups.one" : "elev.childmem.pending.groups", { count: pendingGroups.length })}</h2>
+          <div data-testid="memory-groups">
             {pendingGroups.map((g, gi) => (
               <PendingGroupCard
                 key={g.topic}
@@ -180,7 +176,7 @@ export default function ChildMemory({ hidePendingIds, focusFactId, keepsakesOpen
               />
             ))}
           </div>
-        </SectionCard>
+        </section>
         </div>
       )}
 
@@ -188,9 +184,10 @@ export default function ChildMemory({ hidePendingIds, focusFactId, keepsakesOpen
       <div data-module="memory-approved" {...demoted} style={{ display: "contents" }}>
       {!memoryReviewError && (
       <>
-      <SectionCard title={t("elev.childmem.approved.title")} icon={<Icon name="bookmark" size={20} />} tone="lav">
+      <section className="mem-card" aria-labelledby="mem-approved-title">
+        <h2 id="mem-approved-title">{t("elev.childmem.approved.title")}</h2>
         {approvedMemoryItems.length > 0 ? (
-          <div className="space-y-3">
+          <div className="mem-rows">
             {approvedMemoryItems.map((m: MemoryReviewItem) => (
               <MemoryRow
                 key={m.memoryId}
@@ -202,17 +199,12 @@ export default function ChildMemory({ hidePendingIds, focusFactId, keepsakesOpen
             ))}
           </div>
         ) : (
-          <div className="text-center py-8">
-            <div className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center mb-3" style={{ background: "var(--arbor-lav-soft)", color: "var(--arbor-lav-ink)" }}>
-              <Icon name="bookmark" size={24} />
-            </div>
-            <p className="text-sm font-bold" style={{ color: "var(--arbor-ink)" }}>{t("elev.childmem.empty.title")}</p>
-            <p className="text-xs mt-1 max-w-sm mx-auto" dir="auto" style={{ color: "var(--arbor-muted)" }}>
-              {t("elev.childmem.empty.body", { name: first })}
-            </p>
+          <div className="mem-empty">
+            <p><b>{t("elev.childmem.empty.title")}</b></p>
+            <p dir="auto">{t("elev.childmem.empty.body", { name: first })}</p>
           </div>
         )}
-      </SectionCard>
+      </section>
       </>
       )}
       {/* v10: "What you told Arbor" and "What the coach sees" (the weekly-context
@@ -225,47 +217,20 @@ export default function ChildMemory({ hidePendingIds, focusFactId, keepsakesOpen
           child's longitudinal picture. Renders only when something is saved;
           the Library's own Saved tab teaches the empty state. */}
       {savedLearnCards.length > 0 && (
-        <div data-module="memory-learning-trail" {...demoted} className={`${cardCls} p-5`}>
-          <div className="flex items-center gap-3">
-            <span
-              className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
-              style={{ background: "var(--arbor-lav-soft)", color: "var(--arbor-lav-ink)" }}
-            >
-              <Icon name="local_library" size={20} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <h2 className="text-[15px] font-extrabold" style={{ color: "var(--arbor-ink)" }}>{t("learn.trailTitle")}</h2>
-                <Chip tone="lav">{savedLearnCards.length}</Chip>
-              </div>
-              <p className="text-xs mt-0.5" style={{ color: "var(--arbor-muted)" }}>{t("learn.trailSub")}</p>
-            </div>
-          </div>
-          <div className="mt-3 space-y-1">
+        <section data-module="memory-learning-trail" {...demoted} className="mem-card">
+          <h2>{t("learn.trailTitle")} <span className="mem-n">{savedLearnCards.length}</span></h2>
+          <p className="mem-meta">{t("learn.trailSub")}</p>
+          <div className="mem-reads">
             {savedLearnCards.slice(0, 6).map((card) => {
-              const cat = learnCategoryById(card.category);
-              const tone = PASTEL[cat.tone];
               return (
                 <button
                   key={card.id}
                   onClick={() => requestLearnRead({ cardId: card.id, source: "child-memory" })}
-                  className="w-full flex items-center gap-3 min-h-[48px] px-2.5 py-2 rounded-xl transition hover:bg-[var(--arbor-paper-deep)] text-start"
+                  className="mem-read touch-target"
                 >
-                  <span
-                    className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
-                    style={{ background: tone.soft, color: tone.ink }}
-                  >
-                    <Icon name={cat.msIcon} size={16} />
-                  </span>
-                  <span className="flex-1 min-w-0 truncate text-[13px] font-bold" dir="auto" style={{ color: "var(--arbor-ink)" }}>
-                    {pick(he, card.title)}
-                  </span>
-                  <span className="text-[12px] font-bold shrink-0" style={{ color: "var(--arbor-muted)" }}>
-                    {t("learn.minutes", { n: card.minutes })}
-                  </span>
-                  <span className="shrink-0" style={{ color: "var(--arbor-muted)" }}>
-                    <Icon name="arrow_forward" size={14} className="rtl:-scale-x-100" />
-                  </span>
+                  <span dir="auto">{pick(he, card.title)}</span>
+                  <small>{t("learn.minutes", { n: card.minutes })}</small>
+                  <Icon name="chevron_right" size={20} className="rtl:-scale-x-100" />
                 </button>
               );
             })}
@@ -273,13 +238,12 @@ export default function ChildMemory({ hidePendingIds, focusFactId, keepsakesOpen
           {savedLearnCards.length > 6 && (
             <button
               onClick={() => requestLearnRead({ source: "child-memory" })}
-              className="w-full mt-1 min-h-11 rounded-xl text-xs font-bold transition hover:bg-[var(--arbor-paper-deep)]"
-              style={{ color: "var(--arbor-lav-ink)" }}
+              className="mem-btn touch-target"
             >
               {t("learn.trailAll")}
             </button>
           )}
-        </div>
+        </section>
       )}
 
       {/* W2-CAREPRO c2 r1: the disclosure is the LAST module — the lane order is
@@ -291,21 +255,15 @@ export default function ChildMemory({ hidePendingIds, focusFactId, keepsakesOpen
           while the fold belongs to the primary move. Demoted modules keep their
           own `data-module` stamp and add `data-module-demoted`, which is what
           makes the budget rule countable: top-level = stamps minus demoted. */}
-      <details id="memory-keepsakes" data-module-disclosure="memory-more" open={keepsakesOpen || undefined} className={`${cardCls} p-0 overflow-hidden`}>
-        <summary className="cursor-pointer list-none px-6 py-4 min-h-[44px] flex items-center gap-3">
-          <span className="grid place-items-center w-9 h-9 rounded-2xl flex-shrink-0" style={{ background: "var(--arbor-lav-soft)", color: "var(--arbor-lav-ink)" }}>
-            <Icon name="bookmark" size={18} />
-          </span>
-          <span className="min-w-0">
-            <span className="block text-[15px] font-extrabold" style={{ color: "var(--arbor-ink)" }}>{t("elev.childmem.more.title")}</span>
-            <span className="block text-[12px]" style={{ color: "var(--arbor-muted)" }}>{t("elev.childmem.more.sub")}</span>
-          </span>
-          <Icon name="expand_more" size={20} className="ms-auto" style={{ color: "var(--arbor-muted)" }} />
+      <details id="memory-keepsakes" data-module-disclosure="memory-more" open={keepsakesOpen || undefined} className="mem-card mem-fold">
+        <summary>
+          <span><b>{t("elev.childmem.more.title")}</b><small>{t("elev.childmem.more.sub")}</small></span>
+          <Icon name="expand_more" size={20} />
         </summary>
-        <div className="px-4 pb-4 space-y-4">
+        <div className="mem-fold-body">
         {/* B-LOOP-10 — the quotes kept from Tonight's second question, by
             month; one tap shares ONE quote as text. Demoted like its siblings. */}
-        <div data-module="memory-quotes" data-module-demoted className="pt-1">
+        <div data-module="memory-quotes" data-module-demoted>
           <ThingsSaid quotes={keptQuotes} childName={(quoteChild.name || "").split(" ")[0]} gender={quoteChild.gender} />
         </div>
 
@@ -365,11 +323,11 @@ export function PendingGroupCard({ group, isMemoryUpdating, onDecide, onEdited, 
     // W2-CAREPRO r2: a group is a hairline-divided section of the pending
     // card — no border or fill of its own (three nested boxes cut the fact
     // measure to ~230 px at 375).
-    <div data-testid="memory-group" data-topic={group.topic} className="py-3 border-t first:border-t-0 first:pt-0 last:pb-0 space-y-2" style={{ borderColor: "var(--arbor-rule)" }}>
+    <div data-testid="memory-group" data-topic={group.topic} className="mem-group">
       {(!hideLabel || n > 1) && (
-      <p className="t-xs font-extrabold" style={{ color: "var(--arbor-lav-ink)" }}>
+      <p className="mem-meta">
         {!hideLabel && label}
-        {n > 1 && <span className="font-bold" style={{ color: "var(--arbor-muted)" }}>{!hideLabel && " · "}{t("elev.childmem.group.similar", { n })}</span>}
+        {n > 1 && <span>{!hideLabel && " · "}{t("elev.childmem.group.similar", { n })}</span>}
       </p>
       )}
       {shown.map((m, i) => (
@@ -385,14 +343,13 @@ export function PendingGroupCard({ group, isMemoryUpdating, onDecide, onEdited, 
         />
       ))}
       {n > 1 && !confirming && (
-        <div className="flex flex-wrap gap-2">
+        <div className="mem-acts">
           <button
             type="button"
             data-testid="memory-group-see-all"
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
-            className="touch-target px-3 rounded-xl text-[12px] font-bold"
-            style={{ color: "var(--arbor-lav-ink)", border: "1px solid var(--arbor-rule)" }}
+            className="mem-btn touch-target"
           >
             {open ? t("elev.childmem.group.seeLess") : t("elev.childmem.group.seeAll", { n })}
           </button>
@@ -401,17 +358,16 @@ export function PendingGroupCard({ group, isMemoryUpdating, onDecide, onEdited, 
             data-testid="memory-group-dismiss-all"
             onClick={() => setConfirming(true)}
             disabled={dismissing}
-            className="touch-target px-3 rounded-xl text-[12px] font-bold disabled:opacity-60"
-            style={{ color: "var(--arbor-muted)", border: "1px solid var(--arbor-rule)" }}
+            className="mem-btn touch-target"
           >
             {t("elev.childmem.group.dismissAll", { n })}
           </button>
         </div>
       )}
       {n > 1 && confirming && (
-        <div role="group" data-testid="memory-group-dismiss-confirm" className="rounded-xl p-3 space-y-2" style={{ background: "var(--arbor-paper-sunk)" }}>
-          <p className="text-[12px] leading-relaxed" style={{ color: "var(--arbor-ink)" }}>{t("elev.childmem.group.dismissConfirm", { n })}</p>
-          <div className="flex flex-wrap gap-2">
+        <div role="group" data-testid="memory-group-dismiss-confirm" className="mem-ask">
+          <p>{t("elev.childmem.group.dismissConfirm", { n })}</p>
+          <div className="mem-acts">
             <button
               type="button"
               data-testid="memory-group-dismiss-yes"
@@ -420,8 +376,7 @@ export function PendingGroupCard({ group, isMemoryUpdating, onDecide, onEdited, 
                 setDismissing(true);
                 try { await dismissGroup(group, (id) => onDecide(id, "rejected")); } finally { setDismissing(false); setConfirming(false); }
               }}
-              className="touch-target px-3 rounded-xl text-[12px] font-bold disabled:opacity-60"
-              style={{ color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule-strong)" }}
+              className="mem-btn touch-target"
             >
               {t("elev.childmem.group.dismissYes")}
             </button>
@@ -429,8 +384,7 @@ export function PendingGroupCard({ group, isMemoryUpdating, onDecide, onEdited, 
               type="button"
               onClick={() => setConfirming(false)}
               disabled={dismissing}
-              className="touch-target px-3 rounded-xl text-[12px] font-bold"
-              style={{ color: "var(--arbor-muted)" }}
+              className="mem-btn touch-target"
             >
               {t("elev.childmem.group.cancel")}
             </button>
@@ -447,7 +401,7 @@ export function PendingGroupCard({ group, isMemoryUpdating, onDecide, onEdited, 
  *  unchanged; only the hit box grows to `--touch-min` via `.touch-target`
  *  (index.css:436). Row gaps tighten so the visual rhythm survives the taller
  *  boxes. */
-const ROW_ACTION_CLS = "touch-target gap-1 px-2 font-bold";
+const ROW_ACTION_CLS = "mem-btn touch-target";
 
 /** B-CAREPRO-NEW-2l — memory sources that are the parent's own words (a
  *  conversation with the coach), so the lead row may say "From what you wrote". */
@@ -502,7 +456,7 @@ export function MemoryRow({ m, busy, onApprove, onReject, onForget, onEdited, le
   const openEdit = () => setEditing(true);
 
   return (
-    <div className={`${nested ? "" : `${cardCls} p-4`} ${busy ? "opacity-60" : ""}`.trim()} data-testid="memory-row" data-memory-id={m.memoryId} style={{ scrollMarginBlockStart: "calc(var(--sticky-offset, 0px) + 12px)" }}>
+    <div className={`mem-row${nested ? " nested" : ""}${busy ? " busy" : ""}`} data-testid="memory-row" data-memory-id={m.memoryId} style={{ scrollMarginBlockStart: "calc(var(--sticky-offset, 0px) + 12px)" }}>
       {editing ? (
         <MemoryEditForm m={m} onCancel={() => setEditing(false)} onSaved={() => { setEditing(false); onEdited?.(); }} />
       ) : (
@@ -510,32 +464,30 @@ export function MemoryRow({ m, busy, onApprove, onReject, onForget, onEdited, le
           {/* B-CAREPRO-NEW-2l: on the lead row, where the fact came from — the
               parent's own words — when the source is a parent conversation. */}
           {showProvenance && (
-            <p data-testid="memory-provenance" className="t-sm mb-1.5 px-3 py-2" style={{ background: "var(--arbor-paper-deep)", borderRadius: "var(--r)", color: "var(--arbor-ink)", fontFamily: uiLang === "he" ? "var(--font-display)" : "var(--font-editorial)" }}>
+            <p data-testid="memory-provenance" className="mem-meta">
               {t("elev.childmem.provenance.inference", { date: dated })}
             </p>
           )}
-          <p className="text-sm max-w-[65ch]" dir="auto" style={{ color: shownFact ? "var(--arbor-ink)" : "var(--arbor-muted)" }}>{shownFact || t("elev.childmem.fact.unshown")}</p>
+          <p className={shownFact ? "mem-fact" : "mem-fact none"} dir="auto">{shownFact || t("elev.childmem.fact.unshown")}</p>
         </>
       )}
       {/* W2-CAREPRO c2 r1: two rows below sm — a meta row (date · chip ···
           Edit) and an action row (the CTA or ghost Approve at inline start +
           Dismiss, never wrapping) — so EN and HE lay out the same way whatever
           the string widths; one row from sm up, the actions at inline end. */}
-      <div data-testid="memory-row-controls" className="mt-1.5 flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
-      <div data-testid="memory-row-meta" className="flex flex-1 min-w-0 flex-wrap items-center justify-between sm:justify-start gap-x-2 gap-y-0.5 text-[12px]" style={{ color: "var(--arbor-muted)" }}>
+      <div data-testid="memory-row-controls" className="mem-controls">
+      <div data-testid="memory-row-meta" className="mem-meta mem-row-meta">
         {/* W2-CAREPRO r1: no "source" link icon over raw model text with no
             destination (an unkeepable "Source-linked" claim, English in HE). */}
-        {dated && <span className="inline-flex items-center gap-1"><Icon name="schedule" size={12} /> {dated}</span>}
+        {/* painted home, 28 Dec 2026: the line above already carries the day. */}
+        {dated && !showProvenance && <span>{dated}</span>}
         {showsExpiry && (
           <span data-testid="memory-expiry-chip">
-            <Chip tone="lav">
-              {permanent || !forgetsOn
-                ? t("elev.waveR.mem.keptUntilForget")
-                : t("elev.waveR.mem.forgetsOn", { date: fmtDay(forgetsOn, uiLang) })}
-            </Chip>
+            {permanent || !forgetsOn
+              ? t("elev.waveR.mem.keptUntilForget")
+              : t("elev.waveR.mem.forgetsOn", { date: fmtDay(forgetsOn, uiLang) })}
           </span>
         )}
-        <span className="flex-1" />
         {busy && <Icon name="progress_activity" size={14} className="animate-spin" />}
         {onEdited && !busy && !editing && (
           <button
@@ -543,27 +495,26 @@ export function MemoryRow({ m, busy, onApprove, onReject, onForget, onEdited, le
             aria-label={t("elev.waveR.mem.edit.aria")}
             data-testid="memory-edit-open"
             className={ROW_ACTION_CLS}
-            style={{ color: "var(--arbor-lav-ink)" }}
           >
-            <Icon name="edit" size={14} /> {t("elev.waveR.mem.edit")}
+            {t("elev.waveR.mem.edit")}
           </button>
         )}
       </div>
       {!busy && (onApprove || onReject || onForget) && (
-      <div data-testid="memory-row-actions" className="flex flex-nowrap items-center gap-3 sm:ms-auto">
+      <div data-testid="memory-row-actions" className="mem-acts">
         {onApprove && !busy && (
-          <button onClick={onApprove} className={ROW_ACTION_CLS} style={{ color: "var(--arbor-green-ink)" }}>
-            <Icon name="check" size={14} /> {t("elev.childmem.action.approve")}
+          <button onClick={onApprove} className={`${ROW_ACTION_CLS} yes`}>
+            {t("elev.childmem.action.approve")}
           </button>
         )}
         {onReject && !busy && (
-          <button onClick={onReject} className={ROW_ACTION_CLS} style={{ color: "var(--arbor-muted)" }}>
-            <Icon name="close" size={14} /> {t("elev.childmem.action.dismiss")}
+          <button onClick={onReject} className={ROW_ACTION_CLS}>
+            {t("elev.childmem.action.dismiss")}
           </button>
         )}
         {onForget && !busy && (
-          <button onClick={onForget} className={ROW_ACTION_CLS} style={{ color: "var(--arbor-pink-ink)" }}>
-            <Icon name="delete" size={14} /> {t("elev.childmem.action.forget")}
+          <button onClick={onForget} className={`${ROW_ACTION_CLS} forget`}>
+            {t("elev.childmem.action.forget")}
           </button>
         )}
       </div>
@@ -632,8 +583,8 @@ export function MemoryEditForm({ m, onSaved, onCancel }: {
   };
 
   return (
-    <div className="space-y-2.5" data-testid="memory-edit">
-      <label className="block text-[12px] font-extrabold" style={{ color: "var(--arbor-ink)" }}>
+    <div className="mem-edit" data-testid="memory-edit">
+      <label>
         {t("elev.waveR.mem.edit.factLabel")}
         <textarea
           autoFocus
@@ -642,18 +593,15 @@ export function MemoryEditForm({ m, onSaved, onCancel }: {
           value={factDraft}
           onChange={(e) => setFactDraft(e.target.value)}
           data-testid="memory-edit-fact"
-          className="mt-1 w-full rounded-xl px-3 py-2 text-sm font-normal focus:outline-none"
-          style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule-strong)", color: "var(--arbor-ink)" }}
         />
       </label>
-      <label className="block text-[12px] font-extrabold" style={{ color: "var(--arbor-ink)" }}>
+      <label>
         {t("elev.waveR.mem.edit.retentionLabel")}
         <select
           value={retentionDraft}
           onChange={(e) => setRetentionDraft(e.target.value)}
           data-testid="memory-edit-retention"
-          className="mt-1 block w-full rounded-xl px-3 py-2 text-xs font-normal"
-          style={{ minHeight: 44, background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule-strong)", color: "var(--arbor-ink)" }}
+          className="touch-target"
         >
           {RETENTION_CHOICES.map((c) => (
             <option key={c.value} value={c.value}>{t(c.labelKey)}</option>
@@ -661,29 +609,24 @@ export function MemoryEditForm({ m, onSaved, onCancel }: {
         </select>
       </label>
       {clinicalTerm && (
-        <p data-testid="memory-edit-clinical-note" dir="auto" className="text-[12px] font-bold leading-snug" style={{ color: "var(--arbor-clay-ink)" }}>
+        <p data-testid="memory-edit-clinical-note" dir="auto" className="mem-note">
           {t("elev.waveR.mem.clinicalNote", { term: clinicalTerm })}
         </p>
       )}
       {saveFailed && (
-        <p className="text-[12px] font-bold" style={{ color: "var(--arbor-pink-ink)" }}>{t("elev.waveR.mem.saveFailed")}</p>
+        <p className="mem-note" role="alert">{t("elev.waveR.mem.saveFailed")}</p>
       )}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="mem-acts">
         <button
           type="button"
           onClick={() => void saveEdit()}
           disabled={saving || !factDraft.trim()}
           data-testid="memory-edit-save"
-          // The row is a quiet ledger row and its other controls are token-ink
-          // text buttons; a solid white-on-clay button would shout, and a
-          // white label inside the row's busy-opacity wrapper has no
-          // white-label proof (CR-01 ratchet). Soft-fill + ink instead.
-          className="rounded-xl px-4 text-xs font-extrabold transition disabled:opacity-60"
-          style={{ minHeight: 44, background: "var(--arbor-green-soft)", color: "var(--arbor-green-ink)", border: "1px solid var(--arbor-rule)" }}
+          className="mem-btn yes touch-target"
         >
           {t("elev.waveR.mem.save")}
         </button>
-        <button type="button" onClick={onCancel} className="px-2 text-xs font-bold" style={{ minHeight: 44, color: "var(--arbor-muted)" }}>
+        <button type="button" onClick={onCancel} className="mem-btn touch-target">
           {t("elev.waveR.mem.cancel")}
         </button>
       </div>

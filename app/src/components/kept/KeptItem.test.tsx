@@ -29,14 +29,15 @@ describe("one kept paper row", () => {
     expect(keptTextLanguage("Hebrew")).toBe("he");
     expect(keptTextLanguage("not a language")).toBe("und");
   });
-  it("pins the shared SendSheet and readable serif/touch floors; negative controls fail", () => {
+  it("pins the shared SendSheet and readable display/touch floors; negative controls fail", () => {
     const css = fs.readFileSync(path.resolve(__dirname, "kept.css"), "utf8");
     const source = fs.readFileSync(path.resolve(__dirname, "KeptItem.tsx"), "utf8");
     expect(source).toContain('text={keptItemText(item, childName, lang)}');
     expect(source).toContain('<SendSheet open');
-    const words = (code: string) => /\.kept-words\s*\{[^}]*font-family: var\(--font-editorial\);[^}]*font-size: (19px|var\(--fs-lede\))/.test(code);
+    // painted home, 28 Dec 2026: the kept words are the page's hero, in the display face at 24 px.
+    const words = (code: string) => /\.kept-words\s*\{[^}]*font: 700 1\.5rem\/[\d.]+ var\(--font-display\)/.test(code);
     const touch = (code: string) => /\.kept-text-button\s*\{[^}]*min-block-size: 44px/.test(code);
-    expect(words(css)).toBe(true); expect(words(css.replace(/font-size: (19px|var\(--fs-lede\))/g, "font-size: 11px"))).toBe(false);
+    expect(words(css)).toBe(true); expect(words(css.replace(/700 1\.5rem/g, "700 .7rem"))).toBe(false);
     expect(touch(css)).toBe(true); expect(touch(css.replace(/min-block-size: 44px/g, "min-block-size: 24px"))).toBe(false);
   });
 });

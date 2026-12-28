@@ -122,7 +122,8 @@ describe("item 9 · the primary-move controls state a 44 px hit box", () => {
     const src = readFileSync(path.join(SRC, "components/sections/ChildMemory.tsx"), "utf8");
     expect(src).toMatch(/const ROW_ACTION_CLS = "[^"]*touch-target[^"]*"/);
     // Edit, Approve, Dismiss, Forget.
-    expect(src.match(/className=\{ROW_ACTION_CLS\}/g) ?? []).toHaveLength(4);
+    // painted home, 28 Dec 2026: Approve and Forget add one word to the shared class.
+    expect(src.match(/className=\{(ROW_ACTION_CLS|`\$\{ROW_ACTION_CLS\} (yes|forget)`)\}/g) ?? []).toHaveLength(4);
   });
 
   it("the Profile JumpLink primitive retired with the jump strip; About's doors state the floor", () => {

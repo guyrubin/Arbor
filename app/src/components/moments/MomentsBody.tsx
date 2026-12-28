@@ -355,7 +355,7 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
       {record.loading && observations.length === 0 && <p className="moments-note" role="status"><Icon name="history" size={18} />{copy.loading}</p>}
       {record.error && <p className="moments-note" role="status"><Icon name="info" size={18} />{copy.failed}<button type="button" className="moments-text-button" onClick={record.reload}>{copy.retry}</button></p>}
       {reader ? (
-        <KeptThingsPage key={childProfile.id} onOpenYear={openReader} />
+        <KeptThingsPage key={childProfile.id} heading={false} onOpenYear={openReader} />
       ) : emptyRecord ? (
         <div className="moments-empty">
           <h2>{t("companion.portrait.emptyAll")}</h2>
@@ -429,7 +429,7 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
 
   return (
     <DsRoot composition={composition} className={`ds-mychild moments-j${desk ? "" : " mj-phone"}`} dir={he ? "rtl" : "ltr"} data-testid="moments-body">
-      <ChildStrip title={reader ? v.headline.reader : c.title} className="mj-scene">
+      <ChildStrip title={reader ? t("kept.title", { name: firstName }) : c.title} className="mj-scene">
         {desk && <p>{kicker}</p>}
       </ChildStrip>
       {desk ? (

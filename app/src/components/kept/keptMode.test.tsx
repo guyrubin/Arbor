@@ -85,7 +85,7 @@ describe("v10.1 · the kept reader is Moments, kind Kept; the old addresses reso
 
   it("Moments renders the reader and opens a year book at its own address", () => {
     const body = code("components/moments/MomentsBody.tsx");
-    expect(body).toContain("<KeptThingsPage key={childProfile.id} onOpenYear={openReader} />");
+    expect(body).toContain("<KeptThingsPage key={childProfile.id} heading={false} onOpenYear={openReader} />");
     expect(body).toContain('goToRoute("timeline", { kind: "kept", reader: "book", year })');
     expect(litPillFor("timeline")).toBe("timeline");
   });
@@ -165,7 +165,8 @@ describe("B-ASKJB-36 · the way in and the filter chips", () => {
   it("every filter chip, the one-word All included, is at least 44 px wide and tall", () => {
     const css = read("components/kept/kept.css");
     const rule = css.split("\n").find((l) => l.startsWith(".kept-filters button {")) ?? "";
-    expect(rule).toContain("min-block-size: 44px");
-    expect(rule).toContain("min-inline-size: 44px");
+    // painted home, 28 Dec 2026: 48 px pills with 18 px of padding on each side, so a one-word chip stays over 44 px wide.
+    expect(rule).toContain("min-block-size: 48px");
+    expect(rule).toContain("min-inline-size: 48px");
   });
 });

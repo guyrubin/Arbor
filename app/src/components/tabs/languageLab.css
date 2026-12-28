@@ -1,0 +1,87 @@
+/* Things <name> said (#/language), painted home (28 Dec 2026): say it, keep it, and read the
+   words back large; the languages at home beside it. Tokens and logical properties only. */
+.ds-said { display: flex; flex-direction: column; min-inline-size: 0; }
+.said-page, .said-main, .said-side { display: flex; flex-direction: column; min-inline-size: 0; }
+.said-page { gap: 28px; }
+.said-main { gap: 20px; }
+.said-side { gap: 20px; }
+.ds-said p { margin: 0; line-height: 1.5; }
+.ds-said :is(button, a, summary, input, select):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.said-card { padding: 24px 20px; border-radius: var(--r-xl); background: var(--arbor-paper-elevated); color: var(--arbor-ink); }
+.arbor-app .ds-said .said-card h2 { margin: 0; font: 700 1.75rem/1.1 var(--font-display) !important; letter-spacing: -.02em; }
+.arbor-app .ds-said .said-card :is(h3, summary b) { margin: 0; font: 700 1.375rem/1.2 var(--font-display) !important; letter-spacing: -.015em; }
+.arbor-app .ds-said .said-routine h4 { margin: 0; font: 700 1.125rem/1.3 var(--font-display) !important; }
+.said-count { color: var(--arbor-muted); }
+.said-lede, .said-note { color: var(--arbor-ink-soft); }
+
+/* the kinds, and the languages: pills */
+.ds-said .kinds-sw, .said-langs { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.ds.ds-said .kinds-sw button, .said-pill { display: inline-flex; flex: none; align-items: center; gap: 8px; min-block-size: 48px; padding-inline: 18px; border: 0; border-radius: 999px; background: var(--arbor-paper-elevated); box-shadow: none; color: var(--arbor-ink); white-space: nowrap; cursor: pointer; }
+.ds.ds-said :is(.kinds-sw button, .said-pill) { font: 600 var(--fs-body)/1.1 var(--font-sans) !important; }
+.ds.ds-said .kinds-sw button b { background: none; padding: 0; color: inherit; font-size: inherit; }
+.said-card .said-pill { background: var(--arbor-paper); }
+.ds.ds-said :is(.kinds-sw button.on, .said-pill[aria-pressed="true"]) { background: var(--arbor-ink); color: var(--arbor-paper-elevated); }
+
+/* say it */
+.said-stage { display: flex; flex-direction: column; gap: 32px; }
+.said-capture, .said-form { display: flex; flex-direction: column; gap: 16px; }
+.ds.ds-said .said-capture > div { padding: 0; border: 0; background: none; box-shadow: none; }
+.ds.ds-said .said-ask { font: 700 1.75rem/1.12 var(--font-display) !important; letter-spacing: -.02em; }
+.said-fields { display: flex; flex-wrap: wrap; gap: 10px; }
+.ds.ds-said .said-fields > * { justify-content: center; min-block-size: 52px; padding-inline: 18px; border: 0; border-radius: 999px; font: 600 var(--fs-body)/1.2 var(--font-sans) !important; }
+.said-fields > :is(input, select) { min-inline-size: 0; background: var(--arbor-paper); color: var(--arbor-ink); }
+.said-fields > input { flex: 1 1 100%; }
+.ds.ds-said .said-fields > input { font-weight: 400 !important; }
+.said-fields > select { flex: 1 1 auto; }
+.said-fields > button { flex: 1 0 auto; background: var(--arbor-clay); color: var(--arbor-on-accent); cursor: pointer; }
+.said-hint, .said-empty { color: var(--arbor-ink-soft); }
+
+/* what you kept: the words large, the day small */
+.said-stage [data-module="language-words"] { display: flex; flex-direction: column; gap: 14px; padding-block-start: 28px; border-block-start: 1px solid var(--arbor-rule); }
+.said-rows { margin: 0; padding: 0; list-style: none; }
+.said-rows .sqr { display: flex; flex-direction: column; gap: 8px; padding-block: 20px; border-block-end: 1px solid var(--arbor-rule); }
+.said-rows .sqr:last-child { border-block-end: 0; }
+.ds.ds-said .said-rows .q { font: 700 1.75rem/1.18 var(--font-display) !important; letter-spacing: -.02em; text-align: match-parent; text-wrap: pretty; overflow-wrap: anywhere; }
+.said-rows .sqd { font-size: var(--fs-sm); color: var(--arbor-muted); }
+.said-words { display: flex; flex-direction: column; gap: 6px; }
+.said-words ul { margin: 0; padding: 0; list-style: none; }
+.said-words .wchip { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; padding-block: 12px; border-block-end: 1px solid var(--arbor-rule); }
+.said-words .wchip:last-child { border-block-end: 0; }
+.said-words .w { font: 700 1.25rem/1.25 var(--font-display); }
+.said-words small { font-size: var(--fs-sm); color: var(--arbor-muted); unicode-bidi: isolate; }
+
+/* beside it */
+.lang-roles { margin: 0; padding: 0; list-style: none; }
+.lang-roles li { display: flex; flex-direction: column; gap: 4px; padding-block: 18px; border-block-end: 1px solid var(--arbor-rule); }
+.lang-roles li:last-child { padding-block-end: 0; border-block-end: 0; }
+.ds.ds-said .lr-name { order: -1; font: 700 1.375rem/1.2 var(--font-display) !important; letter-spacing: -.015em; text-align: match-parent; }
+.lr-role, .lr-count { color: var(--arbor-muted); }
+.lr-note { color: var(--arbor-ink-soft); }
+.said-more details + .said-door { margin-block-start: 16px; border-block-start: 1px solid var(--arbor-rule); }
+.said-more-sum { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-block-size: 44px; list-style: none; cursor: pointer; }
+.said-more-sum::-webkit-details-marker { display: none; }
+.said-more-sum small { display: block; margin-block-start: 4px; font-size: var(--fs-body); line-height: 1.45; color: var(--arbor-ink-soft); }
+.said-more-body, .said-routines { display: flex; flex-direction: column; gap: 16px; }
+.said-more-body { padding-block-start: 20px; }
+.said-now span { display: block; color: var(--arbor-muted); }
+.said-routine { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding-block-start: 18px; border-block-start: 1px solid var(--arbor-rule); }
+.said-routine p { color: var(--arbor-ink-soft); }
+.ds-said .said-routine .said-example { font-weight: 600; color: var(--arbor-ink); }
+.said-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; align-self: flex-start; min-block-size: 48px; padding-inline: 20px; border: 0; border-radius: 999px; background: var(--arbor-clay-soft); color: var(--arbor-clay-deep); cursor: pointer; }
+.said-link { padding-inline: 0; border: 0; background: none; color: var(--arbor-clay); cursor: pointer; }
+.ds.ds-said :is(.said-btn, .said-link) { font: 600 var(--fs-body)/1.2 var(--font-sans) !important; }
+.said-door { display: flex; align-items: center; justify-content: space-between; gap: 12px; inline-size: 100%; min-block-size: 56px; padding: 8px 0; border: 0; background: none; color: var(--arbor-ink); text-align: start; cursor: pointer; }
+.ds.ds-said .said-door { justify-content: space-between; font: 600 var(--fs-body)/1.35 var(--font-sans) !important; }
+.said-nolangs { display: flex; flex-direction: column; gap: 16px; }
+
+@media (max-width: 1023.98px) {
+  .ds-said .kinds-sw { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding: 4px 16px; }
+}
+@media (min-width: 1024px) {
+  .said-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 48px; align-items: start; }
+  .said-stage { padding: 32px 36px; }
+  .said-side { padding-block-start: 12px; }
+  .said-fields { flex-wrap: nowrap; }
+  .said-fields > input { flex: 1 1 auto; }
+  .said-fields > :is(select, button) { flex: none; }
+}

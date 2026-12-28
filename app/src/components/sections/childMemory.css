@@ -1,0 +1,48 @@
+/* Everything Arbor remembers (the ledger on About), painted home (28 Dec 2026): one white card per
+   list, the fact first and large, its day and forget date in one quiet line. Tokens only. */
+.mem { min-inline-size: 0; }
+.mem p { margin: 0; line-height: 1.5; }
+.mem-sub { max-inline-size: 46rem; color: var(--arbor-ink-soft); }
+.mem .mem-why { margin-block-start: -12px; }
+.mem-kept { padding: 14px 20px; border-radius: var(--r-lg); background: var(--arbor-clay-soft); color: var(--arbor-clay-deep); font-weight: 600; }
+.mem-card { padding: 24px 20px; border-radius: var(--r-xl); background: var(--arbor-paper-elevated); color: var(--arbor-ink); }
+.arbor-app .ds .mem-card h2 { margin: 0; font: 700 1.75rem/1.1 var(--font-display) !important; letter-spacing: -.02em; }
+.mem-n { color: var(--arbor-muted); }
+.mem-meta { font-size: var(--fs-sm); line-height: 1.45; color: var(--arbor-muted); }
+.mem-group, .mem-rows > .mem-row { padding-block: 20px; border-block-end: 1px solid var(--arbor-rule); }
+:is(.mem-rows, [data-testid="memory-groups"]) > :last-child { padding-block-end: 0; border-block-end: 0; }
+.mem-group { display: flex; flex-direction: column; gap: 10px; }
+.mem-row { display: flex; flex-direction: column; gap: 6px; }
+.mem-row.busy { opacity: .6; }
+.ds .mem .mem-fact { font: 700 1.375rem/1.25 var(--font-display) !important; letter-spacing: -.015em; text-align: match-parent; text-wrap: pretty; }
+.ds .mem .mem-fact.none { font: 400 var(--fs-body)/1.5 var(--font-sans) !important; color: var(--arbor-muted); }
+.mem-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+.mem-row-meta, .mem-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.mem-acts { gap: 8px; }
+.mem-btn { display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding-inline: 14px; border: 0; border-radius: 999px; background: none; color: var(--arbor-clay); cursor: pointer; }
+.ds .mem-btn { font: 600 var(--fs-body)/1.1 var(--font-sans) !important; }
+.mem-btn.yes { padding-inline: 20px; background: var(--arbor-clay-soft); color: var(--arbor-clay-deep); }
+.mem-btn.forget { color: var(--arbor-pink-ink); }
+[data-testid="memory-row-actions"] { flex-wrap: nowrap; }
+.mem-row .mem-btn:not(.yes) { padding-inline: 0; margin-inline-end: 10px; }
+.mem-btn:disabled { opacity: .6; }
+.mem-ask { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: var(--r-lg); background: var(--arbor-paper-sunk); }
+.mem-empty { padding-block-start: 14px; color: var(--arbor-ink-soft); }
+.mem-reads > * + * { border-block-start: 1px solid var(--arbor-rule); }
+.mem .mem-read { display: flex; align-items: center; justify-content: flex-start; gap: 12px; inline-size: 100%; min-block-size: 56px; padding: 8px 0; border: 0; background: none; color: var(--arbor-ink); text-align: start; }
+.ds .mem-read { font: 600 var(--fs-body)/1.35 var(--font-sans) !important; }
+.mem-read > span { flex: 1; min-inline-size: 0; }
+.mem-read small { flex: none; font-size: var(--fs-sm); font-weight: 400; color: var(--arbor-muted); }
+.mem-fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-block-size: 44px; list-style: none; cursor: pointer; }
+.mem-fold > summary::-webkit-details-marker { display: none; }
+.mem-fold > summary b { display: block; font: 700 1.5rem/1.15 var(--font-display); letter-spacing: -.015em; }
+.mem-fold > summary small { display: block; margin-block-start: 4px; font-size: var(--fs-body); line-height: 1.45; color: var(--arbor-ink-soft); }
+.mem-fold[open] > summary > :last-child { transform: rotate(180deg); }
+.mem-fold-body { display: flex; flex-direction: column; gap: 16px; padding-block-start: 20px; }
+/* the one edit form, here and on About's cards */
+.mem-edit { display: flex; flex-direction: column; gap: 14px; }
+.mem-edit label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; color: var(--arbor-ink); }
+.ds .mem-edit :is(textarea, select) { inline-size: 100%; min-block-size: 48px; padding: 12px 16px; border: 1px solid var(--arbor-rule-strong); border-radius: var(--r-lg); background: var(--arbor-paper); color: var(--arbor-ink); font: 400 var(--fs-body)/1.45 var(--font-sans) !important; }
+.mem-note { font-weight: 600; color: var(--arbor-ink); }
+.mem :is(button, summary):focus-visible, .mem-edit :is(button, textarea, select):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (min-width: 1024px) { .mem-card { padding: 32px 36px; } }

@@ -114,16 +114,16 @@ export function SaidCapture({
   return (
     <form
       data-testid="said-capture"
-      className="space-y-2"
+      className="said-form"
       onSubmit={(e) => {
         e.preventDefault();
         keep();
       }}
     >
-      <label htmlFor="said-input" className="block text-[15px] font-semibold" style={{ color: "var(--arbor-ink)" }}>
+      <label htmlFor="said-input" className="said-ask">
         {t(gk("elev.words.said.label"), { name: first })}
       </label>
-      <div className="flex flex-wrap gap-2 sm:flex-nowrap">
+      <div className="said-fields">
         <input
           id="said-input"
           ref={inputRef}
@@ -136,15 +136,13 @@ export function SaidCapture({
           }}
           placeholder={t("elev.words.said.placeholder")}
           aria-describedby={hint ? "said-empty-hint" : undefined}
-          className="min-h-[44px] min-w-0 flex-1 basis-full rounded-xl px-3 text-[15px] focus:outline-none sm:basis-auto"
-          style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule-strong)", color: "var(--arbor-ink)" }}
+          className="touch-target"
         />
         <select
           value={lang}
           onChange={(e) => setLang(e.target.value)}
           aria-label={t("elev.words.said.langLabel")}
-          className="min-h-[44px] min-w-0 rounded-xl px-2 text-[14px] focus:outline-none"
-          style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule-strong)", color: "var(--arbor-ink)" }}
+          className="touch-target"
         >
           <option value="">{t("elev.words.said.langAuto")}</option>
           {options.map((l) => (
@@ -155,14 +153,13 @@ export function SaidCapture({
           type="submit"
           data-testid="said-keep"
           aria-disabled={!text.trim() || undefined}
-          className="inline-flex min-h-[44px] flex-1 shrink-0 items-center justify-center rounded-xl px-5 text-[15px] font-semibold sm:flex-none"
-          style={{ background: "var(--arbor-blue)", color: "var(--arbor-on-accent)" }}
+          className="touch-target"
         >
           {t("elev.words.said.save")}
         </button>
       </div>
       {hint && (
-        <p id="said-empty-hint" role="status" className="text-[13px]" style={{ color: "var(--arbor-muted)" }}>
+        <p id="said-empty-hint" role="status" className="said-hint">
           {t(gk("elev.words.said.emptyHint"), { name: first })}
         </p>
       )}
@@ -201,7 +198,7 @@ export function SaidList({ childId, first, gender, max = 8, language = null, row
     .slice(0, max), [col.items, max, language, langs]);
   if (quotes.length === 0) {
     return (
-      <p data-testid="said-empty" className="text-[14px] leading-relaxed" style={{ color: "var(--arbor-muted)" }}>
+      <p data-testid="said-empty" className="said-empty">
         {(language && emptyText) || t(genderedKey("elev.words.said.empty", gender), { name: first })}
       </p>
     );
@@ -214,10 +211,7 @@ export function SaidList({ childId, first, gender, max = 8, language = null, row
           return (
             /* N-SaidHe: under one language, a right-to-left saying is its own card, set large and right to left. */
             <li key={q.id} className={language && /[\u0590-\u05FF\u0600-\u06FF]/.test(q.note) ? "sqr he" : "sqr"}>
-              <span className="sqg" aria-hidden="true"><Icon name="format_quote" size={16} /></span>
-              <span className="min-w-0">
-                <span className="q" dir="auto">“{q.note}”</span>
-              </span>
+              <span className="q" dir="auto">“{q.note}”</span>
               {/* N-Said: the day, day-first; the language is the index's job (and the words row's). */}
               <span className="sqd" data-language={lang ?? undefined}>{q.noticedOn ? fmtDayV10(`${q.noticedOn}T12:00:00`, uiLang) : ""}</span>
             </li>
