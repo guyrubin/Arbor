@@ -39,13 +39,6 @@ import "./week.css";
 
 type Lang = "en" | "he";
 
-const NEED_ICON: Record<NeedItem["kind"], string> = {
-  // polish 2 Dec (AB-Week-D render): the clash is the pickup's house, Arbor's notes the leaf of My child —
-  // read from its one source (lib/companionPlaces), never a literal place glyph (iconFamily guard).
-  nobody: "person_add", asked: "send", clash: "home", change: "sync", deadline: "description", visit: "diversity_1",
-  notes: COMPANION_PLACES.find((x) => x.id === "child")!.icon,
-};
-
 const PLACE_ROUTE: Record<PlaceId, ActiveTab> = { child: "timeline", together: "practice", family: "family-plan", care: "consult", foryou: "masterclasses" };
 /** Polish 2 Dec: the shell's place glyphs, from their one source (lib/companionPlaces). */
 const placeIcon = (id: PlaceId): string => id === "care" ? CARE_DOOR.icon : COMPANION_PLACES.find((x) => x.id === (id === "foryou" ? "learn" : id))!.icon;
@@ -67,6 +60,9 @@ function placeName(id: PlaceId, lang: Lang): string {
 function shortDay(ms: number, lang: Lang): string {
   return isolate(new Date(ms).toLocaleDateString(lang === "he" ? "he-IL" : "en-GB", { weekday: "short", day: "numeric" }), lang);
 }
+
+/** "Thu" / "ה׳": the day over its number in Coming up. */
+const weekday = (ms: number, lang: Lang): string => new Date(ms).toLocaleDateString(lang === "he" ? "he-IL" : "en-GB", { weekday: "short" }).replace(/^יום /, "");
 
 function adultName(uid: string, email: string | null, meUid: string, c: WeekCopy): string {
   if (uid === meUid) return c.who.you;
@@ -250,34 +246,19 @@ function WeekPage({ fw, phone, range, setRange }: { fw: FamilyWeek; phone: boole
   return (
     <div ref={page} className="wk14" data-testid="week-glance" data-composition={phone ? "phone" : "desk"}
       onKeyDown={e => { if (selected && e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeReview(); } }}>
-      <PlaceScene scene="week" lap className="wk14-head" aside={
-        <div className="wk14-range" role="group" aria-label={c.rangeAria}>
-          {(["week", "month"] as const).map((r) => (
-            <button key={r} type="button" aria-pressed={range === r} className={range === r ? "on" : undefined} data-testid={`week-range-${r}`} onClick={() => setRange(r)}>
-              {c.range[r]}
-            </button>
-          ))}
-        </div>
-      }>
-        <div className="wk14-headtext">
-          <span className="wk14-headrow">
-            {/* NOW-05 / A2-03: the shell's scope chip is the screen's one marker (the child in view on
-                Now, whose Arbor Line asks about that one child), so the page draws no chip of its own.
-                On the phone the shell header already reads chip · NOW › WEEK, so the eyebrow keeps
-                only the span. */}
-            <span className="kicker wk14-eyebrow" data-testid="week-eyebrow">{phone ? span : c.eyebrow(span)}</span>
-          </span>
-          <h1 tabIndex={-1} id="week-title" className="hero wk14-title display-title" data-testid="week-title">{c.title[range][0]} <i>{c.title[range][1]}</i></h1>
-        </div>
+      {/* The wall carries the dates and the title, nothing else: the range sits on the sheet with the places it counts. */}
+      <PlaceScene scene="week" className="wk14-head">
+        <span className="kicker wk14-eyebrow" data-testid="week-eyebrow">{span}</span>
+        <h1 tabIndex={-1} id="week-title" className="hero wk14-title display-title" data-testid="week-title">{c.title[range][0]} <i>{c.title[range][1]}</i></h1>
       </PlaceScene>
 
       {/* The week as a picture: seven days, today first, each with what the family has on it. */}
       <WeekSevenDays coming={model.seven} now={now} lang={lang} c={c} titleOf={comingTitle} pending={!!pending} />
 
       <div ref={pair} className="wk14-pair" data-stacked={stacked}>
-        <section className="wk14-card" aria-labelledby="week-needs-title" data-testid="week-needs">
+        <section className="wk14-card wk14-needs" aria-labelledby="week-needs-title" data-testid="week-needs">
           <div className="wk14-cardhead">
-            <h2 id="week-needs-title" className="kicker wk14-hd wk14-hd-needs"><i aria-hidden="true" />{c.needsTitle}</h2>
+            <h2 id="week-needs-title" className="wk14-hd">{c.needsTitle}</h2>
             <span className="wk14-count" data-testid="week-needs-count">{model.needs.length ? c.openN(model.needs.length) : !pending && c.allClear}</span>
           </div>
           <div role="status" aria-atomic="true" className="wk14-status">
@@ -296,7 +277,6 @@ function WeekPage({ fw, phone, range, setRange }: { fw: FamilyWeek; phone: boole
             <ul className="wk14-rows">
               {model.needs.map((n, i) => (
                 <li key={n.key} className="wk14-q" data-testid="week-need" data-kind={n.kind} data-selected={n.key === selected}>
-                  <span className={`wk14-ic${n.kind === "nobody" || n.kind === "clash" ? " warn" : ""}`} aria-hidden="true"><Icon name={NEED_ICON[n.kind]} size={18} /></span>
                   <span id={`week-need-${i}`} className="wk14-qtext">
                     <bdi className="wk14-qt">{needTitle(n)}</bdi>
                     <span className="wk14-qs">{needSub(n)}</span>
@@ -317,9 +297,9 @@ function WeekPage({ fw, phone, range, setRange }: { fw: FamilyWeek; phone: boole
         </section>
 
         {!stacked && detail ? detail : (
-        <section className="wk14-card" aria-labelledby="week-coming-title" data-testid="week-coming">
+        <section className="wk14-coming" aria-labelledby="week-coming-title" data-testid="week-coming">
           <div className="wk14-cardhead">
-            <h2 id="week-coming-title" className="kicker wk14-hd wk14-hd-coming"><i aria-hidden="true" />{c.comingTitle}</h2>
+            <h2 id="week-coming-title" className="wk14-hd">{c.comingTitle}</h2>
             <button type="button" className="ds-link wk14-link" data-testid="week-next-two" onClick={() => goToRoute("family-plan", { view: "weeks" })}>
               {c.nextTwoWeeks}<Icon name="chevron_right" size={16} className="rtl:-scale-x-100" />
             </button>
@@ -330,7 +310,7 @@ function WeekPage({ fw, phone, range, setRange }: { fw: FamilyWeek; phone: boole
             <ul className="wk14-rows">
               {model.coming.map((x) => (
                 <li key={x.key} className="wk14-q wk14-c" data-testid="week-coming-row">
-                  <b className="wk14-day">{shortDay(x.at, lang)}</b>
+                  <span className="wk14-day"><small>{weekday(x.at, lang)}</small><b>{new Date(x.at).getDate()}</b></span>
                   <span className="wk14-qtext">
                     <bdi className="wk14-qt">{comingTitle(x)}</bdi>
                     <span className="wk14-qs">{comingSub(x)}</span>
@@ -355,13 +335,12 @@ function WeekPage({ fw, phone, range, setRange }: { fw: FamilyWeek; phone: boole
       </div>
 
       <p className="wk14-brief" data-testid="week-brief">
-        <Icon name="auto_awesome" size={20} className="wk14-brief-icon" />
         <span className="wk14-brief-text">{pending || brief}</span>
         <span className="wk14-brief-label">{c.briefLabel}</span>
       </p>
 
-      {reports.length > 0 && <details className="wk14-card" data-testid="week-attempts">
-        <summary className="wk14-sum">{lang === "he" ? "מה ניסיתם ומה קרה" : "What you tried and what happened"} · <bdi>{childProfile.name}</bdi></summary>
+      {reports.length > 0 && <details className="wk14-card wk14-tried" data-testid="week-attempts">
+        <summary className="wk14-sum">{lang === "he" ? "מה ניסיתם ומה קרה" : "What you tried and what happened"} · <bdi>{childProfile.name}</bdi><Icon name="expand_more" size={24} className="wk14-sum-go" /></summary>
         {reports.map(row => {
           const { adult, child, impact } = readAttempt(row);
           const he = lang === "he";
@@ -379,19 +358,26 @@ function WeekPage({ fw, phone, range, setRange }: { fw: FamilyWeek; phone: boole
       </details>}
       <section className="wk14-places" aria-labelledby="week-places-title" data-testid="week-places">
         <div className="wk14-placeshead">
-          <h2 id="week-places-title" className="kicker wk14-hd wk14-hd-plain"><i aria-hidden="true" />{c.placesTitle(c.placesWhen[range])}</h2>
-          <span className="wk14-count">{c.barsNote}</span>
+          <h2 id="week-places-title" className="wk14-hd">{c.placesTitle(c.placesWhen[range])}</h2>
+          <div className="wk14-range" role="group" aria-label={c.rangeAria}>
+            {(["week", "month"] as const).map((r) => (
+              <button key={r} type="button" aria-pressed={range === r} className={range === r ? "on" : undefined} data-testid={`week-range-${r}`} onClick={() => setRange(r)}>
+                {c.range[r]}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="wk14-tiles">
           {model.places.map((p) => (
             <Tile key={p.id} p={p} lang={lang} c={c} range={range} fw={fw} nameOf={nameOf} onOpen={() => (p.id === "care" && model.visit ? openFor(model.visit.childId, "consult") : goToRoute(PLACE_ROUTE[p.id], p.id === "family" ? { view: "weeks" } : {}))} />
           ))}
         </div>
+        <p className="wk14-note">{c.barsNote}</p>
         {/* AB-Week-D: the five place cards stand level (one row, one height). The child's full report
             closes the section under the cards, at the My child end, instead of stretching that card's column. */}
         <p className="wk14-report-row">
           <button type="button" className="ds-link wk14-report" data-testid="week-report-link" onClick={() => goToRoute("weekly", { view: "childweek" })}>
-            <bdi>{REPORT_LINK[lang](isolate(childProfile.name.trim().split(/\s+/)[0] ?? "", lang))}</bdi><Icon name="chevron_right" size={15} className="rtl:-scale-x-100" />
+            <bdi>{REPORT_LINK[lang](isolate(childProfile.name.trim().split(/\s+/)[0] ?? "", lang))}</bdi><Icon name="chevron_right" size={20} className="rtl:-scale-x-100" />
           </button>
         </p>
       </section>
@@ -422,7 +408,6 @@ function Tile({ p, lang, c, range, fw, nameOf, onOpen }: { p: PlaceTile; lang: L
       break;
     }
     case "together":
-      line = c.line.together;
       go = c.go.together;
       break;
     case "family":
@@ -434,21 +419,20 @@ function Tile({ p, lang, c, range, fw, nameOf, onOpen }: { p: PlaceTile; lang: L
       go = model.visit ? c.go.carePrepare : c.go.care;
       break;
     case "foryou":
-      line = c.line.foryou;
       go = c.go.foryou;
       break;
   }
   return (
-    <button type="button" className={`wk14-tile t-${p.id}${warn ? " warn" : ""}`} data-testid="week-place" data-place={p.id} onClick={onOpen}>
-      <span className="wk14-tile-top"><span className="wk14-tile-ic" aria-hidden="true"><Icon name={placeIcon(p.id)} size={19} /></span><b>{name}</b></span>
+    <button type="button" className={`wk14-tile t-${p.id}`} data-testid="week-place" data-place={p.id} onClick={onOpen}>
+      <span className="wk14-tile-top"><b>{name}</b><Icon name={placeIcon(p.id)} size={24} /></span>
       {unknown ? <span className="wk14-tile-u">{c.practiceUnknown}</span> : <>
       <span className="wk14-tile-big"><bdi className="wk14-tile-n" dir="ltr">{n}</bdi><span className="wk14-tile-u">{unit}</span></span>
-      <span className="wk14-bars" role="img" aria-label={c.barsAria(name, p.bars.join(", "))}>
+      {p.bars.some((v) => v > 0) && <span className="wk14-bars" role="img" aria-label={c.barsAria(name, p.bars.join(", "))}>
         {p.bars.map((v, i) => <i key={i} className={i === p.bars.length - 1 ? "now" : undefined} style={{ blockSize: `${v ? Math.max(8, (v / max) * 100) : 0}%` }} />)}
-      </span>
+      </span>}
       </>}
-      <bdi className="wk14-tile-line">{line}</bdi>
-      <span className="wk14-tile-go">{go}<Icon name="chevron_right" size={15} className="rtl:-scale-x-100" /></span>
+      {line && <bdi className="wk14-tile-line">{line}</bdi>}
+      <span className="wk14-tile-go">{go}<Icon name="arrow_forward" size={20} className="rtl:-scale-x-100" /></span>
     </button>
   );
 }

@@ -190,6 +190,8 @@ html .arbor-app .on-night {
   color: var(--arbor-ink);
 }
 
+html .arbor-app .on-night .btn.primary { color: var(--arbor-on-accent); }
+
 /* ── buttons are pills ── */
 html .arbor-app .ds .btn:not(.arbor-play *) { border-radius: 999px; min-height: 52px; font-weight: 700 !important; }
 html .arbor-app .ds .btn.sm:not(.arbor-play *) { min-height: 44px; }

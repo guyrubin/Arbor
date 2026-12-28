@@ -261,9 +261,7 @@ export default function WeekInstrument({ data, composition, copy, locale, footer
   return (
     <div className="wk10-inst d" data-testid="weekly-instrument">
       <div className="wk10-kinds" role="group" aria-label={copy.kinds}>
-        <span className="kicker">{copy.kinds}</span>
         {chips}
-        <span className="wk10-gap" aria-hidden="true" />
         {keys}
         <p className="wk10-legend">{copy.legend}</p>
       </div>
