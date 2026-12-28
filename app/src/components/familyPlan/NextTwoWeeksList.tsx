@@ -101,7 +101,7 @@ export function NextTwoWeeksList({ plan, lang, c, childName, childId, kids, onOp
   const empty = all.length === 0 && visits.length === 0;
   const cover = fortnightCover(plan);
 
-  const dateCell = (date: string) => <span className="d">{weekdayShort(date, lang)}<br /><b style={{ fontSize: "var(--fs-body)", color: "var(--ink)" }}>{dayNum(date)}</b></span>;
+  const dateCell = (date: string) => <span className="d">{weekdayShort(date, lang)}<br /><b>{dayNum(date)}</b></span>;
   const row = (r: FortnightRow) => {
     const sub = r.state === "covered" || r.state === "done" ? coveredLine(r.item, plan, c) : reasonLine(r, plan, c);
     const bring = r.item.prep?.find((p) => !p.done)?.text;
@@ -113,7 +113,7 @@ export function NextTwoWeeksList({ plan, lang, c, childName, childId, kids, onOp
           {dateCell(r.item.date)}
           <span className="t">
             <b dir="auto">{r.item.time ? `${r.item.title}, ${r.item.time}` : r.item.title}</b>
-            <bdi>{forWho ? `${forWho} · ` : ""}{sub}{bring ? ` · ${bring}` : ""}</bdi>
+            <span>{forWho ? `${forWho} · ` : ""}{sub}{bring ? ` · ${bring}` : ""}</span>
           </span>
           <span className="s">{r.item.holder && (r.state === "covered" || r.state === "done") ? <AdultAvatar adult={r.item.holder} id={identity} c={c} size="xs" /> : <StateMark state={r.state} />}{stateWord(r.state, c)}</span>
         </button>
@@ -122,12 +122,12 @@ export function NextTwoWeeksList({ plan, lang, c, childName, childId, kids, onOp
   };
 
   return (
-    <div className="fp-col" style={{ gap: 16 }}>
-      <section className="fp-col" style={{ gap: 10 }} {...stamp.module("family-week-list-head")} aria-labelledby="nw-title">
+    <div className="fp-col fam-page">
+      <section className="fp-col fam-page" {...stamp.module("family-week-list-head")} aria-labelledby="nw-title">
         {/* FAMILY-08 (AB-FamilyWeek-Phone 1 and 3): the title is the fortnight's coverage, "6 of 9 covered";
             with one adult chosen it is "Only Yoav's". Each row below carries its own state. */}
-        <div><FamilyHead kicker={c.famCrumb(c.views.weeks)} titleId="nw-title" tabs={tabs}
-          title={who ? (who === plan.me.uid ? c.onlyYours : c.onlyWhose(whoName)) : cover.total > 0 ? c.coverOf(cover.covered, cover.total) : c.phoneWeekTitle} /></div>
+        <FamilyHead titleId="nw-title" tabs={tabs}
+          title={who ? (who === plan.me.uid ? c.onlyYours : c.onlyWhose(whoName)) : cover.total > 0 ? c.coverOf(cover.covered, cover.total) : c.phoneWeekTitle} />
         {!empty && <FortnightDays days={f.days} today={plan.window.today} lang={lang} c={c} label={rangeLabel(f.days[0], f.days[f.days.length - 1], lang, c, true)}
           rows={[...needs, ...coming]} visits={showVisits ? visits : []} />}
         {plan.roster.adults.length > 1 && (
@@ -146,19 +146,19 @@ export function NextTwoWeeksList({ plan, lang, c, childName, childId, kids, onOp
         {empty ? <p className="small">{c.fortnightEmpty}</p> : who && needs.length + coming.length === 0 ? <p className="small">{c.filterEmpty}</p> : null}
         {needs.length > 0 && (
           <>
-            <h2 className="kicker fw-sec" id="nw-needs" data-tone={who ? undefined : "needs"}>{who ? c.adultHas(whoName, needs.length + coming.length) : c.needsYou(needs.length)}</h2>
+            <h2 className="fw-hd fw-sec" id="nw-needs" data-tone={who ? undefined : "needs"}>{who ? c.adultHas(whoName, needs.length + coming.length) : c.needsYou(needs.length)}</h2>
             <ol className="fw-list">{needs.map(row)}</ol>
           </>
         )}
         {first ? (
-          <button type="button" className="btn primary block" style={{ minHeight: 48 }} onClick={() => onAsk(first.item.id)} {...stamp.primary("who")}
+          <button type="button" className="btn primary block" onClick={() => onAsk(first.item.id)} {...stamp.primary("who")}
             aria-label={`${c.whoTakes} ${c.tokenLabel(first.item.title, `${weekdayShort(first.item.date, lang)} ${dayNum(first.item.date)}`)}`}>{c.whoTakes}</button>
         ) : (
-          <button type="button" className="btn primary block" style={{ minHeight: 48 }} onClick={onAddMessage} {...stamp.primary("add")}>{c.addMessage}</button>
+          <button type="button" className="btn primary block" onClick={onAddMessage} {...stamp.primary("add")}>{c.addMessage}</button>
         )}
         {(coming.length > 0 || (showVisits && visits.length > 0)) && (
           <>
-            <h2 className="kicker fw-sec">{c.comingUp}</h2>
+            <h2 className="fw-hd fw-sec">{c.comingUp}</h2>
             <ol className="fw-list">
               {[
                 ...coming.map((r) => ({ key: r.item.id, sort: `${r.item.date} ${r.item.time ?? ""}`, node: row(r) })),

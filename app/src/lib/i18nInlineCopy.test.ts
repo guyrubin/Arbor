@@ -194,7 +194,8 @@ describe("item 8 — no hardcoded English on the Learn·Care export surfaces", (
    * it). Both holes are widened above; these pin the two strings themselves. */
   it("R15 · the appointments header speaks the parent's language", () => {
     const appt = fs.readFileSync(path.join(SRC_ROOT, "components/sections/Appointments.tsx"), "utf8");
-    expect(appt).toContain('eyebrow={t("elev.careNet.eyebrow")}');
+    // painted home, 28 Dec 2026: the page has one title and no eyebrow over it, so its key is gone; the rest still speaks the reader's language.
+    expect(appt).not.toMatch(/eyebrow=/);
     expect(appt).toContain('{t("elev.careNet.appt.add")}');
     expect(appt).not.toContain('eyebrow="Care Network"');
     expect(appt).not.toContain("/> Add appointment");

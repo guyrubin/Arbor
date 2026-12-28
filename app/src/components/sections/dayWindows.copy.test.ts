@@ -88,11 +88,14 @@ describe("TJB-14 — Day Windows (now Weekly report › Your day at a glance)", 
     expect(src).toMatch(/formatHour\(\w+(\.\w+)?, uiLang\)/);
   });
 
-  it("the route lands on the stop: day-windows scrolls Weekly report to Your day", () => {
-    expect(tab).toContain('if (activeTab !== "day-windows") return;');
-    // The landing is measured: the stamped primary move ends fully above the
-    // screen or fully below the shell's top strip (weekly/v10/landing).
-    expect(tab).toContain("landOnStop(STOP.day, root)");
+  // painted home, 28 Dec 2026: the route opens ON its subject. The painting and the title say
+  // "Your day at a glance" and the day is the first section, so nothing scrolls on arrival and
+  // the stamped move can never land half under the shell's top strip (the old landing's job).
+  it("the route opens on Your day: its title is the page's h1 and the day comes first", () => {
+    expect(tab).toContain('const dayView = activeTab === "day-windows";');
+    expect(tab).toContain('{dayView ? copy.dayTitle : t("elev.wk.headline", { first })}');
+    expect(tab).toContain("{dayView ? <>{dayStop}{nextStop}</> :");
+    expect(tab).not.toMatch(/scrollIntoView|scrollBy/);
     expect(read("components/layout/Shell.tsx")).toContain('const DayWindowsPanel = lazy(() => import("../tabs/WeeklyTab"));');
   });
 

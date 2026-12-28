@@ -1,8 +1,7 @@
-import React, { useRef, useState, type ReactNode } from "react";
-import { Token, MoreLink, RouteHead, LivingForm } from "../../../design/primitives";
+import React, { type ReactNode } from "react";
+import { Token, MoreLink, RouteHead } from "../../../design/primitives";
 import Icon from "../../ui/Icon";
 import type { Composition } from "../../../design/useComposition";
-import { guideArtFor } from "../../../lib/guideArt";
 import type { UiLang } from "../../../lib/i18n";
 import type { WeekStepLine } from "../../../lib/weekReport";
 import type { WeeklyCopy } from "./weeklyCopy";
@@ -61,62 +60,9 @@ export default function WhatHelped({
     else if (line.notThisTime > 0) parts.push(t("elev.wk.helped.not", { n: line.notThisTime }));
     return parts.join(" · ");
   };
-  const art = guideArtFor("big-feelings", uiLang);
-
-  /* Phone (N-Week-M): the newest step as the violet "Step you tried" card,
-     the others in a sideways row under "Other steps you tried". */
-  const [lead, ...rest] = steps;
-  const [at, setAt] = useState(0);
-  const othersRow = useRef<HTMLUListElement>(null);
-  const onOthersScroll = () => {
-    const el = othersRow.current;
-    const card = el?.firstElementChild as HTMLElement | null;
-    if (!el || !card) return;
-    setAt(Math.min(rest.length - 1, Math.max(0, Math.round(Math.abs(el.scrollLeft) / (card.offsetWidth + 8)))));
-  };
-  const phoneSteps = lead ? (
-    <>
-      <article className={`wk-tr stp${lead.helped > 0 ? "" : " not"}`} data-testid="weekly-step" data-helped={lead.helped > 0 ? "" : undefined}>
-        <Token kind="stp" state={lead.helped > 0 ? "solid" : "open"} size="md" label={lead.helped > 0 ? copy.tokenHelped : copy.tokenNot} />
-        <div className="wk10-node-body">
-          <span className="k">{copy.stepYouTried}</span>
-          <bdi className="nx-q ds-said wk10-steptext" dir="auto">“{lead.step}”</bdi>
-          <span className={`wk-out ${lead.helped > 0 ? "wk10-out-step" : "wk10-out-not"}`}>{stepLine(lead)}</span>
-        </div>
-      </article>
-    </>
-  ) : null;
-  const phoneOthers = rest.length > 0 ? (
-        <>
-          <div className="line wk10-others-head">
-            <span className="kicker wk10-others-k">{copy.otherSteps}</span>
-            {rest.length > 1 && (
-              <>
-                <span className="sdots" aria-hidden="true">
-                  {rest.map((_, i) => (
-                    <i key={i} className={i === at ? "on" : undefined} />
-                  ))}
-                </span>
-                <span className="small" aria-live="polite">{copy.readOf(at + 1, rest.length)}</span>
-              </>
-            )}
-          </div>
-          <ul className="wk10-srs ds-snap-scroll" data-testid="weekly-steps" ref={othersRow} onScroll={onOthersScroll}>
-            {rest.map((line) => (
-              <li key={line.step} className={`wk-sr${line.helped > 0 ? "" : " not"}`} data-testid="weekly-step" data-helped={line.helped > 0 ? "" : undefined}>
-                <Token kind="stp" state={line.helped > 0 ? "solid" : "open"} size="md" label={line.helped > 0 ? copy.tokenHelped : copy.tokenNot} />
-                <span>
-                  <bdi className="nx-q ds-said wk10-steptext" dir="auto">“{line.step}”</bdi>
-                  <span className={`wk-out ${line.helped > 0 ? "wk10-out-step" : "wk10-out-not"}`}>{stepLine(line)}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </>
-  ) : null;
 
   const stepsList = steps.length > 0 ? (
-    <ul className={phone ? "wk10-srs ds-snap-scroll" : "wk10-srs"} data-testid="weekly-steps">
+    <ul className="wk10-srs" data-testid="weekly-steps">
       {steps.map((line) => (
         <li key={line.step} className={`wk-sr${line.helped > 0 ? "" : " not"}`} data-testid="weekly-step" data-helped={line.helped > 0 ? "" : undefined}>
           <Token kind="stp" state={line.helped > 0 ? "solid" : "open"} size="md" label={line.helped > 0 ? copy.tokenHelped : copy.tokenNot} />
@@ -132,29 +78,15 @@ export default function WhatHelped({
   );
 
   const side = (
-    <div className="stack wk10-helped-side">
+    <div className="wk10-helped-side">
       {hasHeldWords && (
-        phone ? (
-          /* N-Week-M: the words card leads with a music-note glyph tile (decor). */
-          <article className={`wk-tr words wk10-words${wordsDay ? " dayed" : ""}`} data-testid="weekly-thread-words">
-            <span className="wk-tw" aria-hidden="true" data-testid="weekly-words-glyph">
-              <Icon name="music_note" size={15} />
-            </span>
-            <div className="wk10-node-body">
-              <span className="k">{wordsDay ? copy.wordsYouUsedOn(wordsDay) : copy.wordsYouUsed}</span>
-              {heldWords}
-            </div>
-          </article>
-        ) : (
-          <article className={`wk-node words wk10-words${wordsDay ? " dayed" : ""}`} data-testid="weekly-thread-words">
-            <span className="k">{wordsDay ? copy.wordsYouUsedOn(wordsDay) : copy.wordsYouUsed}</span>
-            {heldWords}
-          </article>
-        )
+        <article className={`wk10-words${wordsDay ? " dayed" : ""}`} data-testid="weekly-thread-words">
+          <h3 className="wk10-h3">{wordsDay ? copy.wordsYouUsedOn(wordsDay) : copy.wordsYouUsed}</h3>
+          {heldWords}
+        </article>
       )}
       {hardCount > 0 && (
-        <button type="button" className="nx-co wk10-linkcard" data-testid="weekly-hard-card" onClick={onHardMoments}>
-          {art && <LivingForm src={art.src} srcSet={art.srcSet} width={52} height={35} crop={{ w: 123.6, h: 69.5, x: -66.7, y: -18.3 }} />}
+        <button type="button" className="wk10-linkcard" data-testid="weekly-hard-card" onClick={onHardMoments}>
           <span className="ct">
             <b>{t("nav.view.behaviors")}</b>
             {copy.hardCardSub}
@@ -164,7 +96,7 @@ export default function WhatHelped({
       )}
       {words.length > 0 && (
         <section className="wk10-words-kept" data-testid="weekly-words" aria-label={copy.childWords(childFirst)}>
-          <span className="kicker">{copy.childWords(childFirst)}</span>
+          <h3 className="wk10-h3">{copy.childWords(childFirst)}</h3>
           <ul className="wk10-chips">
             {words.map((w) => (
               <li key={w} dir="auto"><bdi>{t("elev.wk.words.quote", { phrase: w })}</bdi></li>
@@ -178,19 +110,10 @@ export default function WhatHelped({
   return (
     <div data-testid="weekly-what-helped" className="wk10-helped">
       <RouteHead id="wk-helped-title" title={copy.stopHelped} sub={copy.helpedSub} link={<MoreLink onClick={onPlans}>{t("nav.pill.plans")}</MoreLink>} />
-      {phone ? (
-        <div className="stack wk10-next-stack">
-          {/* N-Week-M order: the step you tried, the words you used, Hard moments, then the other steps. */}
-          {lead ? phoneSteps : stepsList}
-          {side}
-          {lead && phoneOthers}
-        </div>
-      ) : (
-        <div className="g12">
-          <div className="x8">{stepsList}</div>
-          <div className="x4">{side}</div>
-        </div>
-      )}
+      <div className="wk10-helpgrid">
+        <div className="wk10-steplist">{stepsList}</div>
+        {(hasHeldWords || hardCount > 0 || words.length > 0) && side}
+      </div>
     </div>
   );
 }

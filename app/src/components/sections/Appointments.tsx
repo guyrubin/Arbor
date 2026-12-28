@@ -13,7 +13,10 @@ import { useLanguage } from "../../context/LanguageContext";
 import { useToast } from "../../context/ToastContext";
 import { ReceiptNoteLine, undoThen, useReceiptNote } from "../ui/Receipt";
 import { useChildCollection } from "../../hooks/useChildCollection";
-import { PageHeader, SectionCard, cardCls, Chip } from "../ui/kit";
+import { Chip } from "../ui/kit";
+import CareStage from "../care/v10/CareStage";
+import { useComposition } from "../../design/useComposition";
+import "../care/v10/care.css";
 import { fmtDay } from "../../lib/formatDate";
 import {
   APPOINTMENT_PROFESSIONS,
@@ -237,23 +240,25 @@ export default function Appointments() {
   };
 
   const worthWell = worthBringing ? (
-    <figure data-testid="appt-worth-bringing" className="mt-4 p-4" style={{ background: "var(--arbor-paper-deep)", borderRadius: "var(--r)" }}>
+    <figure data-testid="appt-worth-bringing" className="care-lastnote" style={{ background: "var(--arbor-paper-deep)" }}>
       <figcaption className="t-xs" style={{ color: "var(--arbor-muted)" }}>{t("elev.learnCare.appt.worth.caption", { date: fmtDay(worthBringing.at, uiLang) })}</figcaption>
-      <blockquote dir="auto" className="t-md mt-1" style={{ color: "var(--arbor-ink)", fontFamily: uiLang === "he" ? "var(--font-display)" : "var(--font-editorial)" }}>“{worthBringing.text}”</blockquote>
+      <blockquote dir="auto" style={{ color: "var(--arbor-ink)" }}>“{worthBringing.text}”</blockquote>
       <button
         type="button"
         data-testid="appt-worth-add"
         onClick={() => addToQuestions(worthBringing.text)}
         className="inline-flex items-center min-h-[44px] t-sm font-bold"
-        style={{ color: "var(--arbor-clay)" }}
+        style={{ color: "var(--sapphire-deep)" }}
       >
         {t("elev.learnCare.appt.worth.add")}
       </button>
     </figure>
   ) : null;
 
-  const row = (a: Appointment) => (
+  const composition = useComposition();
+  const row = (a: Appointment, lead = false) => (
     <ApptRow
+      lead={lead}
       key={a.id}
       appt={a}
       whenLabel={whenLabel(a)}
@@ -268,23 +273,16 @@ export default function Appointments() {
   );
 
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex flex-col gap-6 max-w-[720px]">
-      {/* W2-CAREPRO r1: flex gap (not space-y) — the display:contents module
-          wrappers swallowed the space-y margins and the cards touched (2 px);
-          the column is capped at ~720 px, not a 936 px stretched phone column. */}
-      {/* W2-CAREPRO r2: flush — the column's gap-6 is the only rhythm (mb-7 on
-          top of it left ~52 px between the lede and the first card). */}
-      <PageHeader
-        flush
-        eyebrow={t("elev.careNet.eyebrow")}
-        title={t("sec.appt.title")}
-        subtitle={t("sec.appt.sub")}
-        action={
-          <button data-primary-move="add-appointment" onClick={() => setAdding((a) => !a)} aria-expanded={adding} className="inline-flex items-center gap-2 text-white font-bold text-sm rounded-2xl px-5 py-3 min-h-[44px] whitespace-nowrap flex-shrink-0 self-start sm:self-auto" style={{ background: "var(--arbor-gradient-primary)" }}>
-            <Icon name="add" size={18} /> {t("elev.careNet.appt.add")}
-          </button>
-        }
-      />
+    /* Care › Appointments (painted home, 28 Dec 2026): the next visit as the navy block, the rest of
+       the coming ones as rows in one card, and the past and the questions to ask kept folded. */
+    <div className={composition === "desk" ? "ds ds-desk care-v10" : "ds ds-phone care-v10"} data-composition={composition}>
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex flex-col gap-6">
+      <CareStage composition={composition} heading={<h1 className="display-title care-h1">{t("sec.appt.title")}</h1>} lead={<p className="care-sub">{t("sec.appt.sub")}</p>} />
+      <div className="care-sec-head care-appts-bar">
+        <button data-primary-move="add-appointment" onClick={() => setAdding((a) => !a)} aria-expanded={adding} className="btn primary whitespace-nowrap flex-shrink-0">
+          <Icon name="add" size={18} /> {t("elev.careNet.appt.add")}
+        </button>
+      </div>
       <ReceiptNoteLine note={receipt.note} testId="appt-receipt" />
 
       {/* Item 11 (IA-02): the surface contract reaches the DOM. `data-module`
@@ -292,45 +290,43 @@ export default function Appointments() {
           `data-primary-move` marks the ONE control that performs the move
           surfaceContract.ts declares for this route. */}
       {adding && (
-        <div data-module="appt-new" className={`${cardCls} p-5`}>
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-extrabold" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>{t("elev.learnCare.appt.new")}</h3>
+        <div data-module="appt-new" className="care-card">
+          <div className="flex items-center justify-between">
+            <h2 className="care-t">{t("elev.learnCare.appt.new")}</h2>
             <button onClick={() => setAdding(false)} aria-label={t("aria.cancel")} className="touch-target flex-shrink-0"><Icon name="close" size={17} style={{ color: "var(--arbor-muted)" }} /></button>
           </div>
-          <div className="grid sm:grid-cols-3 gap-2">
-            <label className="flex flex-col gap-1 t-xs font-bold" style={{ color: "var(--arbor-muted)" }}>
+          <div className="grid sm:grid-cols-3 gap-4">
+            <label className="flex flex-col gap-2 t-sm font-bold">
               {t("elev.careNet.appt.profession.label")}
               <select
                 data-testid="appt-profession-select"
                 value={form.profession}
                 onChange={(e) => setForm({ ...form, profession: isAppointmentProfession(e.target.value) ? e.target.value : "" })}
-                className="rounded-xl px-3 py-2.5 text-sm min-h-[44px]"
-                style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule-strong)", color: "var(--arbor-ink)" }}
+                className="care-input min-h-[44px]"
               >
                 <option value="">{t("elev.careNet.appt.profession.choose")}</option>
                 {APPOINTMENT_PROFESSIONS.map((p) => <option key={p} value={p}>{t(PROFESSION_KEY[p])}</option>)}
               </select>
             </label>
-            <label className="flex flex-col gap-1 t-xs font-bold" style={{ color: "var(--arbor-muted)" }}>
+            <label className="flex flex-col gap-2 t-sm font-bold">
               {t("elev.careNet.appt.name.label")}
-              <input value={form.who} onChange={(e) => setForm({ ...form, who: e.target.value })} placeholder={t("elev.learnCare.appt.who.placeholder")} dir="auto" className="rounded-xl px-3 py-2.5 text-sm min-h-[44px]" style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule-strong)", color: "var(--arbor-ink)" }} />
+              <input value={form.who} onChange={(e) => setForm({ ...form, who: e.target.value })} placeholder={t("elev.learnCare.appt.who.placeholder")} dir="auto" className="care-input min-h-[44px]" />
             </label>
             {/* LC-12: a real date, not prose — this is what makes ordering,
                 reminders and the calendar file possible at all. */}
-            <label className="flex flex-col gap-1 t-xs font-bold" style={{ color: "var(--arbor-muted)" }}>
+            <label className="flex flex-col gap-2 t-sm font-bold">
               {t("elev.learnCare.appt.when.label")}
               <input
                 type="datetime-local"
                 data-testid="appt-when-input"
                 value={form.when}
                 onChange={(e) => setForm({ ...form, when: e.target.value })}
-                className="rounded-xl px-3 py-2.5 text-sm min-h-[44px]"
-                style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule-strong)", color: "var(--arbor-ink)" }}
+                className="care-input min-h-[44px]"
               />
             </label>
           </div>
-          <div role="radiogroup" aria-label={t("elev.careNet.appt.mode.label")} className="mt-3 flex flex-wrap items-center gap-1.5">
-            <span className="t-xs font-bold me-1" style={{ color: "var(--arbor-muted)" }}>{t("elev.careNet.appt.mode.label")}</span>
+          <div role="radiogroup" aria-label={t("elev.careNet.appt.mode.label")} className="flex flex-wrap items-center gap-2">
+            <span className="t-sm font-bold me-1">{t("elev.careNet.appt.mode.label")}</span>
             {(["In person", "Online"] as const).map((m) => (
               <button
                 key={m}
@@ -339,14 +335,13 @@ export default function Appointments() {
                 aria-checked={form.mode === m}
                 data-testid={m === "In person" ? "appt-mode-in-person" : "appt-mode-online"}
                 onClick={() => setForm({ ...form, mode: m })}
-                className="inline-flex items-center rounded-full px-3.5 min-h-11 text-xs font-bold"
-                style={form.mode === m ? { background: "var(--arbor-green-soft)", color: "var(--arbor-green-ink)" } : { background: "var(--arbor-paper-deep)", color: "var(--arbor-muted)" }}
+                className="care-chip min-h-11"
               >
                 {m === "In person" ? t("elev.careNet.mode.inPerson") : t("elev.careNet.mode.online")}
               </button>
             ))}
           </div>
-          <button data-testid="appt-save" onClick={addAppt} disabled={!form.profession} className="mt-3 inline-flex items-center gap-2 text-white font-bold text-sm rounded-xl px-4 py-2.5 min-h-[44px] disabled:opacity-50" style={{ background: "var(--arbor-clay)" }}>{t("elev.learnCare.appt.save")}</button>
+          <button data-testid="appt-save" onClick={addAppt} disabled={!form.profession} className="btn">{t("elev.learnCare.appt.save")}</button>
         </div>
       )}
 
@@ -354,23 +349,28 @@ export default function Appointments() {
       {/* LC-12 — the in-app "Coming up" strip. It renders when the parent opens
           Arbor; it is not a scheduled alert, and the honesty line says so. */}
       {reminders.length > 0 && (
-        <div data-testid="appt-reminder-strip" className={`${cardCls} p-4 space-y-1.5`} style={{ background: "var(--arbor-sky-soft)" }}>
-          <p className="t-sm font-extrabold inline-flex items-center gap-1.5" style={{ color: "var(--arbor-sky-ink)" }}>
-            <Icon name="schedule" size={16} /> {t("elev.learnCare.appt.reminder.title")}
+        <div data-testid="appt-reminder-strip" className="care-lastnote">
+          <p className="t-sm font-bold">
+            {t("elev.learnCare.appt.reminder.title")}
           </p>
           {reminders.map((a) => (
             <p key={a.id} className="t-sm font-bold" dir="auto" style={{ color: "var(--arbor-ink)" }}>
               {t("elev.learnCare.appt.reminder.line", { who: a.who.trim() || appointmentRoleLabel(a, t), date: whenLabel(a) })}
             </p>
           ))}
-          <p className="t-xs leading-relaxed" style={{ color: "var(--arbor-muted)" }}>
+          <p className="t-sm leading-relaxed" style={{ color: "var(--ink-soft)" }}>
             {t("elev.learnCare.appt.reminder.honesty")}
           </p>
         </div>
       )}
-      <SectionCard title={t("elev.learnCare.appt.section.upcoming")} icon={<Icon name="calendar_month" size={20} />} tone="sky">
+      {upcoming.length > 0 && row(upcoming[0], true)}
+      <section className="care-card" aria-label={t("elev.learnCare.appt.section.upcoming")}>
         {upcoming.length ? (
-          <div className="space-y-3">{upcoming.map(row)}{worthWell}</div>
+          <>
+            {upcoming.length > 1 && <h2 className="care-t">{t("elev.learnCare.appt.section.upcoming")}</h2>}
+            {upcoming.length > 1 && <div className="care-rows">{upcoming.slice(1).map((a) => row(a))}</div>}
+            {worthWell}
+          </>
         ) : (
           /* W2-CAREPRO r1: the empty state teaches the lifecycle (prepare before,
              keep what they suggested after), named for the child — not a dead end.
@@ -387,8 +387,7 @@ export default function Appointments() {
                   type="button"
                   data-profession={p}
                   onClick={() => { setForm({ who: "", profession: p, mode: "In person", when: "" }); setAdding(true); }}
-                  className="inline-flex items-center rounded-full px-3.5 min-h-[44px] t-sm font-bold"
-                  style={{ color: "var(--arbor-ink)", background: "var(--arbor-paper-elevated)", border: "1px solid var(--arbor-rule)" }}
+                  className="care-chip min-h-[44px]"
                 >
                   {t(PROFESSION_KEY[p])}
                 </button>
@@ -401,7 +400,7 @@ export default function Appointments() {
             sits on the Upcoming card — not inside the collapsed "Past visits
             and what to ask" — and answers in place. */}
         <RehearseQuestions lang={uiLang === "he" ? "he" : "en"} onKeep={keepRehearsal} />
-      </SectionCard>
+      </section>
       </div>
 
       {/* R25 (item 11) — #/appointments rendered 5 top-level modules against a declared
@@ -414,64 +413,60 @@ export default function Appointments() {
       {/* W2-CAREPRO c2 r1: ONE demoted stamp on the disclosure itself
           (appt-more). appt-past / appt-prepare stay stamped but NESTED, so
           they are no longer top-level siblings — moduleCount 2 = the budget. */}
-      <details data-module="appt-more" data-module-demoted data-module-disclosure="appointments-more" className={`${cardCls} p-0 overflow-hidden`}>
-        <summary className="cursor-pointer list-none px-6 py-4 min-h-[44px] flex items-center gap-3">
-          <span className="grid place-items-center w-9 h-9 rounded-2xl flex-shrink-0" style={{ background: "var(--arbor-lav-soft)", color: "var(--arbor-lav-ink)" }}>
-            <Icon name="history" size={18} />
-          </span>
+      <details data-module="appt-more" data-module-demoted data-module-disclosure="appointments-more" className="care-card care-more">
+        <summary>
           <span className="min-w-0">
             {/* W2-CAREPRO r2: the demoted disclosure reads QUIETER than the live
                 "Upcoming" card in both locales — body face, bold (not 800),
                 t-base, and a one-line muted sub. */}
             <span data-testid="appt-more-title" className="block t-base font-bold" style={{ color: "var(--arbor-ink)" }}>{t("elev.learnCare.appt.more.title")}</span>
-            <span className="block t-sm truncate" style={{ color: "var(--arbor-muted)" }}>{t("elev.learnCare.appt.more.sub")}</span>
+            <span className="block t-sm" style={{ color: "var(--arbor-muted)" }}>{t("elev.learnCare.appt.more.sub")}</span>
           </span>
           <Icon name="expand_more" size={20} className="ms-auto" style={{ color: "var(--arbor-muted)" }} />
         </summary>
-        <div className="px-4 pb-4 space-y-4">
+        <div className="care-more-in">
         {/* demotionTarget: "consult" — the hub the contract sends these to. */}
-        <button onClick={() => setActiveTab("consult")} className="inline-flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-sm font-bold" style={{ color: "var(--arbor-green-ink)", border: "1px solid var(--arbor-rule)" }}>
+        <button onClick={() => setActiveTab("consult")} className="ds-link min-h-11 self-start">
           <span>{t("elev.learnCare.appt.more.door")}</span>
           <Icon name="arrow_forward" size={16} className="rtl:-scale-x-100" />
         </button>
       {past.length > 0 && (
         <div data-module="appt-past" data-module-demoted style={{ display: "contents" }}>
-        <SectionCard title={t("elev.learnCare.appt.section.past")} icon={<Icon name="history" size={20} />} tone="lav">
-          <div className="space-y-3">{past.map(row)}</div>
-        </SectionCard>
+        <h2 className="care-t">{t("elev.learnCare.appt.section.past")}</h2>
+        <div className="care-rows">{past.map((a) => row(a))}</div>
         </div>
       )}
 
       <div data-module="appt-prepare" data-module-demoted style={{ display: "contents" }}>
-      <SectionCard title={t("elev.learnCare.appt.prepare")} icon={<Icon name="help" size={20} />} tone="mint">
-        <ul className="space-y-2 mb-3">
+      <h2 className="care-t">{t("elev.learnCare.appt.prepare")}</h2>
+        <ul className="care-rows">
           {questions.length === 0 && <li className="text-sm" style={{ color: "var(--arbor-muted)" }}>{t("elev.learnCare.appt.questions.empty")}</li>}
           {questions.map((qq) => (
-            <li key={qq.id} className="flex items-start gap-2.5 text-sm" style={{ color: "var(--arbor-ink)" }}>
-              <Icon name="check_circle" size={16} fill={1} className="mt-0.5" style={{ color: "var(--arbor-green-ink)" }} /> <span className="flex-1">{qq.text}</span>
+            <li key={qq.id} className="care-row t-sm">
+              <span className="flex-1">{qq.text}</span>
               <button onClick={() => void questionsCol.remove(qq.id)} aria-label={t("aria.removeQuestion")} className="touch-target flex-shrink-0 -my-3"><Icon name="close" size={16} style={{ color: "var(--arbor-muted)" }} /></button>
             </li>
           ))}
         </ul>
         <div className="flex gap-2">
-          <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addQ()} placeholder={t("elev.learnCare.appt.questions.placeholder")} aria-label={t("elev.learnCare.appt.questions.placeholder")} className="flex-1 rounded-xl px-3 py-2.5 text-sm min-h-[44px]" style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule-strong)" }} />
-          <button onClick={addQ} className="inline-flex items-center gap-1 font-bold text-sm rounded-xl px-4 min-h-[44px]" style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-green-ink)" }}><Icon name="add" size={18} /> {t("elev.learnCare.appt.questions.add")}</button>
+          <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addQ()} placeholder={t("elev.learnCare.appt.questions.placeholder")} aria-label={t("elev.learnCare.appt.questions.placeholder")} className="care-input flex-1" />
+          <button onClick={addQ} className="btn"><Icon name="add" size={18} /> {t("elev.learnCare.appt.questions.add")}</button>
         </div>
         {/* LC-12 + LC-20: the prepared questions ride into the consult summary. */}
-        <p className="t-xs mt-2.5 leading-relaxed" style={{ color: "var(--arbor-muted)" }}>
+        <p className="t-sm leading-relaxed" style={{ color: "var(--arbor-muted)" }}>
           {t("elev.learnCare.appt.questions.toPacket")}
         </p>
         {/* LC-09: "prepare a summary" is ONE door — the Consult flow. This used
             to route to `reports`, the deep link, contradicting Reports.tsx's own
             comment that Consult is the primary surface. */}
-        <button onClick={() => setActiveTab("consult")} className="mt-3 inline-flex items-center gap-2 text-sm font-bold rounded-xl px-4 py-2.5 min-h-[44px]" style={{ background: "var(--arbor-green-soft)", color: "var(--arbor-green-ink)" }}>
+        <button onClick={() => setActiveTab("consult")} className="btn self-start">
           <Icon name="description" size={18} /> {t("elev.learnCare.appt.shareSummary")}
         </button>
-      </SectionCard>
       </div>
         </div>
       </details>
     </motion.div>
+    </div>
   );
 }
 
@@ -482,6 +477,7 @@ const STATUS_TONE: Record<AppointmentStatus, "yellow" | "sky" | "mint"> = {
 };
 
 function ApptRow({
+  lead = false,
   appt,
   whenLabel,
   followUps,
@@ -492,6 +488,8 @@ function ApptRow({
   onPrepare,
   t,
 }: {
+  /** The next visit: the page's navy block, its date in the display face. */
+  lead?: boolean;
   appt: Appointment;
   whenLabel: string;
   followUps: AppointmentFollowUp[];
@@ -521,13 +519,13 @@ function ApptRow({
     : appt.mode;
 
   return (
-    <div className={`${cardCls} p-4 space-y-3`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className={lead ? "care-lead on-night" : "care-appt-row"}>
+      <div className="flex flex-wrap items-center justify-between gap-4 flex-1">
         <div className="min-w-0">
           {/* W2-CAREPRO c2 r1: the record reads first — title t-md display,
               meta t-sm muted with the date in a nowrap <bdi>; ONE status chip
               (the date chip made a ~120 px pill tower at 375 before the content). */}
-          <h3 data-testid="appt-row-title" className="t-md font-extrabold" dir="auto" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>{appt.who.trim() || appointmentRoleLabel(appt, t)}</h3>
+          <h3 data-testid="appt-row-title" className="t-md font-extrabold" dir="auto">{appt.who.trim() || appointmentRoleLabel(appt, t)}</h3>
           <p data-testid="appt-row-meta" className="t-sm" dir="auto" style={{ color: "var(--arbor-muted)" }}>{appointmentRoleLabel(appt, t)} · {modeLabel} · <bdi className="whitespace-nowrap">{whenLabel}</bdi></p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -539,8 +537,7 @@ function ApptRow({
               data-testid="appt-prepare"
               onClick={onPrepare}
               aria-label={t("elev.careNet.appt.prepare.aria", { who: appt.who.trim() || appointmentRoleLabel(appt, t) })}
-              className="inline-flex items-center gap-1.5 t-sm font-bold rounded-xl px-3 min-h-[44px]"
-              style={{ background: "var(--arbor-green-soft)", color: "var(--arbor-green-ink)" }}
+              className="btn sm min-h-[44px]"
             >
               <Icon name="description" size={16} /> {t("elev.careNet.appt.prepare")}
             </button>
@@ -548,14 +545,13 @@ function ApptRow({
           {dated && (
             <button
               onClick={onCalendar}
-              className="inline-flex items-center gap-1.5 t-sm font-bold rounded-xl px-3 min-h-[44px]"
-              style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-green-ink)" }}
+              className="btn sm min-h-[44px]"
             >
               <Icon name="event" size={16} /> {t("elev.learnCare.appt.ics")}
             </button>
           )}
           <button onClick={onRemove} aria-label={t("aria.removeAppointment")} className="inline-flex items-center justify-center min-w-[44px] min-h-[44px]">
-            <Icon name="delete" size={16} style={{ color: "var(--arbor-muted)" }} />
+            <Icon name="delete" size={20} style={{ color: "var(--ink-soft)" }} />
           </button>
         </div>
       </div>
@@ -574,7 +570,7 @@ function ApptRow({
       {/* LC-12 — the visit has happened; capture what was said, in the parent's
           own words. Written to the registered `apptFollowUps` sink. */}
       {followUpDue && (
-        <div className="rounded-xl p-3 space-y-2" style={{ background: "var(--arbor-paper-deep)" }}>
+        <div className="care-lastnote">
           <p className="t-sm font-extrabold" style={{ color: "var(--arbor-ink)" }}>{t("elev.learnCare.appt.followUp.title")}</p>
           <p className="t-xs leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{t("elev.learnCare.appt.followUp.hint")}</p>
           <textarea

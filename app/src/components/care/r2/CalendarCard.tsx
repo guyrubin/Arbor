@@ -93,7 +93,7 @@ export default function CalendarCard({ childName, dates, adults, meUid, nowMs }:
   const going = [plan && c.plan, visits && c.visits, choice.kinds.routines && c.routines].filter(Boolean).join(" · ");
   return (
     <section className="c2-card" aria-labelledby="c2-cal-t" data-testid="care-calendar">
-      <h2 id="c2-cal-t" className="c2-hd kicker"><i aria-hidden="true" />{c.title}</h2>
+      <h2 id="c2-cal-t" className="c2-t">{c.title}</h2>
       <p className="c2-small">{c.sub}</p>
       <p className="c2-body" data-testid="care-calendar-kinds">{going || c.nothingChosen}</p>
       <p className="c2-small">{names ? c.namesOn(childName) : c.namesNote(childName)}</p>

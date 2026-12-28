@@ -51,7 +51,7 @@ export default function LedgerCard({ childName, rows, access, onStop, onPeople, 
   return (
     <section className="c2-card" aria-labelledby="c2-ledger-t" data-testid="care-ledger">
       <div className="c2-between">
-        <h2 id="c2-ledger-t" className="c2-hd kicker"><i aria-hidden="true" />{c.title(childName)}</h2>
+        <h2 id="c2-ledger-t" className="c2-t">{c.title(childName)}</h2>
         {access.state === "loading"
           ? <span className="c2-small" role="status" data-testid="care-ledger-live">{c.loading}</span>
           : <span className="c2-small" data-testid="care-ledger-live">{access.state === "failed" ? "" : c.live(live.length)}</span>}

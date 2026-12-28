@@ -25,7 +25,7 @@ import { predictRhythm, RHYTHM_WINDOW_DAYS } from "../../rhythm/predict";
 import { buildDayWindowsSummary } from "../../growth/dayWindowsAgg";
 import { ageYearsOf } from "../../lib/age/forChild";
 import { EMPTY_ART } from "../../lib/parentArt";
-import { DsRoot, Fig, Guide, LivingForm, Route, RouteSection, Scene, StartHere, type GuideStop } from "../../design/primitives";
+import { DsRoot, Fig } from "../../design/primitives";
 import { useComposition } from "../../design/useComposition";
 import QuickLogModal from "../overview/QuickLogModal";
 import { weeklyChipIds, isEmptyCurrentWeek, reportWeekBounds } from "../weekly/weeklySelection";
@@ -35,7 +35,7 @@ import WhatHelped from "../weekly/v10/WhatHelped";
 import CarryNextWeek from "../weekly/v10/CarryNextWeek";
 import YourDay from "../weekly/v10/YourDay";
 import WeekReadGuide from "../weekly/v10/WeekReadGuide";
-import { landOnStop } from "../weekly/v10/landing";
+import PlaceScene from "../scene/PlaceScene";
 import { useHashQuery, goToRoute } from "../../hooks/useHashQuery";
 import { weeklyCopy } from "../weekly/v10/weeklyCopy";
 import InviteCard from "../referral/InviteCard";
@@ -61,10 +61,10 @@ const PLACE_KEY: Record<WeekPlace, string> = {
   public: "elev.wk.place.public",
 };
 
-/** The stop ids, top to bottom; `day-windows` lands on the last. */
 /** NOW-06: the report view's way back to the family's week. */
 const BACK_TO_WEEK = { en: "Your week, at a glance", he: "השבוע שלכם, במבט אחד" } as const;
 
+/** The section ids, top to bottom; `day-windows` opens on the last. */
 const STOP = { family: "wk-family", week: "wk-stage", helped: "wk-helped", next: "wk-next", day: "wk-day" } as const;
 
 /**
@@ -271,15 +271,6 @@ export default function WeeklyTab() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shownDigestWeek, recap.recapUnopened]);
 
-  // `day-windows` folds into this page: land on "Your day at a glance".
-  //   The landing is measured (weekly/v10/landing): the stamped primary move
-  //   ends fully above the screen or fully below the shell's top strip.
-  useEffect(() => {
-    if (activeTab !== "day-windows") return;
-    const root = document.querySelector<HTMLElement>('[data-testid="weekly-v10"]');
-    return root ? landOnStop(STOP.day, root) : undefined;
-  }, [activeTab]);
-
   const carry = shownDigestWeek && selected?.digest ? selected.digest.tryThisWeek.trim() : "";
   const carryIsDraft = !!carry && selected?.digest?.generated === "ai";
   const carryNote = isCurrent && (generating || awaitingLanguage)
@@ -311,7 +302,7 @@ export default function WeeklyTab() {
       type="button"
       onClick={openSummary}
       data-testid="weekly-snapshot-door"
-      className={`btn ghost ${phone ? "block" : "sm"} wk10-summary`}
+      className="btn ghost wk10-summary"
     >
       <Icon name="description" size={18} /> {copy.addToSummary}
     </button>
@@ -344,42 +335,223 @@ export default function WeeklyTab() {
     </div>
   );
 
-  // H14: Now › Week opens on the family (needs you, coming up, the children, every place); the child's week follows.
-  // polish 2 Dec (AB-Week-D render): the page opens on the family glance with no guide above
-  // it; the guide and its numbered stops belong to the child's week that follows.
-  const stops: GuideStop[] = [
-    { id: STOP.week, title: copy.stopWeek, sub: copy.stopWeekSubV },
-    ...(dashboardShown ? [{ id: STOP.helped, title: copy.stopHelped, sub: copy.stopHelpedSubV }] : []),
-    { id: STOP.next, title: copy.stopNext, sub: copy.stopNextSubV },
-    { id: STOP.day, title: copy.stopDay, sub: copy.stopDaySubV },
-  ];
-  const stopNo = (id: string) => stops.findIndex((s) => s.id === id) + 1;
+  /* `day-windows` is the same leaf opened on its own subject: the day first, then the carry band. */
+  const dayView = activeTab === "day-windows";
 
   /* Stop 1 is the week or, with nothing to count and nothing stored, the empty
      card: they exclude each other, so they share ONE stamp. */
   const stage: "weekly-glance" | "weekly-empty" | null = dashboardShown && week ? "weekly-glance" : !selected ? "weekly-empty" : null;
   const stageStamp = { "data-module": stage ?? undefined };
 
-  /* Desktop (N-Week-D): the week's scene beside the "How to read this week"
-     rail; phone draws the guide as a row under the scene (N-Week-M). */
-  const wrapStage = (scene: React.ReactNode) =>
-    !phone && stage === "weekly-glance" ? (
-      <div className="g12 wk10-stagegrid">
-        <div className="x8">{scene}</div>
-        <div className="x4">
-          <WeekReadGuide composition={composition} copy={copy} />
-        </div>
-      </div>
-    ) : (
-      scene
-    );
-
   const art = EMPTY_ART.weekly;
   const kicker = (
-    <span className="gsec">
-      <span data-testid="weekly-eyebrow" className="kicker">{range}</span>
-      {isCurrent && <StartHere>{copy.startHere}</StartHere>}
-    </span>
+    <span data-testid="weekly-eyebrow" className="kicker">{range}</span>
+  );
+  /* Painted home, 28 Dec 2026: the week's painting, the range and the one title; the page lies on the sheet. */
+  const head = (
+    <PlaceScene scene="week" size="strip" className="wk10-wall">
+      <button type="button" className="ds-link wk10-back" data-testid="weekly-back-to-week" onClick={() => goToRoute("weekly")}>
+        <Icon name="arrow_back" size={18} className="rtl:-scale-x-100" />{BACK_TO_WEEK[locale]}
+      </button>
+      {!dayView && kicker}
+      {/* NOW-06: the report opens on its own page, so the child's week is that page's one h1. */}
+      <h1 id="weekly-title" data-testid="weekly-title" className="display-title wk10-childtitle">{dayView ? copy.dayTitle : t("elev.wk.headline", { first })}</h1>
+    </PlaceScene>
+  );
+
+  const weekStop = (
+    <section id={STOP.week} className="wk10-sec wk10-first" aria-labelledby="weekly-title">
+      <div className="wk10-bar">
+        <p data-testid="weekly-glance-sub" className="wk10-sub">{t("elev.wk.glance.sub")}</p>
+        {(prevId || nextId) && (
+          <div data-testid="weekly-header-actions" className="wk10-steps">
+            {prevId && stepButton(prevId, "prev")}
+            {nextId && stepButton(nextId, "next")}
+          </div>
+        )}
+      </div>
+      {stage === "weekly-glance" && week ? (
+        <div {...stageStamp} data-testid="weekly-glance" className="wk10-stage">
+          {figures}
+          <WeekInstrument
+            data={week.instrument}
+            composition={composition}
+            copy={copy}
+            locale={dateLocale}
+            beyond={beyond}
+            todayStep={isCurrent && !!activeTodayAction && !activeTodayAction.outcome}
+            hardSettled={weekHardLogs.length > 0 && weekHardLogs.every((l) => !!l.resolved)}
+            footer={
+              <div className="line wk10-chiprow">
+                <button type="button" className="wk-q" data-testid="weekly-tile-milestones" onClick={() => setActiveTab("milestones")}>
+                  {phone ? copy.milestonesShort(counts?.milestones ?? 0) : copy.milestonesChip(counts?.milestones ?? 0, milestoneDays)}
+                  <Icon name="chevron_right" size={15} className="rtl:-scale-x-100" />
+                </button>
+                <span className="wk-q">{phone ? copy.kidShort(counts?.kid ?? 0) : copy.kidChip(counts?.kid ?? 0)}</span>
+              </div>
+            }
+          />
+          <WeekReadGuide copy={copy} />
+          {summaryDoor}
+        </div>
+      ) : stage === "weekly-empty" ? (
+        /* F-06: the current week with nothing kept yet says so honestly;
+           its ONE move is the explicit secondary capture-moment
+           (surfaceContract weekly), opened in place. */
+        <div {...stageStamp} className="wk10-empty">
+          <figure aria-hidden="true" data-testid="weekly-empty-art" className="wk10-empty-art">
+            <img src={art.src} srcSet={art.srcSet} width={art.width} height={art.height} alt="" loading="lazy" decoding="async" />
+          </figure>
+          <div className="stack wk10-empty-text">
+            <p>{emptyCurrentWeek ? t("elev.wk.emptyThisWeek") : t("wk.noReports")}</p>
+            <div className="line wk10-empty-moves">
+              <button type="button" onClick={() => setLogOpen(true)} data-secondary-move="capture-moment" data-testid="weekly-log-a-moment" className="btn ghost sm">
+                <Icon name="add" size={18} /> {t("elev.wk.logMoment")}
+              </button>
+              {summaryDoor}
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+
+  const helpedStop = dashboardShown && week && (
+    <section id={STOP.helped} className="wk10-sec" aria-labelledby="wk-helped-title">
+        <div data-module="weekly-helped">
+          <WhatHelped
+            composition={composition}
+            copy={copy}
+            t={t}
+            uiLang={uiLang}
+            locale={dateLocale}
+            childFirst={first}
+            hardCount={week.instrument.counts.hard}
+            steps={week.lines.steps}
+            heldWords={<WhatWorkedSend lines={worked} parentName={parentFirst} locale={locale} t={t} />}
+            hasHeldWords={worked.length > 0}
+            wordsDay={heldDay}
+            words={week.lines.words}
+            onPlans={() => setActiveTab("plans")}
+            onHardMoments={() => setActiveTab("behaviors")}
+          />
+        </div>
+    </section>
+  );
+
+  const nextStop = (
+    <section id={STOP.next} className="wk10-sec" aria-labelledby="wk-next-title">
+      <div data-module="weekly-carry">
+        <CarryNextWeek
+          composition={composition}
+          copy={copy}
+          t={t}
+          uiLang={uiLang}
+          locale={dateLocale}
+          areas={week?.lines.areas ?? []}
+          areaDetail={areaDetail}
+          visit={visit && visitStart !== null ? { startMs: visitStart, role: appointmentRoleLabel(visit, t) } : null}
+          nowMs={nowMs}
+          onHardMoments={() => setActiveTab("behaviors")}
+          onMoments={() => setActiveTab("timeline")}
+          onPrepare={() => setActiveTab("consult")}
+          forNextWeek={
+            <div data-testid="weekly-carry" className="stack wk10-carry">
+              {carry ? (
+                <div className={carryIsDraft ? "wk10-draft" : "wk10-plain"}>
+                  {carryIsDraft && (
+                    <p className="line1 wk10-draftlabel">
+                      <Icon name="edit" size={15} /> {copy.arborDraft}
+                    </p>
+                  )}
+                  <p data-testid="weekly-carry-text" className="nx-q">
+                    <span className="sr-only">{t("elev.wk.carry.label")} </span>
+                    <bdi dir="auto">{carry}</bdi>
+                  </p>
+                </div>
+              ) : (
+                <p data-testid="weekly-carry-text" className="line1 wk10-note">{carryNote}</p>
+              )}
+              <div className="line wk10-carry-moves">
+                {/* AIX-S6 / TODAY-1: the suggestion feeds Today through the
+                    EXISTING acceptTodayAction seam with digest provenance,
+                    and ONLY for an AI digest. Once taken, an honest
+                    done-state replaces the accept. */}
+                {selected?.digest && !awaitingLanguage && selected.digest.generated === "ai" && !!carry && (
+                  digestAccepted ? (
+                    <span className="wk10-done" role="status">
+                      <Icon name="check_circle" size={18} /> {t("wk.todayStepSet")}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => { track("recap_try_accept", { week: selected.id }); acceptTodayAction(selected.digest!.tryThisWeek, "standard", "digest"); }}
+                      {...ACCEPT_STAMP}
+                      data-testid="weekly-accept"
+                      className="btn primary sm"
+                    >
+                      <Icon name="task_alt" size={18} /> {t("today.action.make")}
+                    </button>
+                  )
+                )}
+                {canWrite && (
+                  <button type="button" data-testid="weekly-generate" onClick={() => void generate()} className="ds-link">
+                    {t("elev.wk.carry.write")}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  data-testid="weekly-carry-back"
+                  onClick={() => setActiveTab("overview")}
+                  {...(acceptRendered ? undefined : ACCEPT_STAMP)}
+                  className={acceptRendered ? "ds-link" : "btn primary sm"}
+                >
+                  {t("elev.wk.carry.back")}
+                </button>
+              </div>
+            </div>
+          }
+        />
+      </div>
+    </section>
+  );
+
+  const dayStop = (
+    <section id={STOP.day} className={`wk10-sec${dayView ? " wk10-first" : ""}`} aria-labelledby={dayView ? "weekly-title" : "wk-day-title"}>
+      <div data-module="weekly-day">
+        <YourDay
+          composition={composition}
+          copy={copy}
+          t={t}
+          uiLang={uiLang}
+          locale={dateLocale}
+          field={field}
+          summary={daySummary}
+          foot={dayFoot}
+          titled={!dayView}
+          onHardMoments={() => setActiveTab("behaviors")}
+          aside={
+            /* B-SHELL-29: the invite (the ONE place a link leaves the app;
+               it carries no child content) stays on Weekly, folded into the
+               page's one collapsed disclosure; demoted, so the budget is
+               unchanged. */
+            <details data-module-disclosure="weekly-more" data-testid="weekly-invite-more" className="wk10-invite">
+              <summary>
+                <span id="weekly-invite-title">{t("elev.words.invite.title")}</span>
+                <Icon name="expand_more" size={22} className="wk10-chev" />
+              </summary>
+              <div data-module="weekly-invite" data-module-demoted className="wk10-invite-body">
+                <section data-testid="weekly-invite" aria-labelledby="weekly-invite-title">
+                  {/* H12: days 1–10 of the trial say nothing about Plus; inviting is free either way. */}
+                  <p className="small">{t(quietTrial ? "elev.plusMoment.invite.trialSub" : "elev.words.invite.sub", { name: first })}</p>
+                  <InviteCard />
+                </section>
+              </div>
+            </details>
+          }
+        />
+      </div>
+    </section>
   );
 
   return (
@@ -389,217 +561,10 @@ export default function WeeklyTab() {
         <WeekAtGlance phone={phone} />
       </section>}
       {/* NOW-06 (AB-Week-D): Now › Week ends at the place cards. The child's week report below opens
-          from My child's card ("…’s week, in full": #/weekly?view=childweek) and from `day-windows`. */}
+          from My child's card ("…’s week, in full": #/weekly?view=childweek); `day-windows` opens on the day. */}
       {reportView && <>
-      <p className="wk14-back"><button type="button" className="ds-link" data-testid="weekly-back-to-week" onClick={() => goToRoute("weekly")}>
-        <Icon name="arrow_back" size={16} className="rtl:-scale-x-100" />{BACK_TO_WEEK[locale]}
-      </button></p>
-      <Guide stops={stops} mini={phone} label={copy.onThisPage} current={activeTab === "day-windows" ? stops.length - 1 : 0} />
-      <Route composition={composition} tight={phone}>
-        <RouteSection id={STOP.week} n={stopNo(STOP.week)} on stopTop={2} aria-labelledby="weekly-title">
-          {wrapStage(
-          <Scene field="now" className="wk10-scene" orbs={phone ? [{ size: 260, left: -170, top: -150, opacity: 0.5 }, { size: 200, right: -110, top: -120, opacity: 0.55, b: true }] : [{ size: 420, left: -250, top: -250, opacity: 0.55 }, { size: 300, right: -150, top: -190, opacity: 0.55, b: true }]}>
-            <header className="wk10-head">
-              <div className="stack wk10-headtext">
-                {kicker}
-                {/* NOW-06: the report opens on its own page, so the child's week is that page's one h1. */}
-                <h1 id="weekly-title" data-testid="weekly-title" className="hero wk10-childtitle">{t("elev.wk.headline", { first })}</h1>
-                <p data-testid="weekly-glance-sub" className="wk10-sub">{t("elev.wk.glance.sub")}</p>
-              </div>
-              {(prevId || nextId) && (
-                <div data-testid="weekly-header-actions" className="line wk10-steps">
-                  {prevId && stepButton(prevId, "prev")}
-                  {nextId && stepButton(nextId, "next")}
-                </div>
-              )}
-              {!phone && stage !== "weekly-empty" && <LivingForm src={art.src} srcSet={art.srcSet} width={96} height={43} crop={{ w: 124.7, h: 83.1, x: -14.4, y: -21.8 }} className="wk10-art" />}
-            </header>
-
-            {stage === "weekly-glance" && week ? (
-              <div {...stageStamp} data-testid="weekly-glance" className="wk10-stage">
-                <div className="wk10-figrow">
-                  {figures}
-                  {!phone && summaryDoor}
-                </div>
-                <WeekInstrument
-                  data={week.instrument}
-                  composition={composition}
-                  copy={copy}
-                  locale={dateLocale}
-                  beyond={beyond}
-                  todayStep={isCurrent && !!activeTodayAction && !activeTodayAction.outcome}
-                  hardSettled={weekHardLogs.length > 0 && weekHardLogs.every((l) => !!l.resolved)}
-                  footer={
-                    <div className="line wk10-chiprow">
-                      <button type="button" className="wk-q" data-testid="weekly-tile-milestones" onClick={() => setActiveTab("milestones")}>
-                        {phone ? copy.milestonesShort(counts?.milestones ?? 0) : copy.milestonesChip(counts?.milestones ?? 0, milestoneDays)}
-                        <Icon name="chevron_right" size={15} className="rtl:-scale-x-100" />
-                      </button>
-                      <span className="wk-q">{phone ? copy.kidShort(counts?.kid ?? 0) : copy.kidChip(counts?.kid ?? 0)}</span>
-                    </div>
-                  }
-                />
-              </div>
-            ) : stage === "weekly-empty" ? (
-              /* F-06: the current week with nothing kept yet says so honestly;
-                 its ONE move is the explicit secondary capture-moment
-                 (surfaceContract weekly), opened in place. */
-              <div {...stageStamp} className="wk10-empty">
-                <figure aria-hidden="true" data-testid="weekly-empty-art" className="wk10-empty-art">
-                  <img src={art.src} srcSet={art.srcSet} width={art.width} height={art.height} alt="" loading="lazy" decoding="async" />
-                </figure>
-                <div className="stack wk10-empty-text">
-                  <p>{emptyCurrentWeek ? t("elev.wk.emptyThisWeek") : t("wk.noReports")}</p>
-                  <div className="line wk10-empty-moves">
-                    <button type="button" onClick={() => setLogOpen(true)} data-secondary-move="capture-moment" data-testid="weekly-log-a-moment" className="btn ghost sm">
-                      <Icon name="add" size={18} /> {t("elev.wk.logMoment")}
-                    </button>
-                    {summaryDoor}
-                  </div>
-                </div>
-              </div>
-            ) : null}
-          </Scene>
-          )}
-          {/* Phone: the Visit summary door sits under the scene card, as N-Week-M draws it. */}
-          {phone && stage === "weekly-glance" && summaryDoor}
-          {phone && stage === "weekly-glance" && <WeekReadGuide composition={composition} copy={copy} />}
-        </RouteSection>
-
-        {dashboardShown && week && (
-          <RouteSection id={STOP.helped} n={stopNo(STOP.helped)} stopTop={2} aria-labelledby="wk-helped-title">
-            <div data-module="weekly-helped">
-              <WhatHelped
-                composition={composition}
-                copy={copy}
-                t={t}
-                uiLang={uiLang}
-                locale={dateLocale}
-                childFirst={first}
-                hardCount={week.instrument.counts.hard}
-                steps={week.lines.steps}
-                heldWords={<WhatWorkedSend lines={worked} parentName={parentFirst} locale={locale} t={t} />}
-                hasHeldWords={worked.length > 0}
-                wordsDay={heldDay}
-                words={week.lines.words}
-                onPlans={() => setActiveTab("plans")}
-                onHardMoments={() => setActiveTab("behaviors")}
-              />
-            </div>
-          </RouteSection>
-        )}
-
-        <RouteSection id={STOP.next} n={stopNo(STOP.next)} stopTop={2} aria-labelledby="wk-next-title">
-          <div data-module="weekly-carry">
-            <CarryNextWeek
-              composition={composition}
-              copy={copy}
-              t={t}
-              uiLang={uiLang}
-              locale={dateLocale}
-              areas={week?.lines.areas ?? []}
-              areaDetail={areaDetail}
-              visit={visit && visitStart !== null ? { startMs: visitStart, role: appointmentRoleLabel(visit, t) } : null}
-              nowMs={nowMs}
-              onHardMoments={() => setActiveTab("behaviors")}
-              onMoments={() => setActiveTab("timeline")}
-              onPrepare={() => setActiveTab("consult")}
-              forNextWeek={
-                <div data-testid="weekly-carry" className="stack wk10-carry">
-                  {carry ? (
-                    <div className={carryIsDraft ? "wk10-draft" : "wk10-plain"}>
-                      {carryIsDraft && (
-                        <p className="line1 wk10-draftlabel">
-                          <Icon name="edit" size={15} /> {copy.arborDraft}
-                        </p>
-                      )}
-                      <p data-testid="weekly-carry-text" className="nx-q">
-                        <span className="sr-only">{t("elev.wk.carry.label")} </span>
-                        <bdi dir="auto">{carry}</bdi>
-                      </p>
-                    </div>
-                  ) : (
-                    <p data-testid="weekly-carry-text" className="line1 wk10-note">{carryNote}</p>
-                  )}
-                  <div className="line wk10-carry-moves">
-                    {/* AIX-S6 / TODAY-1: the suggestion feeds Today through the
-                        EXISTING acceptTodayAction seam with digest provenance,
-                        and ONLY for an AI digest. Once taken, an honest
-                        done-state replaces the accept. */}
-                    {selected?.digest && !awaitingLanguage && selected.digest.generated === "ai" && !!carry && (
-                      digestAccepted ? (
-                        <span className="wk10-done" role="status">
-                          <Icon name="check_circle" size={18} /> {t("wk.todayStepSet")}
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => { track("recap_try_accept", { week: selected.id }); acceptTodayAction(selected.digest!.tryThisWeek, "standard", "digest"); }}
-                          {...ACCEPT_STAMP}
-                          data-testid="weekly-accept"
-                          className="btn primary sm"
-                        >
-                          <Icon name="task_alt" size={18} /> {t("today.action.make")}
-                        </button>
-                      )
-                    )}
-                    {canWrite && (
-                      <button type="button" data-testid="weekly-generate" onClick={() => void generate()} className="ds-link">
-                        {t("elev.wk.carry.write")}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      data-testid="weekly-carry-back"
-                      onClick={() => setActiveTab("overview")}
-                      {...(acceptRendered ? undefined : ACCEPT_STAMP)}
-                      className={acceptRendered ? "ds-link" : "btn primary sm"}
-                    >
-                      {t("elev.wk.carry.back")}
-                    </button>
-                  </div>
-                </div>
-              }
-            />
-          </div>
-        </RouteSection>
-
-        <RouteSection id={STOP.day} n={stopNo(STOP.day)} stopTop={2} aria-labelledby="wk-day-title">
-          <div data-module="weekly-day">
-            <YourDay
-              composition={composition}
-              copy={copy}
-              t={t}
-              uiLang={uiLang}
-              locale={dateLocale}
-              field={field}
-              summary={daySummary}
-              foot={dayFoot}
-              onHardMoments={() => setActiveTab("behaviors")}
-              aside={
-                /* B-SHELL-29: the invite (the ONE place a link leaves the app;
-                   it carries no child content) stays on Weekly, folded into the
-                   page's one collapsed disclosure; demoted, so the budget is
-                   unchanged. */
-                <details data-module-disclosure="weekly-more" data-testid="weekly-invite-more" className="wk10-invite">
-                  <summary className="nx-inv">
-                    <span className="gi" aria-hidden="true"><Icon name="favorite" size={18} /></span>
-                    <span id="weekly-invite-title">{t("elev.words.invite.title")}</span>
-                    <Icon name="expand_more" size={22} className="wk10-invite-chev" />
-                  </summary>
-                  <div data-module="weekly-invite" data-module-demoted className="wk10-invite-body">
-                    <section data-testid="weekly-invite" aria-labelledby="weekly-invite-title">
-                      {/* H12: days 1–10 of the trial say nothing about Plus; inviting is free either way. */}
-                      <p className="small">{t(quietTrial ? "elev.plusMoment.invite.trialSub" : "elev.words.invite.sub", { name: first })}</p>
-                      <InviteCard />
-                    </section>
-                  </div>
-                </details>
-              }
-            />
-          </div>
-        </RouteSection>
-      </Route>
+        {head}
+        {dayView ? <>{dayStop}{nextStop}</> : <>{weekStop}{helpedStop}{nextStop}{dayStop}</>}
       </>}
 
       <QuickLogModal open={logOpen} onClose={() => setLogOpen(false)} />

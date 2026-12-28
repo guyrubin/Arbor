@@ -238,20 +238,14 @@ describe("OBJ-TODAY-01 — repo-wide ratchet", () => {
     "program/ProgramPage.tsx",
     "profile/AvatarCreator.tsx",
     "profile/ProfileEditDrawer.tsx",
-    "sections/Appointments.tsx",
     "sections/AskSpecialist.tsx",
     // (B-SHELL-26: ChildProfile left the ratchet — the queue's gradient Keep is
     //  gone and the capture-moment door is a solid accent fill.)
     // (B-CAREPRO-38 r2: ChildMemory left the ratchet — the ledger lives on
     //  About and carries no move or gradient of its own.)
     "sections/Masterclasses.tsx",
-    // W2-CAREPRO r1: the lead record's "Save this week's record" button carries
-    // data-primary-move="export-report" (surfaceContract reports.primaryMove) and
-    // is the only gradient in the file; exportSeam.test.ts pins the one stamp.
-    "sections/Reports.tsx",
     "sections/SchoolBrief.tsx",
     "sections/Screening.tsx",
-    "sections/TrustedSharing.tsx",
     // (V77: tabs/HeroJourneyTab.tsx left the ratchet — its read-tonights-story move is the
     // header band's V77 primary button, no gradient; storiesCover.test.ts pins it.)
     // W2-SHELLPLAY critic r1: the Generate button carries
@@ -270,10 +264,6 @@ describe("OBJ-TODAY-01 — repo-wide ratchet", () => {
     // B-LOOP-05: tabs/MilestonesTab.tsx left the ratchet — the shelf map's
     // move (notice-milestone) is the Notice card's outlined "Seen it"; no gradient.
     "tabs/PlansTab.tsx",
-    // W2-CAREPRO r1: the one-tap call button carries data-primary-move="call-helpline"
-    // (surfaceContract safety.primaryMove) and is the only gradient in the file
-    // (it was a pink-ink fill — a text ink); SafetyTab.safety.test pins it.
-    "tabs/SafetyTab.tsx",
     // v10 Weekly report: WeeklyTab left the ratchet. Its primary move (the
     // carry band's accept, else "Back to Now") is the design system's one
     // solid `btn primary`; WeeklyTab.fold.test pins it.

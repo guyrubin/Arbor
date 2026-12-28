@@ -86,7 +86,6 @@ export function PreviewItemRows({ items, lang, className, style }: { items: Pack
 }
 import { ClinicalLanguageError } from "../../lib/clinicalScan";
 import HomeProgramShareCard, { HomeProgramAdherenceView, homeProgramLinkOn, sharedViewMode, type HomeProgramGrant } from "../program/HomeProgramShare";
-import { Guide } from "../../design/primitives";
 import { useComposition } from "../../design/useComposition";
 import PeopleScene from "../care/v10/PeopleScene";
 import PeopleLanes, { peopleLanes } from "../care/v10/PeopleLanes";
@@ -460,34 +459,13 @@ export default function TrustedSharing() {
   // here). This page links there.
 
   return (
-    /* Design v10.1 (Care › People): a guide, the Trusted sharing scene, and
-       three numbered sections — who sees what (the co-parent invite and the
-       week share), the people you share with (the roster, one-tap revoke),
-       then shared with you, your data and the record. */
+    /* Care › People (painted home, 28 Dec 2026): the question the page answers on Care's painting,
+       who sees what once someone does, then the one move, sharing the week, as a navy block; the
+       co-parent invite, the people you share with, and what a share carries follow. */
     <div className={composition === "desk" ? "ds ds-desk care-v10 care-people" : "ds ds-phone care-v10 care-people"} data-composition={composition}>
-      <div className="care-visits flex flex-col gap-6">
-      <Guide
-        mini={composition === "phone"}
-        label={careCopy(uiLang).onThisPage}
-        className="care-guide"
-        stops={composition === "desk" ? [
-          // Design V77 (N-People-D): who sees what, before you invite, what a share carries, shares and your data.
-          { id: "people-who", title: careCopy(uiLang).people.stopWho, sub: careCopy(uiLang).people.stopWhoSub },
-          { id: "people-invite", title: careCopy(uiLang).people.stopInvite, sub: careCopy(uiLang).people.stopInviteSub },
-          { id: "people-carry", title: careCopy(uiLang).people.stopCarry, sub: careCopy(uiLang).people.stopCarrySub },
-          { id: "people-roster", title: careCopy(uiLang).people.stopShares, sub: careCopy(uiLang).people.stopMoreSub },
-        ] : [
-          // N-People-M: three short stops.
-          { id: "people-who", title: careCopy(uiLang).people.stopWho },
-          { id: "people-carry", title: careCopy(uiLang).people.stopKinds },
-          { id: "people-roster", title: careCopy(uiLang).people.invitesHead },
-        ]}
-      />
-      <div className={composition === "desk" ? "route gut" : "route m"}>
-      <section className="rsec" id="people-who">
-      <span className="rstop on" style={{ top: 14 }} aria-hidden="true">1</span>
-      {/* Design V77 (N-People): the kicker is the page's name ("Trusted sharing"), the heading the question it answers. */}
-      <PeopleScene composition={composition} kicker={t("sec.sharing.title")} title={careCopy(uiLang).people.lanesLabel(first)} liveCount={liveGrants.length} loading={loading} childName={first}>
+      <div className="care-visits flex flex-col gap-8">
+      <section className="care-sec" id="people-who">
+      <PeopleScene composition={composition} title={careCopy(uiLang).people.lanesLabel(first)} liveCount={liveGrants.length} loading={loading} childName={first}>
         {/* Design V77 (N-People): who sees what — you, then every live share. */}
         <PeopleLanes composition={composition} lanes={peopleLanes(liveGrants, careCopy(uiLang).people, (g) => roleLabel(g.role))} copy={careCopy(uiLang).people} childName={first} />
       </PeopleScene>
@@ -515,24 +493,21 @@ export default function TrustedSharing() {
           they carry one stamp between them rather than competing as two. */}
       <div data-module="sharing-grant" style={{ display: "contents" }}>
       {!error && (
-        <section data-testid="share-week-card" className="rounded-[22px] p-5 flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-x-6 lg:gap-y-4" style={{ background: "var(--arbor-paper-elevated)", border: "1px solid var(--arbor-rule)", boxShadow: "var(--shadow-sm)" }}>
+        <section data-testid="share-week-card" className="care-lead on-night care-week">
           {/* W2-CAREPRO r2: at lg the card is two columns — what is shared on
               the start side, the email + the one tap on the end side (the email
               field is capped at that column, not ~880 px). */}
           <div className="flex flex-col gap-3 min-w-0 lg:col-start-1 lg:row-start-1">
-            <div className="flex items-center gap-3">
-              <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style={{ background: "var(--arbor-sky-soft)", color: "var(--arbor-sky-ink)" }}><Icon name="diversity_3" size={20} /></span>
-              <h2 data-testid="share-week-title" className="t-lg font-extrabold min-w-0" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>
-                {weekDone && weekGrant
-                  ? t("elev.learnCare.share.week.done.title", { email: weekGrant.recipientEmail, name: first })
-                  : t("elev.learnCare.share.week.title", { name: first })}
-              </h2>
-            </div>
+            <h2 data-testid="share-week-title">
+              {weekDone && weekGrant
+                ? t("elev.learnCare.share.week.done.title", { email: weekGrant.recipientEmail, name: first })
+                : t("elev.learnCare.share.week.title", { name: first })}
+            </h2>
             {!weekDone && <p className="t-sm leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{t("elev.learnCare.share.week.body")}</p>}
             {/* W2-CAREPRO c2 r1: "What they'll read this week" — the parent's own
                 newest words the grant releases, at rest (the card's one warm
                 accent beside the one gradient); an honest line when there are none. */}
-            <figure data-testid="share-week-atrest" className="p-3" style={{ background: "var(--arbor-paper-deep)", borderRadius: "var(--r)", borderInlineStart: "2px solid var(--arbor-sky-ink)" }}>
+            <figure data-testid="share-week-atrest" className="care-said">
               <figcaption className="t-xs" style={{ color: "var(--arbor-muted)" }}>{t(weekDone ? "elev.learnCare.share.week.done.atRest" : "elev.learnCare.share.week.atRest")}</figcaption>
               {weekAtRest ? (
                 <p className="t-sm mt-0.5 line-clamp-2" style={{ color: "var(--arbor-ink)", fontFamily: uiLang === "he" ? "var(--font-display)" : "var(--font-editorial)" }}>
@@ -595,8 +570,7 @@ export default function TrustedSharing() {
                 data-testid="share-week-confirm"
                 onClick={weekDone ? () => { setShareAnother(true); setTimeout(() => weekEmailRef.current?.focus(), 0); } : onWeekPrimary}
                 disabled={busy === "week" || (weekPreviewing && weekPreview.blocked)}
-                className="touch-target inline-flex items-center justify-center gap-2 font-extrabold text-sm rounded-xl px-5 min-h-11 disabled:cursor-not-allowed"
-                style={{ background: "var(--gradient-cta)", color: "var(--arbor-on-accent)" }}
+                className="btn primary"
               >
                 {busy === "week"
                   ? <><Icon name="progress_activity" size={16} className="animate-spin" /> {t("sec.sharing.review.working")}</>
@@ -644,18 +618,11 @@ export default function TrustedSharing() {
           )}
         </section>
       )}
-      {/* Design v10.1: the week share (the route's one move) leads; the
-          co-parent invite follows it (on desktop it runs beside both). */}
-      {/* V77 N-People: the rail is "Invites · waiting for an answer" (stop 2). */}
-      <div id="people-invite" className={composition === "desk" ? "care-people-invite-head" : "sr-only"} data-testid="people-invite-head">
-        <span className="rstop inline" aria-hidden="true">2</span>
-        <span className="h3">{careCopy(uiLang).people.invitesHead}</span>
-        <span className="small">{careCopy(uiLang).people.invitesSub}</span>
-      </div>
+      <h2 id="people-invite" className="sr-only" data-testid="people-invite-head">{careCopy(uiLang).people.invitesHead}</h2>
       <CoParentInvite key={childProfile.id} childId={childProfile.id} childName={childProfile.name} grants={shares} onChanged={reloadOwn} />
       <ReceiptNoteLine note={receipt.note} testId="sharing-receipt" />
       {invite && (
-        <div data-testid="share-invite" className="border-y py-4 flex flex-wrap items-center gap-3" style={{ borderColor: "var(--arbor-rule)" }}>
+        <div data-testid="share-invite" className="care-card care-invite-out">
           <span className="text-sm font-bold break-all" dir="auto" style={{ color: "var(--arbor-ink)" }}>{invite.email}</span>
           <a
             href={inviteHref(invite.email)}
@@ -667,7 +634,7 @@ export default function TrustedSharing() {
           <button onClick={() => setInvite(null)} aria-label={t("aria.cancel")} className="touch-target flex-shrink-0">
             <Icon name="close" size={17} style={{ color: "var(--arbor-muted)" }} />
           </button>
-          <p className="text-[12px] leading-relaxed basis-full" style={{ color: "var(--arbor-muted)" }}>{t("elev.learnCare.share.invite.hint")}</p>
+          <p className="text-xs leading-relaxed basis-full" style={{ color: "var(--arbor-muted)" }}>{t("elev.learnCare.share.invite.hint")}</p>
         </div>
       )}
 
@@ -682,7 +649,7 @@ export default function TrustedSharing() {
       )}
 
       {adding && (
-        <div className="space-y-4 border-y py-5" style={{ borderColor: "var(--arbor-rule)" }}>
+        <div className="care-card">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-extrabold" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>{t("sec.sharing.form.title", { name: first })}</h3>
             <button onClick={() => { setAdding(false); setReviewing(false); }} aria-label={t("aria.cancel")} data-testid="sharing-wizard-close" className="touch-target flex-shrink-0"><Icon name="close" size={17} style={{ color: "var(--arbor-muted)" }} /></button>
@@ -696,7 +663,7 @@ export default function TrustedSharing() {
                 <button key={r} onClick={() => setDraft({ ...draft, role: r })} aria-pressed={draft.role === r} className="inline-flex items-center rounded-full px-3.5 min-h-11 text-xs font-bold" style={draft.role === r ? { background: "var(--arbor-green-soft)", color: "var(--arbor-green-ink)" } : { background: "var(--arbor-paper-deep)", color: "var(--arbor-muted)" }}>{roleLabel(r)}</button>
               ))}
             </div>
-            <p className="text-[12px] mt-2 leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{t("sec.sharing.form.nothingDefault")}</p>
+            <p className="text-xs mt-2 leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{t("sec.sharing.form.nothingDefault")}</p>
           </div>
           <div>
             <p className="text-xs font-bold mb-1.5" style={{ color: "var(--arbor-muted)" }}>{t("sec.sharing.form.what")}</p>
@@ -721,8 +688,8 @@ export default function TrustedSharing() {
           </>}
           {reviewing && <div className="space-y-4" aria-live="polite">
             <div className="rounded-2xl p-4 space-y-3" style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule)" }}>
-              <div className="flex items-start justify-between gap-3"><div><p className="text-[12px] font-bold uppercase tracking-wide" style={{ color: "var(--arbor-muted)" }}>{t("sec.sharing.review.recipient")}</p><p className="text-sm font-extrabold mt-0.5 break-all" dir="auto" style={{ color: "var(--arbor-ink)" }}>{draft.recipientEmail.trim()}</p></div><Chip tone="mint">{roleLabel(draft.role)}</Chip></div>
-              <div><p className="text-[12px] font-bold uppercase tracking-wide" style={{ color: "var(--arbor-muted)" }}>{t("sec.sharing.review.canSee")}</p><div className="flex flex-wrap gap-1.5 mt-1.5">{draft.scopes.map((scope) => <Chip key={scope} tone="sky">{t(shareScopeLabelKey(scope))}</Chip>)}</div></div>
+              <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-bold" style={{ color: "var(--arbor-muted)" }}>{t("sec.sharing.review.recipient")}</p><p className="text-sm font-extrabold mt-0.5 break-all" dir="auto" style={{ color: "var(--arbor-ink)" }}>{draft.recipientEmail.trim()}</p></div><Chip tone="mint">{roleLabel(draft.role)}</Chip></div>
+              <div><p className="text-xs font-bold" style={{ color: "var(--arbor-muted)" }}>{t("sec.sharing.review.canSee")}</p><div className="flex flex-wrap gap-1.5 mt-1.5">{draft.scopes.map((scope) => <Chip key={scope} tone="sky">{t(shareScopeLabelKey(scope))}</Chip>)}</div></div>
 
               {/* LC-17 — THE ACTUAL PREVIEW. A parent consenting to share their
                   child's data has to see what is being shared, not a label for
@@ -730,27 +697,27 @@ export default function TrustedSharing() {
                   server runs for the recipient, with the same fail-closed
                   guards, so this is the recipient's view and not a mock-up. */}
               <div data-testid="share-scope-preview" className="rounded-xl p-3.5 space-y-2.5" style={{ background: "var(--arbor-paper-elevated)", border: "1px solid var(--arbor-rule)" }}>
-                <p className="text-[12px] font-bold uppercase tracking-wide" style={{ color: "var(--arbor-green-ink)" }}>{t("elev.learnCare.share.preview.title")}</p>
+                <p className="text-xs font-bold" style={{ color: "var(--arbor-green-ink)" }}>{t("elev.learnCare.share.preview.title")}</p>
                 {/* B-DIST-01: what the recipient reads opens with the demo header. */}
                 {childProfile.demo === true && (
                   <p data-demo-header className="t-xs font-bold" dir="auto" style={{ color: "var(--arbor-ink)" }}>{t("elev.demo.header")}</p>
                 )}
                 {previewPacket.blocked ? (
-                  <p role="alert" className="text-[12px] font-bold leading-relaxed" style={{ color: "var(--arbor-pink-ink)" }}>{t("elev.learnCare.share.preview.blocked")}</p>
+                  <p role="alert" className="text-xs font-bold leading-relaxed" style={{ color: "var(--arbor-pink-ink)" }}>{t("elev.learnCare.share.preview.blocked")}</p>
                 ) : !previewPacket.sections || previewPacket.sections.length === 0 ? (
-                  <p className="text-[12px] leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{t("elev.learnCare.share.preview.empty")}</p>
+                  <p className="text-xs leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{t("elev.learnCare.share.preview.empty")}</p>
                 ) : (
                   previewPacket.sections.map((section) => (
                     <div key={section.id}>
                       {/* B-CAREPRO-15: headings in the parent's language (titleKey), never the English fallback. */}
-                      <p className="text-[12px] font-extrabold" dir="auto" style={{ color: "var(--arbor-ink)" }}>{sectionTitle(section, uiLang)}</p>
+                      <p className="text-xs font-extrabold" dir="auto" style={{ color: "var(--arbor-ink)" }}>{sectionTitle(section, uiLang)}</p>
                       <ul className="list-disc ps-5 mt-1 space-y-0.5">
-                        <PreviewItemRows items={section.items} lang={uiLang} className="text-[12px] leading-relaxed" style={{ color: "var(--arbor-muted)" }} />
+                        <PreviewItemRows items={section.items} lang={uiLang} className="text-xs leading-relaxed" style={{ color: "var(--arbor-muted)" }} />
                       </ul>
                     </div>
                   ))
                 )}
-                <p className="text-[12px] leading-relaxed" style={{ color: "var(--arbor-faint)" }}>{t("elev.learnCare.share.preview.hint")}</p>
+                <p className="text-xs leading-relaxed" style={{ color: "var(--arbor-faint)" }}>{t("elev.learnCare.share.preview.hint")}</p>
               </div>
               <div className="flex items-center gap-2 text-xs" style={{ color: "var(--arbor-muted)" }}><Icon name="schedule" size={16} /> {t(`share.duration.${draft.duration}`)}</div>
             </div>
@@ -789,19 +756,14 @@ export default function TrustedSharing() {
       </div>
       </section>
 
-      {/* V77 N-People §3: what each kind of share carries, from the grants production makes. */}
-      <section className="rsec" id="people-carry" aria-labelledby="people-carry-title">
-      <span className="rstop" style={{ top: 14 }} aria-hidden="true">{composition === "desk" ? 3 : 2}</span>
-      {/* N-People-D: the cards name themselves; N-People-M heads the section "What a share carries · the week, a custom share". */}
-      {composition === "desk"
-        ? <h2 id="people-carry-title" className="sr-only">{careCopy(uiLang).people.stopCarry}</h2>
-        : <div className="rh care-people-rh"><h2 id="people-carry-title" className="h3">{careCopy(uiLang).people.stopCarry}</h2><span className="small">{careCopy(uiLang).people.stopCarrySub}</span></div>}
+      {/* What each kind of share carries, from the grants production makes. */}
+      <section className="care-sec care-carry-sec" id="people-carry" aria-labelledby="people-carry-title">
+      <h2 id="people-carry-title" className="care-h2">{careCopy(uiLang).people.stopCarry}</h2>
       <ShareCarries name={first} copy={careCopy(uiLang).people} durations={DURATIONS.map((d) => t(`share.duration.${d}`))} roles={ROLES.map((r) => roleLabel(r))} />
       </section>
 
-      <section className="rsec" id="people-roster" aria-labelledby="people-roster-title">
-      <span className="rstop" style={{ top: 14 }} aria-hidden="true">{composition === "desk" ? 4 : 3}</span>
-      <div className="rh care-people-rh"><h2 id="people-roster-title" className="h3">{composition === "desk" ? careCopy(uiLang).people.sharesHead : careCopy(uiLang).people.invitesAndShares}</h2>{composition === "desk" && <span className="small">{careCopy(uiLang).people.stopMoreSub}</span>}</div>
+      <section className="care-sec" id="people-roster" aria-labelledby="people-roster-title">
+      <h2 id="people-roster-title" className="care-h2">{composition === "desk" ? careCopy(uiLang).people.sharesHead : careCopy(uiLang).people.invitesAndShares}</h2>
       {!error && (
         <div data-module="sharing-roster" style={{ display: "contents" }}>
         {/* W2-CAREPRO r2: with nobody on the roster, one muted line — not a
@@ -860,19 +822,16 @@ export default function TrustedSharing() {
           makes the budget rule countable: top-level = stamps minus demoted. */}
       </section>
 
-      <section className="rsec" id="people-more">
-      <details data-module-disclosure="sharing-more" className={`${cardCls} p-0 overflow-hidden`}>
-        <summary className="cursor-pointer list-none px-6 py-4 min-h-[44px] flex items-center gap-3">
-          <span className="grid place-items-center w-9 h-9 rounded-2xl flex-shrink-0" style={{ background: "var(--arbor-lav-soft)", color: "var(--arbor-lav-ink)" }}>
-            <Icon name="history" size={18} />
-          </span>
+      <section className="care-sec" id="people-more">
+      <details data-module-disclosure="sharing-more" className="care-card care-more">
+        <summary>
           <span className="min-w-0">
-            <span className="block text-[15px] font-extrabold" style={{ color: "var(--arbor-ink)" }}>{t("elev.learnCare.share.more.title")}</span>
-            <span className="block text-[12px]" style={{ color: "var(--arbor-muted)" }}>{t("elev.learnCare.share.more.sub")}</span>
+            <b className="block">{t("elev.learnCare.share.more.title")}</b>
+            <span className="small block">{t("elev.learnCare.share.more.sub")}</span>
           </span>
           <Icon name="expand_more" size={20} className="ms-auto" style={{ color: "var(--arbor-muted)" }} />
         </summary>
-        <div className="px-4 pb-4 space-y-4">
+        <div className="care-more-in">
         {/* demotionTarget: "consult" — the hub the contract sends these to. */}
         <button onClick={() => setActiveTab("consult")} className="inline-flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-sm font-bold" style={{ color: "var(--arbor-green-ink)", border: "1px solid var(--arbor-rule)" }}>
           <span>{t("elev.learnCare.share.more.door")}</span>
@@ -954,7 +913,6 @@ export default function TrustedSharing() {
       </details>
       </section>
       </div>
-      </div>
 
       {/* CARE-2: read-only recipient viewer — exactly the granted scopes,
           server-assembled and guard-checked. No capture paths, no writes. */}
@@ -997,7 +955,7 @@ export default function TrustedSharing() {
                 view.sections.map((section) => (
                   <div key={section.id} className="rounded-2xl p-4 space-y-2" style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule)" }}>
                     <h3 className="text-sm font-extrabold" dir="auto" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>{sectionTitle(section, uiLang)}</h3>
-                    {sectionNote(section, uiLang) && <p className="text-[12px]" dir="auto" style={{ color: "var(--arbor-muted)" }}>{sectionNote(section, uiLang)}</p>}
+                    {sectionNote(section, uiLang) && <p className="text-xs" dir="auto" style={{ color: "var(--arbor-muted)" }}>{sectionNote(section, uiLang)}</p>}
                     {/* W2-CAREPRO c2 r2: the recipient reads the same isolated
                         rows the sharer previewed (one per moment / milestone). */}
                     <ul dir={uiLang === "he" ? "rtl" : "ltr"} className="list-disc ps-5 space-y-1.5">

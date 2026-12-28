@@ -234,7 +234,7 @@ describe("#/weekly — the v10 Weekly report (boards N-Week-D/M), the week drawn
 
   it("source: WeeklyTab places and stamps every stop; the invite stays demoted", () => {
     const src = readFileSync(new URL("./WeeklyTab.tsx", import.meta.url), "utf8");
-    expect([...src.matchAll(/data-module="([a-z-]+)"/g)].map((m) => m[1])).toEqual(["week-family", "weekly-helped", "weekly-carry", "weekly-day", "weekly-invite"]);
+    expect([...src.matchAll(/data-module="([a-z-]+)"/g)].map((m) => m[1])).toEqual(["weekly-helped", "weekly-carry", "weekly-day", "weekly-invite", "week-family"]); // painted home, 28 Dec 2026: the sections are named before the return
     // NOW-06: the family glance and the child's report are two views of #/weekly, never one long page.
     expect(src).toContain('{!reportView && <section id={STOP.family}');
     expect(src).toContain('{reportView && <>');

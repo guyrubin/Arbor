@@ -23,7 +23,7 @@ const MUTED = "var(--arbor-muted)";
 
 type Contact = { id: string; name: string; phone: string };
 
-const cardCls = "min-w-0 rounded-[var(--r-lg)] border p-4 flex flex-col gap-3";
+const cardCls = "care-card";
 const cardStyle: React.CSSProperties = { borderColor: "var(--arbor-rule)", background: "var(--arbor-paper-elevated)" };
 const secondaryCls = "self-start inline-flex items-center justify-center gap-1.5 rounded-xl px-4 min-h-[44px] t-sm font-bold";
 const secondaryStyle: React.CSSProperties = { background: "var(--arbor-paper-deep)", color: INK, border: "1px solid var(--arbor-rule)" };

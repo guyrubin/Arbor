@@ -20,8 +20,8 @@ export default function ShareCarries({ name, copy, durations, roles }: {
 }) {
   return (
     <div className="care-carries" data-testid="people-carries">
-      <section className="vt care-carry" aria-labelledby="people-carry-week">
-        <h3 id="people-carry-week" className="h3">{copy.carryWeekTitle(name)}</h3>
+      <section className="care-card care-carry" aria-labelledby="people-carry-week">
+        <h3 id="people-carry-week" className="care-t">{copy.carryWeekTitle(name)}</h3>
         <Fig n={WEEK_SHARE_SCOPES.length} size="md" unit={copy.carryWeekUnit} sub={copy.carryWeekSub} />
         <ul className="care-carry-list">
           <li><Icon name="visibility" size={18} /> {copy.carryReadsWeekly}</li>
@@ -30,8 +30,8 @@ export default function ShareCarries({ name, copy, durations, roles }: {
         </ul>
         <p className="small">{copy.carryYouSend}</p>
       </section>
-      <section className="vt care-carry" aria-labelledby="people-carry-custom">
-        <h3 id="people-carry-custom" className="h3">{copy.carryCustomTitle}</h3>
+      <section className="care-card care-carry" aria-labelledby="people-carry-custom">
+        <h3 id="people-carry-custom" className="care-t">{copy.carryCustomTitle}</h3>
         <Fig n={1} size="md" unit={copy.carryCustomUnit} sub={copy.carryCustomSub} />
         <ul className="care-carry-list">
           <li><Icon name="visibility" size={18} /> {copy.carrySeesTicked}</li>

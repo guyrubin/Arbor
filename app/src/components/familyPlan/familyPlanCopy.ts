@@ -359,6 +359,9 @@ export interface FamilyPlanCopy {
   coIfChanges: string;
   /* ── AB-Family-D / AB-Family-Week (Design System 2030) ── */
   famCrumb: (place: string, when?: string) => string;
+  /** The Family place's own title and the lead block when nothing is on today. */
+  homeTitle: string;
+  todayNone: string;
   readHero: string;
   readLead: string;
   readKicker: (via: "pasted" | "shared" | "hand", kept: number, merged: number) => string;
@@ -773,6 +776,8 @@ const en: FamilyPlanCopy = {
   coDoneAt: (at) => `Done · ${at}`,
   coIfChanges: "If something changes",
   famCrumb: (place, when) => `Family › ${place}${when ? ` · ${when}` : ""}`,
+  homeTitle: "Today at home",
+  todayNone: "Nothing planned today",
   readHero: "A message, read for you",
   readLead: "The family assistant: paste or share a message, and Arbor turns it into a plan, reminds the right adult and follows it through.",
   readKicker: (via, kept, merged) => `Arbor read the ${via === "shared" ? "shared message" : via === "hand" ? "dates you added" : "message"} · ${kept} ${kept === 1 ? "thing" : "things"} kept${merged ? `, ${merged} already planned` : ""}`,
@@ -1187,6 +1192,8 @@ const he: FamilyPlanCopy = {
   coDoneAt: (at) => `בוצע · ${at}`,
   coIfChanges: "אם משהו משתנה",
   famCrumb: (place, when) => `משפחה › ${place}${when ? ` · ${when}` : ""}`,
+  homeTitle: "היום בבית",
+  todayNone: "אין תוכניות להיום",
   readHero: "הודעה, קראנו בשבילכם",
   readLead: "העוזר המשפחתי: מדביקים או משתפים הודעה, וארבור הופך אותה לתוכנית, מזכיר למבוגר הנכון ומלווה עד הסוף.",
   readKicker: (via, kept, merged) => `ארבור קרא את ${via === "shared" ? "ההודעה ששותפה" : via === "hand" ? "התאריכים שהוספתם" : "ההודעה"} · ${kept === 1 ? "דבר אחד נשמר" : `${kept} דברים נשמרו`}${merged ? `, ${merged} כבר בתוכנית` : ""}`,

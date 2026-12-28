@@ -47,7 +47,7 @@ export function RequestsCard({ plan, lang, c, onOpen, onCalendar, fold = false }
     { key: "done", label: c.done, n: s.done.length, icon: "flag" },
   ];
   return (
-    <section className="vt fi-rail-card" data-testid="family-plan-requests" aria-labelledby="fi-req-h">
+    <section className="fi-rail-card" data-testid="family-plan-requests" aria-labelledby="fi-req-h">
       <FoldCard fold={fold} title={c.requestsReminders} titleId="fi-req-h" sub={lines.length > 0 ? lines.length : undefined}>
       {lines.length === 0 ? <p className="small">{c.noReminders}</p> : (
         <ol className="fi-req">

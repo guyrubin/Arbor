@@ -6,7 +6,6 @@ import { track } from "../../lib/analytics";
 import { itemKindLabel } from "../../lib/familyPlan/kindLabel";
 import { addDays, dayKey, isSharedMessageId, parseDay, type FamilyPlanDate } from "../../lib/familyPlan/model";
 import { REMINDER_HOUR, fortnightState } from "../../lib/familyPlan/week";
-import { EMPTY_ART } from "../../lib/parentArt";
 import { Icon } from "../ui/Icon";
 import type { FamilyPlanCopy } from "./familyPlanCopy";
 import { adultLabel, dayMonth, momentLabel, weekdayShort, whenLabel, type Lang } from "./format";
@@ -151,12 +150,11 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
     return c.outcomeRead(g.dates.length, needOf(g));
   };
   const evening = eveningLine(plan, c);
-  const head = selected ? momentLabel(selected.createdAt, lang) : undefined;
 
   const readCard = selected && (
     <div className="fi-read" data-testid="family-inbox-read">
-      <span className="fw-hd fi-kick">{c.readKicker(viaOf(selected), selected.dates.length, 0)}</span>
-      <h2 className="fi-head" id="fi-items-h">{c.readHead(selected.dates.length, needOf(selected))}</h2>
+      <h2 className="fi-head" id="fi-items-h">{c.readHero}</h2>
+      <p className="fi-sub">{c.readHead(selected.dates.length, needOf(selected))}</p>
       <div className="fi-split">
         {desk && keptLines(selected).length > 0 && (
           <>
@@ -180,20 +178,6 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
     </div>
   );
 
-  const main = (
-    <section className="fp-col" style={{ gap: 16 }} {...stamp.module("family-inbox-items")} aria-labelledby={pending ? undefined : selected ? "fi-items-h" : "fi-title"}>
-      {pending}
-      {/* The one decision waiting (a newer message moved a date) leads; what was read follows. */}
-      {!pending && held && (
-        <div className="fi-read held">
-          <span className="fw-hd fi-kick">{c.heldKicker((held.version ?? 1) + 1)}</span>
-          <HeldChangeCard item={held} plan={plan} lang={lang} c={c} onAsk={onAsk} desk={desk} nested />
-        </div>
-      )}
-      {!pending && (readCard ?? <EmptyInbox text={c.inboxEmpty} />)}
-    </section>
-  );
-
   // Where it lands: Monday to Sunday of this week (the board's 7-day strip), kept dates solid, a pending read's dashed.
   // The week the selected message (or the pending read) lands in: its first date from today on, else this week.
   const landing = (draft.length ? draft.map((x) => x.date) : (selected?.dates ?? []).filter((d) => d.status !== "cancelled").map((d) => d.date)).filter((d) => d >= plan.window.today).sort();
@@ -201,7 +185,7 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
   const week = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const fromSel = new Set(selected?.dates.map((d) => d.id) ?? []);
   const lands = desk && (
-    <section className="vt fi-lands" {...stamp.module("family-inbox-lands")} aria-labelledby="fi-lands-h">
+    <section className="fi-lands" {...stamp.module("family-inbox-lands")} aria-labelledby="fi-lands-h">
       <div className="line" style={{ gap: 12, alignItems: "center", flexWrap: "wrap" }}>
         <h2 className="fw-hd" id="fi-lands-h">{c.landsTitle(dayMonth(monday, lang))}</h2>
         {draft.length > 0 && <span className="small"><b style={{ color: "var(--ink)" }}>{c.landsSuggested}</b> {c.landsSuggestedN(draft.length)}</span>}
@@ -234,10 +218,60 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
     </section>
   );
 
+  /** The page's one add action. DS-Words "the first button is the only filled one": beside a held change's Apply, Add steps back to outline. */
+  const add = (
+    <div className="fi-add">
+      <button type="button" className={pending || held ? "btn ghost" : "btn primary"} onClick={onAddMessage} {...(pending ? {} : stamp.primary("add"))}>{c.addMessage}</button>
+      <button type="button" className="ds-link" onClick={onAddDate}>{c.addDate}</button>
+    </div>
+  );
+  // Who does what: today's dates, then the next ones, three in all, each with the adult who has it.
+  const open = plan.all.filter((d) => d.status === "open" && d.date >= plan.window.today).sort((a, b) => `${a.date} ${a.time ?? ""}`.localeCompare(`${b.date} ${b.time ?? ""}`));
+  const todays = open.filter((d) => d.date === plan.window.today);
+  const next = [...todays, ...open.filter((d) => d.date !== plan.window.today).slice(0, Math.max(0, 3 - todays.length))];
+  const today = (
+    <div className="fi-today on-night" data-testid="family-inbox-today">
+      <h2 className="fi-today-h">{groups.length === 0 ? c.inboxEmpty : todays.length > 0 ? c.relDay(0) : c.todayNone}</h2>
+      {next.length > 0 && (
+        <ol className="fi-who-rows">
+          {next.map((d) => {
+            const st = fortnightState(d, plan.clash.get(d.id));
+            return (
+              <li key={d.id}>
+                <button type="button" onClick={() => onOpen(d.id)} aria-label={c.tokenLabel(d.title, `${whenLabel(d, lang)}, ${stateWord(st, c)}`)}>
+                  <span className="d"><small>{d.date === plan.window.today ? c.relDay(0) : weekdayShort(d.date, lang)}</small><b>{parseDay(d.date).getDate()}</b></span>
+                  <span className="t"><b dir="auto">{d.title}</b>{d.time && <span>{d.time}</span>}</span>
+                  <span className="w">{d.holder ? <AdultAvatar adult={d.holder} id={identity} c={c} size="sm" /> : <StateMark state={st} />}<bdi>{d.holder ? coveredLine(d, plan, c) : stateWord(st, c)}</bdi></span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {add}
+    </div>
+  );
+
+  const main = (
+    <section className="fp-col fi-main" {...stamp.module("family-inbox-items")} aria-labelledby="fi-title">
+      {today}
+      {pending}
+      {/* The one decision waiting (a newer message moved a date) leads; what was read follows. */}
+      {!pending && held && (
+        <div className="fi-read held">
+          <h2 className="fi-head">{c.heldKicker((held.version ?? 1) + 1)}</h2>
+          <HeldChangeCard item={held} plan={plan} lang={lang} c={c} onAsk={onAsk} desk={desk} nested />
+        </div>
+      )}
+      {!pending && readCard}
+      {lands}
+    </section>
+  );
+
   const sources = (
-    <div className="vt fi-rail-card">
+    <div className="fi-rail-card">
       <h2 className="fw-hd" id="fi-list-h">{c.railInbox}</h2>
-      {groups.length === 0 ? <p className="small">{c.inboxEmpty}</p> : (
+      {groups.length > 0 && (
         <ul className="fi-list">
           {groups.map((g) => {
             const via = viaOf(g);
@@ -256,14 +290,8 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
           })}
         </ul>
       )}
-      <p className="small">{desk ? c.railFoot : c.readLead}</p>
-      {!desk && <p className="small">{c.railFoot}</p>}
-      {/* DS-Words "the first button is the only filled one": a held change's Apply is the screen's filled button, so Add steps back to outline. */}
-      <button type="button" className={pending || held ? "btn ghost sm" : desk ? "btn primary sm" : "btn primary block"} style={{ minHeight: 44, alignSelf: desk ? "flex-start" : undefined }} onClick={onAddMessage}
-        {...(pending ? {} : stamp.primary("add"))}>
-        <Icon name="description" size={16} />{c.addMessage}
-      </button>
-      <button type="button" className="btn ghost sm" style={{ minHeight: 44, alignSelf: desk ? "flex-start" : undefined }} onClick={onAddDate}>{c.addDate}</button>
+      {!desk && groups.length === 0 && <p className="fi-sub">{c.readLead}</p>}
+      <p className="fi-sub">{c.railFoot}</p>
     </div>
   );
 
@@ -294,7 +322,7 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
   );
   /** The way in, what is on its way and tonight's line: the rail on the desk, below the read on the phone. */
   const way = (
-    <section className="fp-col" style={{ gap: 12 }} {...stamp.module("family-inbox-list")} aria-labelledby="fi-list-h">
+    <section className="fp-col fi-way" {...stamp.module("family-inbox-list")} aria-labelledby="fi-list-h">
       {sources}
       {desk ? <>{requests}{eveningCard}</> : <>{eveningCard}{requests}</>}
     </section>
@@ -302,16 +330,16 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
   /** The quiet foot: the usual weeks a parent entered, and what Arbor never does. */
   const foot = (
     <section className="fi-foot" {...stamp.module("family-inbox-rail")} aria-labelledby="fi-usual-h">
-      <div className="vt fi-rail-card">
+      <div className="fi-rail-card">
         <FoldCard fold={!desk} title={c.usualTitle} titleId="fi-usual-h" sub={c.usualSub}>{usualList}</FoldCard>
       </div>
-      <div className="vt fi-rail-card" aria-labelledby="fi-never-h">
+      <div className="fi-rail-card" aria-labelledby="fi-never-h">
         <FoldCard fold={!desk} title={c.neverTitle} titleId="fi-never-h">
         <ul className="fi-never">
           {c.never.map((n) => <li key={n}>{n}</li>)}
         </ul>
         <p className="small">{c.everyTick}</p>
-        <h3 className="h3" id="fi-saved-h" style={{ fontSize: "var(--fs-sm)", marginBlockStart: 4 }}>{c.timeSavedTitle}</h3>
+        <h3 className="h3" id="fi-saved-h">{c.timeSavedTitle}</h3>
         {askedThisWeek && saved === null ? <p className="small" role="status">{c.timeSavedThanks}</p> : (
           <>
             <div className="fi-saved" role="group" aria-labelledby="fi-saved-h">
@@ -327,12 +355,12 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
     </section>
   );
 
-  const header = <FamilyHead kicker={c.famCrumb(c.views.inbox, head)} title={c.readHero} titleId="fi-title" lead={desk ? c.readLead : undefined} tabs={tabs} />;
+  const header = <FamilyHead title={c.homeTitle} titleId="fi-title" lead={desk ? c.readLead : undefined} tabs={tabs} />;
 
   if (!desk) {
     return (
-      <div className="fp-col" style={{ gap: 16 }}>
-        <div>{header}</div>
+      <div className="fp-col fam-page">
+        {header}
         {main}
         {way}
         {foot}
@@ -343,24 +371,13 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
     <>
       {header}
       <div className="fw-page">
-        <div className="fp-col fw-main" style={{ gap: 16 }}>
+        <div className="fp-col fw-main">
           {main}
-          {lands}
           {foot}
         </div>
         <aside className="fw-rail">{way}</aside>
       </div>
     </>
-  );
-}
-
-/** Nothing kept yet: the family form and the one line that says how things arrive. */
-function EmptyInbox({ text }: { text: string }) {
-  return (
-    <div className="fi-read fi-empty">
-      <img src={EMPTY_ART.plans.src} srcSet={EMPTY_ART.plans.srcSet} alt="" width={EMPTY_ART.plans.width} height={EMPTY_ART.plans.height} loading="lazy" decoding="async" data-art />
-      <p className="small">{text}</p>
-    </div>
   );
 }
 

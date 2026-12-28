@@ -11,6 +11,7 @@
  * B-CAREPRO-NEW-2b: the parent's latest words since the anchor head step 2
  * (parent-only; "Start my note from this" seeds the reason).
  */
+import { readFileSync } from "node:fs";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -69,6 +70,8 @@ vi.mock("../sections/Reports", () => ({ REPORTS: [], useReportExport: () => vi.f
 
 import ConsultTab, { consultHeading } from "./ConsultTab";
 
+const DS_CSS = readFileSync(new URL("../../design/ds.css", import.meta.url), "utf8");
+
 const upcomingSlp = { id: "a1", who: "", role: "Speech therapist", profession: "slp", whenIso: new Date(Date.now() + 5 * DAY).toISOString(), when: "", mode: "In person", status: "confirmed" };
 const pastPed = { id: "a0", who: "", role: "Pediatrician", profession: "pediatrician", whenIso: new Date(Date.now() - 3 * DAY).toISOString(), when: "", mode: "In person", status: "confirmed" };
 
@@ -103,7 +106,9 @@ describe("W2-CAREPRO r2 · the stamp is a real act", () => {
     expect((html.match(/data-primary-move="/g) ?? []).length).toBe(1);
     const btn = /<button[^>]*data-testid="consult-build"[^>]*>/.exec(html)![0];
     expect(btn).toContain('data-primary-move="build-share-packet"');
-    expect(btn).toContain("min-h-[44px]");
+    // painted home, 28 Dec 2026: the shared 52 px pill; the 44 px floor is read from the rule that sets it.
+    expect(btn).toContain('class="btn primary"');
+    expect(Number(/\.ds \.btn \{ min-height: (\d+)px/.exec(DS_CSS)?.[1])).toBeGreaterThanOrEqual(44);
     const chips = html.slice(html.indexOf('data-testid="consult-audience-row"'), html.indexOf('data-testid="consult-build"'));
     expect(chips).not.toContain("data-primary-move");
     // the build button comes after the chips and before step 2
@@ -112,10 +117,11 @@ describe("W2-CAREPRO r2 · the stamp is a real act", () => {
 
   it("the step-3 target is addressable and focusable; design v10.1: its own card in the summary row", () => {
     const html = renderToStaticMarkup(<ConsultTab />);
+    // painted home, 28 Dec 2026: the cards are .care-card.
     // v10.1 (Care › Visits): choose · preview · share are three cards of section 3.
-    for (const card of ["care-bring", "care-preview", "care-share"]) expect(html).toContain(`class="vt ${card}"`);
-    expect(html.indexOf('class="vt care-bring"')).toBeLessThan(html.indexOf('class="vt care-preview"'));
-    expect(html.indexOf('class="vt care-preview"')).toBeLessThan(html.indexOf('class="vt care-share"'));
+    for (const card of ["care-bring", "care-preview", "care-share"]) expect(html).toContain(`class="care-card ${card}"`);
+    expect(html.indexOf('class="care-card care-bring"')).toBeLessThan(html.indexOf('class="care-card care-preview"'));
+    expect(html.indexOf('class="care-card care-preview"')).toBeLessThan(html.indexOf('class="care-card care-share"'));
     expect(html).toMatch(/id="consult-review-export"[^>]*>\s*<h2 tabindex="-1"/);
     // Copy lives in that card
     expect(html.indexOf('data-testid="consult-copy"')).toBeGreaterThan(html.indexOf('id="consult-review-export"'));
@@ -292,16 +298,16 @@ describe("W2-CAREPRO c2 r1 · a named anchor, the parent's words, step 3 reads f
       expect(lines.some(([, role, , text]) => role === "item" && text.startsWith("• "))).toBe(true);
     });
 
-    it(`${locale}: ONE gradient — Build carries it (the stamp); Copy is a solid clay secondary`, () => {
+    it(`${locale}: ONE bright primary — Build carries it (the stamp); Copy never does`, () => {
       harness.locale = locale;
       localStorage.setItem("arbor.consultExportAudience", "pediatrician");
       const html = renderToStaticMarkup(<ConsultTab />);
       const build = html.slice(html.lastIndexOf("<button", html.indexOf('data-testid="consult-build"')), html.indexOf("</button>", html.indexOf('data-testid="consult-build"')));
-      expect(build).toContain("background:var(--gradient-cta)");
-      expect(build).toContain("w-full sm:w-auto");
+      // painted home, 28 Dec 2026: one flat bright primary, no gradient anywhere.
+      expect(build).toContain('class="btn primary"');
       const copy = html.slice(html.lastIndexOf("<button", html.indexOf('data-testid="consult-copy"')), html.indexOf("</button>", html.indexOf('data-testid="consult-copy"')));
       expect(copy).toContain("background:var(--arbor-clay)");
-      expect((html.match(/gradient-cta|arbor-gradient-primary/g) ?? []).length).toBe(1);
+      expect((html.match(/gradient-cta|arbor-gradient-primary/g) ?? []).length).toBe(0);
     });
   }
 

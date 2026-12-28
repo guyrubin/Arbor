@@ -143,7 +143,7 @@ export default function VisitScreenCard({ childId, childName, who, roleLabel, da
       <section className="c2-card" aria-labelledby="c2-screen-t" data-testid="care-visit-screen">
         <div className="c2-between c2-screen-hd">
           <span className="c2-row" style={{ gap: 10 }}>
-            <h3 id="c2-screen-t" className="c2-hd kicker"><i aria-hidden="true" />{c.screen.title(dateLabel)}</h3>
+            <h3 id="c2-screen-t" className="c2-t" tabIndex={-1}>{c.screen.title(dateLabel)}</h3>
             <span className={`c2-chip ${kind === "sent" ? "sent" : "shown"}`}>{kind === "sent" ? c.screen.kindSent : c.screen.kindRoom}</span>
           </span>
           <span className="c2-small">{c.screen.hint}</span>
@@ -151,7 +151,7 @@ export default function VisitScreenCard({ childId, childName, who, roleLabel, da
         <div className="c2-screen">
           <div className="c2-pv">
             <div className="c2-between">
-              <b className="c2-pv-who"><i aria-hidden="true" />{whoLine}</b>
+              <b className="c2-t4">{whoLine}</b>
               <span className="c2-small">{c.preview.nOfM(shown.length, views.length)}</span>
             </div>
             {lineList}
@@ -164,7 +164,7 @@ export default function VisitScreenCard({ childId, childName, who, roleLabel, da
           </div>
           <div className="c2-act">
             <span className={`c2-state c2-chip ${st.cls}`} data-testid="care-share-state" data-state={row?.kind ?? "previewed"}>{st.text}</span>
-            <h4 className="c2-hd kicker" style={{ marginTop: 4 }}>{c.preview.happens}</h4>
+            <h4 className="c2-t4" style={{ marginTop: 4 }}>{c.preview.happens}</h4>
             <p className="c2-body">{kind === "shown" ? c.preview.shown : c.act.sendNote}</p>
             {hasClips && <p className="c2-small">{c.preview.clips}</p>}
             {kind === "shown" && <button type="button" className="c2-btn fill wide" disabled={shown.length === 0} onClick={openRoom} data-testid="care-show-room" {...(room ? {} : primaryMoveStamp)}>{c.act.show}</button>}

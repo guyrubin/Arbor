@@ -166,7 +166,8 @@ describe("v3 EXTRA-CARE · the Care landing", () => {
       expect(html).not.toContain('data-testid="consult-sub"');
       const h1 = decode(/<h1 data-testid="consult-h1"[^>]*>([^<]*)<\/h1>/.exec(html)![1]);
       expect(h1).toBe(careCopy(locale).visits.heading(locale === "en" ? translate(locale, "elev.careNet.appt.profession.slp").toLowerCase() : translate(locale, "elev.careNet.appt.profession.slp")));
-      expect(html.indexOf('data-testid="consult-kicker"')).toBeLessThan(html.indexOf('data-testid="consult-h1"'));
+      // painted home, 28 Dec 2026: the h1 stands on the painting; "Your next visit" heads the navy block under it.
+      expect(html.indexOf('data-testid="consult-h1"')).toBeLessThan(html.indexOf('data-testid="consult-kicker"'));
       // design v10.1: the visit scene (section 1) heads the packet module —
       // the days to the booking as a figure, the production badge as its name
       const packet = sliceModule(html, "consult-packet", "consult-aside");
@@ -186,14 +187,11 @@ describe("v3 EXTRA-CARE · the Care landing", () => {
       const home = page.indexOf(translate(locale, "elev.pilot.i.have.recommendations.for.home"));
       expect(home).toBeGreaterThan(at("consult-reason-section"));
       expect(home).toBeLessThan(at("consult-bring-row"));
-      // Design V77 audit (N-Care-M): the phone guide names four numbered stops — Visit, Summary, Dates, Note
-      // (Note: the Worth knowing card, back as drawn)
-      // (desktop keeps four: your next visit, getting ready, the visit summary, appointments)
-      const guide = /<nav class="guide[^"]*"[^>]*>([\s\S]*?)<\/nav>/.exec(html)![1];
-      const stops = [...guide.matchAll(/class="gnum[^"]*">(\d)</g)].map((m) => m[1]);
-      expect(stops).toEqual(["1", "2", "3", "4"]);
-      const short = careCopy(locale).visits.stopShort;
-      for (const label of [short.visit, short.summary, short.dates, short.note]) expect(decode(guide)).toContain(label);
+      // painted home, 28 Dec 2026: no numbered guide; the four parts keep their anchors, in reading order
+      expect(html).not.toContain('class="guide');
+      const anchors = ["care-visit", "care-ready", "care-summary", "care-appointments"].map((id) => html.indexOf(`id="${id}"`));
+      expect(anchors.every((i) => i > 0)).toBe(true);
+      expect([...anchors].sort((x, y) => x - y)).toEqual(anchors);
       // the builder's own step numbers step aside for the route's
       const numbered = [...html.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g)]
         .map((m) => decode(m[1].replace(/<[^>]+>/g, "")).trim())
@@ -213,8 +211,10 @@ describe("v3 EXTRA-CARE · the Care landing", () => {
       expect(build).toContain('data-primary-move="build-share-packet"');
       expect(sliceModule(html, "consult-aside", "consult-shared")).not.toContain("data-primary-move");
       expect(sliceModule(html, "consult-shared")).not.toContain("data-primary-move");
-      // one gradient on the page: Build's
-      expect((html.match(/gradient-cta|arbor-gradient-primary/g) ?? []).length).toBe(1);
+      // painted home, 28 Dec 2026: one bright primary on the page, Build, and no gradient
+      expect(build).toContain("btn primary");
+      expect((html.match(/class="btn primary/g) ?? []).length).toBe(1);
+      expect(html).not.toMatch(/gradient-cta|arbor-gradient-primary/);
     });
 
     it(`${locale}: "what to bring" chips are 44 px toggles (aria-pressed); design V77 — the moments chip is the group's name, its count on the section row`, () => {
@@ -295,8 +295,8 @@ describe("v3 EXTRA-CARE · the Care landing", () => {
       const shared = sliceModule(html, "consult-shared");
       expect(shared.indexOf('data-testid="care-aside-sharing"')).toBeGreaterThan(-1);
       expect(shared.indexOf('data-testid="care-past-exports"')).toBeGreaterThan(shared.indexOf('data-testid="care-aside-sharing"'));
-      // each card names itself with the brand gradient chip
-      expect((shared.match(/data-brand-chip="/g) ?? []).length).toBe(2);
+      // painted home, 28 Dec 2026: each card names itself with its title alone, no gradient chip
+      expect((shared.match(/data-brand-chip="/g) ?? []).length).toBe(0);
       // nothing exported from this device yet: an honest empty state, and the full record stays one tap away
       expect(textOf(shared, "care-past-none")).toBe(translate(locale, "elev.consult.past.none"));
       expect(shared).toContain('data-testid="care-past-record"');

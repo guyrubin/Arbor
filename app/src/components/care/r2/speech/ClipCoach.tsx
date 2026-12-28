@@ -388,7 +388,7 @@ export default function ClipCoach() {
           </div>
           {/* CAP-Speech (polish 2 Dec): "What you did" is a card; each line leads with its count in bold. */}
           <div className="c2-clip-card" data-testid="care-clip-did">
-            <h4 className="c2-hd c2-clip-hd did"><i aria-hidden="true" />{c.did}</h4>
+            <h4 className="c2-t4">{c.did}</h4>
             <ul className="c2-did">
               <li>{countLine(c.waits(last.waits))}</li>
               {last.source === "arbor" && <li>{countLine(c.added(last.addedWords ?? 0))}</li>}
@@ -399,12 +399,12 @@ export default function ClipCoach() {
           </div>
           {/* CAP-Speech: "Try next time" sits in the lavender panel, plain body text. */}
           <div className="c2-clip-try">
-            <h4 className="c2-hd c2-clip-hd try"><i aria-hidden="true" />{c.tryHead}</h4>
+            <h4 className="c2-t4">{c.tryHead}</h4>
             <p className="c2-body" dir="auto" data-testid="care-clip-try">{tryLine}</p>
           </div>
           {last.source === "arbor" && last.transcript?.length ? (
             <div className="c2-clip-card" data-testid="care-clip-heard">
-              <h4 className="c2-hd c2-clip-hd heard"><i aria-hidden="true" />{c.heardHead}</h4>
+              <h4 className="c2-t4">{c.heardHead}</h4>
               {/* CAP-Speech: the child's words as chips; the parent decides what is theirs, and a kept word goes to the Words shelf. */}
               <div className="c2-wchips" role="group" aria-label={c.heardHead}>
                 {heardWords(last.transcript).map((w) => {

@@ -6,23 +6,16 @@
 .now-lifecycle-note { margin-block-start: 8px; font-size: var(--t-sm); color: var(--arbor-clay-deep); }
 /* H11 + JOURNEY-04 (AB-Onboard step 4, AB-FirstWeek Day 1): the first evening's close as Now's lead —
    the serif headline, the kept routine in the routine colour, the dashed pencil card, the dashed Next time. No control. */
-.now-first-evening { display: flex; flex-direction: column; gap: 14px; min-inline-size: 0; }
+.now-first-evening { display: flex; flex-direction: column; gap: 18px; min-inline-size: 0; font-size: var(--fs-body); line-height: 1.5; }
 .now-first-evening p { margin: 0; }
-.now-first-evening .nfe-eyebrow { font-size: var(--fs-cap); font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--arbor-muted); }
-[dir="rtl"] .now-first-evening .nfe-eyebrow, [dir="rtl"] .now-first-evening .nfe-kicker { letter-spacing: 0; text-transform: none; }
-.now-first-evening .nfe-title { margin: 0; font-family: var(--font-display) !important; font-weight: 500 !important; font-size: clamp(26px, 3.4vw, 38px); line-height: 1.1; letter-spacing: -.01em; color: var(--arbor-ink); text-wrap: balance; }
-.now-first-evening .nfe-kicker { font-size: var(--fs-cap); font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
-.now-first-evening .nfe-kept { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border-radius: 22px; background: var(--arbor-k-step-w); color: var(--arbor-k-step-i); }
-.now-first-evening .nfe-kept .nfe-kicker { color: var(--arbor-lav-ink); }
-.now-first-evening .nfe-kept-title { font-family: var(--font-display) !important; font-weight: 500 !important; font-size: var(--fs-h3); line-height: 1.15; color: var(--arbor-ink); }
-.now-first-evening .nfe-kept-meta { font-size: var(--fs-sm); color: var(--arbor-ink-soft); }
-.now-first-evening .nfe-steps { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.now-first-evening .nfe-steps li { display: inline-flex; align-items: center; gap: 6px; min-block-size: 32px; padding: 0 12px 0 5px; border-radius: 999px; background: var(--arbor-paper-elevated); color: var(--arbor-ink); font-size: var(--fs-sm); font-weight: 600; }
-.now-first-evening .nfe-steps b { display: inline-grid; place-items: center; inline-size: 22px; block-size: 22px; border-radius: 50%; background: var(--arbor-lav-ink); color: #fff; font-size: var(--fs-cap); }
-.now-first-evening .nfe-pencil, .now-first-evening .nfe-next { display: flex; flex-direction: column; gap: 4px; padding: 14px 18px; border-radius: 20px; border: 1.5px dashed var(--arbor-pencil); background: transparent; font-size: var(--fs-body); line-height: 1.4; color: var(--arbor-ink); }
-.now-first-evening .nfe-pencil .nfe-kicker, .now-first-evening .nfe-next .nfe-kicker { color: var(--arbor-clay-deep); }
-.now-first-evening .nfe-trial { font-size: var(--fs-sm); color: var(--arbor-ink-soft); }
-.now-first-evening .nfe-end { text-align: center; font-size: var(--fs-sm); color: var(--arbor-ink-soft); }
+.now-first-evening :is(.nfe-eyebrow, .nfe-kicker, .nfe-trial, .nfe-end, .nfe-kept-meta) { font-size: var(--fs-body); color: var(--arbor-ink-soft); }
+.now-first-evening .nfe-title { margin: 0; font: 700 var(--fs-h2)/1.08 var(--font-display) !important; letter-spacing: -.015em; color: var(--arbor-ink); text-wrap: balance; }
+.now-first-evening .nfe-kept { display: flex; flex-direction: column; gap: 6px; padding: 22px; border-radius: var(--r-lg); background: var(--tint-2, var(--arbor-paper-deep)); }
+.now-first-evening .nfe-kept-title { font: 700 var(--fs-h3)/1.15 var(--font-display) !important; color: var(--arbor-ink); }
+.now-first-evening .nfe-steps { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 10px; }
+.now-first-evening .nfe-steps li { display: flex; align-items: center; gap: 12px; color: var(--arbor-ink); }
+.now-first-evening .nfe-steps b { display: inline-grid; place-items: center; flex: none; inline-size: 30px; block-size: 30px; border-radius: 50%; background: var(--paint-navy); color: var(--paint-white); }
+.now-first-evening :is(.nfe-pencil, .nfe-next) { display: flex; flex-direction: column; gap: 4px; padding-block-start: 18px; border-block-start: 1px solid var(--arbor-rule); color: var(--arbor-ink); }
 .now-loop-lead { min-inline-size: 0; }
 .now-loop-adapt { margin-block-start: 10px; }
 /* B-VOICE-02: the practice lead's two ways to talk it over, each at the 44 px
@@ -359,10 +352,6 @@
 .now-page [data-presentation="action-first"] { container: practice / inline-size; overflow-wrap: anywhere; min-inline-size: 0; }
 .now-page .nh-sheet [data-presentation="action-first"] { box-shadow: none; background: transparent; padding: 0; border-radius: 0; overflow: visible; }
 .now-page .practice-kicker-one { margin: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--arbor-clay-deep); }
-/* Keep surrounding labels at reading size and in sentence case. */
-.ds.now-page:has(.practice-kicker-one) :is(.nh-item-eyebrow, .nh-children-title) {
-  letter-spacing: 0; text-transform: none; font-size: var(--fs-sm);
-}
 .now-page .practice-instruction { max-inline-size: 45rem; scroll-margin-block: 6rem; }
 .now-page .practice-title-one { margin: 10px 0 0; font-family: var(--font-display); color: var(--arbor-ink); font-size: var(--fs-h3); font-weight: 500; text-wrap: pretty; }
 .now-page .practice-title-one [data-testid="practice-do"] { display: block; line-height: 1.24; }
@@ -399,7 +388,6 @@
 
 /* The desktop card stays mounted as the conversation changes its available width. */
 .ds.now-page .nh-desk-grid[data-practice-layout] { grid-template-columns: minmax(0, 1fr); }
-.ds.now-page [data-practice-layout] .nh-desk-children { min-inline-size: 0; margin-block-start: 0; display: grid; gap: 18px; }
 .ds.now-page [data-practice-layout] .nh-head { display: flex; flex-direction: row-reverse; gap: 18px; align-items: center; justify-content: space-between; }
 .ds.now-page [data-practice-layout] .nh-hello { overflow-wrap: anywhere; min-inline-size: 0; font-size: clamp(2rem, 4cqi, var(--fs-h1)); }
 .ds.now-page [data-practice-layout] .nw-arc { flex: 0 0 210px; padding: 0; margin: 0; }
@@ -407,8 +395,6 @@
    The intermediate label would sit underneath the moving clock. */
 .ds.now-page [data-practice-layout] .nw-arc .g-hr { font-size: var(--fs-h3) !important; }
 .ds.now-page [data-practice-layout] .nw-arc .g-hr:not([data-arc-end]) { display: none; }
-.ds.now-page [data-practice-layout] .nw-rail { background: var(--arbor-paper-elevated); border-radius: var(--r-tile); padding: 18px; box-shadow: var(--arbor-shadow-card); }
-.ds.now-page [data-practice-layout] .nw-badge .fig.text > b { font-size: var(--fs-sm) !important; }
 .ds.now-page [data-practice-layout] .nw-rail .now-notice-head { flex-wrap: wrap; }
 .ds.now-page [data-practice-layout] .nw-rail .now-notice-title { flex: 1 1 10rem; }
 .ds.now-page [data-practice-layout] .now-notice { margin-block-start: 0; }

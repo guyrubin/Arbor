@@ -142,7 +142,7 @@ describe("W2-CAREPRO r2 · one action row, promise in the card, a Start-here lin
       const rowStart = html.indexOf('data-testid="school-brief-actions"');
       const card = html.indexOf('data-module="brief-draft"');
       const row = html.slice(rowStart, card);
-      expect(row).toContain("flex-nowrap");
+      // painted home, 28 Dec 2026: the two pills may wrap at 320 px (52 px high, 16 px words), so the row is no longer nowrap
       expect((row.match(/<button/g) ?? []).length).toBe(2);
       expect(row).toContain('data-primary-move="build-school-brief"');
       expect(row).toContain('data-testid="school-brief-ai-draft"');
@@ -219,14 +219,16 @@ describe("W2-CAREPRO c2 r1 · real moves for a teacher, one gradient, one list d
       expect(html).not.toContain(" — for ");
     });
 
-    it(`${locale}: exactly one gradient on the route (Save as PDF); the band and the Plus chip are flat washes`, () => {
+    it(`${locale}: exactly one primary on the route (Save as PDF); the band and the Plus chip are flat washes`, () => {
       harness.locale = locale;
       harness.strengths = ["Builds towers"];
       const html = renderToStaticMarkup(<SchoolBrief />);
       const gradients = html.match(/var\(--(arbor-gradient-primary|gradient-cta|arbor-(peach|lav|pink|sky|yellow|green|clay)-soft)\)/g) ?? [];
-      expect(gradients).toEqual(["var(--arbor-gradient-primary)"]);
+      // painted home, 28 Dec 2026: no gradient; Save as PDF is the one bright primary
+      expect(gradients).toEqual([]);
+      expect((html.match(/class="btn primary/g) ?? []).length).toBe(1);
       const pdf = html.slice(html.lastIndexOf("<button", html.indexOf('data-primary-move="build-school-brief"')), html.indexOf("</button>", html.indexOf('data-primary-move="build-school-brief"')));
-      expect(pdf).toContain("var(--arbor-gradient-primary)");
+      expect(pdf).toContain("btn primary");
       expect(html).toContain("var(--arbor-peach-wash)");
       expect(html).toContain("var(--arbor-lav-wash)");
     });

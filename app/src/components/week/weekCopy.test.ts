@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { WEEK_COPY } from "./weekCopy";
 import { verdictTextTokens } from "../../../scripts/capture/verdict-tokens.mjs";
 
-/* H14 — Now › Week copy: EN and HE travel together; counts, never a grade. */
+/* H14 — Now › Week copy: EN and HE travel together; counts, never a grade.
+   painted home, 28 Dec 2026: the crumb over the title is the dates alone, so its copy left. */
 
 type Leaf = { path: string; value: string };
 const sample = (fn: (...args: never[]) => string) => (fn as (...a: unknown[]) => string)(...Array.from({ length: fn.length }, (_, i) => (i === 0 ? "X" : 2)));
@@ -41,6 +42,5 @@ describe("H14 · Now › Week copy", () => {
     expect(WEEK_COPY.en.title.week).toEqual(["Your week,", "at a glance"]);
     expect(WEEK_COPY.en.briefLabel).toBe("Arbor’s summary · from your record");
     expect(WEEK_COPY.en.coverageHonest).toBe("Arbor can’t see what never reached it, and sent nothing without you.");
-    expect(WEEK_COPY.en.eyebrow("Mon 16 to Sun 22 Nov")).toBe("Now › Week · Mon 16 to Sun 22 Nov");
   });
 });

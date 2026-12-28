@@ -54,7 +54,7 @@ export function HomeCards({ enrolment, roleLabel, nextLabel, sinceLabel, practic
       </>}
       <div className="c2-from c2-set">
         <div className="c2-between">
-          <b className="c2-hd kicker"><i aria-hidden="true" />{c.setHead}</b>
+          <b className="c2-t4">{c.setHead}</b>
           {src?.kind === "photo" && <span className="c2-chip pdf" data-testid="care-home-d4">{c.d4}</span>}
         </div>
         <p className="c2-small">{src ? (src.kind === "photo" ? c.setPhoto(fmtDayV10(src.confirmedAt, lang)) : c.setText(fmtDayV10(src.confirmedAt, lang))) : c.setYours}</p>
@@ -68,7 +68,7 @@ export function HomeCards({ enrolment, roleLabel, nextLabel, sinceLabel, practic
           {onFix && <button type="button" className="c2-link" onClick={onFix} data-testid="care-home-fix">{p.fix}</button>}
         </div>
       </div>
-      <h4 className="c2-hd"><i aria-hidden="true" />{c.cards}</h4>
+      <h4 className="c2-t4">{c.cards}</h4>
       <ul className="flex flex-col gap-2" style={{ listStyle: "none", margin: 0, padding: 0 }}>
         {cards.map((e, i) => {
           const done = exerciseDoneToday(enrolment, e.id);

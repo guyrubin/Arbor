@@ -124,10 +124,10 @@ export function FamilyWeek({ plan, lang, c, kids, onOpen, onAsk, onAddMessage, i
 
   return (
     <>
-    <FamilyHead kicker={c.famCrumb(c.views.weeks, range)} titleId="fw-title" title={<>{c.weekTitleA} <i>{c.weekTitleEm}</i></>} tabs={tabs}
+    <FamilyHead lead={range} titleId="fw-title" title={<>{c.weekTitleA} <i>{c.weekTitleEm}</i></>} tabs={tabs}
       end={rows.length > 0 ? <div className="fw-figcard"><FortnightFigs plan={plan} c={c} /></div> : null} />
     <div className="fw-page weeks">
-      <div className="fp-col fw-main" style={{ gap: 20 }}>
+      <div className="fp-col fw-main">
         <section {...stamp.module("family-week-lanes")} aria-labelledby="fw-title" className="fp-col" style={{ gap: 12 }}>
           {rows.length === 0 ? <p className="small">{c.fortnightEmpty}</p> : (
             <div className="fw-card">
@@ -167,7 +167,7 @@ export function FamilyWeek({ plan, lang, c, kids, onOpen, onAsk, onAddMessage, i
         </section>
 
         <div className="fw-below">
-          <section className="vt" {...stamp.module("family-week-ready")} aria-labelledby="fw-r-h">
+          <section className="fw-panel" {...stamp.module("family-week-ready")} aria-labelledby="fw-r-h">
             <div className="vh">
               <h2 className="fw-hd" id="fw-r-h">{c.getReady}</h2>
               {undone > 0 && <span className="small">{c.getReadyLeft(undone)}</span>}
@@ -204,7 +204,7 @@ export function FamilyWeek({ plan, lang, c, kids, onOpen, onAsk, onAddMessage, i
           </section>
 
           <section className="fp-col" style={{ gap: 20 }} {...stamp.module("family-week-caught")} aria-labelledby="fw-c-h">
-            <div className="vt fw-caught">
+            <div className="fw-panel fw-caught">
               <div className="vh"><h2 className="fw-hd" id="fw-c-h">{c.caughtTitle}</h2></div>
               {caught.datesKept + caught.timesChanged + caught.toBring === 0 ? <p className="small">{c.caughtNone}</p> : (
                 <div className="fw-caught-figs">
@@ -214,7 +214,7 @@ export function FamilyWeek({ plan, lang, c, kids, onOpen, onAsk, onAddMessage, i
                 </div>
               )}
             </div>
-            <div className="vt">
+            <div className="fw-panel">
               <div className="vh"><h2 className="fw-hd">{c.carryTitle}</h2></div>
               <ul className="fw-carry">
                 {plan.carry.map((a) => (
@@ -311,7 +311,7 @@ function Selected({ row, plan, lang, c, kids, onOpen, onAsk, identity, stamp, is
       </div>
       {(evening || askAt) && (
         <div className="fp-col fw-rem" style={{ gap: 4 }}>
-          <span className="fw-hd" style={{ color: "var(--ink-soft)" }}>{c.railReminders}</span>
+          <span className="fw-hd">{c.railReminders}</span>
           {evening && <span className="small"><bdi>{c.remindEvening(momentLabel(evening, lang), holderName)}</bdi></span>}
           {askAt && <span className="small">{c.remindAsk(momentLabel(askAt, lang))}</span>}
         </div>

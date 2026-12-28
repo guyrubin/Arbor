@@ -66,10 +66,10 @@ describe("V77 · Worth knowing on Visits", () => {
         expect(harness.worth).toHaveLength(1);
         expect(harness.worth[0]).toMatchObject({ kicker, topicText: CARE_WORTH_TOPIC, source: "care-worth-knowing", lang: locale });
       }
-      // the phone guide gets its fourth stop back, as drawn
+      // painted home, 28 Dec 2026: the numbered guide is gone; the note keeps its anchor
       const phone = render("phone", true);
       expect(phone).toContain('id="care-note"');
-      expect(phone).toMatch(/class="gnum[^"]*">4</);
+      expect(phone).not.toContain("gnum");
     });
   }
 

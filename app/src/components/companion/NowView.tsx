@@ -90,7 +90,6 @@ import { nowByHourOn } from "./hour/flag";
 import { hourItems, nowHour, type HourAvailable, type HourFocus, type HourItem } from "./hour/nowHour";
 import { NOW_HOUR_COPY } from "./hour/nowHourCopy";
 import NowByHour, { type HourItemSpec } from "./hour/NowByHour";
-import NowChildLines from "./hour/NowChildLines";
 import { routineStartedAt, useBedtimeRoutine, useMorningRoutine, useRoutineFocus } from "./hour/useRoutineNow";
 import { TonightAskItem, tonightLeft } from "./NowRightNow";
 import RoutineRunBoard from "../plans/RoutineRunBoard";
@@ -930,15 +929,14 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
           {staged && <NowDayLine now={now} quietStart={nudgePrefs.quietStart} quietEnd={nudgePrefs.quietEnd} next={nextUp} copy={v10} part="all" />}
           {coParentCard}
           {!desk && !staged && lead !== "urgent" && <NowDayLine now={now} quietStart={nudgePrefs.quietStart} quietEnd={nudgePrefs.quietEnd} next={nextUp} copy={v10} part="rest" />}
-          <NowByHour hour={hour} focus={lead as HourFocus} items={hourSpecs} copy={hc} now={now} showChildren={!desk && lead !== "urgent"} />
+          <NowByHour hour={hour} focus={lead as HourFocus} items={hourSpecs} copy={hc} now={now} showChildren={lead !== "urgent"} />
         </div>
-        {desk && lead !== "urgent" && <div className="nh-desk-children">
-          {sheetRail.length > 0 && <aside className="siderail cards nw-rail" id="now-waiting" aria-labelledby={waitingTitleId}>
-            <div className="rh"><h2 className="h3" id={waitingTitleId}>{v10.stops.waiting}</h2></div>
-            <NowWaiting composition={composition} steps={sheetRail} />
-          </aside>}
-          <NowChildLines now={now} />
-        </div>}
+        {/* Painted home (28 Dec 2026): the children read in the main column on both compositions; the side
+            column holds only what waits, and is not drawn when nothing does. */}
+        {desk && lead !== "urgent" && sheetRail.length > 0 && <aside className="siderail cards nw-rail nh-desk-waiting" id="now-waiting" aria-labelledby={waitingTitleId}>
+          <div className="rh"><h2 className="h3" id={waitingTitleId}>{v10.stops.waiting}</h2></div>
+          <NowWaiting composition={composition} steps={sheetRail} />
+        </aside>}
       </div>
     </DsRoot>;
   }
