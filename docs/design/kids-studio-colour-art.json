@@ -1,0 +1,852 @@
+{
+ "pack": "kids-studio-colour v1",
+ "created": "2026-12-28",
+ "rule": "Places, toys and props only: no person, no character, no likeness, no text, no logo. Companions in the Studio stay the shipped cut-outs.",
+ "direction": "Colour Studio, approved by Guy on 28 Dec 2026 from a clickable prototype",
+ "review": {
+  "status": "pending (Guy)",
+  "owner": "Kids design"
+ },
+ "files": [
+  {
+   "path": "/visuals/studio-v2/colour/toy-toybox.webp",
+   "sha256": "84b90d94ccbc14253b0d82f917d726ad6e3da661a8593c930fe53568a34496dd",
+   "bytes": 41726,
+   "what": "Colour Studio toy: toybox",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "style_reference": null,
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-story.webp",
+   "sha256": "bd4ab9cf49a3bf0d105569d53ca17a603d6dda333dbcf06881532352d7dccdd3",
+   "bytes": 41546,
+   "what": "Colour Studio toy: story",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "9dc7a2bf-11ab-4066-bea1-8afebd671758",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-sound.webp",
+   "sha256": "9be11d680b005a2146c813eee440b6744ad69c8fb919b936ee24d6c66b27f643",
+   "bytes": 38808,
+   "what": "Colour Studio toy: sound",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "fde5261a-3672-423c-aa11-2ddb2f6847a7",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-trail.webp",
+   "sha256": "1cb3e4056aa4083feb00fe5e0387034106a53d9b5f170edc5dbd969ba5080a58",
+   "bytes": 47750,
+   "what": "Colour Studio toy: trail",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "4d27699e-9ec1-4fa3-bdb5-91e3ca3b9e8b",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-cozy.webp",
+   "sha256": "bc4497c6bfa273d1d55ae3e57104d7c36fdc274e03b6d1f9dc544342d7171176",
+   "bytes": 34428,
+   "what": "Colour Studio toy: cozy",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "7d1512c8-7405-4245-8a9b-48338f54a82f",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-racer.webp",
+   "sha256": "9c36fc95511b01909218445b196087f295509e33974e24b286c4ecaaf6804a03",
+   "bytes": 45856,
+   "what": "Colour Studio toy: racer",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "9dcb0d76-4d25-4d7e-bb7d-8f6053208581",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-boat.webp",
+   "sha256": "b076e657d92a9ae75f254304396834f24d1a50b813057395eccea5d856d4fc27",
+   "bytes": 32746,
+   "what": "Colour Studio toy: boat",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "ed5e1042-cbb2-4780-b748-93f44fbf1ea2",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-weather.webp",
+   "sha256": "53c77114c85953eaad3ccf7fda75313080e9dae43a9f6a5b5e0cb1fdcfb6eb22",
+   "bytes": 39754,
+   "what": "Colour Studio toy: weather",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "6a899c08-ed95-4722-9333-75c95d7f0cbb",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-drum.webp",
+   "sha256": "5a1dee00092109841aaf093823dbbcbaf662eef75ddb0146183f01021cb6590b",
+   "bytes": 54066,
+   "what": "Colour Studio toy: drum",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "0367f51d-0b58-48ba-bcd1-cdf8e83b3804",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-film.webp",
+   "sha256": "4b3b69031b0a00b7bbb6064b5658d8d3b291659e1dfc166a5a4a5baf236d996e",
+   "bytes": 37818,
+   "what": "Colour Studio toy: film",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "8b7d542b-706b-4762-bc14-2d4f3ddef03f",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-hoop.webp",
+   "sha256": "972d81ab3287126b13491e73fb5c9515e43d587c005d44849c57e4af03913ae5",
+   "bytes": 53928,
+   "what": "Colour Studio toy: hoop",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "4d799de6-7972-4bb9-9ae4-4121de3e4f32",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-blocks.webp",
+   "sha256": "c1e8da5fbac217439918ae50a77627765af17ef3f7c5a456f49ad448772a0905",
+   "bytes": 43028,
+   "what": "Colour Studio toy: blocks",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "5cac336d-44c1-4245-8095-268e7a2442a7",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-makerdesk.webp",
+   "sha256": "b3b71cf9cf49cccfa6743ecb9727ff4d9a5c9d4c7271243674777e374b5786de",
+   "bytes": 38770,
+   "what": "Colour Studio toy: makerdesk",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "33e8ba2c-f6c4-4991-ba28-0d0ef08a3742",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-gears.webp",
+   "sha256": "8a61de947408bbe5b7cf2b7d976f3f3608db3b49c152164ab0b66da7cadbb012",
+   "bytes": 41254,
+   "what": "Colour Studio toy: gears",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "3fe73a16-db5a-4b25-bd7c-ff88be4212da",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-bottle.webp",
+   "sha256": "a94459c8086bd3928da02f3a3d094d3c364188263af1e1b1d127452dda4cf0d7",
+   "bytes": 32912,
+   "what": "Colour Studio toy: bottle",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "b71815e7-153e-41c0-954f-4cf9a1d7c1c9",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-garage.webp",
+   "sha256": "5066d9102fd573e421e7acd0fac7517016e19cf5f321593fb332f466370fae57",
+   "bytes": 42930,
+   "what": "Colour Studio toy: garage",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "44a76262-4397-46ef-8296-edc071778799",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-binoculars.webp",
+   "sha256": "66d5ca253b83ef15abbb6b19ce292339ee51daa880963ee660447505a98ba544",
+   "bytes": 45772,
+   "what": "Colour Studio toy: binoculars",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "09c10582-dd9e-493c-b5eb-647e3b2fb5a6",
+    "style_reference": "4d27699e-9ec1-4fa3-bdb5-91e3ca3b9e8b",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-sneakers.webp",
+   "sha256": "ee854a1d3dfeaf7b47b5392722e075af65f52d666d0854253a4759f61c30bac3",
+   "bytes": 46482,
+   "what": "Colour Studio toy: sneakers",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "e5e9468d-3516-4b56-9bbc-d8e7db823b03",
+    "style_reference": "4d27699e-9ec1-4fa3-bdb5-91e3ca3b9e8b",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-storybook.webp",
+   "sha256": "c3705271d807960ae77c029a77e5ee8ced2d75b592b052bf65717dfd41b01c8c",
+   "bytes": 40048,
+   "what": "Colour Studio toy: storybook",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "796b004f-1a2f-4626-ae4e-04dffe186806",
+    "style_reference": "9dc7a2bf-11ab-4066-bea1-8afebd671758",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-headphones.webp",
+   "sha256": "76b9c4dd9c3ba97aee9ff77ce5d9551c2a92253ab74aeecd6b2fcbf96145dff7",
+   "bytes": 50840,
+   "what": "Colour Studio toy: headphones",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "d374b980-da6b-442b-80d8-e5db3ffc856b",
+    "style_reference": "fde5261a-3672-423c-aa11-2ddb2f6847a7",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-pairs.webp",
+   "sha256": "51e2b923ea6a152dd145a8e75e49131c2e65e75466504368a6851cb8b7feda13",
+   "bytes": 39332,
+   "what": "Colour Studio toy: pairs",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "c7258deb-60af-4e55-9721-a8df1e5ce070",
+    "style_reference": "4d27699e-9ec1-4fa3-bdb5-91e3ca3b9e8b",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-jigsaw.webp",
+   "sha256": "171c65ed9345ca610255de8a784d8027802e4b633bf6160ba57856fc7755f1f7",
+   "bytes": 36482,
+   "what": "Colour Studio toy: jigsaw",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "e2bb7030-0eb4-40c4-a37c-cd4ad0960e5d",
+    "style_reference": "4d27699e-9ec1-4fa3-bdb5-91e3ca3b9e8b",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-beads.webp",
+   "sha256": "cb3e82ee6aa546a1ed5ef4cd8130f77af10e439ae85616d27b2d9712d8cdc392",
+   "bytes": 25098,
+   "what": "Colour Studio toy: beads",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "082fd61e-b25d-406f-83ef-83919ab106e7",
+    "style_reference": "4d27699e-9ec1-4fa3-bdb5-91e3ca3b9e8b",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-canal.webp",
+   "sha256": "97baa48fcfe9393fe0cc295e538b7e15189d7b768d1df07d270361e7489d965c",
+   "bytes": 38514,
+   "what": "Colour Studio toy: canal",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "142d7ac0-58fe-4f2b-b69c-4588ef8f3bf8",
+    "style_reference": "4d27699e-9ec1-4fa3-bdb5-91e3ca3b9e8b",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-signpost.webp",
+   "sha256": "031272354f737e0e674d6d03830598e7a22609f91d3d343a0d20eeb4fbeeaf67",
+   "bytes": 38596,
+   "what": "Colour Studio toy: signpost",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "593ddef8-6cde-4b4c-8735-42d76978ab2e",
+    "style_reference": "4d27699e-9ec1-4fa3-bdb5-91e3ca3b9e8b",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-ice.webp",
+   "sha256": "b704c5e4eb133a83bbb2dc53e85718e75f4f0e823fa42d85a9d2f93752e5b689",
+   "bytes": 35236,
+   "what": "Colour Studio toy: ice",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "de685bd9-0eac-47ee-93fc-b7f7e2c0fc4c",
+    "style_reference": "4d27699e-9ec1-4fa3-bdb5-91e3ca3b9e8b",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-watering.webp",
+   "sha256": "c5f59c55bb25bd75b650fbe48653e06f047f515faee31d37ab3c3df96b8dab70",
+   "bytes": 47354,
+   "what": "Colour Studio toy: watering",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "44c1d84b-aeec-49cd-8419-2f5670f3a3f9",
+    "style_reference": "4d27699e-9ec1-4fa3-bdb5-91e3ca3b9e8b",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-stars.webp",
+   "sha256": "a5fcebfab4846d002fd6ee155549456c0e6726e5758daed1c98ab37165f10776",
+   "bytes": 37746,
+   "what": "Colour Studio toy: stars",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "5eb71369-f2af-4fe3-a15d-0732fd72af95",
+    "style_reference": "7d1512c8-7405-4245-8a9b-48338f54a82f",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-embroidery.webp",
+   "sha256": "a541f6ae67e3865116f5611542611dd759d140d76ebf0211b671c62bc6e53d34",
+   "bytes": 48244,
+   "what": "Colour Studio toy: embroidery",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "756acd10-65e9-4716-b73b-fdc6d7123c90",
+    "style_reference": "7d1512c8-7405-4245-8a9b-48338f54a82f",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-bowl.webp",
+   "sha256": "6dfc1f56ddefb7daf9f7b678a2170d165be6bda8d6af5a872554055da3ff3a32",
+   "bytes": 33390,
+   "what": "Colour Studio toy: bowl",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "a0eca4d8-c596-4f98-a2b6-7bf3bad394c8",
+    "style_reference": "7d1512c8-7405-4245-8a9b-48338f54a82f",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-cushions.webp",
+   "sha256": "f80dae0f46580d1897936692159b527d92a7173c5b64044b589e670ae6a3b1bd",
+   "bytes": 30444,
+   "what": "Colour Studio toy: cushions",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "0a2ebfff-3ac8-4826-b95c-5efde30ecd36",
+    "style_reference": "7d1512c8-7405-4245-8a9b-48338f54a82f",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-yarn.webp",
+   "sha256": "c559761607a8605068f87843bce6b9885e93be984786f99d0afa5c8e4557e87e",
+   "bytes": 48154,
+   "what": "Colour Studio toy: yarn",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "01bfbe7c-9665-477c-bb14-4f69a26f9c6e",
+    "style_reference": "7d1512c8-7405-4245-8a9b-48338f54a82f",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-glider.webp",
+   "sha256": "d478f234fc91db491d243324c3f16d19db599fc656f9323ce170c57a84ae73df",
+   "bytes": 45112,
+   "what": "Colour Studio toy: glider",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "3bbdb1b8-0a94-477a-a3f7-6fe35d8cf7be",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-pancake.webp",
+   "sha256": "f17c9f0a5868eb3f43a534f32a20ac6f5d7eec971f5b44b6b251f7dd1966096d",
+   "bytes": 35992,
+   "what": "Colour Studio toy: pancake",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "8fad533e-30ac-4a98-ad63-a267c034e573",
+    "style_reference": "9dc7a2bf-11ab-4066-bea1-8afebd671758",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/toy-gem.webp",
+   "sha256": "9dd54b5a2d584f146c82c8ffd00f1447fd7a6b4bc0240dfbb8c48e0855a892a9",
+   "bytes": 46926,
+   "what": "Colour Studio toy: gem",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "b8afbe83-ef5a-4d21-8c42-c7d4a080a7f6",
+    "style_reference": "fde5261a-3672-423c-aa11-2ddb2f6847a7",
+    "post": "Transparent margin trimmed, faint alpha cleared, scaled to 720 px, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/room-toybox.webp",
+   "sha256": "94860f2be0d1d254aca1432ac5e8905e9c7c4dcd59eba3007a04f9afe2bb3a7c",
+   "bytes": 54744,
+   "what": "Colour Studio room: toybox (1600 px)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "572c7c32-703c-489d-bae9-fac7a6273b81",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Restyled over the layout of /visuals/studio-v2/felt/toybox-room.webp so every object keeps its place; resized, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/room-toybox-800.webp",
+   "sha256": "1730ba822a73d1fa3e95cdef4bcc2c2f6b9b3a46b78084513927125994849268",
+   "bytes": 23660,
+   "what": "Colour Studio room: toybox (800 px)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "572c7c32-703c-489d-bae9-fac7a6273b81",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Restyled over the layout of /visuals/studio-v2/felt/toybox-room.webp so every object keeps its place; resized, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/room-story.webp",
+   "sha256": "167dcd2a1897543afe3081ca45a93ed4f27b21650f7293943cb4c5a822760359",
+   "bytes": 47778,
+   "what": "Colour Studio room: story (1600 px)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "f71391aa-ec8c-49b7-b870-12e7cf6ea577",
+    "style_reference": "9dc7a2bf-11ab-4066-bea1-8afebd671758",
+    "post": "Restyled over the layout of /visuals/studio-v2/kids3/rooms-v2/story-room.webp so every object keeps its place; resized, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/room-story-800.webp",
+   "sha256": "8856c29278ec5075cd6b11ba74a45fb7c0b58fbc78a8751e56c9cc141a26ce35",
+   "bytes": 19916,
+   "what": "Colour Studio room: story (800 px)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "f71391aa-ec8c-49b7-b870-12e7cf6ea577",
+    "style_reference": "9dc7a2bf-11ab-4066-bea1-8afebd671758",
+    "post": "Restyled over the layout of /visuals/studio-v2/kids3/rooms-v2/story-room.webp so every object keeps its place; resized, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/room-sound.webp",
+   "sha256": "ecab073a6c26dcfebe482b851cbad3b2d67dcecf8ee05d17b645b60459f4dba1",
+   "bytes": 56678,
+   "what": "Colour Studio room: sound (1600 px)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "c732b7a4-178b-423e-ae3e-7c6cb6615caf",
+    "style_reference": "fde5261a-3672-423c-aa11-2ddb2f6847a7",
+    "post": "Restyled over the layout of /visuals/studio-v2/kids3/rooms-v2/sound-room.webp so every object keeps its place; resized, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/room-sound-800.webp",
+   "sha256": "83f2d7b0769f8597565b8fb73ceda0e200e4d8ca9873a8af899376d8c1e2d90e",
+   "bytes": 24948,
+   "what": "Colour Studio room: sound (800 px)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "c732b7a4-178b-423e-ae3e-7c6cb6615caf",
+    "style_reference": "fde5261a-3672-423c-aa11-2ddb2f6847a7",
+    "post": "Restyled over the layout of /visuals/studio-v2/kids3/rooms-v2/sound-room.webp so every object keeps its place; resized, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/room-trail.webp",
+   "sha256": "9af012f6fd7f02c662b24e0cbe4c8bfa37c58bae7a01004aa74ed7ae0d97476e",
+   "bytes": 58754,
+   "what": "Colour Studio room: trail (1600 px)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "137dbe85-6d8a-45e0-8bf3-38b4c961f52b",
+    "style_reference": "4d27699e-9ec1-4fa3-bdb5-91e3ca3b9e8b",
+    "post": "Restyled over the layout of /visuals/studio-v2/kids3/rooms-v2/trail-room.webp so every object keeps its place; resized, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/room-trail-800.webp",
+   "sha256": "b36a7240e377128a83de1221a617162cae294cf93cd037d78e3491d4033c5135",
+   "bytes": 25352,
+   "what": "Colour Studio room: trail (800 px)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "137dbe85-6d8a-45e0-8bf3-38b4c961f52b",
+    "style_reference": "4d27699e-9ec1-4fa3-bdb5-91e3ca3b9e8b",
+    "post": "Restyled over the layout of /visuals/studio-v2/kids3/rooms-v2/trail-room.webp so every object keeps its place; resized, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/room-cozy.webp",
+   "sha256": "4197bb05912bab441639bdbb4a3e59ecfdc6cd605e25d578a0f33b6619785512",
+   "bytes": 48498,
+   "what": "Colour Studio room: cozy (1600 px)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "86d8b251-6877-43dc-815a-305a9fb2f0ad",
+    "style_reference": "7d1512c8-7405-4245-8a9b-48338f54a82f",
+    "post": "Restyled over the layout of /visuals/studio-v2/kids3/rooms-v2/cozy-room.webp so every object keeps its place; resized, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/room-cozy-800.webp",
+   "sha256": "90a788185c9e3d0c7b43718c11abdc0b1c06d069b915fb4ea3ff3cfceba70352",
+   "bytes": 20892,
+   "what": "Colour Studio room: cozy (800 px)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "86d8b251-6877-43dc-815a-305a9fb2f0ad",
+    "style_reference": "7d1512c8-7405-4245-8a9b-48338f54a82f",
+    "post": "Restyled over the layout of /visuals/studio-v2/kids3/rooms-v2/cozy-room.webp so every object keeps its place; resized, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/room-stage.webp",
+   "sha256": "6891bdc81edbb3d914e7e21f18a9b0fdc3d1f757b1698fa885fdef2fc932e1da",
+   "bytes": 43170,
+   "what": "Colour Studio room: stage (1600 px)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "75542beb-4639-4c55-9376-c41fe918804e",
+    "style_reference": "9dc7a2bf-11ab-4066-bea1-8afebd671758",
+    "post": "Restyled over the layout of /visuals/studio-v2/kids3/story-stage-v30.webp so every object keeps its place; resized, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/room-stage-800.webp",
+   "sha256": "99c6e006d058bbd6d44f4be8dc3f0f244573986b9f3bb6eb290c5baac30a399a",
+   "bytes": 17990,
+   "what": "Colour Studio room: stage (800 px)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "75542beb-4639-4c55-9376-c41fe918804e",
+    "style_reference": "9dc7a2bf-11ab-4066-bea1-8afebd671758",
+    "post": "Restyled over the layout of /visuals/studio-v2/kids3/story-stage-v30.webp so every object keeps its place; resized, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/room-garage.webp",
+   "sha256": "5dd71bede25d5233cac5eb3c1fe6885e03e80c6a4f1ae9f534071e77f4c75c08",
+   "bytes": 81026,
+   "what": "Colour Studio room: garage (1600 px)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "53757fa3-bd92-463d-b9bf-93ac720d9c2e",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Restyled over the layout of /visuals/studio-v2/felt/garage-turntable.webp so every object keeps its place; resized, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/room-garage-800.webp",
+   "sha256": "875dd0ea41c22441eb0f64ee62d8a1fa94b8decb0ee3528d86cd1d3bde9888ae",
+   "bytes": 34892,
+   "what": "Colour Studio room: garage (800 px)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "53757fa3-bd92-463d-b9bf-93ac720d9c2e",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Restyled over the layout of /visuals/studio-v2/felt/garage-turntable.webp so every object keeps its place; resized, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/icons.webp",
+   "sha256": "eab2311389a35295decdb972f8c9cfd796a7f7c05fdb8ff19825f4a9e74cd56c",
+   "bytes": 76574,
+   "what": "Colour Studio icons sheet, 4 x 3 equal cells",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "144fefac-cc5f-4f63-ac4d-931fdf790fab",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Each piece centred in its own 200 px cell, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/confetti.webp",
+   "sha256": "cb698483041df294ec8d90bf3162ed5d8341b2722e9b5d69c18c8f50fce1dcfa",
+   "bytes": 63494,
+   "what": "Colour Studio confetti sheet, 4 x 3 equal cells",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "2c067e7a-af01-44b5-a02d-e8c7d06efca9",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Each piece centred in its own 200 px cell, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/piece-ball.webp",
+   "sha256": "12dc1e0015b8496bb6cdf07ad4aa3f7bf0e2dd24c39d595cca527d366d6a56f0",
+   "bytes": 4530,
+   "what": "Colour Studio piece: ball, cut from the confetti sheet",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "2c067e7a-af01-44b5-a02d-e8c7d06efca9",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Cropped to its shape, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/piece-star.webp",
+   "sha256": "c966dd80dbc2080fea58a7666c94f96f7343eace4576007898db4282034eb132",
+   "bytes": 4688,
+   "what": "Colour Studio piece: star, cut from the confetti sheet",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "2c067e7a-af01-44b5-a02d-e8c7d06efca9",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Cropped to its shape, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/piece-notes.webp",
+   "sha256": "7f2c9113eb4255e963b138ad0d08b2ac31ab916c801382f68845a9014370ae26",
+   "bytes": 6894,
+   "what": "Colour Studio piece: notes, cut from the icons sheet",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "144fefac-cc5f-4f63-ac4d-931fdf790fab",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Cropped to its shape, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/piece-lamp.webp",
+   "sha256": "7b8300706d1169e4088aa5505bdd19106c06a09eb0a05c64c1cb41146cd8b8f9",
+   "bytes": 4980,
+   "what": "Colour Studio piece: lamp, cut from the icons sheet",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "144fefac-cc5f-4f63-ac4d-931fdf790fab",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Cropped to its shape, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  },
+  {
+   "path": "/visuals/studio-v2/colour/piece-flower.webp",
+   "sha256": "1723923c44e65a6ebcb0c5a6f4039782b7c3dd818d024e39edf4420a67875c3b",
+   "bytes": 5888,
+   "what": "Colour Studio piece: flower, cut from the confetti sheet",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "2c067e7a-af01-44b5-a02d-e8c7d06efca9",
+    "style_reference": "287c7b79-7e1b-48cd-ab9c-3359116d905a",
+    "post": "Cropped to its shape, WebP"
+   },
+   "licence": "Original artwork generated for Arbor.",
+   "date": "2026-12-28"
+  }
+ ]
+}

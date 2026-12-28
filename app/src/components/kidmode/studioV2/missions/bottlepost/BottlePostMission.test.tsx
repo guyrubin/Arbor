@@ -251,7 +251,7 @@ describe("Hebrew", () => {
 describe("BottleCanal and BottleFloat", () => {
   it("the canal is the trail plate (LTR), with Chock and Bebe; the bottle floats only after the invite", () => {
     const plain = renderToStaticMarkup(<BottleCanal bottle={null} note={null} stage="invite" label="x" />);
-    expect(plain).toContain("trail-room-800.webp");
+    expect(plain).toContain("/colour/room-trail-800.webp");
     expect(plain).toContain('dir="ltr"');
     for (const who of ["chock", "bebe"]) expect(plain).toContain(`data-bottle-post-friend="${who}"`);
     expect(plain).not.toContain("data-bottle-post-float");

@@ -746,9 +746,9 @@ describe("W4.1 token-leak freeze — flat block mirrors :root byte-for-byte", ()
     expect(B_DESIGN_02_TOKENS["--font-sans"]).toMatch(/^'Instrument Sans', 'IBM Plex Sans Hebrew',/);
   });
 
-  it("B-DESIGN-02: the kid register keeps its pre-change toy voice (.arbor-play pin, both locales)", () => {
-    expect(indexCss).toContain(".arbor-play { --font-sans: 'Nunito', 'Heebo', -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }");
-    expect(indexCss).toContain('html[lang="he"] .arbor-play { --font-sans: "Heebo", "Assistant", -apple-system, system-ui, sans-serif; }');
+  it("B-DESIGN-02: the kid register keeps its own voice, Fredoka since Colour Studio (.arbor-play pin, both locales)", () => {
+    expect(indexCss).toContain(".arbor-play { --font-sans: 'Fredoka', 'Nunito', 'Heebo', -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }");
+    expect(indexCss).toContain('html[lang="he"] .arbor-play { --font-sans: "Fredoka", "Heebo", "Assistant", -apple-system, system-ui, sans-serif; }');
   });
 
   it("W4.5: the CSS nth-child entrance stagger stays removed (Shell owns entrance)", () => {

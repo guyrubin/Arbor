@@ -6,7 +6,7 @@ import { AudioLines, BookOpen, Boxes, CarFront, Check, ChevronLeft, ChevronRight
   Search, Shapes, Snowflake, Sofa, Soup, Sparkle, Theater, UtensilsCrossed, Waves, Wind, type LucideIcon } from "lucide-react";
 import { useArbor } from "../../../../context/ArborContext";
 import { useLanguage } from "../../../../context/LanguageContext";
-import { STUDIO3_CAST, STUDIO3_GLASS_SHELF, STUDIO3_ROOM_CAST, STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, studio3Host, type Studio3CastPlace, type Studio3RoomId } from "../../../../lib/studio3Art";
+import { STUDIO3_CAST, STUDIO3_GLASS_SHELF, STUDIO3_ROOM_CAST, STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_ROOM_TOYS, studio3Host, type Studio3CastPlace, type Studio3RoomId } from "../../../../lib/studio3Art";
 import { studioArt } from "../../../../lib/kidThemeManifest";
 import { studio3CastCopy } from "./studio3CastCopy";
 import { roomAllowsActivity } from "./studioAccess";
@@ -581,7 +581,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
             {pad && <span className="s3-pad-mark" aria-hidden="true"><BeatInstrument row={pad} lit={react?.key === s.key} /></span>}
             {s.key === "bridge" && !missionUp && <span className="s3-paw-path" aria-hidden="true"><PawPrint size={17} /><PawPrint size={20} /><PawPrint size={23} /></span>}
             {s.key === "tiptoe" && <img className="s3-tiptoe" src={studioArt("studio.cover.sneak").src480} alt="" draggable={false} decoding="async" />}
-            {arcade ? <HorizonBadge id={arcade} pin /> : s.toy && <img src={STUDIO3_TOYS[s.toy]} alt="" draggable={false} decoding="async" />}
+            {arcade ? <HorizonBadge id={arcade} pin /> : s.toy && <img src={STUDIO3_ROOM_TOYS[s.toy]} alt="" draggable={false} decoding="async" />}
             {s.decor === "glassDiscs" && <span className="s3-glass" aria-hidden="true" data-studio3-glass="">
               {STUDIO3_GLASS_SHELF.discs.map((d, k) => <img key={d.tint} src={d.src} alt="" draggable={false} decoding="async" style={{ bottom: `${k * 15}%`, aspectRatio: `${STUDIO3_GLASS_SHELF.aspect}` }} />)}
             </span>}

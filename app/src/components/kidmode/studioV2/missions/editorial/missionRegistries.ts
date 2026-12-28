@@ -5,7 +5,7 @@
  *  docs/design/kids-studio-3-art.json). Pure modules only, so the CLI runs offline under tsx. */
 import {
   STUDIO3_CAST, STUDIO3_CAST_CARDS, STUDIO3_COZY, STUDIO3_GARAGE, STUDIO3_PORTALS, STUDIO3_ROOM_PLATES,
-  STUDIO3_SPRITES, STUDIO3_STAGE, STUDIO3_TOYS, STUDIO3_VALLEY,
+  STUDIO3_SPRITES, STUDIO3_STAGE, STUDIO3_TOYS, STUDIO3_WORLD_TOYS,
 } from "../../../../../lib/studio3Art";
 import { READ_MODES } from "../../../../../lib/library/readMode";
 import { STUDIO3_ROOM_ORDER, studio3RoomForActivity } from "../../studio3/studio3Rooms";
@@ -50,7 +50,7 @@ export function studio3AssetAllowlist(): Map<string, string[]> {
   // icon-font subset scanner (iconFontSubset.test).
   const tables: Record<string, Record<string, unknown>> = {
     cast: STUDIO3_CAST, castCard: STUDIO3_CAST_CARDS, room: STUDIO3_ROOM_PLATES, portal: STUDIO3_PORTALS, toy: STUDIO3_TOYS,
-    sprite: STUDIO3_SPRITES, garage: STUDIO3_GARAGE, stage: STUDIO3_STAGE, cozy: STUDIO3_COZY, valley: STUDIO3_VALLEY,
+    sprite: STUDIO3_SPRITES, garage: STUDIO3_GARAGE, stage: STUDIO3_STAGE, cozy: STUDIO3_COZY, world: STUDIO3_WORLD_TOYS,
   };
   for (const [prefix, table] of Object.entries(tables)) flattenArt(prefix, table, out);
   return out;

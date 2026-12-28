@@ -1,16 +1,16 @@
-/** Kids Studio 3.0 valley layout (Stream A2; the felt valley of 24 Dec 2026: every place is a house standing in the land, with its own name sign). Mounts the real Studio3Home with its real CSS,
- *  fonts and art (served from public/) and synthetic plan/quest/hero boundaries, then measures:
- *  no portal ring or label meets the plan/quest rail, the dock or the header; no two portals
- *  meet; the hero's line (hop, no-hero, wide plan line) stays clear of the portals; nothing
- *  overflows sideways; and the portals, hero and dock do not move when the plan arrives.
+/** Kids Studio 3.0 home layout ("Colour Studio", 28 Dec 2026: one sheet of colour per open world, one
+ *  of them open). Mounts the real Studio3Home with its real CSS, fonts and art (served from public/)
+ *  and synthetic plan/quest/hero boundaries, then measures:
+ *  the sheets fill the screen between them and never meet, the dock or the edge; every sheet's middle
+ *  opens that sheet; every name is whole and clear of its neighbours; on the open sheet the name, the
+ *  line, the friend, Play, the white second choice, the greeting and the exit keep clear of each other;
+ *  nothing overflows sideways; and nothing moves when the plan arrives.
  *  Matrix: the A2 phone/tablet/desktop list plus every device box of record
  *  (capture/release-config.mjs), EN and HE, with and without a plan, morning and evening,
- *  quest loading/started/done, no hero, and the All games sheet. Synthetic data only; no network.
- *  Stream G adds: the Continue card (alone and displaced by a plan into Sprout's hint), Sprout's
- *  "Take me", labelled dock buttons, the full-bleed valley, and the All games tiles with the hero.
- *  KS3-I (stream A): exactly one visible dark primary (.studio-v2__action-button, Let's play) in
- *  every cell, 390x844 and 1280x800 included; "Take me" only where Sprout suggests somewhere other
- *  than Let's play goes; All games is a picture index of the rooms (no world doors, no hero sprite). */
+ *  quest loading/started/done, no hero, a creation to continue, and the Games and Make sheets.
+ *  Synthetic data only; no network.
+ *  KS3-I (stream A): exactly one visible dark primary (.studio-v2__action-button, Play) in every
+ *  cell; Games is a picture index of the rooms (no world doors, no hero sprite). */
 import assert from 'node:assert/strict';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -115,13 +115,13 @@ try {
       await page.evaluate(() => document.fonts.ready);
       const fixed = () => page.evaluate(() => {
         const r = (el) => { const b = el.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.width), height: Math.round(b.height) }; };
-        return { portals: [...document.querySelectorAll('[data-studio3-portal]')].map(r), dock: r(document.querySelector('.s3-dock')), hero: r(document.querySelector('.s3-home__hero')) };
+        return { portals: [...document.querySelectorAll('[data-studio3-portal]')].map(r), open: document.querySelector('.s3-band[data-open]')?.dataset.world, dock: r(document.querySelector('.s3-dock')), hero: r(document.querySelector('.s3-home__hero')) };
       });
-      // The plan has not loaded yet: no rail, the space already reserved.
+      // The plan has not loaded yet: nothing of it is drawn, and the sheet that will carry it is already open.
       const before = await fixed();
-      assert.equal(await page.locator('.s3-rail').count(), 0, `${cell}: no rail before the plan has loaded`);
+      assert.equal(await page.locator('[data-kid-plan-tried], [data-s3-plan-line]').count(), 0, `${cell}: the plan shows before it has loaded`);
       await page.evaluate(() => window.change({ planLoaded: true }));
-      await page.locator('.s3-rail').waitFor({ timeout: 10_000 }).catch((e) => { throw new Error(`${cell}: no rail (${e.message.split('\n')[0]}); page errors: ${errors.join(' | ') || 'none'}`); });
+      if (patch.plan) await page.locator('[data-kid-plan-tried]').waitFor({ timeout: 10_000 }).catch((e) => { throw new Error(`${cell}: no plan control (${e.message.split('\n')[0]}); page errors: ${errors.join(' | ') || 'none'}`); });
       const after = await fixed();
       if (JSON.stringify(before) !== JSON.stringify(after)) failures.push(`${cell}: the home moved when the plan arrived ${JSON.stringify({ before, after })}`);
       if (action === 'hop') await page.locator('.s3-home__hero').click();
@@ -133,51 +133,45 @@ try {
       }
       const m = await page.evaluate((action) => {
         const r = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') return null; return { x: b.x, y: b.y, width: b.width, height: b.height }; };
-        // The stage layout: each place is one card. Cards scroll inside the main row on a short phone,
-        // so a card is measured as the part of it the main row shows.
         const main = document.querySelector('.s3-home__main').getBoundingClientRect();
-        const clip = (b) => { if (!b) return null; const x = Math.max(b.x, main.left), y = Math.max(b.y, main.top), X = Math.min(b.x + b.width, main.right), Y = Math.min(b.y + b.height, main.bottom); return X > x && Y > y ? { x, y, width: X - x, height: Y - y } : null; };
-        const portals = [...document.querySelectorAll('[data-studio3-portal]')].map((p) => ({ id: p.dataset.studio3Portal, card: clip(r(p)), text: r(p.querySelector('.s3-place__text')), full: r(p), taps: (() => { const b = p.getBoundingClientRect(); const hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!hit && p.contains(hit); })() }));
-        const bubble = r(document.querySelector('.s3-home__bubble'));
-        const rail = r(document.querySelector('.s3-rail'));
-        const text = [...document.querySelectorAll('.s3-rail button, .s3-rail__text > *')].map((el) => ({ cls: el.className, lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight || '20')), nowrap: getComputedStyle(el).whiteSpace }));
+        // The words' own width, and their set height (the line boxes; a face's tall content area is empty space).
+        const words = (el) => { if (!el) return null; const range = document.createRange(); range.selectNodeContents(el); const rects = [...range.getClientRects()].filter((q) => q.width > 0); if (!rects.length) return null; const x = Math.min(...rects.map((q) => q.left)), b = el.getBoundingClientRect(); return { x, y: b.y, width: Math.max(...rects.map((q) => q.right)) - x, height: b.height }; };
+        const seen = (el) => !!el && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden';
+        const portals = [...document.querySelectorAll('[data-studio3-portal]')].map((p) => { const strong = p.querySelector('.s3-place__text strong'), short = p.querySelector('.s3-place__text b'), name = seen(strong) ? strong : short; const b = p.getBoundingClientRect();
+          return { id: p.dataset.studio3Portal, open: p.closest('.s3-band').hasAttribute('data-open'), box: r(p), name: seen(name) ? words(name) : null, label: name.textContent.trim(),
+            // The open sheet is tapped on its own name; a closed one anywhere, its middle included.
+            taps: (() => { const at = p.closest('.s3-band').hasAttribute('data-open') ? name.getBoundingClientRect() : b; const hit = document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2); return !!hit && p.contains(hit); })() }; });
         const open = document.querySelector('[data-kid-plan-open]');
         const openLabel = open?.querySelector('span');
+        const second = document.querySelector('.s3-home__second');
         return {
-          // The valley's friends and flowers: whatever is drawn answers a tap on its middle and stays on the screen.
-          friends: action === 'sheet' ? [] : [...document.querySelectorAll('.s3-friend, .s3-flower')].filter((el) => getComputedStyle(el).display !== 'none').map((el) => { const b = el.getBoundingClientRect(), hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return { id: el.dataset.studio3Friend ?? `flower ${el.dataset.flower}`, ok: !!hit && el.contains(hit), by: hit?.className ?? 'nothing', w: b.width, h: b.height }; }),
-          portals, rail, dock: r(document.querySelector('.s3-dock')), header: [r(document.querySelector('.s3-home__hello')), r(document.querySelector('.s3-home__hud'))].filter(Boolean),
-          says: [bubble].filter(Boolean),
-          sheet: r(document.querySelector('.s3-sheet')), exit: r(document.querySelector('.s3-home__hud button')), railVisible: !!rail, hero: r(document.querySelector('.s3-home__hero')),
+          openBands: document.querySelectorAll('.s3-band[data-open]').length, line: words(document.querySelector('.s3-place__line')), play: r(document.querySelector('.s3-home__play')), second: r(second), secondTap: (() => { if (!seen(second)) return true; const b = second.getBoundingClientRect(), hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!hit && second.contains(hit); })(), playTap: (() => { const el = document.querySelector('.s3-home__play'); const b = el.getBoundingClientRect(), hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!hit && el.contains(hit); })(),
+          portals, dock: r(document.querySelector('.s3-dock')), header: [r(document.querySelector('.s3-home__hello')), r(document.querySelector('.s3-home__hud'))].filter(Boolean),
+          sheet: r(document.querySelector('.s3-sheet')), exit: r(document.querySelector('.s3-home__hud button')), exitWords: r(document.querySelector('.s3-home__hud [data-kid-exit-caption]')), hero: r(document.querySelector('.s3-home__hero')),
           openOneLine: open ? open.scrollWidth <= open.clientWidth && openLabel.getBoundingClientRect().height < parseFloat(getComputedStyle(openLabel).fontSize) * 1.8 : true,
           band: r(document.querySelector('.s3-home__places')),
-          railOverflow: (() => { const el = document.querySelector('.s3-rail'); if (!el || getComputedStyle(el).visibility === 'hidden') return false; return [...el.querySelectorAll('*')].some((c) => { const b = c.getBoundingClientRect(), e = el.getBoundingClientRect(); return b.width > 0 && (b.bottom > e.bottom + 1 || b.top < e.top - 1 || b.right > e.right + 1 || b.left < e.left - 1); }); })(),
           overflowX: document.documentElement.scrollWidth > window.innerWidth,
           home: r(document.querySelector('[data-studio3-home]')),
           bubble: document.querySelectorAll('[data-kid-plan-bubble]').length, step: document.querySelectorAll('[data-kid-plan-step]').length,
-          text,
           // Stream G
           continueCard: document.querySelectorAll('[data-studio3-continue]').length,
           hintKey: document.querySelector('[data-s3-hint]')?.getAttribute('data-s3-hint') ?? null,
           sprouts: document.querySelectorAll('.s3-home__header .studio-v2__sprout, .s3-home__header [data-mascot]').length,
-          mascots: document.querySelectorAll('.s3-home__no-hero').length,
+          friends: document.querySelectorAll('.s3-home__pal').length,
           heroBox: r(document.querySelector('.s3-home__hero')), mainBox: { x: main.left, y: main.top, width: main.width, height: main.height }, mainScroll: document.querySelector('.s3-home__main').scrollHeight > document.querySelector('.s3-home__main').clientHeight + 1,
-          // Text cut by a line clamp or an ellipsis: the card's line, the today card's words.
-          // Short landscape keeps the rail's second line to one line with an ellipsis (64 px rail).
-          clipped: [...document.querySelectorAll(`.s3-home__bubble > p, .s3-home__bubble > strong, .s3-rail__quest strong, ${matchMedia('(orientation: landscape) and (max-height: 520px)').matches ? '' : '.s3-rail__quest small, '}.s3-place__text strong`)].filter((el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent.trim()),
+          // Text cut by a line clamp, an ellipsis or the edge of its sheet.
+          clipped: [...document.querySelectorAll('.s3-place__text strong, .s3-place__text b, .s3-place__line, .s3-home__play span, .s3-home__second span')].filter((el) => { if (!seen(el)) return false; const w = words(el), b = el.closest('.s3-band').getBoundingClientRect(); return !w || w.x < b.left - 1 || w.x + w.width > b.right + 1 || w.y < b.top - 4 || w.y + w.height > b.bottom + 4; }).map((el) => el.textContent.trim()),
           // KS3-I A5: the one dark primary on the screen. KS-Studio (4 Dec): Let's make is the white
           // second pill (--alt), not a dark primary.
           primaries: [...document.querySelectorAll('.studio-v2__action-button:not(.studio-v2__action-button--alt)')].filter((el) => { const b = el.getBoundingClientRect(), cs = getComputedStyle(el); return b.width > 0 && b.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; }).length,
           // KS3-I A1: the sheet's hero sprites (none: the sheet is pictures of activities).
           sheetHeroes: document.querySelectorAll('.s3-sheet img[data-hero-pose], .s3-sheet [data-hero-stub], .s3-sheet .studio-play-hero').length,
-          takeMe: r(document.querySelector('[data-studio3-take-me]')),
-          questSpill: (() => { const b = document.querySelector('.s3-rail__quest'), rail = document.querySelector('.s3-rail'); if (!b || !rail) return false; const x = b.getBoundingClientRect(), y = rail.getBoundingClientRect(); return x.bottom > y.bottom + 1 || x.top < y.top - 1 || [...b.querySelectorAll('strong, small')].some((t) => t.getBoundingClientRect().bottom > y.bottom + 1); })(),
-          // A tap on Sprout's middle reaches Sprout, not the sign standing at its pot.
-          heroTap: (() => { const hero = document.querySelector('.s3-home__hero'); if (!hero) return true; const say = document.querySelector('.s3-home__bubble'); const pts = [hero.getBoundingClientRect()]; if (say) { const a = say.getBoundingClientRect(), b = pts[0]; const x = Math.max(a.left, b.left), X = Math.min(a.right, b.right), y = Math.max(a.top, b.top), Y = Math.min(a.bottom, b.bottom); if (x < X && y < Y) pts.push({ left: x, right: X, top: y, bottom: Y }); } return pts.every((p) => { const el = document.elementFromPoint((p.left + p.right) / 2, (p.top + p.bottom) / 2); return !el || !!el.closest('.s3-home__hero') || !el.closest('.s3-home__bubble'); }); })(),
-          hello: r(document.querySelector('.s3-home__hello')),
-          // The bubble (the guide's line and Take me) stays inside the screen and inside the stage's row.
-          guideOverflow: (() => { const g = document.querySelector('.s3-home__bubble'); if (!g || getComputedStyle(g).visibility === 'hidden') return action !== 'sheet'; const a = g.getBoundingClientRect(); return a.left < -1 || a.right > innerWidth + 1 || a.top < main.top - 1; })(),
+          // A tap on the friend's middle reaches the friend.
+          heroTap: (() => { const hero = document.querySelector('.s3-home__hero'), b = hero.getBoundingClientRect(), hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!hit && hero.contains(hit); })(),
+          hello: words(document.querySelector('.s3-home__hello')),
           dockButtons: [...document.querySelectorAll('.s3-dock button')].map((el) => { const b = el.getBoundingClientRect(); const label = el.querySelector('span') ?? el; return { name: el.textContent.trim(), w: b.width, h: b.height, clipped: label.scrollWidth > label.clientWidth + 1 || el.scrollWidth > el.clientWidth + 1, wraps: (() => { const range = document.createRange(); range.selectNodeContents(label); return new Set([...range.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top))).size > 1; })(), aria: el.getAttribute('aria-label') }; }),
+          exitTap: (() => { const el = document.querySelector('.s3-home__hud button'), b = el.getBoundingClientRect(), hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!hit && el.contains(hit); })(),
+          sheetHead: [['title', words(document.querySelector('.s3-sheet__head h2'))], ['close button', r(document.querySelector('.s3-sheet__close'))]],
           doors: document.querySelectorAll('.s3-sheet [data-studio3-world]').length,
           rooms: [...document.querySelectorAll('.s3-sheet [data-studio3-sheet-room]')].map((el) => el.dataset.studio3SheetRoom),
           tiles: [...document.querySelectorAll('.s3-sheet [data-studio3-sheet-tile]')].map((el) => { const b = el.getBoundingClientRect(); return { id: el.dataset.studio3SheetTile, title: el.querySelector('.s3-tile__title')?.textContent.trim(), w: b.width, h: b.height, x: b.x, right: b.right }; }),
@@ -185,64 +179,52 @@ try {
         };
       }, action ?? null);
       const fail = (msg) => failures.push(`${cell}: ${msg}`);
-      // While All games is open it replaces the stage and the places (they are hidden under it).
-      for (const p of action === 'sheet' ? [] : m.portals) {
-        const box = p.card;
-        if (overlap(box, m.rail)) fail(`${p.id} card meets the rail`);
-        if (overlap(box, m.dock)) fail(`${p.id} card meets the dock`);
-        if (m.header.some((part) => overlap(box, part))) fail(`${p.id} card meets the header`);
-        // The name sign may be wider than a small house: it keeps the same distances, and a tap on it or on the house's middle opens that house.
-        for (const [what, other] of [['rail', m.rail], ['dock', m.dock], ['hero', m.heroBox], ...m.says.map((s) => ['bubble', s]), ...m.header.map((part) => ['header', part]), ...m.portals.filter((o) => o !== p).map((o) => [o.id, o.text])]) if (overlap(p.text, other, 1)) fail(`${p.id} sign meets the ${what}`);
-        if (!p.text || p.text.x < 0 || p.text.x + p.text.width > w) fail(`${p.id} sign leaves the screen`);
-        if (!p.taps) fail(`something covers the middle of ${p.id}`);
-        for (const s of m.says) if (overlap(box, s)) fail(`${p.id} card meets the guide's bubble`);
-        if (overlap(box, m.heroBox, 2)) fail(`${p.id} card meets the hero`);
-        if (p.full && (p.full.x < 0 || p.full.x + p.full.width > w + 1)) fail(`${p.id} card leaves the screen`);
-        // Three columns on phones, every door fully exposed on first paint.
-        if (!p.card || !p.full || p.card.height < p.full.height - 1 || p.card.width < p.full.width - 1) fail(`${p.id} is not fully visible`);
-        if (!p.full || p.full.width < Math.min(120, (w - 48) / 3) || p.full.height < 96) fail(`${p.id} card is too small (${p.full && Math.round(p.full.width)}x${p.full && Math.round(p.full.height)})`);
+      // While Games or Make is open it replaces the home (which is hidden under it).
+      if (action !== 'sheet') {
+        const opened = m.portals.find((p) => p.open);
+        if (m.openBands !== 1 || !opened) fail(`${m.openBands} open sheets`);
+        for (const p of m.portals) {
+          if (!p.box || p.box.x < -1 || p.box.x + p.box.width > w + 1 || p.box.y < -1 || (m.dock && p.box.y + p.box.height > m.dock.y + 1)) fail(`${p.id} sheet leaves the screen`);
+          if (p.box && (p.box.width < 56 || p.box.height < 48)) fail(`${p.id} sheet is ${Math.round(p.box.width)}x${Math.round(p.box.height)}`);
+          if (!p.name) fail(`${p.id} shows no name`);
+          if (!p.taps) fail(`something covers ${p.open ? 'the name of' : 'the middle of'} ${p.id}`);
+          for (const [what, other] of [['dock', m.dock], ['greeting', m.hello], ['exit', m.exit], ['exit caption', m.exitWords], ['friend', p.open ? m.heroBox : null], ['Play', m.play], ['second choice', m.second], ...m.portals.filter((o) => o !== p).map((o) => [o.id, o.box])]) if (overlap(p.name, other, 1)) fail(`${p.id} name meets the ${what}`);
+        }
+        for (let i = 0; i < m.portals.length; i++) for (let j = i + 1; j < m.portals.length; j++) if (overlap(m.portals[i].box, m.portals[j].box, 1)) fail(`${m.portals[i].id} meets ${m.portals[j].id}`);
+        if (opened && opened.box && m.portals.some((p) => !p.open && p.box.width * p.box.height >= opened.box.width * opened.box.height)) fail('the open sheet is not the largest');
+        const inside = (box) => box && opened && box.x >= opened.box.x - 1 && box.x + box.width <= opened.box.x + opened.box.width + 1 && box.y >= opened.box.y - 1 && box.y + box.height <= opened.box.y + opened.box.height + 1;
+        for (const [what, box] of [['line', m.line], ['Play', m.play], ...(m.second ? [['second choice', m.second]] : [])]) if (!inside(box)) fail(`the ${what} leaves the open sheet`);
+        const parts = [['line', m.line], ['Play', m.play], ['second choice', m.second], ['greeting', m.hello], ['exit', m.exit], ['exit caption', m.exitWords]].filter(([, box]) => box);
+        for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) if (overlap(parts[i][1], parts[j][1], 1)) fail(`the ${parts[i][0]} meets the ${parts[j][0]}`);
+        if (overlap(m.line, m.heroBox, 1)) fail('the line meets the friend');
+        if (!m.playTap) fail('something covers Play');
+        if (!m.secondTap) fail('something covers the second choice');
+        if (!m.play || m.play.height < 56) fail(`Play is ${m.play && Math.round(m.play.height)} px tall`);
+        if (m.second && m.second.height < 48) fail(`the second choice is ${Math.round(m.second.height)} px tall`);
+        // The friend stands in the open sheet at a child's size, never a small figure lost in it.
+        if (!m.heroBox || m.heroBox.height < Math.min(96, h * 0.15)) fail(`the friend is ${m.heroBox && Math.round(m.heroBox.height)} px tall`);
+        if (!m.heroTap) fail('something covers the friend');
       }
-      for (const f of m.friends) { if (!f.ok) fail(`${f.id} is drawn but covered (${f.by})`); if (f.w < 48 || f.h < 48) fail(`${f.id} is ${Math.round(f.w)}x${Math.round(f.h)}`); }
-      // The first screen shows at least one whole row of places: a child sees where to go.
-      if (action !== 'sheet' && !m.portals.some((p) => p.card && p.full && p.card.height >= p.full.height - 1)) fail('no whole place card on the first screen');
-      for (let i = 0; i < m.portals.length; i++) for (let j = i + 1; j < m.portals.length; j++) if (overlap(m.portals[i].card, m.portals[j].card, 1)) fail(`${m.portals[i].id} meets ${m.portals[j].id}`);
-      // The figure is the size of its stage: never a small figure lost in the sky.
-      if (m.heroBox && m.heroBox.height < Math.min(96, h * 0.15)) fail(`the hero is ${Math.round(m.heroBox.height)} px tall`);
-      if (m.rail && overlap(m.rail, m.dock)) fail('the rail meets the dock');
-      if (m.rail && overlap(m.rail, m.hero)) fail('the rail meets the hero');
-      for (const s of m.says) { if (overlap(s, m.rail)) fail("the hero's line meets the rail"); if (m.header.some((part) => overlap(s, part))) fail("the hero's line meets the header"); }
       if (m.overflowX) fail('sideways overflow');
       if (m.dock && m.dock.y + m.dock.height > h + 1) fail('the dock is below the first screen');
-      if (m.railOverflow) fail('rail content spills out of the rail');
       if (!m.openOneLine) fail('"my book" wraps or is clipped');
-      if (process.env.KIDS_STUDIO3_LAYOUT_DEBUG) console.log(cell, JSON.stringify({ band: m.band, header: m.header, rail: m.rail, dock: m.dock }));
-      if (action === 'sheet' && m.railVisible) fail('the rail shows through the All games sheet');
-      // A tap on the guide swaps the plan's line in its bubble for the first suggestion.
+      if (process.env.KIDS_STUDIO3_LAYOUT_DEBUG) console.log(cell, JSON.stringify({ band: m.band, line: m.line, play: m.play, hero: m.heroBox, dock: m.dock }));
+      // A tap on the friend swaps the plan's line for the next idea.
       const planSwapped = action === 'sprout' || action === 'hop';
       if (patch.plan && (patch.hour >= 18) && !planSwapped && m.bubble !== 1) fail(`evening plan line count ${m.bubble}`);
       if (patch.plan && patch.hour < 18 && !planSwapped && m.step !== 1) fail(`morning step count ${m.step}`);
-      // Stream G: one "today" card; the Continue card only for a confirmed creation, displaced by a plan into Sprout's hint.
-      if (patch.creation && !patch.plan && action !== 'sheet' && m.continueCard !== 1) fail(`Continue card count ${m.continueCard}`);
-      if (!patch.creation && m.continueCard) fail('a Continue card without a creation');
-      if (patch.plan && m.continueCard) fail('the plan and the Continue card both take the today card');
-      // Stage layout: a running plan's line is the guide's first line (in its bubble) until a tap.
-      // The first tap swaps the bubble to the first hint: the displaced creation.
-      if (patch.plan && patch.creation && action === 'sprout' && m.hintKey !== 'continue') fail(`Sprout's first hint is ${m.hintKey}, not the displaced creation`);
-      // KS3-I A5: Let's play goes where Sprout suggests (or continues the creation), so "Take me"
-      // shows only when the hint names somewhere else: a creation's Let's play beside a quest/room hint.
-      const wantTake = action !== 'sheet' && !!patch.creation && m.hintKey !== null && m.hintKey !== 'continue';
-      if (wantTake && !m.takeMe) fail(`no "Take me" with Sprout's ${m.hintKey} hint beside Continue`);
-      if (!wantTake && m.takeMe) fail(`"Take me" repeats Let's play (hint ${m.hintKey})`);
-      if (m.takeMe && (m.takeMe.width < 44 || m.takeMe.height < 44)) fail(`"Take me" is ${Math.round(m.takeMe.width)}x${Math.round(m.takeMe.height)}`);
+      // One white second choice: "I tried!" while a plan runs, else Continue for a confirmed creation.
+      if (action !== 'sheet' && !!m.second !== !!(patch.plan || patch.creation)) fail(m.second ? 'a second choice with nothing to offer' : 'no second choice');
+      if (patch.creation && !patch.plan && m.continueCard !== 1) fail(`Continue count ${m.continueCard}`);
+      if (!patch.creation && m.continueCard) fail('Continue without a creation');
+      if (patch.plan && m.continueCard) fail('the plan and Continue both take the second choice');
+      if (patch.plan && patch.creation && action === 'sprout' && m.hintKey !== 'continue') fail(`the next idea is ${m.hintKey}, not the displaced creation`);
       if (m.primaries !== (action === 'sheet' ? 0 : 1)) fail(`${m.primaries} visible dark primaries`);
-      if (m.questSpill) fail("the today card's words spill out of the rail");
-      if (!m.heroTap) fail("Sprout's line swallows a tap meant for the hero");
-      if (m.clipped.length) fail(`text is cut off: ${m.clipped.join(' | ')}`);
+      if (action !== 'sheet' && m.clipped.length) fail(`text is cut off: ${m.clipped.join(' | ')}`);
       // ONE guide: no Sprout in the header ever; a child with no hero sees exactly one Sprout (the stage's).
       if (m.sprouts) fail(`the header draws ${m.sprouts} Sprouts beside the guide`);
-      if (!patch.hero && m.mascots !== 1) fail(`${m.mascots} Sprouts with no hero (want the stage's one)`);
+      if (action !== 'sheet' && m.friends !== (patch.hero ? 0 : 1)) fail(`${m.friends} friends drawn (hero ${patch.hero})`);
       if (m.sheetHeroes) fail(`All games repeats the hero ${m.sheetHeroes} times`);
-      if (action !== 'sheet' && m.guideOverflow) fail("Sprout's line or Take me spills out of the greeting card");
       if (m.portals.length !== (patch.age === 7 ? 5 : 3)) fail(`wrong room count: ${m.portals.length}`);
       if (m.dockButtons.length !== 4) fail(`wrong dock count: ${m.dockButtons.length}`);
       for (const b of m.dockButtons) {
@@ -251,7 +233,7 @@ try {
         if (b.clipped) fail(`dock "${b.name}" is clipped`);
         if (b.wraps) fail(`dock "${b.name}" wraps onto two lines`);
       }
-      if (m.home && (Math.round(m.home.x) !== 0 || Math.round(m.home.width) !== w)) fail(`the valley is not full bleed (${Math.round(m.home.x)}, ${Math.round(m.home.width)} of ${w})`);
+      if (m.home && (Math.round(m.home.x) !== 0 || Math.round(m.home.width) !== w)) fail(`the home is not full bleed (${Math.round(m.home.x)}, ${Math.round(m.home.width)} of ${w})`);
       if (action === 'sheet') {
         if (m.doors) fail(`All games shows ${m.doors} world doors`);
         if (!m.rooms.length || m.rooms.some((room, i) => i && ROOM_ORDER.indexOf(room) < ROOM_ORDER.indexOf(m.rooms[i - 1]))) fail(`All games rooms out of the valley's order: ${m.rooms.join(', ')}`);
@@ -259,7 +241,8 @@ try {
         for (const t of m.tiles) { if (!t.title) fail(`All games ${t.id} has no title`); if (t.w < 44 || t.h < 44) fail(`All games ${t.id} is ${Math.round(t.w)}x${Math.round(t.h)}`); if (t.x < -1 || t.right > w + 1) fail(`All games ${t.id} leaves the screen`); }
         if (m.sheet && m.sheet.y < 0) fail('the All games sheet leaves the top of the screen');
         if (m.labelsThroughSheet.length) fail(`portal labels show through the sheet: ${m.labelsThroughSheet.join(', ')}`);
-        if (overlap(m.sheet, m.exit)) fail('the sheet covers the grown-ups\' exit');
+        if (!m.exitTap) fail('the sheet covers the grown-ups\' exit');
+        for (const [what, box] of m.sheetHead) if (overlap(box, m.exit) || overlap(box, m.exitWords)) fail(`the sheet's ${what} meets the grown-ups' exit`);
       }
       if (screenshots) await page.screenshot({ path: path.join(output, `${cell}.png`) });
       if (action === 'sheet') {
@@ -288,4 +271,4 @@ try {
 } finally { await browser.close(); }
 await writeFile(path.join(output, 'results.json'), JSON.stringify({ passed: failures.length === 0, cells, failures, scope: 'real Studio3Home + CSS + fonts + art; synthetic plan/quest/hero; not real-device acceptance' }, null, 2));
 if (failures.length) { console.error(failures.join('\n')); process.exit(1); }
-console.log(`Kids Studio 3.0 home layout: ${cells} cells (${sizes.length} sizes x EN/HE x ${STATES.length} states) keep the place cards clear of the rail, dock, header, hero and the guide's bubble.`);
+console.log(`Kids Studio 3.0 home layout: ${cells} cells (${sizes.length} sizes x EN/HE x ${STATES.length} states) keep every sheet, name, line, friend and button whole and clear of each other.`);

@@ -156,7 +156,7 @@ describe("FestivalStage", () => {
     expect(html).toContain('data-cloth="sage"');
     expect(html).toContain('data-motifs="2"');
     for (const who of ["aya", "gobgob", "bebe"]) expect(html).toContain(`data-festival-friend="${who}"`);
-    expect(html).toContain("story-room-800.webp");
+    expect(html).toContain("/colour/room-story-800.webp");
     expect(html).toContain('aria-label="הבד שלי על הבמה"');
     const plain = renderToStaticMarkup(<FestivalStage banner={null} lang="en" label="x" />);
     expect(plain).toContain('data-festival-stage="plain"');

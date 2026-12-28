@@ -12,18 +12,16 @@
 /* Evening: the plate dimmed (the board's .dim), the pearl around it unchanged. */
 .s3-room[data-s3-evening] .s3-room__plate>img{filter:brightness(.82) saturate(.9)}
 
-.s3-cozy{position:absolute;inset-inline:0;inset-block-end:0;z-index:7;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;max-inline-size:none;border-radius:0;background:var(--studio-mist) var(--s3-oak) 50% 0/auto 340px repeat-x;box-shadow:0 -8px 22px -10px var(--studio-shade)}
+.s3-cozy{position:absolute;inset-inline:0;inset-block-end:0;z-index:7;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;max-inline-size:none;border-radius:0;background:var(--studio-pearl)}
 /* The tray is the room's own oak shelf, wall to wall; its rounded front edge catches the light. */
 .s3-cozy::before{content:"";position:absolute;inset-inline:0;inset-block-start:0;block-size:7px;background:linear-gradient(to bottom,var(--studio-frost),transparent);pointer-events:none}
-/* Felt chips with a stitched edge; the one that is on is teal felt. */
-.s3-cozy__chip{position:relative;display:inline-flex;align-items:center;gap:8px;min-block-size:52px;min-inline-size:48px;padding:0 20px;border:0;border-radius:18px;background:var(--studio-pearl);color:var(--studio-ink);font-weight:800;font-size:15px;box-shadow:0 3px 0 var(--studio-line),0 6px 12px var(--studio-shade);cursor:pointer;transition:transform .16s var(--studio-ease-spring)}
-.s3-cozy__chip::after{content:"";position:absolute;inset:4px;border-radius:14px;border:2px dashed var(--studio-line);pointer-events:none}
-.s3-cozy__chip[data-on]{background:var(--studio-teal-soft);color:var(--studio-teal-ink)}
-.s3-cozy__chip[data-on]::after{border-color:var(--studio-teal)}
+/* Flat pills; the one that is on is ink. */
+.s3-cozy__chip{position:relative;display:inline-flex;align-items:center;gap:8px;min-block-size:56px;min-inline-size:48px;padding:0 22px;border:0;border-radius:999px;background:color-mix(in srgb,var(--studio-pearl) 90%,var(--studio-graphite));color:var(--studio-ink);font-weight:600;font-size:18px;cursor:pointer;transition:transform .16s var(--studio-ease-spring)}
+.s3-cozy__chip[data-on]{background:var(--studio-graphite);color:var(--studio-surface)!important}
 .s3-cozy__chip:active{transform:scale(1.03,.9)}
 .s3-cozy__chip:focus-visible{outline:3px solid var(--studio-teal-ink);outline-offset:2px}
 
-/* The little lights: nine frosted bulbs on a wool string round the top of the window (CozyRoom
+/* The little lights: nine frosted bulbs on a string round the top of the window (CozyRoom
    COZY_LIGHT_SPOTS). Off: frosted glass; on: white light behind and in each bulb (white light, never
    a yellow haze), one after another round the string. */
 .s3-cozy__lights{position:absolute;inset:0;z-index:1;pointer-events:none}

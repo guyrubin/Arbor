@@ -1,16 +1,16 @@
-/* The rooms, as their little houses: a row to jump by, the same picture the child tapped in the valley. */
-.s3-game-index{display:flex;gap:clamp(4px,1vw,14px);padding:5px;margin:-5px;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:none}
+/* The worlds as round swatches of their own colour: a row to jump by, the toy the child tapped at home. */
+.s3-game-index{display:flex;gap:clamp(6px,1.2vw,16px);padding:5px;margin:-5px;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:none}
 .s3-game-heading,.s3-game-return{display:flex;align-items:center;gap:8px}
 .s3-game-heading{justify-content:space-between}
 .s3-home .s3-game-index button{
-  flex:1 1 0;min-inline-size:48px;min-block-size:max(var(--kid-touch,48px),48px);
-  display:flex;flex-direction:column;align-items:center;gap:3px;padding:3px 2px;border:0;border-radius:20px;
-  color:var(--studio-ink);background:none;font-size:clamp(14px,1.4vw,18px);font-weight:900;line-height:1.15;white-space:nowrap;cursor:pointer}
-.s3-game-index__scene{position:relative;display:grid;place-items:center;inline-size:100%;block-size:clamp(46px,11vh,92px);color:var(--studio-teal-ink)}
-.s3-game-index__scene img{position:absolute;inset:0;inline-size:100%;block-size:100%;object-fit:contain;transition:transform .2s var(--studio-ease-spring)}
+  flex:1 1 0;min-inline-size:56px;max-inline-size:190px;min-block-size:max(var(--kid-touch,48px),48px);
+  display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;border:0;border-radius:28px;
+  color:var(--studio-ink);background:none;font-size:clamp(15px,1.5vw,20px);font-weight:600;line-height:1.1;white-space:nowrap;cursor:pointer}
+.s3-game-index__scene{position:relative;display:grid;place-items:center;inline-size:100%;block-size:clamp(58px,10vh,92px);border-radius:28px;background:var(--w);overflow:hidden}
+.s3-game-index__scene>svg{opacity:.4}
+.s3-game-index__scene img{position:absolute;inset-inline:0;inset-block-start:8%;inline-size:100%;block-size:98%;object-fit:contain;transition:transform .2s var(--studio-ease-spring)}
 .s3-game-index__scene img[hidden]{display:none}
 .s3-game-index button:active .s3-game-index__scene img{transform:scale(1.06,.9)}
-.s3-game-return{flex:none;justify-content:center;min-inline-size:max(var(--kid-touch,48px),48px);min-block-size:max(var(--kid-touch,48px),48px);border:0;border-radius:50%;color:var(--studio-teal-ink);background:var(--studio-surface);box-shadow:var(--k-d1)}
-.s3-game-return:is(:active,:hover),.s3-home .s3-game-index button:hover{background:var(--studio-teal-soft)}
-.s3-home :is(.s3-game-heading h3,.s3-game-index button,.s3-game-return):focus-visible{outline:3px solid var(--studio-teal-ink);outline-offset:2px}
+.s3-game-return{flex:none;justify-content:center;min-inline-size:max(var(--kid-touch,48px),48px);min-block-size:max(var(--kid-touch,48px),48px);border:0;border-radius:50%;color:var(--studio-ink);background:var(--studio-mist)}
+.s3-home :is(.s3-game-heading h3,.s3-game-index button,.s3-game-return):focus-visible{outline:4px solid var(--studio-graphite);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){.s3-game-index__scene img{transition:none}}

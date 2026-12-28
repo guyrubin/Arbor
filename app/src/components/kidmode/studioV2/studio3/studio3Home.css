@@ -1,391 +1,185 @@
-/* The Kids Studio home: one felt valley (24 Dec 2026).
-   The land fills the screen; every open room is its house standing in it, with a felt name sign.
-   The child's hero hosts from the plaza with one bubble and one primary action. The dock is a felt
-   shelf, the "today" card a small picture ticket, All games and Make a sheet of felt paper.
-   Studio tokens only; the felt and wood are pictures (lib/studio3Art STUDIO3_FELT).
-
-   Geometry: .s3-home__main is the open part of the valley (above the ticket and the dock) and a size
-   container. A house, friend or flower gives its foot (--x, --y in % of main) and its size (--hh in %
-   of main's height, never wider than --hw % of its width); --ar is the picture's width / height.
-   There is one composition per screen shape and per number of houses. */
-.studio-v2.s3-home{
-  --felt-paper:color-mix(in srgb,var(--studio-signal) 9%,var(--studio-surface));
-  --felt-stitch:color-mix(in srgb,var(--studio-signal) 52%,var(--studio-surface));
-  --felt-wood:color-mix(in srgb,var(--studio-signal) 42%,var(--studio-mist));
-  --edge:clamp(10px,1.4vw,18px);
-  --s3-rail-h:clamp(72px,8vh,88px);
-  position:relative;isolation:isolate;overflow:hidden;
-  inline-size:100%;block-size:100svh;min-block-size:320px;padding:0;
-  display:grid;gap:0;
-  grid-template:"head head" auto "main main" minmax(0,1fr) "dock rail" auto / minmax(0,1fr) minmax(0,min(43%,470px));
-  background:var(--studio-mist);
-}
-
-/* ── The land ─────────────────────────────────────────────────────────────── */
-.s3-land{position:absolute;inset:0;z-index:-1;overflow:hidden}
-.studio-v2[dir=rtl] .s3-land{transform:scaleX(-1)}
-.s3-land picture>img{display:block;inline-size:100%;block-size:100%;object-fit:cover;object-position:50% 62%}
-.s3-land__cloud{position:absolute;inset-block-start:3%;left:-4%;inline-size:clamp(90px,13vw,210px);opacity:.94;animation:s3-cloud 74s linear infinite alternate}
-.s3-land__cloud+.s3-land__cloud{inset-block-start:11%;left:26%;inline-size:clamp(56px,8vw,120px);animation-duration:98s;animation-direction:alternate-reverse}
-.s3-land__butterfly{position:absolute;left:36%;top:57%;inline-size:clamp(28px,3.4vw,50px);animation:s3-flit 23s ease-in-out infinite}
-.s3-land__butterfly>.s3-sprite{inline-size:100%;block-size:auto;filter:none}
-.s3-home[data-s3-evening] .s3-land__cloud{filter:brightness(.8) sepia(.55) hue-rotate(220deg) saturate(2);opacity:.85}
-@keyframes s3-cloud{to{transform:translateX(62vw)}}
-@keyframes s3-flit{0%,100%{transform:translate(0,0) rotate(-8deg)}18%{transform:translate(9vw,-7vh) rotate(12deg)}37%{transform:translate(21vw,-1vh) rotate(-4deg)}55%{transform:translate(27vw,-11vh) rotate(14deg)}78%{transform:translate(8vw,-13vh) rotate(-14deg)}}
-
-/* ── Header: a greeting, the visit's sun and the grown-ups' leaf ──────────── */
-.s3-home__header{grid-area:head;z-index:7;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;min-block-size:var(--kid-touch);padding:var(--edge) var(--edge) 0;pointer-events:none}
+@import "../studioTokens.css";
+/* Colour Studio home (28 Dec 2026). The worlds are sheets of one colour each, stacked on a phone
+   and standing side by side on a wider screen. One sheet is open: it holds the invitation (its line,
+   its friend, its toy and Play). A tap on any sheet grows it over the screen and the world opens.
+   Under them one ink dock. No panels, no outlines, no plaques: a surface is a colour. */
+.studio-v2.s3-home{--edge:18px;--dock:calc(84px + env(safe-area-inset-bottom,0px));--closed:clamp(50px,8.8dvh,80px);
+  container:home/size;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr);inline-size:100%;max-inline-size:none;block-size:100svh;min-block-size:300px;padding:0;border-radius:0;
+  overflow:hidden;color:var(--studio-ink);background:var(--studio-graphite);font-family:var(--studio-font);font-weight:500}
+:where(.s3-home button){border:0;background:none;padding:0;font-family:inherit}
+.s3-home__main{position:relative;grid-area:1/1;min-block-size:0;overflow:hidden}
+.s3-home__header{position:relative;z-index:9;grid-area:1/1;align-self:start;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px var(--edge) 0;pointer-events:none}
 .s3-home__header>*{pointer-events:auto}
-.s3-home__hello{min-inline-size:0;margin:0;padding:.16em .3em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:clamp(24px,2.8vw,36px);font-weight:900;line-height:1.2;color:var(--studio-ink);
-  text-shadow:0 0 3px var(--studio-surface),0 0 8px var(--studio-surface),0 0 14px var(--studio-surface)}
-.s3-home__hello[data-hop=true]{animation:s3-hop .6s var(--studio-ease-spring)}
-.s3-home__hud{display:flex;align-items:flex-start;gap:8px;flex:none}
-.s3-home [data-kid-exit-caption]{padding-inline:6px;border-radius:var(--k-r-pill);background:var(--studio-frost)}
+.arbor-play .studio-v2 .s3-home__hello.s3-home__hello{margin-block-start:9px;font-size:26px;line-height:1.1;font-weight:600!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.s3-home__hud{--studio-teal:var(--studio-graphite);--studio-teal-ink:var(--studio-graphite);--studio-teal-soft:var(--studio-line);flex:none;display:flex;align-items:flex-start;gap:8px}
 
-/* ── Things that stand in the valley ──────────────────────────────────────── */
-.s3-home__main{grid-row:1/3;grid-column:1/-1;position:relative;min-block-size:0;container-type:size}
-.s3-home__places{display:contents}
-:is(.s3-place,.s3-friend,.s3-flower){
-  --h:min(var(--hh)*1cqh,var(--hw,60)*1cqw/var(--ar,1));
-  position:absolute;block-size:var(--h);inline-size:calc(var(--h)*var(--ar,1));
-  inset-block-start:calc(var(--y)*1cqh - var(--h));inset-inline-start:calc(var(--x)*1cqw - var(--h)*var(--ar,1)/2);
-  border:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;
-}
+/* The leaf's caption is ink on any sheet. */
+.s3-home__hud [data-kid-exit-caption]{color:var(--studio-graphite)!important}
 
-/* A house: its picture, its sign at the doorstep, and at dusk its lit windows. */
-.s3-place{z-index:var(--z,2);color:var(--studio-ink);--sign:clamp(15px,1.5vw,27px);animation:s3-grow .5s var(--studio-ease-spring) calc(var(--i)*70ms) both}
-.s3-place__art{position:absolute;inset:0 0 calc(var(--sign)*.95);display:grid;place-items:center;transform-origin:50% 96%;transition:transform .24s var(--studio-ease-spring)}
-.s3-place__art::before{content:"";position:absolute;inset:auto 2% -3%;block-size:17%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--studio-graphite) 42%,transparent),transparent)}
-.s3-place__art>img{position:absolute;inset:0;inline-size:100%;block-size:100%;object-fit:contain;object-position:50% 100%}
-.s3-place__art>img[hidden]{display:none}
-.s3-place__fallback{inline-size:34%;block-size:34%;color:var(--studio-teal-ink)}
-.s3-place__art>img:not([hidden]){background:none}
-.s3-place__text{position:absolute;inset-block-end:0;left:50%;translate:-50% 0;inline-size:max-content;pointer-events:none}
-.s3-place__text strong{
-  display:block;
-  padding:.1em .25em .14em;border:.52em solid transparent;border-radius:.8em;background:var(--felt-paper) padding-box;border-image:var(--s3-sign) 46 fill/.52em/0 round;
-  font-size:var(--sign);font-weight:900;line-height:1.12;text-align:center;white-space:nowrap;
-  filter:drop-shadow(0 3px 2px color-mix(in srgb,var(--studio-graphite) 34%,transparent));
-}
-.s3-place[data-suggested] .s3-place__text strong{color:var(--studio-teal-ink)}
-.s3-place__cue{position:absolute;z-index:2;inset-block-start:4%;inset-inline-start:0;display:grid;place-items:center;inline-size:clamp(34px,3.4vw,46px);aspect-ratio:1;border-radius:50%;
-  color:var(--studio-surface);background:var(--studio-teal-ink);box-shadow:0 0 0 3px var(--studio-surface),0 5px 10px var(--studio-shade)}
-.s3-place__light{position:absolute;aspect-ratio:1;translate:-50% -50%;border-radius:50%;mix-blend-mode:screen;
-  background:radial-gradient(closest-side,color-mix(in srgb,var(--studio-signal) 62%,var(--studio-surface)),color-mix(in srgb,var(--studio-signal) 62%,transparent) 48%,transparent)}
-.s3-home[data-s3-evening] :is(.s3-place__art>img,.s3-friend>img,.s3-flower>img){filter:brightness(.83) saturate(.92)}
-.s3-place:focus-visible{outline:4px solid var(--studio-graphite);outline-offset:2px;border-radius:26px;box-shadow:0 0 0 4px var(--studio-surface)}
-.s3-place:active .s3-place__art{transform:scale(1.05,.92)}
+/* ---------- the sheets ---------- */
+.s3-home__places{box-shadow:none!important;position:absolute;inset:0;display:flex;flex-direction:column}
+.s3-band{position:relative;container-type:size;flex:0 1 var(--closed);min-block-size:0;background:var(--w);color:var(--studio-ink);overflow:hidden;transition:flex-grow .5s var(--studio-ease-spring),flex-basis .5s var(--studio-ease-spring)}
+.s3-band:first-child{flex-basis:calc(var(--closed) + 44px)}
+.s3-band[data-open]{flex:1 1 0}
+.s3-home[data-s3-evening] .s3-band{background:var(--w-deep)}
+.studio-v2 .s3-place{position:absolute;inset:0;display:block;inline-size:100%;block-size:100%;border-radius:0;text-align:start;overflow:hidden}
+.studio-v2 .s3-place:active:not(:disabled){scale:1}
+.studio-v2 .s3-place:focus-visible{outline:5px solid var(--studio-graphite);outline-offset:-8px;border-radius:20px}
+.s3-place__floor{display:none;position:absolute;inset-inline:-20%;inset-block-end:-26%;block-size:62%;border-radius:50%;background:var(--w-deep);opacity:.55}
+.s3-place__text{position:absolute;z-index:2;inset-inline-start:var(--edge);inset-block-start:50%;translate:0 -50%;display:block}
+.s3-band:first-child:not([data-open]) .s3-place__text{inset-block-start:auto;inset-block-end:calc(var(--closed)*.26);translate:none}
+.s3-place__text strong{display:block;font-size:clamp(28px,10.4cqi,44px);font-weight:700;font-stretch:var(--studio-poster);line-height:.92;letter-spacing:-.012em;white-space:nowrap}
+.s3-place__text b{display:none}
+.s3-place__toy{position:absolute;z-index:1;inset-inline-end:10px;inset-block-start:-6%;block-size:calc(var(--closed)*1.56);inline-size:auto;aspect-ratio:var(--ar);filter:drop-shadow(0 10px 10px var(--studio-shade));transition:transform .25s var(--studio-ease-spring)}
+.s3-band:first-child:not([data-open]) .s3-place__toy{inset-block:auto calc(var(--closed)*-.62)}
+.s3-place:active .s3-place__toy{transform:scale(1.05,.94)}
 
-.s3-friend{z-index:3;min-inline-size:48px;min-block-size:48px;display:grid;justify-items:center;align-items:end}
-.s3-friend::before,.s3-flower::before{content:"";position:absolute;inset:auto 8% -4%;block-size:14%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--studio-graphite) 40%,transparent),transparent)}
-.s3-friend>img,.s3-flower>img{position:relative;display:block;inline-size:100%;block-size:100%;object-fit:contain;object-position:50% 100%;transform-origin:50% 100%}
-.s3-friend:focus-visible{outline:4px solid var(--studio-graphite);outline-offset:2px;border-radius:20px}
-.s3-flower{z-index:3;min-inline-size:48px;min-block-size:48px}
+.s3-band[data-open] .s3-place__floor{display:block}
+.s3-band[data-open] .s3-place__text{inset-block-start:16px;translate:none;max-inline-size:calc(100% - var(--edge)*2)}
+.s3-band[data-open]:first-child .s3-place__text{inset-block-start:62px}
+.s3-band[data-open] .s3-place__text strong{max-inline-size:4.4em;font-size:min(19cqi,17cqb,92px);line-height:.86;white-space:normal}
+.s3-place__line{display:block;margin-block-start:8px;max-inline-size:17em;font-size:clamp(16px,min(5cqi,4.8cqb),24px);font-weight:600;line-height:1.14;text-wrap:balance}
+.s3-band[data-open] .s3-place__toy{inset-block:auto 6%;inset-inline-end:-3%;block-size:min(46cqb,70cqi);animation:s3-in .5s var(--studio-ease-spring) both,s3-sheet-bob 5s .5s ease-in-out infinite}
+@keyframes s3-in{from{transform:translateY(16%) scale(.86)}}
+@keyframes s3-sheet-bob{50%{transform:translateY(-8px) rotate(-1.2deg)}}
 
-/* ── The host on the plaza ────────────────────────────────────────────────── */
-.s3-home__stage{position:absolute;z-index:5;pointer-events:none;--s3-hero-scale:1;
-  inset-inline-start:calc((100cqw - var(--sw)*1cqw)/2 + var(--sx,0)*1cqw);inline-size:calc(var(--sw)*1cqw);inset-block:calc(var(--sy)*1cqh) 0;
-  /* The rows are fixed, so a longer line never resizes the host. */
-  display:grid;grid-template:minmax(0,1fr) minmax(0,55%)/minmax(0,1fr);justify-items:center;gap:12px}
-.s3-home__bubble,.s3-home__hero,.s3-home__another{pointer-events:auto}
-.s3-home .s3-home__bubble{position:relative;z-index:2;align-self:end;inline-size:fit-content;max-inline-size:min(330px,100%);margin:0;padding:12px 16px 15px;display:flex;flex-direction:column;align-items:center;gap:10px;border-radius:24px;text-align:center;text-wrap:balance;
-  background:var(--studio-surface);box-shadow:0 8px 18px -4px color-mix(in srgb,var(--studio-graphite) 38%,transparent)}
-.s3-home__bubble::after{content:"";position:absolute;inset-block-end:-8px;inset-inline-start:50%;translate:-50% 0;inline-size:18px;block-size:18px;rotate:45deg;border-radius:4px;background:var(--studio-surface)}
-.s3-home__bubble>p{margin:0;font-size:clamp(16px,1.5vw,20px);line-height:1.22}
-.s3-home__bubble[data-hop=true]{animation:s3-hop .5s var(--studio-ease-spring)}
-.s3-home .s3-home__bubble>button{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-block-size:50px;max-inline-size:100%;padding:6px 20px;font-size:clamp(16px,1.4vw,19px);font-weight:900;line-height:1.15;white-space:normal}
-.s3-home__bubble>button>svg{flex:none}
-.s3-home__take{border:0;border-radius:var(--k-r-pill);color:var(--studio-teal-ink);background:var(--studio-teal-soft);box-shadow:inset 0 -3px 0 var(--studio-line)}
-.studio-v2[dir=rtl] .s3-home__take>svg{transform:scaleX(-1)}
-/* The figure is drawn at 260 x 330 and scaled to the measured space (Studio3Home). */
-.s3-home__actor{place-self:stretch;min-block-size:0;min-inline-size:0;display:grid;justify-items:center;align-items:end}
-.s3-home__hero{position:relative;inline-size:calc(260px*var(--s3-hero-scale));block-size:calc(330px*var(--s3-hero-scale));max-block-size:100%;border:0;padding:0;background:none;cursor:pointer}
-.s3-home__figure{position:absolute;inset-block-end:0;inset-inline-start:50%;translate:-50% 0;display:block;inline-size:260px;block-size:330px;transform:scale(var(--s3-hero-scale));transform-origin:center bottom}
-.studio-v2[dir=rtl] .s3-home__figure{translate:50% 0}
-.s3-home__figure::before{content:"";position:absolute;inset:auto 16% -8px;block-size:34px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--studio-graphite) 48%,transparent),transparent)}
-.s3-home__no-hero{display:flex;align-items:flex-end;justify-content:center}
-.s3-home .s3-home__figure .studio-v2__hero-portrait{position:absolute;inset-block-end:14px;inline-size:100%;block-size:260px;display:grid;place-items:center;overflow:hidden;border:9px solid var(--felt-paper);border-radius:50%;background:var(--studio-mist);box-shadow:0 0 0 5px var(--felt-wood),var(--k-d2)}
-.s3-home__figure .studio-v2__hero-portrait img{inline-size:100%;block-size:100%;object-fit:cover;object-position:center}
-.s3-home__hero[data-hop=true] .s3-home__figure>*{animation:s3-hop .6s var(--studio-ease-spring)}
-.s3-home__hero:focus-visible{outline:4px solid var(--studio-graphite);outline-offset:0;border-radius:26px}
-.s3-home__another{position:absolute;inset-inline-end:3%;inset-block-end:5%;display:grid;place-items:center;inline-size:34px;block-size:34px;border-radius:50%;color:var(--studio-teal-ink);background:var(--felt-paper);box-shadow:var(--k-d2)}
+/* ---------- the invitation ---------- */
+.s3-home__actor{position:absolute;z-index:3;inset-inline-start:0;inset-block-end:0;inline-size:min(40cqi,32cqb);block-size:min(37cqb,52cqi);animation:s3-friend .5s .06s var(--studio-ease-spring) both}
+@keyframes s3-friend{from{transform:translateY(60%)}}
+.s3-home .s3-home__hero{position:absolute;inset:0;inline-size:100%;block-size:100%}
+.s3-home__pal{position:absolute;inset-block-end:-2%;inset-inline-start:2%;block-size:100%;inline-size:auto;max-inline-size:none;filter:drop-shadow(0 8px 14px var(--studio-shade))}
+.s3-home__figure{position:absolute;inset-inline-start:50%;inset-block-end:0;inline-size:260px;block-size:330px;margin-inline-start:-130px;transform:scale(var(--s3-hero-scale,.5));transform-origin:50% 100%;display:grid;place-items:end center;pointer-events:none}
+.s3-home__hero[data-hop=true]>:first-child{animation:s3-friend-hop .55s var(--studio-ease-spring)}
+.s3-home__hero[data-hop=true]>.s3-home__figure{animation:none}
+@keyframes s3-friend-hop{40%{transform:translateY(-12%) rotate(-4deg)}}
+.s3-home__another{position:absolute;inset-inline-start:12px;inset-block-end:12px;display:grid;place-items:center;inline-size:40px;block-size:40px;border-radius:50%;color:var(--studio-ink);background:var(--studio-surface);box-shadow:var(--k-d1)}
+.s3-home__go{position:absolute;z-index:4;inset-inline-end:var(--edge);inset-block-end:16px;display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none}
+.s3-home__go>*{pointer-events:auto}
+.studio-v2 .s3-home__play.studio-v2__action-button{min-block-size:clamp(60px,17cqb,76px);gap:12px;padding:0 28px 0 22px;padding-inline:22px 28px;border-radius:999px;font-size:clamp(24px,8cqi,32px);font-weight:700;font-stretch:88%;line-height:1;white-space:nowrap}
+[dir=rtl] .s3-play-mark{transform:scaleX(-1)}
+.s3-home .s3-home__second{display:inline-flex;align-items:center;gap:8px;min-block-size:max(50px,var(--kid-touch,44px));padding-inline:16px 20px;border-radius:999px;color:var(--studio-ink);background:var(--studio-surface);box-shadow:var(--k-d1);font-size:18px;font-weight:600;white-space:nowrap}
+.s3-home__second img{block-size:38px;inline-size:auto;margin-inline-start:-6px}
+.s3-home__second[aria-pressed=true]{color:var(--studio-surface);background:var(--studio-graphite)}
+.studio-v2 .s3-home__note{max-inline-size:220px;padding:8px 14px;border-radius:18px;background:var(--studio-surface);font-size:15px;font-weight:600;line-height:1.2;text-align:center}
 
-/* ── The felt shelf (dock) and the picture ticket (today) ─────────────────── */
-.s3-dock,.s3-rail{
-  margin:0 var(--edge) max(var(--edge),env(safe-area-inset-bottom));box-sizing:border-box;
-  border:14px solid transparent;border-radius:20px;background:var(--felt-paper) padding-box;border-image:var(--s3-sign) 46 fill/14px/0 round;
-  filter:drop-shadow(0 6px 6px color-mix(in srgb,var(--studio-graphite) 34%,transparent));
-}
-.s3-dock{grid-area:dock;z-index:7;align-self:end;block-size:var(--s3-rail-h);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
-.s3-home .s3-dock__mini{display:flex;align-items:center;justify-content:center;gap:9px;min-inline-size:max-content;margin-block:-8px;padding:0 4px;border:0;border-radius:16px;color:var(--studio-ink);background:none;font-weight:900;font-size:clamp(15px,1.45vw,19px);line-height:1.15;white-space:nowrap;cursor:pointer}
-.s3-dock__picture{flex:none;inline-size:auto;block-size:clamp(38px,2.7vw,48px);filter:drop-shadow(0 3px 2px color-mix(in srgb,var(--studio-graphite) 30%,transparent))}
-.s3-home .s3-dock__mini[aria-expanded=true]{color:var(--studio-done-ink);background:var(--studio-done);box-shadow:inset 0 3px 5px var(--studio-shade)}
-.s3-dock__mini:active .s3-dock__picture{transform:scale(1.1,.86)}
-.s3-home :is(.s3-dock__mini,.s3-tile,.s3-sheet__close,.s3-rail__quest):focus-visible{outline:4px solid var(--studio-teal-ink);outline-offset:2px}
+/* ---------- a tapped sheet takes the screen ---------- */
+.s3-home[data-s3-entering] .s3-band{flex:0 1 0px;transition-duration:.36s;transition-timing-function:var(--studio-ease-soft)}
+.s3-home[data-s3-entering] .s3-band[data-entering]{flex:1 1 0}
+.s3-home[data-s3-entering] :is(.s3-home__header,.s3-home__actor,.s3-home__go,.s3-place__text){opacity:0;transition:opacity .16s}
+.s3-home[data-s3-entering] .s3-dock{transform:translateY(100%)}
 
-.s3-rail{grid-area:rail;z-index:6;align-self:end;justify-self:end;margin-inline-start:0;inline-size:calc(100% - var(--edge));block-size:var(--s3-rail-h);min-inline-size:0;display:flex;align-items:center;gap:10px;animation:s3-rise .32s var(--studio-ease-soft) backwards}
-.s3-rail__text{flex:1;min-inline-size:0;display:flex;flex-direction:column;gap:2px;text-align:start}
-.s3-rail__text>h2{margin:0;font-size:16px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.s3-rail__text>.s3-rail__hint{margin:0;font-size:13px;line-height:1.2;color:var(--studio-text-soft);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.s3-rail__actions{display:flex;gap:8px;flex:none;margin-block:-8px}
-.s3-rail__open,.s3-rail .s3-rail__tried{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-inline-size:0;min-block-size:50px;padding:4px 14px;border:0;border-radius:16px;color:var(--studio-ink);background:var(--studio-surface);box-shadow:var(--k-d1);font-weight:900;font-size:15px;line-height:1.15;text-align:center}
-.s3-rail__open{white-space:nowrap}
-.s3-rail .s3-rail__tried[aria-pressed=true]{background:var(--studio-done);color:var(--studio-done-ink)!important}
-.s3-home .s3-rail__quest{display:flex;align-items:center;gap:11px;inline-size:100%;min-block-size:0;block-size:calc(100% + 16px);margin-block:-8px;padding:0 4px;border:0;border-radius:14px;color:var(--studio-ink);background:none;box-shadow:none;text-align:start;white-space:normal;cursor:pointer}
-.s3-rail__quest strong{display:block;font-size:clamp(15px,1.3vw,17px);font-weight:900;line-height:1.18}
-.s3-rail__quest small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13px;font-weight:700;line-height:1.2;color:var(--studio-text-soft)}
-.s3-home .s3-rail__quest.studio-v2__action-button{padding:0 6px;color:var(--studio-action-ink);background:var(--studio-action)}
-.s3-rail__quest.studio-v2__action-button small{color:inherit}
-.s3-rail__thumb{position:relative;flex:none;inline-size:52px;block-size:48px;border-radius:12px;overflow:hidden}
-.s3-rail__thumb>*{position:absolute;inset:0;inline-size:100%;block-size:100%}
-.s3-rail__thumb img{display:block;inline-size:100%;block-size:100%;object-fit:cover}
-.s3-rail__thumb img[data-s3-house]{object-fit:contain}
-.s3-rail__thumb .studio-activity-picture__symbol{display:none}
-.s3-rail__dots{display:flex;gap:5px;flex:none}
-.s3-rail__dots i{inline-size:11px;block-size:11px;border-radius:50%;background:var(--studio-surface);box-shadow:inset 0 0 0 2px var(--studio-teal)}
-.s3-rail__dots i[data-done=true]{background:var(--studio-done);box-shadow:none}
-.s3-rail__go{flex:none;display:inline-flex;align-items:center;gap:6px;min-block-size:40px;padding-inline:4px;color:var(--studio-teal-ink);font-weight:900;font-size:15px;white-space:nowrap}
-.studio-v2__action-button .s3-rail__go{color:inherit}
-.studio-v2[dir=rtl] .s3-rail__go>svg{transform:scaleX(-1)}
-/* No ticket for this child: the shelf takes the middle. */
-.s3-home[data-s3-rail=none] .s3-dock{grid-column:1/-1;justify-self:center;inline-size:min(100% - 2*var(--edge),720px)}
+/* ---------- the dock ---------- */
+.s3-dock{grid-area:2/1;z-index:7;block-size:var(--dock);box-shadow:none!important;display:flex;align-items:stretch;padding:0 6px env(safe-area-inset-bottom,0px);background:var(--studio-graphite);transition:transform .3s var(--studio-ease-soft)}
+.s3-home .s3-dock__mini{flex:1 1 0;min-inline-size:48px;min-block-size:max(48px,var(--kid-touch,44px));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--studio-surface);font-size:16px;font-weight:600;line-height:1.1;white-space:nowrap}
+.s3-dock__mini svg{transition:transform .2s var(--studio-ease-spring)}
+.s3-dock__mini:active svg{transform:scale(1.12,.86)}
+.s3-home .s3-dock__mini[aria-expanded=true]{color:var(--world-story)}
+.s3-home .s3-dock__mini:focus-visible{outline:4px solid var(--studio-surface);outline-offset:-6px;border-radius:22px}
 
-/* ── All games and Make: one sheet of felt paper ──────────────────────────── */
-.s3-home[data-s3-sheet] :is(.s3-rail,.s3-home__stage,.s3-place,.s3-friend,.s3-flower){visibility:hidden}
-.s3-sheet{position:absolute;z-index:8;inset:calc(var(--edge) + 82px) var(--edge) 12px;padding:0 clamp(12px,2vw,26px) 24px;overflow-y:auto;overscroll-behavior:contain;scroll-padding-block-start:78px;display:flex;flex-direction:column;gap:12px;border-radius:30px;
-  background:var(--felt-paper) var(--s3-paper) 0 0/420px;box-shadow:0 14px 34px -8px color-mix(in srgb,var(--studio-graphite) 50%,transparent),inset 0 0 0 5px var(--felt-paper),inset 0 0 0 7px var(--felt-stitch);animation:s3-rise .32s var(--studio-ease-soft) both}
+/* ---------- games and Make: a page of posters ---------- */
+.s3-home[data-s3-sheet] :is(.s3-home__places,.s3-home__hello){visibility:hidden}
+.s3-sheet{position:absolute;z-index:8;inset:0;padding:0 var(--edge) 32px;overflow-y:auto;overscroll-behavior:contain;scroll-padding-block-start:112px;display:flex;flex-direction:column;gap:18px;color:var(--studio-ink);background:var(--studio-pearl);animation:s3-page .34s var(--studio-ease-soft)}
+@keyframes s3-page{from{transform:translateY(12%);opacity:0}}
 .s3-sheet>*{flex:none}
-.s3-sheet__head{position:sticky;inset-block-start:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-inline:calc(-1*clamp(12px,2vw,26px) + 7px);padding:14px 14px 10px;background:var(--felt-paper) var(--s3-paper) 0 0/420px}
-.s3-sheet__head h2{display:inline-flex;align-items:center;gap:12px;margin:0;font-size:clamp(22px,2.4vw,30px);font-weight:900;line-height:1.2}
-.s3-home .s3-sheet__close{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-block-size:max(48px,var(--kid-touch,44px));min-inline-size:max(48px,var(--kid-touch,44px));padding:0 16px;border:0;border-radius:var(--k-r-pill);background:var(--studio-surface);box-shadow:var(--k-d1);font-size:15px;font-weight:900}
-.s3-sheet__room+.s3-sheet__room{margin-block-start:14px}
-.s3-sheet__room{--cols:5;--gap:clamp(12px,1.5vw,20px);display:flex;flex-direction:column;gap:14px}
-.s3-sheet__room h3{display:flex;align-items:center;gap:12px;margin:0;border-radius:14px;font-size:clamp(19px,1.9vw,24px);font-weight:900;line-height:1.2;scroll-margin-block-start:5px}
-.s3-sheet__badge{position:relative;flex:none;display:grid;place-items:center;inline-size:58px;block-size:54px;color:var(--studio-teal-ink)}
-.s3-sheet__badge>img{position:absolute;inset:0;inline-size:100%;block-size:100%;object-fit:contain}
-/* A short last row sits in the middle of the page, never as a half-empty line. */
-.s3-sheet__tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--gap)}
-.s3-home .s3-tile{flex:0 0 calc((100% - (var(--cols) - 1)*var(--gap))/var(--cols));min-inline-size:0;min-block-size:var(--kid-touch,44px);display:flex;flex-direction:column;align-items:stretch;padding:0;border:0;border-radius:24px;background:none;color:var(--studio-ink);text-align:center;font-weight:900;cursor:pointer}
-.s3-tile__art{position:relative;display:block;aspect-ratio:4/3;overflow:hidden;border-radius:24px;background:var(--studio-mist);box-shadow:0 0 0 4px var(--studio-surface),0 10px 16px -4px color-mix(in srgb,var(--studio-graphite) 42%,transparent)}
-.s3-tile__art>img,.s3-tile__art>*{position:absolute;inset:0;inline-size:100%;block-size:100%}
-.s3-tile__art img{display:block;object-fit:cover}
-.s3-sheet__tiles{position:relative}
-.s3-home .s3-sheet .s3-tile{background:var(--studio-surface);box-shadow:var(--k-d1);scroll-margin-block:8px}
-.s3-home .s3-tile:focus-visible{outline-offset:5px}
-.s3-tile__hint{padding:0 clamp(8px,1vw,16px) 14px;color:var(--studio-teal-ink);font-size:clamp(14px,1.1vw,16px);line-height:1.3;font-weight:600;text-wrap:balance;overflow-wrap:anywhere}
-.s3-tile__title{display:grid;place-items:center;padding:14px 6px 4px;font-size:clamp(16px,1.35vw,19px);line-height:1.2;text-wrap:balance;overflow-wrap:anywhere}
-.s3-tile:active .s3-tile__art{transform:scale(1.02,.95)}
-/* The picture and the title identify each tile without a second symbol; each maker draws its scene in a
-   lazy chunk, and its symbol stands in until then. */
-.s3-tile .studio-activity-picture__symbol{display:none}
-.s3-tile .studio-maker-cover:empty{background:radial-gradient(ellipse at center,var(--studio-surface),var(--studio-teal-soft))}
-.s3-tile .studio-maker-cover:empty~.studio-activity-picture__symbol{display:grid;place-items:center;inset:0;margin:auto;border-radius:50%;color:var(--studio-teal-ink);box-shadow:var(--k-d1);transform:scale(1.35)}
+.s3-sheet__head{position:sticky;inset-block-start:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-inline:calc(var(--edge)*-1);padding-block:22px 12px;padding-inline:var(--edge) calc(var(--edge) + 96px);background:var(--studio-pearl)}
+/* The Hebrew exit caption is wider than its leaf. */
+[dir=rtl] .s3-sheet__head{padding-inline-end:calc(var(--edge) + 116px)}
+.s3-sheet__head h2{font-size:clamp(38px,12cqi,68px);white-space:nowrap;font-weight:700!important;font-stretch:var(--studio-poster);line-height:.86;letter-spacing:-.012em}
+.s3-home .s3-sheet__close{flex:none;display:grid;place-items:center;inline-size:56px;block-size:56px;border-radius:50%;color:var(--studio-surface);background:var(--studio-graphite)}
+.s3-sheet__room{--cols:2;display:flex;flex-direction:column;gap:12px}
+.s3-sheet__room+.s3-sheet__room{margin-block-start:12px}
+.s3-sheet__room h3{margin:0;border-radius:14px;font-size:clamp(28px,8cqi,40px);font-weight:700!important;font-stretch:var(--studio-poster);line-height:1;scroll-margin-block-start:112px}
+.s3-sheet__tiles{position:relative;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:12px}
+.s3-home .s3-tile{position:relative;container-type:inline-size;aspect-ratio:.9;min-inline-size:0;border-radius:32px;color:var(--studio-ink);background:var(--w);text-align:start;overflow:hidden;scroll-margin-block:8px;transition:transform .25s var(--studio-ease-spring)}
+.studio-v2 .s3-tile:active:not(:disabled){scale:.95}
+.s3-tile__title{position:absolute;z-index:2;inset-block-start:16px;inset-inline:16px 10px;max-inline-size:5.4em;font-size:clamp(25px,18.5cqi,58px);font-weight:700;font-stretch:var(--studio-poster);line-height:.9;letter-spacing:-.01em;overflow-wrap:break-word}
+.s3-tile__art{position:absolute;inset-inline-end:1%;inset-block-end:-2%;block-size:62%;max-inline-size:86%;aspect-ratio:var(--ar)}
+.s3-tile__art img{display:block;inline-size:100%;block-size:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 10px 10px var(--studio-shade));transition:transform .25s var(--studio-ease-spring)}
+/* Three depths of the one colour, so a world's page has a rhythm. */
+.s3-home .s3-tile:nth-child(3n+2){background:var(--w-light)}
+.s3-home .s3-tile:nth-child(3n){background:color-mix(in srgb,var(--w) 90%,var(--studio-graphite))}
+[dir=rtl] .s3-tile__title{letter-spacing:0}
+.s3-home .s3-tile:focus-visible{outline:5px solid var(--studio-graphite);outline-offset:4px}
 
-/* ── Compositions ─────────────────────────────────────────────────────────── */
-/* Wide screens: houses on both hillsides, one far at the end of the path, the host in the middle. */
-.s3-home{--sw:28;--sy:38}
-[data-slot=near-a]{--x:12.6;--y:92;--hh:43;--hw:24;--z:4}
-[data-slot=mid-a]{--x:25.5;--y:47;--hh:34;--hw:20}
-[data-slot=far]{--x:50;--y:36;--hh:29;--hw:19;--z:1}
-[data-slot=mid-b]{--x:74.5;--y:47;--hh:34;--hw:20}
-[data-slot=near-b]{--x:87.4;--y:92;--hh:43;--hw:24;--z:4}
-[data-studio3-friend=chock]{--x:31;--y:78;--hh:20;--hw:12}
-[data-studio3-friend=aya]{--x:69;--y:80;--hh:19;--hw:12}
-[data-studio3-friend=pep]{--x:38;--y:33;--hh:9;--hw:6}
-[data-flower=one]{--x:38;--y:86;--hh:7;--hw:4}
-[data-flower=two]{--x:62.5;--y:96;--hh:6;--hw:4}
-/* Three houses or fewer stand larger. */
-:is([data-s3-places="1"],[data-s3-places="2"],[data-s3-places="3"]) [data-slot=near-a]{--x:18;--y:90;--hh:60;--hw:32}
-:is([data-s3-places="1"],[data-s3-places="2"],[data-s3-places="3"]) [data-slot=near-b]{--x:82;--y:90;--hh:60;--hw:32}
-:is([data-s3-places="1"],[data-s3-places="2"],[data-s3-places="3"]) [data-slot=far]{--y:39;--hh:36;--hw:26}
-:is([data-s3-places="1"],[data-s3-places="2"],[data-s3-places="3"]) .s3-home__stage{--sw:30;--sy:42}
-:is([data-s3-places="1"],[data-s3-places="2"],[data-s3-places="3"]) [data-studio3-friend=chock]{--x:37.4;--y:84;--hh:14.5;--hw:7}
-:is([data-s3-places="1"],[data-s3-places="2"],[data-s3-places="3"]) [data-studio3-friend=aya]{--x:62.8;--y:84;--hh:14.5;--hw:7}
-:is([data-s3-places="1"],[data-s3-places="2"],[data-s3-places="3"]) [data-flower=one]{--x:38;--y:97;--hh:6;--hw:4}
-/* A phone on its side: the four hillside houses step down beside the host, who speaks to the side. */
-@media (orientation:landscape) and (max-height:520px){
-  .studio-v2.s3-home{--s3-rail-h:56px;--edge:8px;grid-template-columns:minmax(0,1fr) minmax(0,44%)}
-  .s3-land picture>img{object-position:50% 70%}
-  .s3-home{--sw:28;--sy:46}
-  [data-slot=near-a]{--x:10.6;--y:99;--hh:60;--hw:18.4}
-  [data-slot=mid-a]{--x:28.1;--y:76;--hh:52;--hw:15.4}
-  [data-slot=far]{--x:50;--y:41;--hh:39;--hw:19}
-  [data-slot=mid-b]{--x:71.9;--y:76;--hh:52;--hw:15.4}
-  [data-slot=near-b]{--x:89.4;--y:99;--hh:60;--hw:18.4}
-  [data-studio3-friend=pep]{--x:37;--y:33;--hh:15}
-  :is([data-studio3-friend=chock],[data-studio3-friend=aya],.s3-flower){display:none}
-  .s3-place{--sign:clamp(13.5px,1.9vw,17px)}
-  :is([data-s3-places="1"],[data-s3-places="2"],[data-s3-places="3"]) [data-slot=near-a]{--x:17;--y:99;--hh:69;--hw:30}
-  :is([data-s3-places="1"],[data-s3-places="2"],[data-s3-places="3"]) [data-slot=near-b]{--x:83;--y:99;--hh:69;--hw:30}
-  :is([data-s3-places="1"],[data-s3-places="2"],[data-s3-places="3"]) [data-slot=far]{--y:45;--hh:44.5;--hw:24}
-  :is([data-s3-places="1"],[data-s3-places="2"],[data-s3-places="3"]) .s3-home__stage{--sw:30;--sy:46}
-  .s3-home__stage{grid-template:minmax(0,1fr)/minmax(0,40%) minmax(0,1fr);align-items:end;gap:4px}
-  .s3-home__actor{order:-1}
-  .s3-home .s3-home__bubble{align-self:center;padding:8px 9px;gap:6px;border-radius:18px}
-  .s3-home__bubble::after{inset-block:auto 30%;inset-inline-start:-5px;translate:none}
-  .s3-home__bubble>p{font-size:14px;line-height:1.16}
-  .s3-home .s3-home__bubble>button{min-block-size:48px;padding:3px 10px;font-size:15px}
-  .s3-home__another{inline-size:28px;block-size:28px}
-  .s3-dock,.s3-rail{border-width:10px;border-image-width:10px}
-  .s3-home .s3-dock__mini{gap:5px;margin-block:-6px;font-size:14px}
-  .s3-dock__picture{block-size:26px}
-  .s3-home .s3-rail__quest{margin-block:-6px;block-size:calc(100% + 12px);gap:7px}
-  .s3-rail__thumb{inline-size:38px;block-size:36px}
-  .s3-rail__quest small,.s3-rail__dots{display:none}
-  .s3-rail__quest strong{font-size:14px}
-  .s3-rail__go{font-size:14px;gap:3px}
-  .s3-rail__text>h2{font-size:14px;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-  .s3-rail__text>.s3-rail__hint{font-size:12px;-webkit-line-clamp:1}
-  .s3-rail__actions{gap:5px;margin-block:-6px}
-  .s3-rail__open,.s3-rail .s3-rail__tried{min-block-size:46px;padding-inline:8px;font-size:14px}
-  .s3-sheet{inset-block:8px 6px;inset-inline:var(--edge) calc(var(--edge) + 106px);gap:8px;border-radius:22px}
-  .s3-home[data-s3-sheet] .s3-home__hello{visibility:hidden}
-  .s3-sheet__head{padding-block:9px 4px}
-  .s3-sheet__room{--cols:5}
+/* Every row is full: the first posters of a world go wide when its games do not divide evenly. */
+@container home (max-width:699.98px){
+  /* Hebrew names start under the exit's side of the screen: they stay clear of its caption. */
+  .s3-home[dir=rtl] .s3-band[data-open] .s3-place__text strong{font-size:min(14.4cqi,13.6cqb,92px)}
+  .s3-home[dir=rtl] .s3-band[data-open]:first-child .s3-place__text{inset-block-start:93px}
+  .s3-home[dir=rtl] .s3-home__actor{block-size:min(32cqb,52cqi)}
+  .s3-tile:is(:only-child,:first-child:nth-last-child(odd)){grid-column:span 2;aspect-ratio:1.5}
+  .s3-tile:is(:only-child,:first-child:nth-last-child(odd)) .s3-tile__title{font-size:16cqi}
+  .s3-tile:is(:only-child,:first-child:nth-last-child(odd)) .s3-tile__art{block-size:86%;max-inline-size:62%}
 }
 
-@media (orientation:landscape) and (max-height:520px) and (max-width:760px){
-  .s3-home .s3-dock__mini{flex-direction:column;gap:0;font-size:13px}
-  .s3-dock__picture{block-size:22px}
-  .s3-home .s3-home__bubble>button>svg{display:none}
-  [data-studio3-friend=pep]{display:none}
+/* ---------- side by side: tablets, laptops, and a phone on its side ---------- */
+@container home (min-width:700px){
+  .s3-home__header{padding:20px 28px 0}
+  .s3-home__places{flex-direction:row}
+  .s3-band,.s3-band:first-child{flex:0 1 clamp(84px,11.6cqi,168px);min-inline-size:0}
+  .s3-home[data-s3-places="3"] .s3-band:not([data-open]){flex-basis:clamp(110px,17cqi,220px)}
+  .s3-band[data-open]{flex:1 1 0}
+  .s3-band:not([data-open]) .s3-place__text,.s3-band:first-child:not([data-open]) .s3-place__text{inset-block:auto 30px;inset-inline:0;translate:none;text-align:center}
+  .s3-band:not([data-open]) .s3-place__text strong{display:none}
+  .s3-band:not([data-open]) .s3-place__text b{display:block;font-size:clamp(24px,27cqi,46px);font-weight:700;font-stretch:var(--studio-poster);line-height:1}
+  .s3-band:not([data-open]) .s3-place__toy,.s3-band:first-child:not([data-open]) .s3-place__toy{inset-block:auto 92px;inset-inline-start:-9cqi;inset-inline-end:auto;inline-size:118cqi;block-size:auto;max-inline-size:none}
+  .s3-band[data-open] .s3-place__text,.s3-band[data-open]:first-child .s3-place__text{inset-block-start:clamp(28px,7cqb,64px);inset-inline-start:clamp(24px,5cqi,52px)}
+  .s3-band[data-open]:first-child .s3-place__text{inset-block-start:clamp(78px,11cqb,104px)}
+  .s3-band[data-open] .s3-place__text strong{font-size:min(18.5cqi,18cqb,150px)}
+  .s3-place__line{margin-block-start:14px;max-inline-size:12em;font-size:clamp(20px,min(4.1cqi,4cqb),34px)}
+  .s3-band[data-open] .s3-place__toy{inset-block-end:5%;inset-inline-end:3%;block-size:min(52cqb,86cqi)}
+  .s3-home__actor{inset-inline-start:2cqi;inline-size:min(36cqi,36cqb);block-size:min(40cqb,50cqi)}
+  .s3-home__go{inset-inline-end:28px;inset-block-end:28px}
+  .studio-v2 .s3-home__play.studio-v2__action-button{min-block-size:clamp(68px,12cqb,92px);padding-inline:30px 40px;font-size:clamp(28px,5cqb,40px)}
+  .s3-home .s3-home__second{min-block-size:58px;font-size:21px}
+  .s3-dock{justify-content:center;gap:clamp(4px,1.4cqi,18px)}
+  .s3-home .s3-dock__mini{flex:0 1 190px;flex-direction:row;gap:12px;font-size:clamp(19px,2cqi,24px)}
+  .s3-sheet{--edge:32px}
+  .s3-sheet__head,[dir=rtl] .s3-sheet__head{padding-block-start:30px;padding-inline-end:calc(var(--edge) + 124px)}
+  .s3-sheet__head h2{font-size:clamp(64px,8cqi,104px)}
+  .s3-home .s3-sheet__close{inline-size:64px;block-size:64px}
+  .s3-sheet__room{--cols:3;gap:16px}
+  .s3-sheet__room h3{font-size:clamp(34px,3.6cqi,50px)}
+  .s3-sheet__tiles{gap:18px}
+  .s3-home .s3-tile{border-radius:40px;aspect-ratio:1}
+  .s3-tile__title{inset-block-start:22px;inset-inline-start:22px;font-size:clamp(30px,17cqi,60px)}
 }
-
-/* Upright screens: the ticket sits on the shelf, the host stands on the plaza beside the bubble,
-   and the houses climb the hill in two rows. */
-@media (orientation:portrait){
-  .studio-v2.s3-home{--s3-ticket-h:var(--s3-rail-h);grid-template:"head" auto "main" minmax(0,1fr) "rail" calc(var(--s3-ticket-h) + 8px) "dock" auto/minmax(0,1fr)}
-  .s3-home__main{grid-column:1;margin-block-start:52px}
-  .s3-land picture>img{object-position:50% 58%}
-  .s3-land__cloud{inset-block-start:1%}
-  .s3-land__cloud+.s3-land__cloud{inset-block-start:7%}
-  .s3-dock,.s3-home[data-s3-rail=none] .s3-dock{grid-column:1;justify-self:center;inline-size:min(100% - 2*var(--edge),760px)}
-  .s3-rail{justify-self:center;inline-size:min(100% - 2*var(--edge),620px);block-size:var(--s3-ticket-h);margin:0 0 8px}
-  .s3-home{--sw:78;--sy:71}
-  [data-slot=near-a]{--x:25;--y:70;--hh:31;--hw:42}
-  [data-slot=mid-a]{--x:17.5;--y:39;--hh:28.6;--hw:31}
-  [data-slot=far]{--x:50;--y:34.6;--hh:25.4;--hw:31}
-  [data-slot=mid-b]{--x:82.5;--y:39;--hh:28.6;--hw:31}
-  [data-slot=near-b]{--x:75;--y:70;--hh:31;--hw:42}
-  [data-studio3-friend=chock]{--x:50;--y:58;--hh:13;--hw:9}
-  [data-studio3-friend=aya]{--x:93;--y:88;--hh:13;--hw:10}
-  [data-studio3-friend=pep]{--x:6;--y:80;--hh:7;--hw:10}
-  [data-flower=one]{--x:50;--y:40.5;--hh:3.6;--hw:6}
-  [data-flower=two]{--x:95;--y:98;--hh:5;--hw:7}
-  :is([data-s3-places="1"],[data-s3-places="2"],[data-s3-places="3"]) [data-slot=near-a]{--x:25;--y:70;--hh:32.6;--hw:46}
-  :is([data-s3-places="1"],[data-s3-places="2"],[data-s3-places="3"]) [data-slot=near-b]{--x:75;--y:70;--hh:32.6;--hw:46}
-  :is([data-s3-places="1"],[data-s3-places="2"],[data-s3-places="3"]) [data-slot=far]{--x:50;--y:37.2;--hh:28.3;--hw:44}
-  :is([data-s3-places="1"],[data-s3-places="2"],[data-s3-places="3"]) .s3-home__stage{--sw:78;--sy:71}
-  :is([data-s3-places="1"],[data-s3-places="2"],[data-s3-places="3"]) [data-studio3-friend=chock]{--x:84;--y:32;--hh:12;--hw:8}
-  :is([data-s3-places="1"],[data-s3-places="2"],[data-s3-places="3"]) [data-studio3-friend=aya]{--x:93;--y:88;--hh:13;--hw:10}
-  :is([data-s3-places="1"],[data-s3-places="2"],[data-s3-places="3"]) [data-flower=one]{--x:50;--y:45;--hh:3.6;--hw:6}
-  .s3-home__stage{grid-template:minmax(0,1fr)/minmax(0,40%) minmax(0,1fr);align-items:end;gap:8px}
-  .s3-home__actor{order:-1}
-  .s3-home .s3-home__bubble{justify-self:start;align-self:end;margin-block-end:2px;max-inline-size:min(330px,100%)}
-  .s3-home__bubble::after{inset-block:auto 26%;inset-inline-start:-7px;translate:none}
-  .s3-sheet__room{--cols:3}
-  .s3-home[data-s3-sheet] .s3-home__main{grid-row:1/4}
+@container home (min-width:700px) and (max-width:1099.98px){
+  .s3-tile:nth-child(1):nth-last-child(3n+2){grid-column:span 2;aspect-ratio:auto}
+  .s3-tile:nth-child(1):nth-last-child(3n+1){grid-column:1/-1;aspect-ratio:2.6}
 }
-@media (max-width:640px) and (orientation:portrait){
-  .studio-v2.s3-home{--s3-rail-h:64px;--edge:10px}
-  .s3-home,.s3-home[data-s3-places] .s3-home__stage{--sw:96}
-  .s3-place{--sign:clamp(13.5px,3.75vw,16px)}
-  :is(.s3-friend,.s3-flower){display:none}
-  .s3-home[data-s3-places="3"] [data-studio3-friend=chock]{display:grid}
-  .s3-place__cue{inline-size:32px}
-  .s3-dock,.s3-rail{border-width:11px;border-image-width:11px}
-  .studio-v2.s3-home{--s3-ticket-h:60px}
-  .s3-dock{gap:0}
-  .s3-home .s3-dock__mini{flex-direction:column;gap:1px;margin-block:-7px;font-size:clamp(13px,3.6vw,15px)}
-  .s3-dock__picture{block-size:30px}
-  .s3-home .s3-rail__quest{margin-block:-7px;block-size:calc(100% + 14px)}
-  .s3-rail__thumb{inline-size:46px;block-size:42px}
-  .s3-rail__quest strong{font-size:15px}
-  .s3-rail__quest small{line-height:1.12}
-  .s3-rail__dots{display:none}
-  /* The whole ticket is the button: on a phone its arrow says go, and the words keep their room. */
-  .s3-rail--quest:not(.s3-rail--continue) .s3-rail__go{font-size:0}
-  .s3-rail__go{font-size:14px}
-  .s3-rail__actions{gap:6px;margin-block:-6px}
-  .s3-rail__open,.s3-rail .s3-rail__tried{min-block-size:48px;padding-inline:9px;font-size:14px}
-  .s3-rail__text>h2{font-size:14px}
-  .s3-home .s3-home__bubble{padding:8px 12px 9px;gap:7px;border-radius:20px}
-  .s3-home__bubble>p{font-size:15px;line-height:1.18}
-  .s3-home .s3-home__bubble>button{min-block-size:48px;padding:4px 14px;font-size:16px}
-  .s3-home__another{inline-size:30px;block-size:30px}
-  .s3-sheet{padding-inline:14px;border-radius:26px}
-  .s3-sheet__head{margin-inline:-7px;padding-inline:8px}
-  .s3-sheet__room{--cols:2}
-  /* Two pictures a row; an odd one out is a wide picture. */
-  .s3-home .s3-tile:last-child:nth-child(odd){flex-basis:100%}
-  .s3-tile:last-child:nth-child(odd) .s3-tile__art{aspect-ratio:2/1}
+@container home (min-width:1100px){
+  .s3-sheet__room{--cols:4}
+  .s3-tile:nth-child(1):nth-last-child(4n+3),.s3-tile:is(:nth-child(1):nth-last-child(4n+2),:nth-child(2):nth-last-child(4n+1)),
+  .s3-tile:is(:nth-child(1):nth-last-child(4n+5),:nth-child(2):nth-last-child(4n+4),:nth-child(3):nth-last-child(4n+3)){grid-column:span 2;aspect-ratio:auto;min-block-size:clamp(240px,23cqi,330px)}
+  .s3-tile:only-child{grid-column:1/-1;aspect-ratio:3.4}
 }
-/* A short phone puts three signs in one row: a slimmer frame keeps them apart in any font. */
-@media (max-width:640px) and (min-aspect-ratio:1/2) and (orientation:portrait){
-  .s3-home[data-s3-places] .s3-place__text strong{padding-inline:.12em;border-inline-width:.4em}
-  [data-slot=mid-a]{--x:17}
-  [data-slot=mid-b]{--x:83}
+@container home (min-width:700px){
+  .s3-tile:nth-child(-n+3) .s3-tile__title{font-size:min(17cqi,64px)}
+  .s3-tile:nth-child(-n+3) .s3-tile__art{max-inline-size:62%;block-size:64%}
 }
-/* A tall phone: the houses follow the winding path instead, each on its own bend. */
-@media (max-width:640px) and (max-aspect-ratio:1/2){
-  .s3-home{--sy:76}
-  .s3-home__main{margin-block-start:44px}
-  [data-slot=near-a]{--x:27;--y:68;--hh:27;--hw:46}
-  [data-slot=mid-a]{--x:25;--y:38;--hh:23;--hw:41}
-  [data-slot=far]{--x:73;--y:32;--hh:19.9;--hw:37}
-  [data-slot=mid-b]{--x:73;--y:53;--hh:21;--hw:41}
-  [data-slot=near-b]{--x:73;--y:76;--hh:22.5;--hw:46}
-  [data-studio3-friend=chock]{--x:50;--y:47;--hh:9;--hw:9}
-  [data-studio3-friend=pep]{--x:47;--y:28;--hh:6.5;--hw:12}
-  :is([data-studio3-friend=chock],[data-studio3-friend=pep],[data-flower=two]){display:grid}
-  [data-flower=two]{--x:50;--y:63;--hh:4;--hw:7}
-  .s3-home__actor{margin-block-start:-7cqh}
-  :is([data-s3-places="1"],[data-s3-places="2"],[data-s3-places="3"]) [data-slot=near-a]{--x:25;--y:52;--hh:34;--hw:47}
-  :is([data-s3-places="1"],[data-s3-places="2"],[data-s3-places="3"]) [data-slot=far]{--x:74;--y:33;--hh:24;--hw:43}
-  :is([data-s3-places="1"],[data-s3-places="2"],[data-s3-places="3"]) [data-slot=near-b]{--x:74;--y:74;--hh:33;--hw:49}
-  :is([data-s3-places="1"],[data-s3-places="2"],[data-s3-places="3"]) [data-studio3-friend=chock]{--x:12;--y:70;--hh:14;--hw:14}
-  :is([data-s3-places="1"],[data-s3-places="2"],[data-s3-places="3"]) [data-studio3-friend=pep]{--x:41;--y:71;--hh:7;--hw:14}
-  :is([data-s3-places="1"],[data-s3-places="2"],[data-s3-places="3"]) [data-flower=two]{--x:30;--y:61;--hh:5;--hw:9}
-  :is([data-s3-places="1"],[data-s3-places="2"],[data-s3-places="3"]) .s3-home__stage{--sy:76}
+/* A phone on its side: everything a little lower, nothing hidden. */
+@container home (min-width:700px) and (max-height:480px){
+  .studio-v2.s3-home{--dock:58px}
+  .s3-home__header{padding:8px 16px 0}
+  .s3-band[data-open] .s3-place__text,.s3-band[data-open]:first-child .s3-place__text{inset-block-start:56px;inset-inline-start:20px}
+  .s3-band[data-open] .s3-place__text strong{max-inline-size:none;font-size:min(12cqi,20cqb);white-space:nowrap}
+  .s3-home[dir=rtl] .s3-band[data-open] .s3-place__text strong{font-size:min(9.4cqi,20cqb)}
+  .s3-place__line{margin-block-start:4px;font-size:17px}
+  .s3-band[data-open] .s3-place__toy{block-size:58cqb}
+  .s3-band:not([data-open]) .s3-place__text,.s3-band:first-child:not([data-open]) .s3-place__text{inset-block-end:16px}
+  .s3-band:not([data-open]) .s3-place__toy,.s3-band:first-child:not([data-open]) .s3-place__toy{inset-block-end:58px}
+  .s3-home__go{inset-inline-end:16px;inset-block-end:12px;flex-direction:row-reverse;align-items:center}
+  .studio-v2 .s3-home__play.studio-v2__action-button{min-block-size:58px;font-size:26px;padding-inline:20px 26px}
+  .s3-home .s3-home__second{min-block-size:50px;font-size:18px}
+  .s3-sheet__head{padding-block:12px 8px}
+  .s3-sheet__head h2{font-size:48px}
+  .s3-home .s3-sheet__close{inline-size:50px;block-size:50px}
+  .s3-sheet{scroll-padding-block-start:76px}.s3-sheet__room h3{scroll-margin-block-start:76px}
 }
-
-/* ── Motion: transform and opacity only ───────────────────────────────────── */
-@keyframes s3-grow{from{opacity:0;transform:translateY(8%) scale(.7)}to{opacity:1;transform:none}}
-@keyframes s3-sway{from{transform:rotate(-.7deg)}to{transform:rotate(.7deg) translateY(-.8%)}}
-@keyframes s3-invite{0%,72%,100%{transform:none}78%{transform:scale(1.05,.94)}86%{transform:translateY(-5%) scale(.98,1.03)}94%{transform:scale(1.02,.98)}}
-@keyframes s3-friend-hop{0%,100%{transform:none}20%{transform:scale(1.1,.86)}45%{transform:translateY(-24%) rotate(-7deg)}65%{transform:translateY(0) scale(1.06,.92)}82%{transform:rotate(6deg)}}
-@keyframes s3-friend-breathe{from{transform:scale(1)}to{transform:scale(1.015,.985)}}
-@keyframes s3-flower-spin{0%{transform:none}55%{transform:rotate(380deg) scale(1.3)}100%{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:no-preference){
-  .s3-place__art>img{transform-origin:50% 100%;animation:s3-sway calc(3.4s + var(--i)*.55s) ease-in-out calc(var(--i)*-1.3s) infinite alternate}
-  .s3-place[data-suggested] .s3-place__art>img{animation:s3-invite 4.6s ease-in-out infinite}
-  .s3-friend>img{animation:s3-friend-breathe 2.3s ease-in-out infinite alternate}
-  .s3-friend>img[data-hop]{animation:s3-friend-hop .8s var(--studio-ease-soft)}
-  .s3-flower>img{transform-origin:50% 50%}
-  .s3-flower>img[data-hop]{animation:s3-flower-spin .9s var(--studio-ease-soft)}
-  .s3-place__cue{animation:s3-hop .55s var(--studio-ease-spring)}
-  .s3-tile__art,.s3-dock__picture{transition:transform .18s var(--studio-ease-spring)}
-  /* Toward the door. */
-  .s3-home[data-s3-entering] :is(.s3-land,.s3-home__main){transform-origin:var(--door);transform:scale(1.5);transition:transform .3s cubic-bezier(.5,0,.9,.6)}
-  .studio-v2[dir=rtl][data-s3-entering] .s3-land{transform:scale(1.5) scaleX(-1)}
-  .s3-home[data-s3-entering] :is(.s3-home__stage,.s3-friend,.s3-flower,.s3-dock,.s3-rail,.s3-home__header){opacity:0;transition:opacity .16s ease}
+.s3-tile[data-long] .s3-tile__title{max-inline-size:7.4em;font-size:clamp(20px,14.4cqi,48px)}
+@media (hover:hover) and (pointer:fine){
+  .s3-tile:hover .s3-tile__art img{transform:translateY(-3%) rotate(-2deg) scale(1.04)}
+  .s3-band:not([data-open]) .s3-place:hover .s3-place__toy{transform:translateY(-3%) rotate(-2deg)}
 }
-@media (hover:hover) and (prefers-reduced-motion:no-preference){
-  .s3-place:hover:not(:active) .s3-place__art{transform:translateY(-3%) scale(1.04)}
-  .s3-tile:hover:not(:active) .s3-tile__art{transform:translateY(-3px) rotate(-.6deg)}
-  .s3-dock__mini:hover:not(:active) .s3-dock__picture{transform:translateY(-3px) rotate(-5deg)}
-}
-
-/* Keep the paths and the light sky visible while the felt plate decodes. */
-.s3-home .s3-land {
-  background:
-    radial-gradient(ellipse 52% 59% at 50% 108%, var(--felt-paper) 19%, transparent 20%),
-    radial-gradient(ellipse 95% 65% at 10% 100%, var(--studio-teal-soft) 85%, transparent 86%),
-    linear-gradient(var(--studio-mist), var(--felt-paper) 46%, var(--studio-teal-soft));
-}
-.s3-home .s3-land picture { display: block; block-size: 100%; }
-.s3-home .s3-place:focus-visible .s3-place__text strong {
-  outline: 3px solid var(--studio-teal-ink);
-  outline-offset: 3px;
-  box-shadow: 0 0 0 7px var(--felt-paper);
-}
+@media (forced-colors:active){.s3-band,.s3-home .s3-tile{border:2px solid CanvasText}}

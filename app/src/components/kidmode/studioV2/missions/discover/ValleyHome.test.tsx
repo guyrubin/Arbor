@@ -51,17 +51,18 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllGlobals(); resetMissionsFlagForTests(); resetValleyForTests(); mysteryWrite(null); });
 
-describe.each(["en", "he"] as const)("the valley bubble (%s)", (lang) => {
+describe.each(["en", "he"] as const)("the open sheet's invitation (%s)", (lang) => {
   const c = valleyCopy(lang);
-  it("one bubble, one ask; Let's play takes it (no Take me repeating it); it rings the mission's room card", () => {
+  it("one ask; Play takes it (no Take me repeating it); the mission's own sheet is the open one", () => {
     h.lang = lang;
     const html = home();
-    expect(html.match(/s3-home__bubble/g)).toHaveLength(1);
+    expect(html.match(/data-s3-hint=/g)).toHaveLength(1);
     expect(html).toContain('data-s3-hint="valley:lantern-run"');
     expect(html).toContain(esc(c.invite["lantern-run"]));
     expect(html).toContain('data-studio3-play="valley:lantern-run"');
     expect(html).not.toContain("data-studio3-take-me");
     expect(html).toMatch(/data-studio3-portal="toybox"[^>]*data-suggested="true"/);
+    expect(html).toMatch(/class="s3-band" data-world="toybox" data-open="true"/);
   });
   it("Let's play opens the Toybox straight on the Lantern Run", () => {
     h.lang = lang;

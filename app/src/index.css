@@ -1742,11 +1742,12 @@ html[lang="he"] .arbor-parent {
 /* ════════════════════════════════════════════════════════════════════════════
    B-DESIGN-02 — the KID register keeps its toy voice. The parent body face moved
    to Instrument Sans / IBM Plex Sans Hebrew (P7-DESIGN framer decision, 7 Oct);
-   .arbor-play (Kid Mode overlay + the practice play layer) keeps the exact pre-
-   change stacks, so no kid word changes face (kidType.test: Nunito/Heebo 800).
+   .arbor-play (Kid Mode overlay + the practice play layer) has its own voice: Fredoka
+   (28 Dec 2026, Colour Studio), one family drawn for Latin and Hebrew, with the earlier
+   Nunito / Heebo as the fallback (kidType.test).
    ════════════════════════════════════════════════════════════════════════════ */
-.arbor-play { --font-sans: 'Nunito', 'Heebo', -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
-html[lang="he"] .arbor-play { --font-sans: "Heebo", "Assistant", -apple-system, system-ui, sans-serif; }
+.arbor-play { --font-sans: 'Fredoka', 'Nunito', 'Heebo', -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+html[lang="he"] .arbor-play { --font-sans: "Fredoka", "Heebo", "Assistant", -apple-system, system-ui, sans-serif; }
 
 /* Hebrew has no italic: an <i>/<em> in the editorial face stays upright. */
 html[lang="he"] .arbor-app i,

@@ -20,8 +20,8 @@ import { GameCompletionProvider } from "../game/GameSessionContext";
 import { KidFinishMoment } from "../rewards/KidSouvenir";
 import { isStudioMakerId, studioActivity, studioActivityFits, type StudioActivityId } from "./studioCatalog";
 import { StudioMakerCover } from "./StudioMakerArt";
-import { FeltConfetti, StudioCrewCheer, StudioWorldPlate } from "./StudioStage";
-import { FeltStep } from "./games/makers/play/PlayActs";
+import { StudioConfetti, StudioCrewCheer, StudioWorldPlate } from "./StudioStage";
+import { StepPicture } from "./games/makers/play/PlayActs";
 import { studioCopy } from "./studioCopy";
 import { studioGameVoice } from "./studioGameVoice";
 import { StudioGameGuide } from "./StudioGameGuide";
@@ -32,9 +32,9 @@ import { StudioCreationResult } from './StudioCreationResult';
 import type { StudioCreation } from './studioCreations';
 import { StudioGameOpening, studioOpeningLines } from './StudioGameOpening';
 import { studioNextFlagOn } from './studioNextFlag';
-import { StudioPlaceContext, StudioResumeContext } from './studioPlace';
+import { StudioActivityContext, StudioPlaceContext, StudioResumeContext } from './studioPlace';
 import { peekStudio3Resume, spendStudio3Resume } from './studio3/studio3Continue';
-import { STUDIO3_OPEN_FELT, STUDIO3_ROOM_PLATES, STUDIO3_VALLEY, studio3Host, type Studio3RoomId } from '../../../lib/studio3Art';
+import { STUDIO3_ROOM_PLATES, STUDIO3_WORLD_TOYS, studio3Poster, studio3Host, type Studio3RoomId } from '../../../lib/studio3Art';
 import type { StagePropId } from './studio3/storyStageModel';
 import { StageDoorContext, StageHandoffContext, type StageDoor } from './studio3/stageHandoff';
 import type { StudioOriginWords } from './studio3/studio3Origin';
@@ -258,7 +258,7 @@ export function StudioGameSession({ activityId, onBack, origin, stageProps, stag
     </div>
   </section>;
 
-  if (phase === "play") return <div ref={fullViewRef} className={`studio-game-view studio-game-view--play${activityId === "sneak" ? " studio-game-view--full" : ""}`} data-studio-game={activityId} data-studio-phase="play" role="region" aria-label={copy.title} dir={lang === "he" ? "rtl" : "ltr"} style={activityId === "sneak" && fullHeight !== undefined ? { blockSize: fullHeight } : undefined}>
+  if (phase === "play") return <div ref={fullViewRef} className={`studio-game-view studio-game-view--play${activityId === "sneak" ? " studio-game-view--full" : ""}`} data-studio-game={activityId} data-world={studio3Poster(activityId).world} data-studio-phase="play" role="region" aria-label={copy.title} dir={lang === "he" ? "rtl" : "ltr"} style={activityId === "sneak" && fullHeight !== undefined ? { blockSize: fullHeight } : undefined}>
     {!isHorizon(activityId) && environment}
     <div className="studio-game-view__mechanic">
       <GameCompletionProvider onComplete={onComplete} replay={round}>
@@ -266,6 +266,7 @@ export function StudioGameSession({ activityId, onBack, origin, stageProps, stag
           {/* KS3-I B8: an ending the game draws itself names the place its Home returns to. */}
           <StudioGameBackContext.Provider value={roomPlate && origin ? origin.back : null}>
           <Suspense fallback={<KidStageFallback worldId={activityId} studio />}>
+            <StudioActivityContext.Provider value={{ id: activityId, line: copy.description }}>
             <StudioResumeContext.Provider value={resume && round === 0}>
               <StageHandoffContext.Provider value={activityId === "clay-theatre" && stageProps?.length ? stageProps : null}>
                 <StageDoorContext.Provider value={stageDoor ?? null}>
@@ -273,6 +274,7 @@ export function StudioGameSession({ activityId, onBack, origin, stageProps, stag
                 </StageDoorContext.Provider>
               </StageHandoffContext.Provider>
             </StudioResumeContext.Provider>
+            </StudioActivityContext.Provider>
           </Suspense>
           </StudioGameBackContext.Provider>
         </StudioPlaceContext.Provider>
@@ -281,19 +283,17 @@ export function StudioGameSession({ activityId, onBack, origin, stageProps, stag
   </div>;
 
   if (phase === "intro" && gameCutIntro) {
-    const picture = cover ? { src: cover.src480, srcSet: cover.srcSet } : art ? { src: art.src480, srcSet: kidArtSrcSet(art), objectPosition: art.objectPosition } : null;
-    return <div className="studio-game-view studio-game-view--play studio-game-view--opening" data-studio-game={activityId} data-studio-phase="intro" role="region" aria-label={copy.title} dir={lang === "he" ? "rtl" : "ltr"}>
+    return <div className="studio-game-view studio-game-view--play studio-game-view--opening" data-studio-game={activityId} data-world={studio3Poster(activityId).world} data-studio-phase="intro" role="region" aria-label={copy.title} dir={lang === "he" ? "rtl" : "ltr"}>
       <div className="studio-game-view__mechanic">
-        <StudioGameOpening activityId={activityId} lang={lang} title={copy.title} room={roomPlate ? placeName : null} voice={voice} picture={picture} hostInPicture={!!cover || (!!art && isStudioCoverId(activityId))} clearBar={activityId === "sneak"} onStart={() => setPhase("play")} />
+        <StudioGameOpening activityId={activityId} lang={lang} title={copy.title} voice={voice} onStart={() => setPhase("play")} />
       </div>
     </div>;
   }
 
   const resultActions = studioResultActions({ again: words.again, back: backLabel, onAgain: () => { complete.current = false; activeRound.current += 1; setRound(activeRound.current); setPhase("play"); }, onBack, backPicture: roomPlate ? STUDIO3_ROOM_PLATES[roomPlate].src800 : undefined });
-  return <section className="studio-game-view" data-studio-game={activityId} data-studio-phase={phase} dir={lang === "he" ? "rtl" : "ltr"} aria-label={copy.title}
-    style={{ "--felt-cloth": `url("${STUDIO3_OPEN_FELT.cloth}")` } as React.CSSProperties}>
+  return <section className="studio-game-view" data-studio-game={activityId} data-studio-phase={phase} dir={lang === "he" ? "rtl" : "ltr"} aria-label={copy.title} data-world={studio3Poster(activityId).world}>
     {environment}
-    {phase === "result" && <FeltConfetti key={round} />}
+    {phase === "result" && <StudioConfetti key={round} />}
     <div className={`studio-game-card${phase === "result" ? " studio-game-card--result" : ""}`} data-studio-created={phase === "result" ? creation?.kind : undefined}>
       <div className="studio-game-card__window" aria-hidden="true">
         {/* The finish brings the existing hero and crew into their empty world
@@ -333,9 +333,9 @@ export function StudioGameSession({ activityId, onBack, origin, stageProps, stag
 /** KS3-I B8: the ONE pair of result choices: Play again, then the way back (the primary).
  *  Each is a picture with its words: felt arrows for again, and the very place Back leads to.
  *  DOM order stays again → back; a phone shows the primary first (studioGame.css). */
-export function studioResultActions({ again, back, onAgain, onBack, backPicture = STUDIO3_VALLEY.day.wide800, againData = { "data-studio-replay": "" } }: { again: string; back: string; onAgain: () => void; onBack?: () => void; backPicture?: string; againData?: Readonly<Record<`data-${string}`, string>> }) {
+export function studioResultActions({ again, back, onAgain, onBack, backPicture = STUDIO3_WORLD_TOYS.story.src, againData = { "data-studio-replay": "" } }: { again: string; back: string; onAgain: () => void; onBack?: () => void; backPicture?: string; againData?: Readonly<Record<`data-${string}`, string>> }) {
   return <div className="studio-game-card__actions studio-game-card__result-actions">
-    <button type="button" {...againData} className="studio-game-button-v2" onClick={onAgain}>{again}<FeltStep picture="turn" className="studio-result-picture" /></button>
+    <button type="button" {...againData} className="studio-game-button-v2" onClick={onAgain}>{again}<StepPicture picture="turn" className="studio-result-picture" /></button>
     {onBack && <button type="button" data-studio-back="" className="studio-game-button-v2 studio-game-button-v2--primary" onClick={onBack}>{back}<img className="studio-result-picture" src={backPicture} alt="" draggable={false} decoding="async" /></button>}
   </div>;
 }
