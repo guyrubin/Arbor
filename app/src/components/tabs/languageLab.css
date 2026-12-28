@@ -81,7 +81,6 @@
   .said-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 48px; align-items: start; }
   .said-stage { padding: 32px 36px; }
   .said-side { padding-block-start: 12px; }
-  .said-fields { flex-wrap: nowrap; }
-  .said-fields > input { flex: 1 1 auto; }
+  .said-fields > input { flex: 1 1 22rem; }
   .said-fields > :is(select, button) { flex: none; }
 }
