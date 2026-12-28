@@ -188,11 +188,24 @@ export default function SafetyTab() {
         onClick={() => track("safety_helpline_tel_tap", { code: primaryHelpline.tel, primary: true })}
         // Painted home, 28 Dec 2026: the number itself is the biggest thing on the page; the
         // sentence ("Call 112") is the same string, with its number set large.
+        data-line={dangerLine?.kind === "emergency" ? "talk" : "emergency"}
         className="safety-call w-full min-h-[56px]"
       >
         <span className="say whitespace-nowrap">{callLine[0]}<b dir="ltr">{primaryHelpline.number}</b>{callLine[1]}</span>
         <span className="who">{t(`elev.safety.helpline.${primaryHelpline.id}`)}</span>
       </a>
+      {/* 28 Dec 2026: where the one tap dials an emotional line (HE: ער״ן), the ambulance number sits
+          directly under it, on the first screen: a huge number must never be mistaken for it. */}
+      {dangerLine?.kind === "emergency" && (
+        <a
+          data-testid="safety-danger-call"
+          href={`tel:${dangerLine.entry.tel}`}
+          onClick={() => track("safety_helpline_tel_tap", { code: dangerLine.entry.tel, primary: false })}
+          className="safety-danger min-h-[72px]"
+        >
+          <Icon name="call" size={24} /> <span>{t("elev.safety.crisis.dangerCall", { number: dangerLine.entry.number, name: t(`elev.safety.helpline.${dangerLine.entry.id}`) })}</span>
+        </a>
+      )}
       {contacts[0]?.phone && dialable(contacts[0].phone) && (
         <a
           data-testid="safety-first-contact"
@@ -223,16 +236,7 @@ export default function SafetyTab() {
             market's emergency number when the one tap dials an emotional line
             (HE: ער״ן), or naming the emotional line when the one tap already
             is the emergency number (EN: 112). No second stamp, no new module. */}
-        {dangerLine?.kind === "emergency" ? (
-          <a
-            data-testid="safety-danger-call"
-            href={`tel:${dangerLine.entry.tel}`}
-            onClick={() => track("safety_helpline_tel_tap", { code: dangerLine.entry.tel, primary: false })}
-            className="safety-line min-h-[44px]"
-          >
-            <Icon name="call" size={16} /> {t("elev.safety.crisis.dangerCall", { number: dangerLine.entry.number, name: t(`elev.safety.helpline.${dangerLine.entry.id}`) })}
-          </a>
-        ) : (
+        {dangerLine?.kind !== "emergency" && (
           <>
             <p>{t("elev.safety.crisis.danger")}</p>
             {dangerLine?.kind === "find" && (

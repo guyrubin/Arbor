@@ -295,8 +295,10 @@ describe("W2-CAREPRO r1 — both answers above the fold; the CTA says who answer
     expect("entry" in enLine).toBe(false);
   });
 
-  it("the danger call is a 44 px tel: link in the crisis card, no second stamp", () => {
-    const card = tabSource.slice(tabSource.indexOf('data-module="safety-crisis-language"'), tabSource.indexOf('data-module-disclosure="safety-more"'));
+  it("the danger call is a 44 px tel: link beside the one tap or in the crisis card, no second stamp", () => {
+    // 28 Dec 2026: the emergency variant moved up, right under the one tap; the talk variant stays in the card.
+    const card = tabSource.slice(tabSource.indexOf('data-module="safety-one-tap"'), tabSource.indexOf('data-module-disclosure="safety-more"'));
+    expect(card).toMatch(/className="safety-danger min-h-\[72px\]"/);
     expect((card.match(/data-testid="safety-danger-call"/g) ?? []).length).toBe(2);
     expect(card).toContain("href={`tel:${dangerLine.entry.tel}`}");
     expect(card).toContain("min-h-[44px]");
