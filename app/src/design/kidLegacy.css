@@ -226,6 +226,9 @@
   --s-ack-t: #e6f5ee;
   --s-fail: #a12832;
   --s-fail-t: #fcebed;
+  /* what it inherited from the page: the base face, not its own */
+  font-family: 'Instrument Sans', 'IBM Plex Sans Hebrew', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  color: var(--arbor-ink);
 }
 html[lang="he"] :where(.arbor-app, .arbor-parent) :where(.arbor-play) {
   --font-display: "Frank Ruhl Libre", "Heebo", Georgia, serif;
