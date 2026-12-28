@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useArbor } from "../../../../../context/ArborContext";
 import { useLanguage } from "../../../../../context/LanguageContext";
-import { STUDIO3_CAST, STUDIO3_OPEN_FELT, STUDIO3_HORIZON } from "../../../../../lib/studio3Art";
+import { STUDIO3_CAST, studio3Poster, STUDIO3_HORIZON } from "../../../../../lib/studio3Art";
 import { HeroAvatar } from "../../../../ui/HeroAvatar";
 import { HeroFigure, prefersReducedMotion } from "../../../hero/HeroFigure";
 import type { HeroPoseId } from "../../../hero/heroSheet";
@@ -26,8 +26,8 @@ import { type HorizonId, horizonCopy, horizonPace, type Pace } from "./catalogue
 import { newRound, orders, step, value, type Round, type Point } from "./round";
 import { createPainter } from "./paint";
 import { steer, type View } from "./camera";
-import { FeltStep } from "../makers/play/PlayActs";
-import { FeltConfetti } from "../../StudioStage";
+import { StepPicture } from "../makers/play/PlayActs";
+import { StudioConfetti } from "../../StudioStage";
 import { horizonSound } from "./sound";
 import "./horizon.css";
 
@@ -593,7 +593,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
   return (
     <section
       className="hzn"
-      style={{ "--felt-cloth": `url("${STUDIO3_OPEN_FELT.cloth}")` } as CSSProperties}
+      data-world={studio3Poster(id).world}
       data-horizon={id}
       data-phase={phase}
       data-pace={pace}
@@ -739,7 +739,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
         </div>
       ) : (
         <>
-        {phase === "result" && !previewPace && <FeltConfetti key={session.key} />}
+        {phase === "result" && !previewPace && <StudioConfetti key={session.key} />}
         <div className="hzn__panel hzn__end" role="status">
           {phase === "result" ? (
             <>
@@ -768,7 +768,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
               )}
               <div className="hzn__row">
                 <button autoFocus className="hzn__primary" data-horizon-replay="" onClick={() => restart(session.mark)}>
-                  <FeltStep picture="turn" />
+                  <StepPicture picture="turn" />
                   {l("Again", "שוב")}
                 </button>
                 <button data-horizon-pass="" onClick={() => restart(ui.points)}>
@@ -787,7 +787,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
                   {l("Resume", "המשך")}
                 </button>
                 <button onClick={() => restart(session.mark)}>
-                  <FeltStep picture="turn" />
+                  <StepPicture picture="turn" />
                   {l("Restart", "מהתחלה")}
                 </button>
               </div>

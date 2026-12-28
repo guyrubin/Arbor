@@ -61,7 +61,7 @@ const COLOUR_LITERALS: Readonly<Record<string, number>> = {
   "components/kidmode/studioV2/studioGame.css": 0,
   "components/kidmode/studioV2/studioKeepsakes.css": 0,
   "components/kidmode/studioV2/studioSky.css": 0,
-  "components/kidmode/studioV2/studioTokens.css": 10,
+  "components/kidmode/studioV2/studioTokens.css": 8,
   "components/kidmode/studioV2/studioV2.css": 0,
   "components/library/bookReader.css": 0,
 };
@@ -127,11 +127,11 @@ describe("B-KID-133: kid type is the kid voices only, never a parent face", () =
       expect(PARENT_FACES.test(ff), `${f}: a parent face`).toBe(false);
     }
   });
-  it("the toy voice is Nunito / Heebo inside .arbor-play (the --font-sans kid stylesheets use)", () => {
+  it("the toy voice is Fredoka (Latin and Hebrew), then Nunito / Heebo, inside .arbor-play (the --font-sans kid stylesheets use)", () => {
     const index = read("index.css");
-    expect(index).toMatch(/\.arbor-play \{ --font-sans: 'Nunito', 'Heebo',/);
-    expect(index).toMatch(/html\[lang="he"\] \.arbor-play \{ --font-sans: "Heebo",/);
-    expect(read("components/kidmode/studioV2/studioTokens.css")).toMatch(/--studio-font: Nunito, Heebo, sans-serif;/);
+    expect(index).toMatch(/\.arbor-play \{ --font-sans: 'Fredoka', 'Nunito', 'Heebo',/);
+    expect(index).toMatch(/html\[lang="he"\] \.arbor-play \{ --font-sans: "Fredoka", "Heebo",/);
+    expect(read("components/kidmode/studioV2/studioTokens.css")).toMatch(/--studio-font: Fredoka, Nunito, Heebo, sans-serif;/);
   });
   it("round 2: kid components that name a font inline name a kid voice, and the hold-to-exit caption declares the toy voice", () => {
     const INLINE_KID = new Set(["var(--font-sans)", "var(--font-display)", "var(--studio-font)", "inherit"]);

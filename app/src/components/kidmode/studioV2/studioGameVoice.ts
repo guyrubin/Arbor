@@ -1,6 +1,6 @@
 import type { StudioActivityId, StudioLanguage } from "./studioCatalog";
 import { studioNextFlagOn } from "./studioNextFlag";
-import type { Studio3FeltStep } from "../../../lib/studio3Art";
+import type { Studio3Step } from "../../../lib/studio3Art";
 import { FIVE_FRIEND_SUN_COPY } from "./games/adventures/fiveFriendSunCopy";
 import { WOBBLY_DELIVERY_COPY } from "./games/adventures/wobblyDeliveryCopy";
 import { OOPS_BUTTON_COPY } from "./games/adventures/oopsButtonCopy";
@@ -32,8 +32,8 @@ import { MAKER_DESK_COPY } from "./games/makers/makerDesk/makerDeskCopy";
 export type StudioGuideId = "sprout" | "pep" | "chock" | "aya";
 interface VoiceLines { intro: string; beats: readonly string[]; finish: string; finishLine: string }
 /** `pictures`: the felt picture of each beat, in the same order (what the hands or ears do). */
-interface GameVoice { guide: StudioGuideId; pictures: readonly Studio3FeltStep[]; en: VoiceLines; he: VoiceLines }
-export interface StudioGameVoice extends VoiceLines { guide: StudioGuideId; pictures: readonly Studio3FeltStep[]; name: string; beatsLabel: string; /** The game's own "try it for real" line, when it has one. */ transfer?: string }
+interface GameVoice { guide: StudioGuideId; pictures: readonly Studio3Step[]; en: VoiceLines; he: VoiceLines }
+export interface StudioGameVoice extends VoiceLines { guide: StudioGuideId; pictures: readonly Studio3Step[]; name: string; beatsLabel: string; /** The game's own "try it for real" line, when it has one. */ transfer?: string }
 
 const NAMES: Record<StudioGuideId, { en: string; he: string }> = {
   sprout: { en: "Sprout", he: "נבט" }, pep: { en: "Pep", he: "פפ" }, chock: { en: "Chock", he: "צ׳וק" }, aya: { en: "Aya", he: "איה" },

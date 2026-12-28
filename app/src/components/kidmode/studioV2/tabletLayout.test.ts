@@ -21,7 +21,8 @@ const PORTRAIT_TABLETS = TABLETS.filter((b) => b.h > b.w);
 const DEVICE: Box[] = DEVICE_VIEWPORTS.map(({ w, h }: Box) => ({ w, h }));
 
 interface Rule { media: string; selectors: string[]; decls: Record<string, string> }
-/** Flat rules with their enclosing @media (one level, as these files are written). */
+/** Flat rules with their enclosing @media, or the home's own container (it fills the screen, so its
+ *  box is the viewport's); one level, as these files are written. */
 function rules(text: string): Rule[] {
   const out: Rule[] = [];
   const walk = (body: string, media: string) => {
@@ -33,7 +34,7 @@ function rules(text: string): Rule[] {
       if (head.startsWith("@")) {
         let depth = 1, j = open + 1;
         while (j < body.length && depth) { if (body[j] === "{") depth++; else if (body[j] === "}") depth--; j++; }
-        if (head.startsWith("@media")) walk(body.slice(open + 1, j - 1), head);
+        if (head.startsWith("@media") || head.startsWith("@container home")) walk(body.slice(open + 1, j - 1), head);
         i = j;
         continue;
       }
@@ -54,7 +55,7 @@ function rules(text: string): Rule[] {
 /** Evaluates the width/height/orientation media queries these files use, for one box. */
 function matches(media: string, { w, h }: Box): boolean {
   if (!media) return true;
-  const query = media.replace(/^@media\s*/, "");
+  const query = media.replace(/^@(?:media|container home)\s*/, "");
   return query.split(",").some((part) => [...part.matchAll(/\(([^)]+)\)/g)].every(([, cond]) => {
     const [name, raw] = cond.split(":").map((s) => s.trim());
     const px = parseFloat(raw);
@@ -81,24 +82,22 @@ describe("wave 7 tablet fixes: on the tablets, never on a phone or the desktop",
   const settled = (selector: string, prop: string, box: { w: number; h: number }) =>
     rules(read("studio3/studio3Home.css")).filter((r) => r.selectors.includes(selector) && prop in r.decls && (r.media === "" || matches(r.media, box))).at(-1)?.decls[prop];
 
-  it("Studio home: on an upright tablet the valley takes the height, the ticket's slot is kept and the plaza stays free for the host", () => {
-    for (const b of PORTRAIT_TABLETS) {
-      // The ticket's row has a fixed size, so the houses never move when the plan arrives.
-      expect(settled(".studio-v2.s3-home", "grid-template", b)).toMatch(/"main" minmax\(0,1fr\) "rail" calc\(var\(--s3-ticket-h\) \+ 8px\)/);
-      // The stage starts below the front houses' feet.
-      const stageTop = parseFloat(settled(".s3-home", "--sy", b)!);
-      for (const slot of ["near-a", "near-b"]) expect(parseFloat(settled(`[data-slot=${slot}]`, "--y", b)!)).toBeLessThan(stageTop);
+  it("Studio home: on every tablet the worlds stand side by side, each closed one at least a hand wide; on a phone they stack", () => {
+    for (const b of TABLETS) {
+      expect(settled(".s3-home__places", "flex-direction", b)).toBe("row");
+      const basis = /clamp\((\d+)px/.exec(settled(".s3-band:first-child", "flex", b)!)!;
+      expect(Number(basis[1])).toBeGreaterThanOrEqual(56);
+      // The open sheet takes what is left.
+      expect(settled(".s3-band[data-open]", "flex", b)).toBe("1 1 0");
     }
-    // Never the phone's narrower composition, never the wide one.
-    const wide = settled(".s3-home", "--sw", { w: 1280, h: 800 });
-    for (const b of PORTRAIT_TABLETS) expect(settled(".s3-home", "--sw", b)).not.toBe(wide);
+    expect(settled(".s3-home__places", "flex-direction", { w: 390, h: 844 })).toBe("column");
+    expect(settled(".s3-home__places", "flex-direction", { w: 1280, h: 800 })).toBe("row");
   });
 
-  it("All games: three pictures a row on an upright tablet, two on a phone, five on a wide screen; a short last row is centred", () => {
-    for (const b of PORTRAIT_TABLETS) expect(settled(".s3-sheet__room", "--cols", b)).toBe("3");
+  it("All games: three posters a row on a tablet, two on a phone, four on a wide screen", () => {
+    for (const b of [...PORTRAIT_TABLETS, { w: 1024, h: 768 }]) expect(settled(".s3-sheet__room", "--cols", b)).toBe("3");
     expect(settled(".s3-sheet__room", "--cols", { w: 390, h: 844 })).toBe("2");
-    for (const b of [{ w: 1024, h: 768 }, { w: 1280, h: 800 }]) expect(settled(".s3-sheet__room", "--cols", b)).toBe("5");
-    expect(settled(".s3-sheet__tiles", "justify-content", { w: 768, h: 1024 })).toBe("center");
+    for (const b of [{ w: 1180, h: 820 }, { w: 1280, h: 800 }]) expect(settled(".s3-sheet__room", "--cols", b)).toBe("4");
   });
 
   it("Sound room: the crew stand below the kid bar where the bar's name reaches the middle", () => {

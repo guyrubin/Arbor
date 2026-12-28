@@ -32,6 +32,9 @@ function rgba(value) {
     const digits = hex[1].length === 3 ? [...hex[1]].map(digit => digit + digit).join('') : hex[1];
     return [0, 2, 4].map(start => parseInt(digits.slice(start, start + 2), 16)).concat(1);
   }
+  // Chromium reports a color-mix() result as color(srgb r g b / a), each channel 0 to 1.
+  const srgb = /^color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.]+))?\)$/.exec(value.trim());
+  if (srgb) return [1, 2, 3].map(i => Number(srgb[i]) * 255).concat(srgb[4] === undefined ? 1 : Number(srgb[4]));
   assert.match(value, /^rgba?\(/, `The measured color can be checked: ${value}`);
   const channels = value.match(/[\d.]+/g).map(Number);
   return [channels[0], channels[1], channels[2], channels[3] ?? 1];

@@ -143,7 +143,7 @@ function ScopedKidLibrary({ books, theme, lang, childProfile, loadingId, onOpen,
   const columns = useGridColumns(grid, 2);
   const plates = kidBookPlates(books.map((b) => ({ pack: b.story.pack, titleCard: !storyCoverArt(theme, b.story.id) })), columns);
   return (
-    <div className="space-y-6" data-testid="kid-library">
+    <div className="space-y-6" data-testid="kid-library" data-kid-library-page="">
       {!readingComic && (books.length + editions.length > 0 ? (
         <BookReturns childId={childProfile.id} finished={readLibraryBooks}>
         <ul ref={setGrid} onKeyDown={event => navigateBookShelf(event, columns)} data-kid-studio="" className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(160px,240px))] sm:justify-center" data-kid-library-grid="" style={{ listStyle: "none", margin: 0, padding: 0 }} aria-busy={loadingId ? true : undefined}>

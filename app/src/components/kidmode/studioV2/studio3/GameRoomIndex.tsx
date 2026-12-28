@@ -1,16 +1,16 @@
 import { Armchair, ArrowUp, Blocks, BookOpen, Music2, Search } from "lucide-react";
-import { STUDIO3_HOUSES, type Studio3RoomId } from "../../../../lib/studio3Art";
+import { STUDIO3_WORLD_TOYS, type Studio3RoomId } from "../../../../lib/studio3Art";
 import { studio3Copy } from "./studio3Copy";
 import "./gameRoomIndex.css";
 
-// One visual vocabulary from the valley to the room picker and back.
+// One mark per world, for the places that show no toy.
 export const ROOM_MARK = { toybox: Blocks, story: BookOpen, sound: Music2, trail: Search, cozy: Armchair } satisfies Record<Studio3RoomId, typeof BookOpen>;
 
 type Language = "en" | "he";
 
-const shortName = {
+export const ROOM_SHORT = {
   en: { toybox: "Toys", story: "Story", sound: "Music", trail: "Trail", cozy: "Cozy" },
-  he: { toybox: "צעצועים", story: "סיפור", sound: "מוזיקה", trail: "שביל", cozy: "שלווה" },
+  he: { toybox: "צעצועים", story: "סיפור", sound: "מוזיקה", trail: "שביל", cozy: "נעים" },
 } satisfies Record<Language, Record<Studio3RoomId, string>>;
 
 // Move within this picker only. Fragment links would change the app's Back history.
@@ -42,7 +42,7 @@ export function GameRoomIndex({ sections, lang, make = false }: {
     {sections.map(({ room }, index) => {
       const Mark = ROOM_MARK[room];
       const target = `s3-games-${room}`;
-      return <button key={room} type="button" id={`s3-jump-${room}`} aria-controls={target} aria-label={`${shortName[lang][room]} · ${rooms[room].title}`}
+      return <button key={room} type="button" data-world={room} id={`s3-jump-${room}`} aria-controls={target} aria-label={`${ROOM_SHORT[lang][room]} · ${rooms[room].title}`}
         onKeyDown={event => {
           if (event.altKey || event.metaKey || event.ctrlKey) return;
           const next = roomKeyIndex(event.key, index, sections.length, lang);
@@ -51,8 +51,8 @@ export function GameRoomIndex({ sections, lang, make = false }: {
           event.currentTarget.parentElement?.querySelectorAll("button")[next]?.focus();
         }}
         onClick={event => moveWithinPicker(event.currentTarget, target)}>
-        <span className="s3-game-index__scene" aria-hidden="true"><Mark size={20} /><img src={STUDIO3_HOUSES[room].src} alt="" draggable={false} decoding="async" onError={event => { event.currentTarget.hidden = true; }} /></span>
-        <span>{shortName[lang][room]}</span>
+        <span className="s3-game-index__scene" aria-hidden="true"><Mark size={20} /><img src={STUDIO3_WORLD_TOYS[room].src} alt="" draggable={false} decoding="async" onError={event => { event.currentTarget.hidden = true; }} /></span>
+        <span>{ROOM_SHORT[lang][room]}</span>
       </button>;
     })}
   </nav>;

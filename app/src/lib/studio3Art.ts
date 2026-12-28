@@ -17,6 +17,11 @@ const K3V2 = "/visuals/studio-v2/kids3/rooms-v2";
  *  character. Provenance: docs/design/kids-studio-felt-art-rooms.json. */
 const FELT_DIR = "/visuals/studio-v2/felt";
 
+/** Colour Studio (28 Dec 2026): one matte designer toy per game, one per world, and the rooms
+ *  rebuilt in the same material over their old layouts, so every object keeps its place. No person,
+ *  no character, no text. Provenance: docs/design/kids-studio-colour-art.json. */
+const COLOUR = "/visuals/studio-v2/colour";
+
 /** Original coastal environments commissioned for the arcade (December 2026).
  * Generated without characters or text. Only the selected stage loads in full.
  * The current hero stays on the client in a separate layer. */
@@ -39,20 +44,13 @@ export const STUDIO3_HORIZON = {
   },
 } as const;
 
-/** Felt Valley openings and endings (24 Dec 2026): one felt cloth, one play button, twelve step
- *  pictures and twelve pieces of confetti, shared by every game and maker. The two sheets are
- *  4 x 3 equal cells. No people, characters or text. Provenance: docs/design/kids-studio-felt-art-open.json. */
-export const STUDIO3_OPEN_FELT = {
-  cloth: "/visuals/studio-v2/felt/open-felt.webp",
-  play: "/visuals/studio-v2/felt/open-play.webp",
-  steps: "/visuals/studio-v2/felt/open-steps.webp",
-  confetti: "/visuals/studio-v2/felt/open-confetti.webp",
-} as const;
+/** The openings' step pictures and the endings' confetti: two sheets of 4 x 3 equal cells. */
+export const STUDIO3_OPEN = { steps: `${COLOUR}/icons.webp`, confetti: `${COLOUR}/confetti.webp` } as const;
 /** The step sheet's cells, left to right, top to bottom. */
-export const STUDIO3_FELT_STEPS = ["look", "listen", "tap", "turn", "carry", "star", "heart", "cosy", "lamp", "pair", "flag", "music"] as const;
-export type Studio3FeltStep = (typeof STUDIO3_FELT_STEPS)[number];
+export const STUDIO3_STEPS = ["look", "listen", "tap", "turn", "carry", "star", "heart", "cosy", "lamp", "pair", "flag", "music"] as const;
+export type Studio3Step = (typeof STUDIO3_STEPS)[number];
 /** Where a cell of a 4 x 3 sheet sits, as a CSS background-position. */
-export function feltCell(index: number): string {
+export function sheetCell(index: number): string {
   return `${((index % 4) * 100) / 3}% ${Math.floor(index / 4) * 50}%`;
 }
 
@@ -62,11 +60,11 @@ export interface Studio3Plate { src800: string; srcLarge: string; largeWidth: nu
 
 /** Each room's plate. Coordinates in studio3Rooms are percentages of this picture. */
 export const STUDIO3_ROOM_PLATES: Record<Studio3RoomId, Studio3Plate> = {
-  toybox: { src800: `${FELT_DIR}/toybox-room-800.webp`, srcLarge: `${FELT_DIR}/toybox-room.webp`, largeWidth: 1600, aspect: 1600 / 905 },
-  story: { src800: `${K3V2}/story-room-800.webp`, srcLarge: `${K3V2}/story-room.webp`, largeWidth: 1600, aspect: 1600 / 893 },
-  sound: { src800: `${K3V2}/sound-room-800.webp`, srcLarge: `${K3V2}/sound-room.webp`, largeWidth: 1600, aspect: 1600 / 893 },
-  trail: { src800: `${K3V2}/trail-room-800.webp`, srcLarge: `${K3V2}/trail-room.webp`, largeWidth: 1600, aspect: 1600 / 893 },
-  cozy: { src800: `${K3V2}/cozy-room-800.webp`, srcLarge: `${K3V2}/cozy-room.webp`, largeWidth: 1600, aspect: 1600 / 893 },
+  toybox: { src800: `${COLOUR}/room-toybox-800.webp`, srcLarge: `${COLOUR}/room-toybox.webp`, largeWidth: 1600, aspect: 1600 / 905 },
+  story: { src800: `${COLOUR}/room-story-800.webp`, srcLarge: `${COLOUR}/room-story.webp`, largeWidth: 1600, aspect: 1600 / 893 },
+  sound: { src800: `${COLOUR}/room-sound-800.webp`, srcLarge: `${COLOUR}/room-sound.webp`, largeWidth: 1600, aspect: 1600 / 893 },
+  trail: { src800: `${COLOUR}/room-trail-800.webp`, srcLarge: `${COLOUR}/room-trail.webp`, largeWidth: 1600, aspect: 1600 / 893 },
+  cozy: { src800: `${COLOUR}/room-cozy-800.webp`, srcLarge: `${COLOUR}/room-cozy.webp`, largeWidth: 1600, aspect: 1600 / 893 },
 };
 
 /** A shipped v30 door, read from the Studio's own art table (one source for its URL, KS3-I C4). */
@@ -145,7 +143,7 @@ export type Studio3SpriteId = keyof typeof STUDIO3_SPRITES;
 
 /** Chaos Garage: the shipped Wind-up Racer rover, drawn side-on without wheels, and its parts. */
 export const STUDIO3_GARAGE = {
-  plate: { src800: `${FELT_DIR}/garage-turntable-800.webp`, srcLarge: `${FELT_DIR}/garage-turntable.webp`, largeWidth: 1600 },
+  plate: { src800: `${COLOUR}/room-garage-800.webp`, srcLarge: `${COLOUR}/room-garage.webp`, largeWidth: 1600 },
   course: { src: `${K3}/chaos-run-course.webp`, src1000: `${K3}/chaos-run-course-1000.webp`, aspect: 2000 / 857 },
   rover: `${K3}/rover-side.webp`,
   wheels: { big: `${K3}/toy-wheel-big.webp`, small: `${K3}/toy-wheel-small.webp`, bouncy: `${K3}/toy-wheel-bouncy.webp` },
@@ -156,7 +154,7 @@ export const STUDIO3_GARAGE = {
  *  the boards) and the shipped story-props-v2 sheet (3 x 2 cells) for the prop tray. Both are on
  *  disk and in docs/design/kids-studio-3-art.json / the adventures pack already; no new art. */
 export const STUDIO3_STAGE = {
-  plate: { src800: `${K3}/story-stage-v30-800.webp`, srcLarge: `${K3}/story-stage-v30.webp`, largeWidth: 1600, aspect: 1600 / 905 },
+  plate: { src800: `${COLOUR}/room-stage-800.webp`, srcLarge: `${COLOUR}/room-stage.webp`, largeWidth: 1600, aspect: 1600 / 905 },
   props: "/visuals/studio-v2/adventures/story-props-v2.webp",
   /** A2-09 joins: the Paper Boat's "Play this moment" piece, the boat cell of the shipped
    *  canal-pieces-v2 sheet (the KS-10 "canal-pieces boat"; same 3 x 2 grid). */
@@ -169,14 +167,10 @@ export const STUDIO3_COZY = {
   lamp: { src: "/visuals/studio-v2/bop/item-lamp.webp", aspect: 245 / 300 },
 } as const;
 
-/** The rooms' handmade parts: the oak bench under the beat pads and the cozy controls, the stitched
- *  felt pads, Cozy World's wall shelf and little lights, and the cloud behind the windows. */
+/** Cozy World's own wall shelf and little lights. */
 export const STUDIO3_ROOM_FELT = {
-  bench: `${FELT_DIR}/oak-bench.webp`,
-  pads: { rest: `${FELT_DIR}/beat-pad-cream.webp`, star: `${FELT_DIR}/beat-pad-amber.webp`, chimes: `${FELT_DIR}/beat-pad-violet.webp`, drum: `${FELT_DIR}/beat-pad-blue.webp` },
   shelf: `${FELT_DIR}/cozy-shelf.webp`,
   bulb: `${FELT_DIR}/string-bulb.webp`,
-  cloud: `${FELT_DIR}/room-cloud.webp`,
 } as const;
 
 /** Wool Run (games/valley): two felt skies and the toys its ball of wool rolls past. Places and props
@@ -205,27 +199,41 @@ export const STUDIO3_GLASS_SHELF = {
   aspect: 295 / 141,
 } as const;
 
-/** The felt valley (24 Dec 2026): the home as one place. Two empty plates (landscape and portrait),
- *  the same two at dusk, one landmark house per room, and the small felt and wood pieces the home is
- *  made of. No person, no text, no likeness. Provenance: docs/design/kids-studio-felt-art-home.json. */
-const valley = (suffix: string) => ({
-  wide: `${FELT_DIR}/valley-wide${suffix}.webp`, wide800: `${FELT_DIR}/valley-wide${suffix}-800.webp`,
-  tall: `${FELT_DIR}/valley-tall${suffix}.webp`, tall640: `${FELT_DIR}/valley-tall${suffix}-640.webp`,
-});
-export const STUDIO3_VALLEY = { day: valley(""), dusk: valley("-dusk") } as const;
-
-/** A room's house in the valley. `lights` are its windows and lanterns at dusk: centre x, centre y
- *  and width, in % of the picture. */
-export interface Studio3House { src: string; /** width / height */ aspect: number; lights: readonly (readonly [x: number, y: number, w: number])[] }
-const house = (room: Studio3RoomId, aspect: number, lights: Studio3House["lights"]): Studio3House => ({ src: `${FELT_DIR}/place-${room}.webp`, aspect, lights });
-export const STUDIO3_HOUSES: Record<Studio3RoomId, Studio3House> = {
-  toybox: house("toybox", 0.895, [[19, 69, 17], [56.5, 70, 17], [48, 47, 44]]),
-  story: house("story", 0.864, [[49, 60, 46]]),
-  sound: house("sound", 0.964, [[24.5, 50, 16], [76, 50, 16], [49, 57, 24]]),
-  trail: house("trail", 1.042, [[49, 66, 30], [78, 40, 18]]),
-  cozy: house("cozy", 1.019, [[26, 56, 26], [67, 66, 34], [39, 82, 16]]),
+/** The five worlds' toys: the home's sheets of colour, the games page and the way back. */
+export interface Studio3Toy { src: string; /** width / height */ aspect: number }
+const toy = (name: string, aspect: number): Studio3Toy => ({ src: `${COLOUR}/${name}.webp`, aspect });
+export const STUDIO3_WORLD_TOYS: Record<Studio3RoomId, Studio3Toy> = {
+  toybox: toy("toy-toybox", 0.94), story: toy("toy-story", 1.024), sound: toy("toy-sound", 0.793), trail: toy("toy-trail", 0.999), cozy: toy("toy-cozy", 0.946),
 };
-export const STUDIO3_FELT = {
-  sign: `${FELT_DIR}/sign.webp`, paper: `${FELT_DIR}/paper.webp`, cloud: `${FELT_DIR}/cloud.webp`, flower: `${FELT_DIR}/flower.webp`,
-  dock: { games: `${FELT_DIR}/dock-games.webp`, make: `${FELT_DIR}/dock-make.webp`, books: `${FELT_DIR}/dock-books.webp`, mine: `${FELT_DIR}/dock-mine.webp` },
-} as const;
+/** The shipped companion cut-out who keeps each world company. A world never stands a friend of its
+ *  own colour on itself (Aya is blue, so Cozy World has Chock). */
+const pal = (stem: string) => ({ src: `/visuals/studio-v2/makers/kit-${stem}.webp`, src480: `/visuals/studio-v2/makers/kit-${stem}-480.webp` });
+export const STUDIO3_WORLD_PALS: Record<Studio3RoomId, { src: string; src480: string }> = {
+  toybox: pal("pep-playful"), story: pal("aya-sitting"), sound: pal("chock-relieved"), trail: pal("pep-mission-sniffing"), cozy: pal("chock-attentive"),
+};
+/** Every game's poster: its toy, and the one world colour it stands on (the toy's own, so a page of
+ *  games is a page of colours). Keyed by activity id, short games and Chaos Garage included. */
+export interface Studio3Poster { toy: Studio3Toy; world: Studio3RoomId }
+const poster = (world: Studio3RoomId, name: string, aspect: number): Studio3Poster => ({ toy: toy(name, aspect), world });
+export const STUDIO3_POSTERS: Readonly<Record<string, Studio3Poster>> = {
+  "tiny-builders": poster("toybox", "toy-blocks", 0.939), "windup-race": poster("toybox", "toy-racer", 1.091), "maker-desk": poster("toybox", "toy-makerdesk", 0.89),
+  "crank-works": poster("toybox", "toy-gears", 1.106), "bottle-lab": poster("toybox", "toy-bottle", 0.604), "chaos-garage": poster("toybox", "toy-garage", 1.145),
+  "hoop-hop": poster("toybox", "toy-hoop", 0.815), skyshift: poster("toybox", "toy-glider", 1.257),
+  "flip-fever": poster("story", "toy-pancake", 1.279), "feelings-forest": poster("story", "toy-storybook", 0.985), "clay-theatre": poster("story", "toy-film", 0.708),
+  "rhythm-garden": poster("sound", "toy-drum", 0.994), "sound-explorer": poster("sound", "toy-headphones", 0.856), "echo-heist": poster("sound", "toy-gem", 0.787),
+  sneak: poster("trail", "toy-sneakers", 1.214), "find-pep-chock": poster("trail", "toy-binoculars", 1.212), memory: poster("trail", "toy-pairs", 1.331),
+  puzzle: poster("trail", "toy-jigsaw", 1.311), pattern: poster("trail", "toy-beads", 0.489), "river-rescue": poster("trail", "toy-canal", 1.118),
+  "fox-trail": poster("trail", "toy-signpost", 0.717), "ice-age-friend": poster("trail", "toy-ice", 0.879), "season-dial": poster("trail", "toy-weather", 0.64),
+  "bloom-brook": poster("trail", "toy-watering", 0.914),
+  "paper-boat": poster("cozy", "toy-boat", 1.233), "star-stitch": poster("cozy", "toy-stars", 0.836), "stitch-garden": poster("cozy", "toy-embroidery", 0.953),
+  "mend-bowl": poster("cozy", "toy-bowl", 1.309), "calm-builder": poster("cozy", "toy-cushions", 0.828), "wool-run": poster("cozy", "toy-yarn", 0.931),
+};
+export function studio3Poster(id: string): Studio3Poster {
+  return STUDIO3_POSTERS[id] ?? { toy: STUDIO3_WORLD_TOYS.toybox, world: "toybox" };
+}
+/** What stands in a room: the same toys the games wear, so the object a child taps is the game's own. */
+export const STUDIO3_ROOM_TOYS: Readonly<Record<Studio3ToyId, string>> = {
+  ...STUDIO3_TOYS,
+  ball: `${COLOUR}/piece-ball.webp`, blocks: STUDIO3_POSTERS["tiny-builders"].toy.src, mouse: STUDIO3_POSTERS["windup-race"].toy.src,
+  jack: STUDIO3_POSTERS["maker-desk"].toy.src, crank: STUDIO3_POSTERS["crank-works"].toy.src,
+};

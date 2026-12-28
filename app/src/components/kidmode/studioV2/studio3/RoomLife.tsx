@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { STUDIO3_ROOM_FELT, type Studio3RoomId } from "../../../../lib/studio3Art";
+import type { Studio3RoomId } from "../../../../lib/studio3Art";
 
 /** One opening the sky shows through, on the plate (%). `r` rounds it (a round window); `mask`
  *  hides the posts between panes; each cloud is [top %, width %, seconds, head start 0-1]. */
@@ -16,7 +16,7 @@ export const ROOM_LIFE: Record<Studio3RoomId, { sky?: Sky; water?: Water; dust: 
   cozy: { sky: { x: 37.8, y: 18.5, w: 24.6, h: 43, r: "50%", clouds: [[8, 36, 74, .5]] }, dust: 7 },
 };
 
-/** The rooms breathe: felt clouds drift behind the windows, light catches the water, and dust hangs
+/** The rooms breathe: round clouds drift behind the windows, light catches the water, and dust hangs
  *  in the daylight. Pictures only (no pointer, no name); everything moves by transform and opacity,
  *  rests while a mission is up, and stands still under reduced motion (roomLife.css). */
 export function RoomLife({ room }: { room: Studio3RoomId }) {
@@ -24,7 +24,7 @@ export function RoomLife({ room }: { room: Studio3RoomId }) {
   return <span className="s3-life" aria-hidden="true" data-room-life={room}>
     {sky && <span className="s3-life__sky" style={{ left: `${sky.x}%`, top: `${sky.y}%`, width: `${sky.w}%`, height: `${sky.h}%`, borderRadius: sky.r, maskImage: sky.mask, WebkitMaskImage: sky.mask }}>
       {sky.clouds.map(([top, width, secs, at], i) => <span key={i} className="s3-life__lane" style={{ top: `${top}%`, "--s3-secs": `${secs}s`, "--s3-at": `${-secs * at}s`, "--s3-still": `${at * 100}%` } as CSSProperties}>
-        <img src={STUDIO3_ROOM_FELT.cloud} alt="" draggable={false} decoding="async" style={{ width: `${width}%` }} />
+        <svg viewBox="0 0 120 60" style={{ width: `${width}%` }}><path d="M26 58a18 18 0 0 1-3-35.700A26 26 0 0 1 71 15a20 20 0 0 1 25 14.500A14.500 14.500 0 0 1 98 58z" /></svg>
       </span>)}
     </span>}
     {water && <span className="s3-life__water" style={{ left: `${water.x}%`, top: `${water.y}%`, width: `${water.w}%`, height: `${water.h}%` }}>

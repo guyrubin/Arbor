@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { STUDIO3_GARAGE, STUDIO3_FELT, STUDIO3_GLASS_SHELF, STUDIO3_HOUSES, STUDIO3_PORTALS, STUDIO3_ROOM_CAST, STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, STUDIO3_VALLEY, studio3Host } from "../../../../lib/studio3Art";
+import { STUDIO3_GARAGE, STUDIO3_GLASS_SHELF, STUDIO3_PORTALS, STUDIO3_ROOM_CAST, STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_ROOM_TOYS, STUDIO3_TOYS, studio3Host } from "../../../../lib/studio3Art";
 import { STUDIO_GAME_SELECTION, STUDIO_MAKER_IDS, STUDIO_V2_WORLDS, studioActivity, studioActivityFits, studioMenuActivities } from "../studioCatalog";
 import { studioCopy } from "../studioCopy";
 import { studio3CastCopy } from "./studio3CastCopy";
@@ -175,11 +175,11 @@ describe("Kids Studio 3.0 rooms reuse the catalogue (no new game but the garage)
 });
 
 describe("Kids Studio 3.0 art: shipped files first, every path exists", () => {
-  it("plates, portals, valley, toys, rover and parts are on disk", () => {
+  it("plates, portals, toys, rover and parts are on disk", () => {
     const paths = [
       ...Object.values(STUDIO3_ROOM_PLATES).flatMap((p) => [p.src800, p.srcLarge]),
-      ...Object.values(STUDIO3_PORTALS).map((p) => p.src), ...Object.values(STUDIO3_VALLEY).flatMap((light) => Object.values(light)), ...Object.values(STUDIO3_HOUSES).map((h) => h.src),
-      STUDIO3_FELT.sign, STUDIO3_FELT.paper, STUDIO3_FELT.cloud, STUDIO3_FELT.flower, ...Object.values(STUDIO3_FELT.dock), ...Object.values(STUDIO3_TOYS), ...Object.values(STUDIO3_SPRITES).map((s) => s.src),
+      ...Object.values(STUDIO3_PORTALS).map((p) => p.src),
+      ...Object.values(STUDIO3_TOYS), ...Object.values(STUDIO3_ROOM_TOYS), ...Object.values(STUDIO3_SPRITES).map((s) => s.src),
       STUDIO3_GARAGE.plate.src800, STUDIO3_GARAGE.plate.srcLarge, STUDIO3_GARAGE.course.src, STUDIO3_GARAGE.course.src1000, STUDIO3_GARAGE.rover,
       ...Object.values(STUDIO3_GARAGE.wheels), ...Object.values(STUDIO3_GARAGE.addons), ...STUDIO3_GLASS_SHELF.discs.map((d) => d.src),
       ...STUDIO3_ROOM_ORDER.flatMap((r) => { const h = studio3Host(r); return [h.src, h.src480, h.cheer]; }),
@@ -212,11 +212,10 @@ describe("Kids Studio 3.0 art: shipped files first, every path exists", () => {
       if (p.startsWith("/audio/")) expect(marks.every((mark) => mark === "pending (Guy)"), p).toBe(true);
     }
   });
-  it("the felt pack: every room file in use is on disk, small, as recorded, and waits for Guy", () => {
+  it("the felt pack: Cozy World's shelf and bulb, the two felt files the rooms still use, is on disk, small, as recorded, and waits for Guy", () => {
     const record = JSON.parse(readFileSync(path.join(PUBLIC, "..", "..", "docs", "design", "kids-studio-felt-art-rooms.json"), "utf8"));
     expect(record.review.status).toBe("pending (Guy)");
-    const used = [STUDIO3_ROOM_PLATES.toybox.src800, STUDIO3_ROOM_PLATES.toybox.srcLarge, STUDIO3_GARAGE.plate.src800, STUDIO3_GARAGE.plate.srcLarge,
-      STUDIO3_ROOM_FELT.bench, STUDIO3_ROOM_FELT.shelf, STUDIO3_ROOM_FELT.bulb, STUDIO3_ROOM_FELT.cloud, ...Object.values(STUDIO3_ROOM_FELT.pads)];
+    const used = Object.values(STUDIO3_ROOM_FELT);
     expect(record.files.map((f: { path: string }) => f.path).sort()).toEqual([...used].sort());
     for (const f of record.files) {
       const bytes = readFileSync(path.join(PUBLIC, f.path));
@@ -242,13 +241,13 @@ describe("Kids Studio 3.0 art: shipped files first, every path exists", () => {
   });
   it("the new pack carries a provenance record", () => {
     const record = JSON.parse(readFileSync(path.join(PUBLIC, "..", "..", "docs", "design", "kids-studio-3-art.json"), "utf8"));
-    const felt = JSON.parse(readFileSync(path.join(PUBLIC, "..", "..", "docs", "design", "kids-studio-felt-art-rooms.json"), "utf8"));
-    const listed = new Set([...record.files, ...felt.files].map((f: { path: string }) => f.path));
-    for (const p of [...Object.values(STUDIO3_TOYS), STUDIO3_GARAGE.rover, STUDIO3_GARAGE.plate.srcLarge, STUDIO3_GARAGE.course.src]) expect(listed.has(p), p).toBe(true);
-    // rooms v2: every new plate and looping toy is recorded with its generation job
-    const v2 = [...(["story", "sound", "trail", "cozy"] as const).flatMap((r) => [STUDIO3_ROOM_PLATES[r].src800, STUDIO3_ROOM_PLATES[r].srcLarge]), ...Object.values(STUDIO3_SPRITES).map((s) => s.src)];
+    const colour = JSON.parse(readFileSync(path.join(PUBLIC, "..", "..", "docs", "design", "kids-studio-colour-art.json"), "utf8"));
+    const listed = new Set([...record.files, ...colour.files].map((f: { path: string }) => f.path));
+    for (const p of [...Object.values(STUDIO3_TOYS), ...Object.values(STUDIO3_ROOM_TOYS), STUDIO3_GARAGE.rover, STUDIO3_GARAGE.plate.srcLarge, STUDIO3_GARAGE.course.src]) expect(listed.has(p), p).toBe(true);
+    // every room plate and looping toy is recorded with its generation job
+    const v2 = [...(["toybox", "story", "sound", "trail", "cozy"] as const).flatMap((r) => [STUDIO3_ROOM_PLATES[r].src800, STUDIO3_ROOM_PLATES[r].srcLarge]), ...Object.values(STUDIO3_SPRITES).map((s) => s.src)];
     for (const p of v2) {
-      const f = record.files.find((x: { path: string }) => x.path === p);
+      const f = [...record.files, ...colour.files].find((x: { path: string }) => x.path === p);
       expect(f, p).toBeTruthy();
       expect(f.source?.job, p).toMatch(/^[0-9a-f-]{36}$/);
     }
@@ -354,7 +353,7 @@ describe("Kids Studio 3.0 rooms keep the guide's corners clear (critic, 3 Dec 20
   type Box = { x0: number; x1: number; y0: number; y1: number };
   /** A drawn toy's box in % of the plate (its image is h tall; width follows its aspect). */
   const toyBox = (room: (typeof STUDIO3_ROOM_ORDER)[number], s: (typeof STUDIO3_ROOMS)["toybox"][number]): Box | null => {
-    const aspect = s.sprite ? STUDIO3_SPRITES[s.sprite].aspect : s.toy ? toyAspect(STUDIO3_TOYS[s.toy]) : null;
+    const aspect = s.sprite ? STUDIO3_SPRITES[s.sprite].aspect : s.toy ? toyAspect(STUDIO3_ROOM_TOYS[s.toy]) : null;
     if (aspect == null) return null;
     const half = (s.h * aspect / STUDIO3_ROOM_PLATES[room].aspect) / 2;
     return { x0: s.x - half, x1: s.x + half, y0: s.y - s.h, y1: s.y };

@@ -139,3 +139,10 @@
   background: linear-gradient(to bottom, var(--studio-teal-ink) 70%,
     var(--studio-surface) 70% 73%, var(--studio-signal) 73%);
 }
+
+/* Colour Studio: the books stand on one flat colour, their covers the only pictures. The parent's
+   own library never carries data-kid-library-page inside .arbor-play, so it is untouched. */
+.arbor-play:has([data-kid-library-page]) { background: var(--world-story) !important; }
+.arbor-play:has([data-kid-library-page]) .kid-stage { display: none; }
+.arbor-play:has([data-kid-library-page]) > .studio-v2-bar { --bar-dot: color-mix(in srgb, var(--studio-surface) 40%, transparent); background: var(--world-story) !important; }
+.arbor-play [data-kid-library-grid] > li > button { border: 0 !important; border-radius: 28px !important; font-family: var(--studio-font); }

@@ -556,7 +556,8 @@ async function checkGames(cell, record) {
     await tiles.first().waitFor();
     const valid = await tiles.evaluateAll(list => list.every(tile =>
       tile.getAttribute('aria-label')?.trim() && tile.getAttribute('aria-description')?.trim()
-      && tile.querySelector('.s3-tile__hint')?.textContent?.trim()
+      && tile.querySelector('.s3-tile__title')?.textContent?.trim() === tile.getAttribute('aria-label').trim()
+      && tile.querySelector('.s3-tile__title').scrollWidth <= tile.querySelector('.s3-tile__title').clientWidth + 2
       && tile.scrollWidth <= tile.clientWidth + 2));
     assert.ok(valid, `${cell.tag} ${kind}: every card has a title and invitation that fit`);
     const row = page.locator('.s3-sheet__tiles:has(button.s3-tile:nth-child(2))').first();

@@ -40,8 +40,8 @@ export const STUDIO3_ROOM_ORDER: readonly Studio3RoomId[] = ["toybox", "story", 
 
 export const STUDIO3_ROOMS: Record<Studio3RoomId, readonly Studio3Spot[]> = {
   toybox: [
-    { key: "ball", toy: "ball", x: 35, y: 93, h: 15, reaction: "bounce", target: { kind: "toy" } },
-    { key: "blocks", toy: "blocks", x: 45, y: 84, h: 27, reaction: "topple", target: { kind: "activity", id: "tiny-builders" } },
+    { key: "ball", toy: "ball", x: 34.3, y: 93, h: 15, reaction: "bounce", target: { kind: "toy" } },
+    { key: "blocks", toy: "blocks", x: 46.2, y: 84, h: 27, reaction: "topple", target: { kind: "activity", id: "tiny-builders" } },
     { key: "mouse", toy: "mouse", x: 62, y: 92, h: 11, reaction: "run", target: { kind: "activity", id: "windup-race" } },
     { key: "jack", toy: "jack", x: 29, y: 18.6, h: 16, reaction: "wobble", target: { kind: "activity", id: "maker-desk" } },
     { key: "crank", toy: "crank", x: 52, y: 18.6, h: 15, reaction: "spin", target: { kind: "activity", id: "crank-works" } },

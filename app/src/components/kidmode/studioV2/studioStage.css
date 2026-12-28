@@ -19,7 +19,7 @@
 .studio-stage__cheer > img[data-crew=pep] { animation-duration: .62s, 1.3s; }
 @keyframes studio-cheer-pop { from { opacity: 0; translate: 0 70%; scale: .7; } to { opacity: 1; translate: 0 0; scale: 1; } }
 @keyframes studio-cheer-hop { 0%, 70%, 100% { translate: 0 0; } 82% { translate: 0 -9%; } }
-/* Wool-felt confetti over the whole finish: transform and opacity only, one fall. */
+/* Confetti over the whole finish: transform and opacity only, one fall. */
 .studio-stage__confetti { position: absolute; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
 .studio-stage__confetti > i { position: absolute; inset-block-start: -48px; left: calc(var(--x) * 1%); inline-size: 34px; block-size: 34px; margin-inline-start: -17px; background-size: 400% 300%; opacity: 0;
   animation: studio-confetti calc(3.1s + var(--s) * 1s) cubic-bezier(.3,.35,.55,1) calc(.15s + var(--i) * 70ms) both; }
@@ -34,9 +34,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .studio-stage__host, .studio-stage__cheer > img { animation: none; }
-  .studio-stage__confetti > i { animation: none; opacity: 1; inset-block-start: calc(8px + var(--s) * 34px); left: calc(48% + var(--x) * .5%); rotate: calc(var(--i) * 47deg); }
-  [dir=rtl] .studio-stage__confetti > i { left: calc(2% + var(--x) * .5%); }
-  .studio-stage__confetti > i:nth-child(n+9) { display: none; }
+  .studio-stage__confetti { display: none; }
 }
 
 /* World rooms: the room itself fills the page, sharp; the pearl veil sits only under

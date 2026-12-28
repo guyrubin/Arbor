@@ -1,0 +1,48 @@
+/* Colour Studio: how every game and every maker opens. One flat world colour, the name set as large
+   as the screen allows, one line, its toy, a friend and Play. The poster covers the stage, so
+   nothing competes with it; the whole of it is the start button. */
+.play-opening{--edge:clamp(18px,5cqi,64px);position:absolute;inset:0;z-index:6;container-type:size;overflow:hidden;pointer-events:auto;color:var(--studio-ink);background:var(--w);font-family:var(--studio-font);animation:play-poster-in .3s var(--studio-ease-soft) both}
+.play-opening>:not(.play-opening__skip){pointer-events:none}
+.play-opening__skip{position:absolute;inset:0;z-index:5;inline-size:100%;block-size:100%;margin:0;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.play-opening__skip:focus-visible{outline:5px solid var(--studio-graphite);outline-offset:-10px;border-radius:32px}
+.play-opening__floor{position:absolute;inset-inline:-25%;inset-block-end:-24%;block-size:58%;border-radius:50%;background:var(--w-deep);opacity:.55}
+.play-opening__name{position:absolute;z-index:3;inset-block-start:clamp(10px,3cqb,40px);inset-inline:var(--edge)}
+.arbor-play .play-opening .play-opening__title,.play-opening__title{margin:0;color:inherit!important;font-family:var(--studio-font)!important;font-size:min(calc(172cqi/var(--long)),22cqi,15cqb)!important;font-weight:700!important;font-stretch:var(--studio-poster);line-height:.88!important;letter-spacing:-.012em;text-wrap:balance}
+[dir=rtl] .play-opening__title{letter-spacing:0}
+.play-opening__line{margin:12px 0 0;max-inline-size:20em;font-size:clamp(18px,min(5.2cqi,3.2cqb),28px);font-weight:600;line-height:1.2;text-wrap:pretty}
+.play-opening__toy{position:absolute;z-index:1;inset-block-end:12cqb;inset-inline-end:-2%;block-size:min(46cqb,calc(84cqi/var(--ar)));inline-size:auto;aspect-ratio:var(--ar);filter:drop-shadow(0 18px 18px var(--studio-shade));animation:play-toy-in .6s .08s var(--studio-ease-spring) both,play-toy-bob 5s .8s ease-in-out infinite}
+.play-opening__pal{position:absolute;z-index:2;inset-inline-start:-2%;inset-block-end:-1%;block-size:min(34cqb,60cqi);inline-size:auto;max-inline-size:none;filter:drop-shadow(0 8px 14px var(--studio-shade));animation:play-pal-in .6s .16s var(--studio-ease-spring) both}
+.play-opening__go{position:absolute;z-index:4;inset-inline-end:var(--edge);inset-block-end:max(18px,env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:12px;min-block-size:clamp(66px,11cqb,92px);padding-inline:clamp(22px,6cqi,34px) clamp(28px,8cqi,44px);border-radius:999px;color:var(--studio-surface);background:var(--studio-graphite);font-size:clamp(26px,min(8.4cqi,6cqb),40px);font-stretch:88%;line-height:1;animation:play-go-in .5s .3s var(--studio-ease-spring) both,play-go-breathe 1.9s 1.2s ease-in-out infinite;transition:scale .15s var(--studio-ease-soft)}
+.play-opening__go b{font-weight:700}
+.play-opening__skip:active~.play-opening__go{scale:.94}
+/* How to play, as three pictures; their words are read out and stay for a screen reader. */
+.play-opening__steps{display:flex;gap:10px;margin:14px 0 0;padding:0;list-style:none}
+.play-opening__steps>li{display:grid;place-items:center;inline-size:clamp(52px,15cqi,76px);aspect-ratio:1;border-radius:50%;background:var(--w-light);animation:play-step-in .45s calc(.3s + var(--step)*.1s) var(--studio-ease-spring) both}
+.play-opening__steps .play-step{inline-size:76%}
+.play-opening__steps>li>span:not(.play-step){position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+@container (min-aspect-ratio:1/1){
+  .arbor-play .play-opening .play-opening__title,.play-opening__title{font-size:min(calc(92cqi/var(--long)),13cqi,27cqb)!important}
+  .play-opening__name{inset-block-start:clamp(8px,5cqb,56px);inset-inline-end:42%}
+  .play-opening__line{font-size:clamp(17px,min(2.5cqi,4.2cqb),32px)}
+  .play-opening__steps>li{inline-size:clamp(44px,min(8cqi,13cqb),96px)}
+  .play-opening__toy{inset-block-end:16cqb;inset-inline-end:4%;block-size:min(70cqb,calc(44cqi/var(--ar)))}
+  .play-opening__pal{inset-inline-start:var(--edge);block-size:min(34cqb,30cqi)}
+}
+@container (min-aspect-ratio:1/1) and (max-height:460px){
+  .play-opening__pal{block-size:36cqb;inset-inline-start:33%}
+  .play-opening__name{inset-inline-end:46%}
+  .play-opening__steps{margin-block-start:10px}
+  .play-opening__line{margin-block-start:6px}
+  .play-opening__toy{inset-block-end:20cqb;block-size:min(74cqb,calc(36cqi/var(--ar)))}
+}
+/* Under a floating bar (Sneak & Freeze) the name starts below it. */
+.arbor-play:has(>.studio-v2-bar[data-kid-bar-float]) .play-opening__name{inset-block-start:88px}
+@keyframes play-poster-in{from{opacity:0}}
+@keyframes play-toy-in{from{opacity:0;transform:translateY(22%) scale(.8)}}
+@keyframes play-toy-bob{50%{transform:translateY(-10px) rotate(-1.4deg)}}
+@keyframes play-pal-in{from{transform:translateY(70%)}}
+@keyframes play-go-in{from{opacity:0;transform:scale(.6)}}
+@keyframes play-go-breathe{50%{transform:scale(1.045)}}
+@keyframes play-step-in{from{opacity:0;transform:scale(.4)}}
+@media (prefers-reduced-motion:reduce){.play-opening,.play-opening *{animation:none!important;transition:none!important}}
+@media (forced-colors:active){.play-opening__go{border:2px solid ButtonText}}

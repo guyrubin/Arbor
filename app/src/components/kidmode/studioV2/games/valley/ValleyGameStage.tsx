@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { ArrowRight, Lightbulb, RotateCcw, Undo2, Check, Volume2, Flower2 } from "lucide-react";
 import { studioMakerArt } from "../../../../../lib/kidThemeManifest";
+import { studio3Poster } from "../../../../../lib/studio3Art";
 import { kidSfx } from "../../../audio/kidAudio";
 import { useGameVoice } from "../../../game/useGameVoice";
 import { gameWords } from "./gameCopy";
@@ -53,7 +54,7 @@ export function Stage({ game, lang, childId, level, advance, children, line, com
   const voice = useGameVoice({ childId, lang, text: line, cueKey: game.id + level + line, enabled: !busy });
   const last = level === steps - 1;
   const rtl = lang === "he";
-  return <section className="studio-v2 vg" data-valley-play={game.id} data-complete={complete}
+  return <section className="studio-v2 vg" data-world={studio3Poster(game.id).world} data-valley-play={game.id} data-complete={complete}
     dir={rtl ? "rtl" : "ltr"} aria-label={game.title[lang]}>
     {sky ? <img className="vg-sky" src={sky.src} srcSet={sky.src800 + " 800w, " + sky.src + " 1600w"} sizes="100vw" alt="" draggable={false} />
       : <img className="vg-sky" src={studioMakerArt(skies[game.host])} alt="" draggable={false} />}

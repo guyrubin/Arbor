@@ -1,22 +1,30 @@
-/* Kid register v30 (Horizon Valley; the art kit's register v30, 15 Nov 2026):
-   pearl-white and cool-grey surfaces, graphite type, one restrained teal. No gold
-   frames, yellow wash or glow: colour lives in the art and the props.
-   Primary action = graphite; done / chosen = teal; a lit or "next" cue = signal,
-   which marks, never fills a surface. DESIGN.md §Kid register (v30). */
+/* Colour Studio (28 Dec 2026; replaces register v30): five worlds, each one saturated colour,
+   on cream paper with one deep ink. Colour is a whole surface, never a wash: a screen wears
+   ONE world ([data-world]) and everything on it is that colour, ink, paper or the art.
+   Primary action = an ink pill. Eight source colours; every other value is a mix of them.
+   The names below are kept from v30 so every game reads the same register; `teal` is now the
+   violet of the Sound world, the Studio's one accent. DESIGN.md §Kid register. */
 :where(.studio-v2, .studio-game-view, .adventure, .studio-v2-bar, [data-kid-studio]) {
-  --studio-font: Nunito, Heebo, sans-serif;
-  --studio-pearl: #f5f6f4;
-  --studio-mist: #e6eaec;
+  --studio-font: Fredoka, Nunito, Heebo, sans-serif;
+  /* The poster voice: the same face, condensed and bold, set tight. */
+  --studio-poster: 78%;
+  --world-toybox: #ff5a3c;
+  --world-story: #ffb81c;
+  --world-sound: #9a6bff;
+  --world-trail: #34c274;
+  --world-cozy: #38a0ff;
+  --studio-pearl: #fff8ec;
   --studio-surface: #fff;
-  --studio-frost: #ffffffe3;
-  --studio-graphite: #1f2a33;
-  --studio-graphite-soft: #52606b;
+  --studio-graphite: #17142b;
+  --studio-mist: color-mix(in srgb, var(--studio-pearl) 92%, var(--studio-graphite));
+  --studio-frost: color-mix(in srgb, var(--studio-surface) 90%, transparent);
+  --studio-graphite-soft: color-mix(in srgb, var(--studio-graphite) 74%, var(--studio-pearl));
   --studio-line: color-mix(in srgb, var(--studio-graphite) 14%, transparent);
   --studio-shade: color-mix(in srgb, var(--studio-graphite) 16%, transparent);
-  --studio-teal: #23938b;
-  --studio-teal-ink: #11665f;
-  --studio-teal-soft: #dcefec;
-  --studio-signal: #d97a2b;
+  --studio-teal: var(--world-sound);
+  --studio-teal-ink: color-mix(in srgb, var(--world-sound) 62%, var(--studio-graphite));
+  --studio-teal-soft: color-mix(in srgb, var(--world-sound) 18%, var(--studio-surface));
+  --studio-signal: var(--world-toybox);
   --studio-action: var(--studio-graphite);
   --studio-action-ink: var(--studio-surface);
   --studio-done: var(--studio-teal-ink);
@@ -36,25 +44,25 @@
   --studio-glass: var(--studio-surface);
   /* KS-00 Foundation §4 (touch, space and 2.5D depth): the radius scale, the depth ladder with its
      solid "toy" lip, and the touch sizes. Depth tints are mixes of graphite, never a new colour. */
-  --k-r-sm: 14px;
-  --k-r: 22px;
-  --k-r-lg: 32px;
+  --k-r-sm: 20px;
+  --k-r: 30px;
+  --k-r-lg: 40px;
   --k-r-pill: 999px;
-  --k-d1: 0 2px 0 color-mix(in srgb, var(--studio-graphite) 6%, transparent), 0 8px 18px -10px color-mix(in srgb, var(--studio-graphite) 25%, transparent);
-  --k-d2: 0 3px 0 color-mix(in srgb, var(--studio-graphite) 8%, transparent), 0 18px 30px -16px color-mix(in srgb, var(--studio-graphite) 35%, transparent);
-  --k-d3: 0 4px 0 color-mix(in srgb, var(--studio-graphite) 10%, transparent), 0 30px 50px -24px color-mix(in srgb, var(--studio-graphite) 45%, transparent);
-  /* The KidAction lip: graphite's own shadow under the graphite pill; mist's under the white one. */
-  --k-lip: color-mix(in srgb, var(--studio-graphite) 55%, black);
-  --k-lip-alt: color-mix(in srgb, var(--studio-mist) 82%, var(--studio-graphite));
+  --k-d1: 0 6px 16px -8px color-mix(in srgb, var(--studio-graphite) 26%, transparent);
+  --k-d2: 0 16px 28px -14px color-mix(in srgb, var(--studio-graphite) 32%, transparent);
+  --k-d3: 0 28px 46px -22px color-mix(in srgb, var(--studio-graphite) 40%, transparent);
+  /* Buttons are flat: the pre-Colour-Studio solid lip under a pill is gone everywhere at once. */
+  --k-lip: transparent;
+  --k-lip-alt: transparent;
   --k-hit: 64px;
   --k-hit-young: 72px;
   --k-hotspot: 88px;
   --k-tap: 120ms;
   --studio-radius-panel: var(--k-r);
   --studio-radius-card: var(--k-r-sm);
-  --studio-radius-control: 12px;
-  --studio-radius-window: 10px;
-  --studio-ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --studio-radius-control: 999px;
+  --studio-radius-window: 20px;
+  --studio-ease-spring: cubic-bezier(.22, 1.18, .36, 1);
   --studio-ease-soft: cubic-bezier(.22, 1, .36, 1);
   --studio-tap: 56px;
   --studio-space-1: 8px;
@@ -69,3 +77,10 @@
 :where(.studio-v2, .studio-game-view, .adventure, .studio-v2-bar, [data-kid-studio])[data-kid-young] {
   --kid-touch: 56px;
 }
+
+/* One world per surface. --w is the colour, --w-deep the floor under a toy, --w-light its lift. */
+:where([data-world]) { --w: var(--world-toybox); --w-deep: color-mix(in srgb, var(--w) 84%, var(--studio-graphite)); --w-light: color-mix(in srgb, var(--w) 80%, var(--studio-surface)); }
+:where([data-world=story]) { --w: var(--world-story); }
+:where([data-world=sound]) { --w: var(--world-sound); }
+:where([data-world=trail]) { --w: var(--world-trail); }
+:where([data-world=cozy]) { --w: var(--world-cozy); }

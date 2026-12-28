@@ -289,7 +289,7 @@ async function minTarget(locator, where) {
 }
 async function shot(cell, name) {
   const pictures = name === 'valley' || name === 'home-continue'
-    ? '.s3-land picture img, .s3-place__art > img, .s3-friend img'
+    ? '.s3-place__toy, .s3-home__pal, .s3-home__second > img'
     : name === 'dock-play' ? '[data-lantern-stage] .lantern-scene img, .s3-room__plate > img'
     : ROOMS.some(room => name === 'room-' + room)
       ? '.s3-room__plate > img' : null;
@@ -408,11 +408,10 @@ async function part1Valley(cell, record) {
       await noOverflow(page, 'Make sheet');
       assert.equal(await make.locator('[data-studio3-sheet-tile="stitch-garden"]').count(), 1, 'Make includes Stitch Garden');
       assert.equal(await make.locator('[data-studio3-sheet-tile="memory"], [data-valley-game]').count(), 0, 'Make excludes regular and short games');
-      // The first browser paint can still be the lazy artwork fallback. Prove
-      // that the real covers arrive, then capture the finished sheet.
+      // Every poster on the first screen shows its real toy before the sheet is captured.
       await page.waitForFunction(() => {
-        const covers = [...document.querySelectorAll('#s3-make [data-maker-cover]')];
-        return covers.length > 0 && covers.every(el => el.childElementCount > 0);
+        const toys = [...document.querySelectorAll('#s3-make .s3-tile__art > img')].filter(img => img.getBoundingClientRect().top < innerHeight);
+        return toys.length > 0 && toys.every(img => img.complete && img.naturalWidth > 0);
       }, undefined, { timeout: 15_000 });
       await shot(cell, 'make-sheet');
       await cell.press(make.locator('[data-studio3-sheet-tile="chaos-garage"]'));
@@ -563,7 +562,7 @@ async function cozyDecorate(cell) {
   const plate = await page.locator('[data-studio3-room="cozy"] .s3-room__plate > img').evaluate(el => getComputedStyle(el).filter);
   assert.match(plate, /brightness\(0\.82\)/, 'Cozy World: evening is the plate dimmed (brightness .82)');
   const ground = await roomEl.evaluate(el => getComputedStyle(el).backgroundColor);
-  assert.equal(ground, 'rgb(230, 234, 236)', 'Cozy World: the room around the plate stays mist (dimmed pearl, never navy)');
+  assert.equal(ground, 'color(srgb 0.927216 0.90102 0.864941)', 'Cozy World: the room around the plate stays mist (dimmed cream paper, never navy)');
   await shot(cell, 'cozy-evening');
   await noOverflow(page, 'Cozy World evening');
   // Leave and come back: the room is as the child left it (lights on, evening).
@@ -683,9 +682,9 @@ async function part2Rooms(cell, record) {
           await cell.press(page.locator('[data-stage-puppet]'));
           await waitView(page, 'studio-game:clay-theatre', 'Make a puppet');
           await expectBackTo(cell, 'stage', 'Make a puppet');
-          // The maker's opening names the stage it came from, then waits for its real "Tap to begin".
-          const opening = page.locator('.play-opening__place');
-          if (await opening.count()) assert.equal(((await opening.first().textContent()) ?? '').trim().toLowerCase(), PLACE_NAMES[cell.viewport.lang === 'he' ? 'he' : 'en'].stage.toLowerCase(), 'Make a puppet: Clay Theatre names the stage');
+          // The maker opens on its own poster, then waits for its real "Tap to begin".
+          const opening = page.locator('[data-play-opening]');
+          if (await opening.count()) assert.equal(await opening.first().getAttribute('data-world'), 'story', 'Make a puppet: Clay Theatre opens in its own world\'s colour');
           const begin = page.locator('[data-play-skip]');
           await begin.waitFor({ timeout: 10_000 }).catch(() => {});
           if (await begin.count()) await begin.first().click({ force: true });
@@ -1011,8 +1010,7 @@ const stageSay = async page => ((await page.locator('[data-stage-say]').textCont
 /** The synthetic plan book, from the valley's plan invitation, read to its END. */
 async function openPlanBookToEnd(cell) {
   const { page } = cell;
-  const rail = page.locator('[data-studio3-home] [data-kid-plan-rail]');
-  await rail.waitFor({ timeout: 10_000 });
+  await page.locator('[data-studio3-home] [data-s3-plan-line]').waitFor({ timeout: 10_000 });
   await cell.press(page.locator('[data-studio3-home] [data-kid-plan-open]'));
   const book = page.locator('[data-kid-library-book="plan-poo-sit.studio-v2-synthetic-review"]');
   await book.waitFor({ timeout: 10_000 });
@@ -1494,12 +1492,14 @@ async function part7Plan(cell, record) {
   const { page } = cell;
   await cell.go();
   await atValley(page);
-  const rail = page.locator('[data-studio3-home] [data-kid-plan-rail]');
-  await rail.waitFor({ timeout: 10_000 }).catch(() => assert.fail('The 3.0 home shows the plan rail for a child with an active plan ([data-kid-plan-rail])'));
-  const box = await rail.boundingBox();
-  assert.ok(box && box.y + box.height <= cell.viewport.h, 'The plan card is on the first screen');
-  assert.ok((await rail.innerText()).trim(), 'The plan card has a visible label');
-  const tried = rail.locator('[data-kid-plan-tried]');
+  const line = page.locator('[data-studio3-home] [data-s3-plan-line]');
+  await line.waitFor({ timeout: 10_000 }).catch(() => assert.fail('The 3.0 home shows the plan line for a child with an active plan ([data-s3-plan-line])'));
+  assert.ok((await line.innerText()).trim(), 'The plan line has visible words');
+  const tried = page.locator('[data-studio3-home] [data-kid-plan-tried]');
+  for (const [what, piece] of [['plan line', line], ['"I tried!"', tried], ['plan book button', page.locator('[data-studio3-home] [data-kid-plan-open]')]]) {
+    const box = await piece.boundingBox();
+    assert.ok(box && box.y >= 0 && box.y + box.height <= cell.viewport.h, `The ${what} is on the first screen`);
+  }
   await tried.waitFor();
   await page.waitForFunction(() => !document.querySelector('[data-kid-plan-tried]')?.disabled);
   await cell.press(tried);
@@ -1508,7 +1508,7 @@ async function part7Plan(cell, record) {
   const tries = rows.find(row => row.id === 'plan-poo-sit.studio-v2-synthetic-review')?.tries;
   assert.ok(Array.isArray(tries) && tries.length === 1 && /^\d{4}-\d{2}-\d{2}$/.test(tries[0]), `"I tried tonight!" writes one day key on the plan row, the legacy shape (saw ${JSON.stringify(tries)})`);
   assert.equal(rows.find(row => row.id === 'plan-poo-sit.studio-v2-synthetic-review')?.pattern, 'plan-poo-sit', 'The try merges into the plan row; the plan itself is kept');
-  await noOverflow(page, 'valley with plan card');
+  await noOverflow(page, 'home with a plan');
   await shot(cell, 'plan-rail');
   // PLAN A: the plan book opens in KidBookReaderView in one tap (not the Hero Stories fallback).
   const open = page.locator('[data-studio3-home] [data-kid-plan-open]');
@@ -1523,15 +1523,29 @@ async function part7Plan(cell, record) {
   record.part7 = { tries, bookOpened: 'plan-poo-sit.studio-v2-synthetic-review' };
 }
 
+/** The home makes one invitation at a time; a tap on the friend brings the next. Tap until `key` is the
+ *  one on offer: the line and Play always name the same thing. */
+async function inviteTo(cell, key, where) {
+  const { page } = cell;
+  const play = page.locator('[data-studio3-home] [data-studio3-play]');
+  for (let taps = 0; taps < 24; taps++) {
+    const now = await play.getAttribute('data-studio3-play');
+    assert.equal(await page.locator('[data-s3-hint]').getAttribute('data-s3-hint'), now, `${where}: the line and Play name one thing`);
+    if (now === key) return play;
+    await cell.press(page.locator('.s3-home__hero'));
+    await page.waitForFunction(was => document.querySelector('[data-studio3-play]')?.getAttribute('data-studio3-play') !== was, now);
+  }
+  return assert.fail(`${where}: the friend never offers ${key}`);
+}
 /** Quest entry on the 3.0 home for a child without a plan (no quest keepsake yet). Required. */
 async function part7Quest(cell, record) {
   const { page } = cell;
   await cell.go();
   await atValley(page);
-  const quest = page.locator('[data-studio3-home] [data-studio-open-quest]');
-  await quest.first().waitFor({ timeout: 10_000 }).catch(() => assert.fail('The 3.0 home shows the quest entry for a child without a plan ([data-studio-open-quest])'));
+  const quest = await inviteTo(cell, 'quest', 'Quest entry');
+  assert.equal(await page.locator('.s3-band[data-open]').getAttribute('data-world'), 'cozy', 'The quest is offered on the Cozy World sheet');
   await minTarget(quest, 'quest entry');
-  await cell.press(quest.first());
+  await cell.press(quest);
   await waitView(page, 'studio-quest', 'Quest entry on the 3.0 home');
   await page.locator('[data-studio-quest]').waitFor();
   await barBack(cell);
@@ -1570,9 +1584,10 @@ async function part8RoomFinishes(cell, record) {
     if (await page.locator('[data-studio-start]').count()) await cell.press(page.locator('[data-studio-start]'));
     const root = page.locator(game.selector ?? `[data-adventure="${id}"]`);
     await root.waitFor({ state: 'visible' });
-    // One place model: a maker's opening shot names the room it was opened from.
-    const openingPlace = page.locator('.play-opening__place');
-    const opened = await openingPlace.count() ? ((await openingPlace.first().textContent()) ?? '').trim() : null;
+    // A maker opens on its poster: its own world's colour (data-world) and its name.
+    const poster = page.locator('[data-play-opening]');
+    const opened = await poster.count() ? await poster.first().getAttribute('data-world') : null;
+    if (opened !== null) assert.ok(ROOMS.includes(opened) && (await poster.locator('.play-opening__title').first().innerText()).trim(), `${id}: the poster has a world and a name`);
     await pauseMakerClock(page);
     const inputs = { pointer: 0, keyboard: 0, held: 0 }, trace = [], metrics = {};
     const attrs = () => root.evaluate(element => ({ ...element.dataset })).catch(() => ({}));
@@ -1601,7 +1616,7 @@ async function part8RoomFinishes(cell, record) {
     const result = page.locator(id === 'sneak' ? '[data-sneak-ending]' : '[data-studio-phase="result"]');
     await result.waitFor({ state: 'visible' });
     const finishPlace = id === 'sneak' ? null : ((await page.locator('[data-studio-place]').first().textContent()) ?? '').trim();
-    if (opened !== null && finishPlace !== null) assert.equal(opened, finishPlace, `${id}: the opening shot names the room it was opened from`);
+    if (finishPlace !== null) assert.equal(finishPlace, PLACE_NAMES[viewport.lang === 'he' ? 'he' : 'en'][room], `${id}: the finish names the room it was opened from`);
     if (id === 'sneak') await expectBackTo(cell, room, `${id} ending`);
     if (game.creation) assert.equal(await page.locator('[data-studio-created]').getAttribute('data-studio-created'), game.creation, `${id}: the room-path finish shows the made ${game.creation}`);
     await noOverflow(page, `${id} room-path result`);
@@ -1610,7 +1625,7 @@ async function part8RoomFinishes(cell, record) {
     await barBack(cell);
     if (door) { await waitView(page, 'studio-stage', `Back from ${id} to the stage`); await barBack(cell); }
     await atRoom(page, room);
-    finishes.push({ id, path: `${room}/${spot}`, place: finishPlace, openingPlace: opened, inputs, backTo: room, played: Object.keys(played ?? {}).length });
+    finishes.push({ id, path: `${room}/${spot}`, place: finishPlace, openingWorld: opened, inputs, backTo: room, played: Object.keys(played ?? {}).length });
     await barBack(cell);
     await atValley(page);
   }
@@ -1652,21 +1667,15 @@ async function part9HomeFinish(cell, record) {
   assert.equal(await page.locator('.s3-dock [data-studio3-make][aria-controls="s3-make"]').count(), 1, 'Make opens its own sheet');
   assert.equal(await page.locator('.s3-dock [data-studio3-play]').count(), 0, 'The dock does not repeat Play');
   assert.equal(await page.locator('[data-studio3-home] .studio-v2__action-button:not(.studio-v2__action-button--alt)').count(), 1, 'One dark primary on Home');
-  assert.equal(await page.locator('[data-studio3-home] .studio-v2__action-button[data-studio3-play]').getAttribute('data-studio3-play'), 'continue', "Let's play continues the creation");
-  const labels = viewport.lang === 'he' ? ['משחקים', 'ליצור', 'הספרים שלי', 'שלי'] : ['Games', 'Make', 'My books', 'Mine'];
+  assert.notEqual(await page.locator('[data-studio3-home] .studio-v2__action-button[data-studio3-play]').getAttribute('data-studio3-play'), 'continue', 'Play is the open sheet\'s own invitation; the creation has its own white button');
+  const labels = viewport.lang === 'he' ? ['משחקים', 'ליצור', 'ספרים', 'שלי'] : ['Games', 'Make', 'Books', 'Mine'];
   assert.deepEqual(dock.map(word => word.replace(/\s+/g, ' ')), labels, 'Each dock button shows its own label');
   await minTarget(page.locator('.s3-dock button'), 'labelled dock');
-  // The today card holds the confirmed creation (no plan here) and opens its maker.
+  // The white second choice holds the confirmed creation (no plan here) and opens its maker.
   const card = page.locator('[data-studio3-continue="textile"]');
   await card.waitFor();
   await minTarget(card, 'Continue card');
   assert.ok(!/saved|נשמר/i.test(await card.innerText()), 'The Continue card never says "saved"');
-  // Sprout's hint carries "Take me" from the first paint, hero or not (the quest, which the
-  // Continue card displaced, comes first).
-  const take = page.locator('[data-studio3-take-me]');
-  assert.equal(await take.count(), 1, '"Take me" is there from the first paint');
-  await minTarget(take, 'Take me');
-  assert.equal(await take.getAttribute('data-studio3-take-me'), 'quest', "Sprout's first hint is the displaced quest");
   await shot(cell, 'home-continue');
   // KS3-I A1: the sheet is pictures of activities under their rooms: no world door, no repeated hero.
   await cell.press(page.locator(ALL_GAMES));
@@ -1685,9 +1694,10 @@ async function part9HomeFinish(cell, record) {
   // One Back from the maker is the valley (C's origin: opened from home).
   await barBack(cell);
   await atValley(page);
-  await cell.press(take);
-  await waitView(page, 'studio-quest', 'Take me opens the hint');
-  // One Back from the hint's place is the valley too.
+  // The unfinished quest is one tap on the friend away, beside the creation.
+  await cell.press(await inviteTo(cell, 'quest', 'Home with a creation'));
+  await waitView(page, 'studio-quest', 'Play opens the idea on offer');
+  // One Back from there is the home too.
   await barBack(cell);
   await atValley(page);
   // A kept activity: the Mystery Trail's bush (Memory) wears "Kept"; its Play button reads the description.
