@@ -138,25 +138,24 @@ export function PlayGames({ studio, composition }: { studio: PlayStudio; composi
   const { childProfile } = useArbor();
   const { t, uiLang } = useLanguage();
   const copy = TOGETHER_COPY[uiLang === "he" ? "he" : "en"];
-  const phone = composition === "phone";
   const name = childProfile.name?.split(" ")[0] || t("companion.together-view.your-child");
   const { worlds, counts, playLoaded } = studio;
   const intro = (
-    <div className="tg-stack" style={{ gap: 6, padding: phone ? "0 2px" : "4px 6px", justifyContent: "center" }}>
-      <h2 className="pl-k" id="play-games-title" style={{ margin: 0 }}><span className="pl-ico"><Icon name="extension" size={17} /></span>{t("companion.together-view.little-invitations-to-play")}</h2>
-      <span className="small" style={{ lineHeight: 1.35 }}>{t("companion.together-view.first-choose-then-play")} {copy.gamesIntro(name)}</span>
+    <div className="pl-intro">
+      <h2 className="pl-k" id="play-games-title">{t("companion.together-view.little-invitations-to-play")}</h2>
+      <p>{copy.gamesIntro(name)}</p>
     </div>
   );
   return (
-    <section className="vt pl-game" data-module="play-games" aria-labelledby="play-games-title" style={{ borderRadius: 18, gap: 8, padding: phone ? "12px 12px 14px" : "14px 16px 16px" }}>
-      {worlds.length === 0 ? <>{intro}<p className="small">{t("companion.together-view.there-are-no-listed-screen-games-for-this")}</p></> : (
-        <div style={phone ? { display: "flex", flexDirection: "column", gap: 8 } : { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "8px 10px" }}>
-          {intro}
+    <section className={composition === "phone" ? "pl-sec m" : "pl-sec"} data-module="play-games" aria-labelledby="play-games-title">
+      {intro}
+      {worlds.length === 0 ? <p className="small">{t("companion.together-view.there-are-no-listed-screen-games-for-this")}</p> : (
+        <div className="pl-games">
           {worlds.map((world) => {
             const n = counts.byWorld[world.id] ?? 0;
             const art = worldArtSrc(world.id);
             return (
-              <button key={world.id} type="button" className={phone ? "pl-gm pl-game m" : "pl-gm pl-game c4"} data-world={world.id} aria-haspopup="dialog" onClick={() => studio.setPreview({ kind: "world", world })}>
+              <button key={world.id} type="button" className="pl-gm" data-world={world.id} aria-haspopup="dialog" onClick={() => studio.setPreview({ kind: "world", world })}>
                 <span className="im"><img src={art.src480} srcSet={`${art.src480} 1x, ${art.src} 2x`} alt="" width="480" height="320" loading="lazy" decoding="async" /></span>
                 <span className="nm">
                   {t(world.kidNameKey)}
@@ -191,7 +190,7 @@ export function PlayHandOver({ studio, composition }: { studio: PlayStudio; comp
   return (
     <div className="pl-handover" style={{ display: "grid", gridTemplateColumns: phone ? "minmax(0,1fr)" : "minmax(0,1.3fr) minmax(0,1fr)", gap: 12 }}>
       <section className="pl-st pl-gate" data-testid="together-gate" aria-labelledby="play-handover-title" style={{ position: "static" }}>
-        <h2 className="pl-k" id="play-handover-title" style={{ margin: 0 }}><span className="pl-ico"><Icon name="arrow_forward" size={17} className="rtl:-scale-x-100" /></span>{copy.handOver}</h2>
+        <h2 className="pl-k" id="play-handover-title">{copy.handOver}</h2>
         <p className="pl-p">{pinSet ? t("companion.together-view.you-choose-when-to-enter-play-your-pin-pro") : t("companion.together-view.play-opens-in-the-child-area-set-a-pin-to")}</p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: "auto" }}>
           <button type="button" className="pl-btn ink" data-testid="together-start-playing" aria-haspopup="dialog" onClick={() => { trackKidsStudioOpen("together"); requestKidsStudio({ source: "together" }); }}><Icon name="play_arrow" size={18} />{t("companion.together-view.start-playing")}</button>
@@ -213,24 +212,24 @@ export function PlayHandOver({ studio, composition }: { studio: PlayStudio; comp
 export function PlayTogetherIdeas({ studio, onMoreIdeas }: { studio: PlayStudio; onMoreIdeas: () => void }) {
   const { t } = useLanguage();
   return (
-    <section className="vt pl-idea" data-module="play-together-ideas" aria-labelledby="play-ideas-title" style={{ borderRadius: 18, gap: 8, padding: "14px 16px 16px" }}>
-      <h2 className="pl-k" id="play-ideas-title" style={{ margin: 0 }}><span className="pl-ico"><Icon name="favorite" size={17} /></span>{t("companion.together-view.something-small-to-do-together")}</h2>
-      <div className="tg-stack" style={{ gap: 7 }}>
+    <section className="pl-sec" data-module="play-together-ideas" aria-labelledby="play-ideas-title">
+      <h2 className="pl-k" id="play-ideas-title">{t("companion.together-view.something-small-to-do-together")}</h2>
+      <div className="pl-ideas">
         {studio.offlineIds.map((id) => {
           const idea = studio.offline(id);
           return (
-            <button key={id} type="button" className="tg-ro" data-testid="together-idea" aria-haspopup="dialog" onClick={() => studio.setPreview({ kind: "offscreen", id })} style={{ gridTemplateColumns: "46px minmax(0, 1fr)", gap: "2px 10px", padding: "7px 12px 7px 7px", alignContent: "center" }}>
-              <span className="mini" style={{ width: 46, height: 46, borderRadius: 11 }} aria-hidden="true"><Icon name={idea.icon} size={24} /></span>
+            <button key={id} type="button" className="tg-ro" data-testid="together-idea" aria-haspopup="dialog" onClick={() => studio.setPreview({ kind: "offscreen", id })}>
+              <span className="mini" aria-hidden="true"><Icon name={idea.icon} size={24} /></span>
               <span className="tg-stack" style={{ gap: 1, minWidth: 0 }}>
-                <span className="ttl2" style={{ fontSize: "var(--fs-sm)" }}>{idea.title}</span>
-                <span className="ds-said" dir="auto" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.2 }}>“{idea.say}”</span>
+                <span className="ttl2">{idea.title}</span>
+                <span className="ds-said" dir="auto">“{idea.say}”</span>
                 <span className="small" style={{ fontWeight: 600, color: "var(--sapphire-deep)", display: "inline-flex", alignItems: "center", gap: 2 }}>{t("companion.together-view.how-to-begin")}<Icon name="chevron_right" size={14} className="rtl:-scale-x-100" /></span>
               </span>
             </button>
           );
         })}
-        <button type="button" className="tg-ro" data-together-return="more-ideas" onClick={onMoreIdeas} style={{ gridTemplateColumns: "minmax(0, 1fr) auto", padding: "10px 14px", alignContent: "center" }}>
-          <span className="ttl2" style={{ fontSize: "var(--fs-sm)" }}>{t("companion.together-view.more-ideas")}</span>
+        <button type="button" className="tg-ro is-more" data-together-return="more-ideas" onClick={onMoreIdeas}>
+          <span className="ttl2">{t("companion.together-view.more-ideas")}</span>
           <span style={{ color: "var(--sapphire-deep)" }} aria-hidden="true"><Icon name="chevron_right" size={18} className="rtl:-scale-x-100" /></span>
         </button>
       </div>

@@ -244,12 +244,16 @@
 .ds-plans-preview :is(.bk-book, .bk-frame, .bk-artpage, .bk-art, .bk-cover-title, .bk-open-row, .bk-text) { position: absolute; box-sizing: border-box; }
 .ds-plans-preview :is(.bk-frame, .bk-book) { border-radius: 18px; background: var(--tint-2); }
 .ds-plans-preview .bk-art { overflow: hidden; border-radius: 18px; background: var(--tint); }
-.ds-plans-preview :is(.bk-cover-title, .bk-text) { display: flex; flex-direction: column; gap: 14px; }
+.ds-plans-preview :is(.bk-cover-title, .bk-text) { display: flex; flex-direction: column; gap: 10px; }
 .ds-plans-preview .bk-cover-title { justify-content: center; pointer-events: none; }
 .ds-plans-preview .bk-open-row { display: flex; align-items: center; justify-content: center; }
 .ds-plans-preview :is(.bk-words, .bk-cover-words) { flex: 1; min-block-size: 0; overflow-y: auto; font-weight: 600; }
 .ds-plans-preview :is(.bk-title, .bk-name-line, .bk-cover-line) { margin: 0; line-height: 1.15; }
 .ds-plans-preview .bk-title { font-family: var(--font-display); font-weight: 700; }
+.ds-plans-preview .bk-cover-words { display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.ds-plans-preview .bk-cover-words .bk-title { font-size: 26px !important; }
+.ds-plans-preview .bk-cover-words :is(.bk-name-line, .bk-cover-line) { font-size: 17px !important; line-height: 1.3 !important; }
+.ds-plans-preview .bk-reader[data-mode="wide"] .bk-nav .kid-toy { background: var(--card); }
 .ds-plans-preview .bk-nav { display: flex; flex: none; align-items: center; gap: 10px; }
 .ds-plans-preview .bk-grow { flex: 1; }
 .ds-plans-preview .bk-leaf { display: none; }

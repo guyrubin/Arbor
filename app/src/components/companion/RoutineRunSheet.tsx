@@ -3,9 +3,8 @@ import { useLanguage } from "../../context/LanguageContext";
 import { localized, type Routine } from "../../lib/routines";
 import type { ActionPlan } from "../../types";
 import RoutineRunBoard from "../plans/RoutineRunBoard";
-import { BrandChip } from "../ui/BrandChip";
+import { routineForm } from "../together/togetherArt";
 import Icon from "../ui/Icon";
-import { routineChipTone } from "./togetherRhythm";
 import "./togetherRhythm.css";
 import { Modal } from "../ui/Modal";
 import { PendingLine, Receipt } from "../ui/Receipt";
@@ -95,12 +94,13 @@ export default function RoutineRunSheet({ routine, plan, start, childName, onSta
   const today = routineDayKey(Date.now());
   const firstOpen = plan ? (() => { const done = routineRunToday(plan, today); const n = routineStepCount(plan); for (let i = 0; i < n; i++) if (!done.includes(i)) return i; return Math.max(0, n - 1); })() : 0;
   const onAsk = compact ? undefined : onClose;
+  const art = routineForm(routine.id);
   return (
     <Surface open onClose={onClose} title={title} maxWidth={plan ? "max-w-5xl" : "max-w-lg"}>
       <div className="companion-preview together-routine-sheet" data-testid="together-routine-sheet" data-routine={routine.id} dir={lang === "he" ? "rtl" : "ltr"}>
-        {/* v4: the routine's chip (the one icon object) names it beside its why-line. */}
+        {/* The routine's own painting beside its why-line. */}
         <div className="together-routine-identity">
-          <BrandChip icon={routine.ms} tone={routineChipTone(routine)} size={48} testId="together-routine-chip" />
+          <span className="together-routine-art" aria-hidden="true" data-testid="together-routine-chip"><img src={art.src} srcSet={art.srcSet} width={art.width} height={art.height} alt="" decoding="async" /></span>
           <p dir="auto">{why}</p>
         </div>
         {plan && start?.status === "saved" && (

@@ -1,3 +1,4 @@
+import { routineForm } from "../together/togetherArt";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
@@ -543,12 +544,14 @@ for (const lang of ["en", "he"] as const) describe(`FEAT-07 · starting a routin
     expect(state.startRoutinePlan).not.toHaveBeenCalled();
   });
 
-  it("v4: the routine sheet names the routine with its brand chip beside the why-line", () => {
+  it("v4: the routine sheet shows the routine's own painting beside the why-line", () => {
     tile("bedtime").props.onClick();
     const tree = inside(sheet().props);
     const chip = find(tree, "together-routine-chip")!;
-    expect(chip.props.icon).toBe(routineById("bedtime").ms);
-    expect(chip.props.tone).toBe("lav");
+    // painted home, 28 Dec 2026: the brand chip became the routine's painting, decorative as before.
+    expect(chip.props["aria-hidden"]).toBe("true");
+    expect(chip.props.children.props.src).toBe(routineForm("bedtime").src);
+    expect(chip.props.children.props.alt).toBe("");
   });
 
   it("a write that throws before it starts is a failure, not a receipt", async () => {
