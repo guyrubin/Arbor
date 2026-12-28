@@ -73,8 +73,8 @@ describe("word search across shelves (EN + HE)", () => {
 describe("MilestonesTab renders the shelf map (source pins)", () => {
   it("the shelf sections run in ACTION order (critic r1): Notice-card shelves, then door-only shelves; quiet shelves close the map", () => {
     // V77 RE-PIN: the shelf sections (each shelf's door) follow the chosen area's grid, still in ACTION order.
-    expect(MS).toContain("mapShelves.filter(inArea).map((shelf, i) => {");
-    expect(MS).not.toContain("{mapShelves.map((shelf, i) => {");
+    expect(MS).toContain("mapShelves.filter(inArea).map((shelf) => {");
+    expect(MS).not.toContain("{mapShelves.map((shelf");
     expect(MS).toContain("...SHELF_IDS.filter((id) => noticeFor(id)),");
     expect(MS).toContain("...SHELF_IDS.filter((id) => !noticeFor(id) && shelfItems[id].length > 0),");
     expect(MS).toContain('data-testid="ms-quiet-shelves"');

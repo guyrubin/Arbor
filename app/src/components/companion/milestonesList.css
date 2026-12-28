@@ -1,0 +1,80 @@
+/* My child › Milestones, the list (#/milestones?view=list), painted home (28 Dec 2026): the areas as
+   pills, one white card of items to answer, and one quieter side column. Tokens and logical
+   properties only; every control keeps 44 px. */
+.ds.ms-list { display: flex; flex-direction: column; gap: 0; }
+.msl-page { display: flex; flex-direction: column; gap: 36px; }
+.msl-main { display: flex; flex-direction: column; gap: 20px; min-inline-size: 0; }
+.msl-switch { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; }
+.msl-switch p { margin: 0; color: var(--arbor-ink-soft); }
+.msl-switch b { color: var(--arbor-ink); }
+
+/* the areas */
+.msl-areas { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.msl-area, .msl-all { display: inline-flex; align-items: center; gap: 8px; min-block-size: 48px; padding-inline: 18px; border: 0; border-radius: 999px; background: var(--arbor-paper-elevated); color: var(--arbor-ink); white-space: nowrap; cursor: pointer; }
+.ds.ms-list :is(.msl-area, .msl-all) { font: 600 var(--fs-body)/1.1 var(--font-sans) !important; }
+.ds.ms-list :is(.msl-area, .msl-all).on { background: var(--arbor-ink); color: var(--arbor-paper-elevated); }
+.msl-lead-tools { display: flex; gap: 8px; }
+.msl-icon { display: inline-flex; align-items: center; justify-content: center; inline-size: 48px; block-size: 48px; border: 0; border-radius: 50%; background: var(--arbor-paper-elevated); color: var(--arbor-ink); }
+.ds.ms-list .mcap { display: flex; flex-wrap: wrap; gap: 0 16px; margin-block-start: 10px; }
+.ds.ms-list .mcap p { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--arbor-muted); }
+.ds.ms-list :is(button, a, summary):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* the open area: one card, big rows */
+.msl-sheet { padding: 24px 20px 12px; border-radius: var(--r-xl); background: var(--arbor-paper-elevated); }
+.msl-top { display: flex; flex-direction: column; gap: 14px; }
+.ds.ms-list .msl-tt { margin: 0; font: 700 1.75rem/1.1 var(--font-display) !important; letter-spacing: -.02em; color: var(--arbor-ink); }
+.msl-tools { display: flex; align-items: center; gap: 8px; }
+.msl-search { flex: 1; min-inline-size: 0; border-radius: 999px; background: var(--arbor-paper); }
+.msl-lead { margin-block-start: 16px; }
+.msl-grid { margin: 0; padding: 0; list-style: none; }
+.msl-card { position: relative; display: flex; flex-direction: column; gap: 4px; padding-block: 22px 14px; }
+.msl-card + .msl-card, .msl-shelf, .ms-list [data-testid="ms-quiet-shelves"] { border-block-start: 1px solid var(--arbor-rule); }
+.msl-chip { order: 1; margin: 0; font-size: var(--fs-sm); color: var(--arbor-muted); }
+.msl-chip b { font-weight: 600; }
+.msl-card > .notice-object { order: 0; padding-block: 0; }
+.msl-card > :not(.notice-object, .msl-chip) { order: 2; }
+.ds.ms-list .notice-object-title { font: 700 1.375rem/1.2 var(--font-display) !important; letter-spacing: -.015em; color: var(--arbor-ink); text-wrap: pretty; }
+.ds.ms-list .msl-card :is(.notice-object-art, .notice-object-prompt, .notice-object-source) { display: none; }
+.ds.ms-list .notice-object-identity { display: block; }
+.ds.ms-list .msl-card .notice-object-meaning { margin: 6px 0 0; font-size: var(--fs-body); line-height: 1.5; color: var(--arbor-ink-soft); }
+.ds.ms-list .msl-card .notice-object-response { margin-block-start: 14px; }
+.ds.ms-list [data-testid="segmented-answers"] { max-inline-size: 460px; }
+.msl-shelf { padding-block: 16px 8px; }
+.ds.ms-list .msl-shelf [data-testid="ms-shelf-epigraph"] { padding: 0; border: 0; white-space: normal; font-size: var(--fs-body); }
+.ms-list [data-testid="ms-quiet-shelves"] { margin-block-start: 12px; }
+
+/* beside it: the newest words, the latest answer, two tools, the check */
+.msl-side { display: flex; flex-direction: column; gap: 28px; min-inline-size: 0; }
+.ds.ms-list [data-testid="ms-header-quote"], .ds.ms-list [data-testid="ms-first-line"] { margin: 0; padding: 0; border: 0; }
+.ds.ms-list [data-testid="ms-header-quote"] blockquote, .ds.ms-list [data-testid="ms-first-line"] { margin: 0; font: 700 1.625rem/1.18 var(--font-display) !important; letter-spacing: -.02em; color: var(--arbor-ink); }
+.ds.ms-list [data-testid="ms-header-quote"] figcaption { margin-block-start: 8px; }
+.ms-list-tools { display: flex; flex-direction: column; gap: 12px; }
+.msl-tool { padding: 20px; border-radius: var(--r-lg); background: var(--arbor-paper-elevated); }
+.msl-tool summary { display: flex; align-items: center; min-block-size: 44px; margin-block: -10px; }
+.ms-latest-h { margin: 0; font: 700 1.125rem/1.25 var(--font-display); }
+.ms-add-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.ms-add-text { display: flex; flex-direction: column; gap: 4px; flex: 1 1 180px; line-height: 1.45; color: var(--arbor-ink-soft); }
+.ms-add-text b, .ds.ms-list .ms-check-link h2 { margin: 0; font: 700 1.125rem/1.25 var(--font-display) !important; color: var(--arbor-ink); }
+.msl-btn { display: inline-flex; align-items: center; justify-content: center; padding-inline: 20px; border: 0; border-radius: 999px; background: var(--arbor-clay-soft); color: var(--arbor-clay-deep); cursor: pointer; }
+.ds.ms-list .msl-btn { font: 600 var(--fs-body)/1.1 var(--font-sans) !important; }
+.ms-check-link { display: flex; flex-direction: column; gap: 10px; }
+.ms-check-link p { margin: 0; line-height: 1.5; color: var(--arbor-ink-soft); }
+.ds.ms-list .ms-check-link .ms-check-for { font-weight: 600; color: var(--arbor-ink); }
+.ms-check-chips, .ms-check-go-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.ds.ms-list :is(.ms-check-chips, .ms-check-state, .ms-check-basis) { font-size: var(--fs-sm); color: var(--arbor-muted); }
+
+@media (max-width: 1023.98px) {
+  .msl-areas { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding: 4px 16px; }
+  .msl-areas > li { flex: none; }
+}
+@media (min-width: 1024px) {
+  .msl-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 48px; align-items: start; }
+  .msl-sheet { padding: 32px 36px 16px; }
+  .msl-top { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .msl-tools { flex: 0 1 380px; }
+  .msl-top .msl-all { background: var(--arbor-paper); }
+  .msl-side { padding-block-start: 12px; }
+}
+/* an unanswered row already asks; "Next to notice" stays for a screen reader */
+.msl-card.next .msl-chip { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ds.ms-list .msl-card .area-detail-around { margin: 0; padding: 0; border: 0; }

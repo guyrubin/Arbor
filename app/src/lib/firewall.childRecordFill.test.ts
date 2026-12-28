@@ -57,9 +57,8 @@ const SCANNED = [
   "components/companion/NoticeNext.tsx",
   "components/companion/DevelopmentCheckCard.tsx",
   // v10.1 (new frame): the header band, the open area's dated line, the reading key.
-  "components/companion/MilestonesBand.tsx",
   "components/companion/AreaTimeline.tsx",
-  "components/companion/MilestonesReadGuide.tsx",
+  "components/companion/portrait/AreaTiles.tsx",
   // v3 FEAT-08: the words-and-firsts strip on My child (names and words, no fill).
   "components/companion/WordsFirstsStrip.tsx",
   // v3 F-CHILD-4 (MOB-02): My child's doors on a phone (place names, no count).
