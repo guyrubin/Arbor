@@ -176,6 +176,9 @@
   .s3-sheet__head h2{font-size:48px}
   .s3-home .s3-sheet__close{inline-size:50px;block-size:50px}
   .s3-sheet{scroll-padding-block-start:76px}.s3-sheet__room h3{scroll-margin-block-start:76px}
+  /* A whole tile fits between the heading and the dock on a phone held sideways. */
+  .s3-home .s3-tile{aspect-ratio:1.24}
+  .s3-tile:nth-child(1):nth-last-child(3n+1){aspect-ratio:4.2}
 }
 .s3-tile[data-long] .s3-tile__title{max-inline-size:7.4em;font-size:clamp(20px,14.4cqi,48px)}
 @media (hover:hover) and (pointer:fine){
