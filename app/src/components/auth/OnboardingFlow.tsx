@@ -64,7 +64,7 @@ export function OnboardingOpening({ opening, onOpening, disabled }: { opening: F
 }
 
 /** Which of the tap path's two opening screens shows. Nothing is written before the second one is agreed. */
-export type AboutPart = "topic" | "birthday";
+export type AboutPart = "first" | "birthday";
 
 /** Flow-only UI state outside React state (the flow's tests drive it as a
  * plain function): talk/type, the ticked starts and the routine written. */
@@ -77,7 +77,7 @@ interface FlowUi { familyPhase: FamilyPhase;
 function createFlowUi() {
   // H10: "Talk to Arbor" leads with the mic where the device can listen;
   // without device speech it opens on "Type instead".
-  let value: FlowUi = { familyPhase: "share", aboutPart: "topic", voice: speechSupported(), starts: { routine: true, card: true, portrait: true }, routinePlanId: null, routineId: null, routineTitle: "", failed: false, prefilled: false };
+  let value: FlowUi = { familyPhase: "share", aboutPart: "first", voice: speechSupported(), starts: { routine: true, card: true, portrait: true }, routinePlanId: null, routineId: null, routineTitle: "", failed: false, prefilled: false };
   const listeners = new Set<() => void>();
   return {
     get: () => value,
@@ -185,7 +185,7 @@ export function LanguagesLine({ state, onEdit }: { state: FirstRunState; onEdit:
  * here?" (one of five topics and a first name), then the birthday and consent. H10 talk: Arbor's hello and one
  * deterministic "who" turn (question 1 of at most five). Sign-in stays first
  * (the gated safe default); nothing here calls a model. */
-export function StepChild({ state, part = "topic", onPart, onEdit, onNext, onTopic, onMode, voice, onVoice }: {
+export function StepChild({ state, part = "first", onPart, onEdit, onNext, onTopic, onMode, voice, onVoice }: {
   state: FirstRunState; onEdit: FirstRunController["edit"]; onNext: () => void;
   /** Tap path: topic and name, then birthday and consent. */
   part?: AboutPart; onPart?: (part: AboutPart) => void;
@@ -221,7 +221,7 @@ export function StepChild({ state, part = "topic", onPart, onEdit, onNext, onTop
       {state.busy ? t("ob.settingUp") : t("ob.tap.show")}
     </button></div>
   </section>;
-  return <section key="topic" className="first-run-step" data-testid="onboarding-about" data-mode="tap" data-part="topic">
+  return <section key="first" className="first-run-step" data-testid="onboarding-about" data-mode="tap" data-part="first">
     <h1 tabIndex={-1}>{t("ob.tap.title")}</h1>
     <p className="first-run-hint" id="onboarding-topic-hint">{t("ob.tap.pick")}</p>
     <div className="first-run-choices first-run-topics" role="group" aria-label={t("ob.tap.title")} aria-describedby="onboarding-topic-hint">
@@ -505,7 +505,7 @@ export default function OnboardingFlow() {
   const goBack = async () => {
     // H09 (Release 2): on the family path Back walks the family phases.
     if (familyBack) { familyBack(); return; }
-    if (onBirthday) { uiStore.patch({ aboutPart: "topic" }); return; }
+    if (onBirthday) { uiStore.patch({ aboutPart: "first" }); return; }
     if (state.busy || !(await dropRoutine())) return;
     // Back from the first answer opens the screen just before it.
     if (state.mode === "tap" && state.step === 2) uiStore.patch({ aboutPart: "birthday" });
@@ -594,7 +594,7 @@ export default function OnboardingFlow() {
       {state.step === 1 && !onBirthday && !showSituation && trial?.moment && <p className="first-run-hint" data-testid="trial-setup-context">{t(trial.kept ? "elev.situation.setup.kept" : "elev.situation.setup.moment")}</p>}
       {showSituation && trial?.moment && <SituationFirst moment={trial.moment} kept={!!trial.kept} onContinue={() => situationRef.current?.patch({ pastSituation: true })} />}
       {state.step === 1 && !onBirthday && !showSituation && !state.childId && !(family && ui.familyPhase !== "share") && <OnboardingOpening opening={state.opening} disabled={state.busy}
-        onOpening={opening => { controller.setOpening(opening); controller.setMode(opening === "family" ? "talk" : "tap"); uiStore.patch({ familyPhase: "share", aboutPart: "topic" }); }} />}
+        onOpening={opening => { controller.setOpening(opening); controller.setMode(opening === "family" ? "talk" : "tap"); uiStore.patch({ familyPhase: "share", aboutPart: "first" }); }} />}
       {family && <FamilyOpening state={state} controller={controller} uid={owner ?? ""} phase={ui.familyPhase} onPhase={familyPhase => uiStore.patch({ familyPhase })}
         fields={<AboutFields state={state} onEdit={edit => controller.edit(edit)} nameLabel={t("ob.tap.name")} compact />}
         consent={<ConsentLine state={state} onEdit={edit => controller.edit(edit)} />}
@@ -607,7 +607,7 @@ export default function OnboardingFlow() {
             { isCurrent: () => mounted.current && collection.current.owner === originalOwner.current && isCurrentSession() });
         }} />}
       {!family && state.step === 1 && !showSituation && <StepChild state={state} part={ui.aboutPart} onPart={aboutPart => uiStore.patch({ aboutPart })} onEdit={edit => controller.edit(edit)} onNext={() => void controller.next()}
-        onTopic={topic => controller.setTopic(topic)} onMode={mode => { uiStore.patch({ aboutPart: "topic" }); controller.setMode(mode); }} voice={ui.voice} onVoice={voice => uiStore.patch({ voice })} />}
+        onTopic={topic => controller.setTopic(topic)} onMode={mode => { uiStore.patch({ aboutPart: "first" }); controller.setMode(mode); }} voice={ui.voice} onVoice={voice => uiStore.patch({ voice })} />}
       {showExample && trial?.moment && <SituationExampleReview name={state.name} moment={trial.moment} phase={situation.memoryId ? situation.phase : situation.phase === "pending" ? "loading" : situation.phase} busy={situation.busy}
         onRemember={() => { if (!situation.memoryId) return; situationRef.current?.patch({ busy: true }); void decideLandingExample(situation.memoryId, "approved").then(settleExample); }}
         onLeave={() => { if (!situation.memoryId) return; situationRef.current?.patch({ busy: true }); void decideLandingExample(situation.memoryId, "rejected").then(settleExample); }}
