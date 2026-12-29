@@ -148,7 +148,8 @@ it("B-BOOK-84 enumerates exact affected shared recordings, including composite a
   expect(correctedKeys).toHaveLength(86);
   expect(correctedKeys.every(key => dictionary[key].includes("ɡ") && !dictionary[key].includes("g"))).toBe(true);
   const matched = new Set<string>();
-  const files: { id: string; folder: string; file: string; cues: boolean }[] = [];
+  const files: { id: string; folder: string; file: string; cues: boolean; textSha256: string; priorAudioSha256: string }[] = [];
+  const unaffected: { id: string; folder: string; file: string; audioSha256: string }[] = [];
   let total = 0;
   for (const id of STOCK_LIBRARY_BOOK_IDS) {
     const book = LIBRARY_BOOKS[id];
@@ -157,22 +158,35 @@ it("B-BOOK-84 enumerates exact affected shared recordings, including composite a
       if (!folder.startsWith("he")) continue;
       const lines = bookNarrationFiles(book, folder).filter(f => shipped[folder].includes(f.file));
       if (!lines.length) continue;
-      const report: Record<string, { text: string }> = JSON.parse(
+      const report: Record<string, { text: string; audio: string }> = JSON.parse(
         readFileSync(join(__dirname, "stock-voices", `${id}.${folder}.json`), "utf8"),
       );
       expect(lines.map(f => f.file).sort()).toEqual(Object.keys(report).sort());
       for (const line of lines) {
-        expect(digest(line.text)).toBe(report[line.file].text);
+        const row = report[line.file];
+        expect(digest(line.text)).toBe(row.text);
+        expect(row.audio, `${id}/${folder}/${line.file} audio SHA-256`).toMatch(/^[a-f0-9]{64}$/);
         total++;
         const hits = phrases(line.text).map(digest).filter(h => preFixAffected.has(h));
-        if (!hits.length) continue;
+        if (!hits.length) {
+          unaffected.push({ id, folder, file: line.file, audioSha256: row.audio });
+          continue;
+        }
         hits.forEach(h => matched.add(h));
-        files.push({ id, folder, file: line.file, cues: line.cues });
+        files.push({ id, folder, file: line.file, cues: line.cues, textSha256: row.text, priorAudioSha256: row.audio });
       }
     }
   }
   expect(total).toBeGreaterThan(0);
   expect(files.length).toBeGreaterThan(0);
+  // This is the pinned pre-repair corpus, not a moving catalogue target. A
+  // changed corpus requires an explicit inventory review before rendering.
+  expect(matched.size).toBe(preFixAffected.size);
+  expect(total).toBe(140);
+  expect(files).toHaveLength(64);
+  expect(unaffected).toHaveLength(76);
+  const paths = [...files, ...unaffected].map(f => `${f.id}/${f.folder}/${f.file}`);
+  expect(new Set(paths).size).toBe(total);
   console.info("B-BOOK-84 repair inventory " + JSON.stringify({
     recordings: total,
     affected: files.length,
@@ -180,5 +194,6 @@ it("B-BOOK-84 enumerates exact affected shared recordings, including composite a
     affectedSentenceKeys: matched.size,
     unreferencedAffectedKeys: preFixAffected.size - matched.size,
     files,
+    preserveAudio: unaffected,
   }));
 });
