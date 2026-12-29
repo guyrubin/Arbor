@@ -274,15 +274,17 @@ export async function runSignedInPass({ base, newAccount = null, out = process.e
           if (empty.shell !== 0 || empty.name !== '' || empty.step !== '1') throw new Error(`not an empty first run: ${JSON.stringify(empty)}`);
           if (empty.dir !== (lang === 'he' ? 'rtl' : 'ltr')) throw new Error(`onboarding direction ${empty.dir}`);
           const now = new Date();
-          // Arbor 2.0 H11: the tap path — one topic, a first name, a birthday —
+          // Arbor 2.0 H11: the tap path — one topic and a first name, then a birthday —
           // then the first answer and the three things to notice.
           await about.locator('[data-topic="words"]').click();
           await about.locator('input').first().fill(family.child);
+          // The first step is two screens: topic and name, then birthday and consent.
+          await about.locator('.first-run-primary').click();
           await byId('onboarding-birth-month').selectOption(String(now.getMonth() + 1).padStart(2, '0'));
           await byId('onboarding-birth-year').fill(String(now.getFullYear() - 3));
           // Languages arrive prefilled from the screen's language; Change opens the chips.
           if (await byId('onboarding-languages-change').count()) await byId('onboarding-languages-change').click();
-          // JOURNEY-12: the tap path defers languages to the notice step; the talk path still shows them here.
+          // JOURNEY-12: the tap path defers languages to the notice step.
           const language = about.locator(`[data-language="${family.language}"]`);
           if (await language.count() && await language.getAttribute('aria-pressed') !== 'true') await language.click();
           await byId('onboarding-consent').check();

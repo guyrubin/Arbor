@@ -63,16 +63,21 @@ export function OnboardingOpening({ opening, onOpening, disabled }: { opening: F
   </div>;
 }
 
+/** Which of the tap path's two opening screens shows. Nothing is written before the second one is agreed. */
+export type AboutPart = "topic" | "birthday";
+
 /** Flow-only UI state outside React state (the flow's tests drive it as a
  * plain function): talk/type, the ticked starts and the routine written. */
-interface FlowUi { familyPhase: FamilyPhase; voice: boolean; starts: TalkStarts;
+interface FlowUi { familyPhase: FamilyPhase;
+  /** The tap path's first step is two screens (29 Dec 2026): topic and name, then birthday and consent. */
+  aboutPart: AboutPart; voice: boolean; starts: TalkStarts;
   /** The one routine plan this session wrote, and the routine board it came
    *  from: a different routine, a Back or another keep removes it first. */
   routinePlanId: string | null; routineId: string | null; routineTitle: string; failed: boolean; prefilled: boolean }
 function createFlowUi() {
   // H10: "Talk to Arbor" leads with the mic where the device can listen;
   // without device speech it opens on "Type instead".
-  let value: FlowUi = { familyPhase: "share", voice: speechSupported(), starts: { routine: true, card: true, portrait: true }, routinePlanId: null, routineId: null, routineTitle: "", failed: false, prefilled: false };
+  let value: FlowUi = { familyPhase: "share", aboutPart: "topic", voice: speechSupported(), starts: { routine: true, card: true, portrait: true }, routinePlanId: null, routineId: null, routineTitle: "", failed: false, prefilled: false };
   const listeners = new Set<() => void>();
   return {
     get: () => value,
@@ -97,7 +102,8 @@ const uiLanguage = (uiLang: string) => uiLang === "he" ? "Hebrew" : "English";
  * path changes them after the first answer) and keeps guardian consent as one
  * affirmative, recorded line by the button: the checkbox still gates Continue
  * (validAbout), it is never pre-ticked and never dropped. */
-export function AboutFields({ state, onEdit, nameLabel, compact = false }: { state: FirstRunState; onEdit: FirstRunController["edit"]; nameLabel: string; compact?: boolean }) {
+export function AboutFields({ state, onEdit, nameLabel, compact = false, only }: { state: FirstRunState; onEdit: FirstRunController["edit"]; nameLabel: string; compact?: boolean;
+  /** Compact only: one of the two fields, for the tap path's two screens. */ only?: "name" | "birthday" }) {
   const { t, uiLang } = useLanguage();
   const [year = "", month = ""] = state.birthMonth.split("-");
   const age = ageMonthsFromBirthMonth(state.birthMonth);
@@ -115,14 +121,14 @@ export function AboutFields({ state, onEdit, nameLabel, compact = false }: { sta
       onChange={e => onEdit({ birthMonth: `${e.target.value.replace(/\D/g, "").slice(0, 4)}-${month}` })} /></label>
   </>;
   if (compact) return <>
-    <label className="first-run-field">{nameLabel}<input autoComplete="off" value={state.name} maxLength={80}
-      onChange={e => onEdit({ name: e.target.value })} disabled={state.busy} required data-testid="onboarding-name" /></label>
-    <fieldset className="first-run-birthday" disabled={state.busy || !!state.exactBirthDate} aria-describedby="birth-hint" data-testid="onboarding-birthday">
+    {only !== "birthday" && <label className="first-run-field">{nameLabel}<input autoComplete="off" value={state.name} maxLength={80}
+      onChange={e => onEdit({ name: e.target.value })} disabled={state.busy} required data-testid="onboarding-name" /></label>}
+    {only !== "name" && <><fieldset className="first-run-birthday" disabled={state.busy || !!state.exactBirthDate} aria-describedby="birth-hint" data-testid="onboarding-birthday">
       <legend>{t("ob.first.birthday")}</legend>
       <div className="first-run-birthday-box">{birth}</div>
       <p id="birth-hint" className="sr-only">{t("ob.first.birthHint")}</p>
     </fieldset>
-    {invalidBirth && <p role="alert" className="first-run-error">{t("ob.first.birthInvalid")}</p>}
+    {invalidBirth && <p role="alert" className="first-run-error">{t("ob.first.birthInvalid")}</p>}</>}
   </>;
   return <>
     <label className="first-run-field">{nameLabel}<input autoFocus={state.mode === "tap" ? undefined : true} autoComplete="off" value={state.name} maxLength={80}
@@ -175,12 +181,14 @@ export function LanguagesLine({ state, onEdit }: { state: FirstRunState; onEdit:
   </>;
 }
 
-/** Step 1. H11 tap (the default child entry): "What brings you here?", one of
- * five topics, a first name and a birthday. H10 talk: Arbor's hello and one
+/** Step 1. H11 tap (the default child entry), two screens: "What brings you
+ * here?" (one of five topics and a first name), then the birthday and consent. H10 talk: Arbor's hello and one
  * deterministic "who" turn (question 1 of at most five). Sign-in stays first
  * (the gated safe default); nothing here calls a model. */
-export function StepChild({ state, onEdit, onNext, onTopic, onMode, voice, onVoice }: {
+export function StepChild({ state, part = "topic", onPart, onEdit, onNext, onTopic, onMode, voice, onVoice }: {
   state: FirstRunState; onEdit: FirstRunController["edit"]; onNext: () => void;
+  /** Tap path: topic and name, then birthday and consent. */
+  part?: AboutPart; onPart?: (part: AboutPart) => void;
   onTopic?: (topic: FirstTopic) => void; onMode?: (mode: FirstRunMode) => void;
   /** H10: "Talk" or "Type instead" for the conversation that follows. */
   voice?: boolean; onVoice?: (voice: boolean) => void;
@@ -204,8 +212,17 @@ export function StepChild({ state, onEdit, onNext, onTopic, onMode, voice, onVoi
       {state.busy ? t("ob.settingUp") : t("ob.step.continue")}
     </button></div>
   </section>;
-  return <section className="first-run-step" data-testid="onboarding-about" data-mode="tap">
-    <h1>{t("ob.tap.title")}</h1>
+  if (part === "birthday") return <section key="birthday" className="first-run-step" data-testid="onboarding-about" data-mode="tap" data-part="birthday">
+    <h1 tabIndex={-1}>{t("ob.tap.birthdayTitle", { name })}</h1>
+    <AboutFields state={state} onEdit={onEdit} nameLabel={t("ob.tap.name")} compact only="birthday" />
+    <p className="first-run-hint first-run-allweask">{t("ob.tap.allWeAsk")}</p>
+    <ConsentLine state={state} onEdit={onEdit} />
+    <div className="first-run-footer"><button type="button" className="first-run-primary" onClick={onNext} disabled={state.busy || !validAbout(state)} aria-busy={state.busy}>
+      {state.busy ? t("ob.settingUp") : t("ob.tap.show")}
+    </button></div>
+  </section>;
+  return <section key="topic" className="first-run-step" data-testid="onboarding-about" data-mode="tap" data-part="topic">
+    <h1 tabIndex={-1}>{t("ob.tap.title")}</h1>
     <p className="first-run-hint" id="onboarding-topic-hint">{t("ob.tap.pick")}</p>
     <div className="first-run-choices first-run-topics" role="group" aria-label={t("ob.tap.title")} aria-describedby="onboarding-topic-hint">
       {FIRST_TOPICS.map(topic => {
@@ -218,12 +235,10 @@ export function StepChild({ state, onEdit, onNext, onTopic, onMode, voice, onVoi
         </button>;
       })}
     </div>
-    <AboutFields state={state} onEdit={onEdit} nameLabel={t("ob.tap.name")} compact />
-    <p className="first-run-hint first-run-allweask">{t("ob.tap.allWeAsk")}</p>
+    <AboutFields state={state} onEdit={onEdit} nameLabel={t("ob.tap.name")} compact only="name" />
     {onMode && !state.childId && <button type="button" className="first-run-link first-run-ratherTalk" onClick={() => onMode("talk")} data-testid="onboarding-mode-talk">{t("ob.open.ratherTalk")}</button>}
-    <ConsentLine state={state} onEdit={onEdit} />
-    <div className="first-run-footer"><button type="button" className="first-run-primary" onClick={onNext} disabled={state.busy || !validAbout(state)} aria-busy={state.busy}>
-      {state.busy ? t("ob.settingUp") : t("ob.tap.show")}
+    <div className="first-run-footer"><button type="button" className="first-run-primary" onClick={() => onPart?.("birthday")} disabled={state.busy || !name || !isFirstTopic(state.worry.topic)}>
+      {t("ob.step.continue")}
     </button></div>
   </section>;
 }
@@ -490,7 +505,10 @@ export default function OnboardingFlow() {
   const goBack = async () => {
     // H09 (Release 2): on the family path Back walks the family phases.
     if (familyBack) { familyBack(); return; }
+    if (onBirthday) { uiStore.patch({ aboutPart: "topic" }); return; }
     if (state.busy || !(await dropRoutine())) return;
+    // Back from the first answer opens the screen just before it.
+    if (state.mode === "tap" && state.step === 2) uiStore.patch({ aboutPart: "birthday" });
     controller.back();
   };
   // B-RESID-05: a new e-mail account lands here (the login screen is gone), so
@@ -502,6 +520,7 @@ export default function OnboardingFlow() {
   const situation = useSyncExternalStore(situationRef.current.subscribe, situationRef.current.get, situationRef.current.get);
   const trial = readTrialEntry();
   const showSituation = state.step === 1 && !situation.pastSituation && !!trial?.moment;
+  const onBirthday = state.step === 1 && !showSituation && state.opening === "child" && state.mode === "tap" && ui.aboutPart === "birthday";
   const showExample = state.step === 2 && !situation.exampleSettled && !!trial?.kept && !!trial.moment && !!state.childId;
   useEffect(() => {
     if (!showExample || !trial?.moment || !state.childId) return;
@@ -528,7 +547,7 @@ export default function OnboardingFlow() {
   // kept rows, which stay held; review → the message). Saving has no Back.
   const familyBack = family && (ui.familyPhase === "names" || ui.familyPhase === "review")
     ? () => uiStore.patch({ familyPhase: ui.familyPhase === "names" ? "review" : "share" }) : null;
-  const progress = family ? { step: FAMILY_PHASE_STEP[ui.familyPhase], total: 4 } : { step: state.step, total: 3 };
+  const progress = family ? { step: FAMILY_PHASE_STEP[ui.familyPhase], total: 4 } : state.mode === "tap" ? { step: state.step === 1 && !onBirthday ? 1 : state.step + 1, total: 4 } : { step: state.step, total: 3 };
   const tap = state.mode === "tap";
   const card = state.step === 3 || (tap && state.step === 2) ? firstRunCard(state, lang) : null;
   const answer = tap && state.step >= 2 && isFirstTopic(state.worry.topic) ? firstAnswer(state, lang) : null;
@@ -552,28 +571,30 @@ export default function OnboardingFlow() {
   };
   // Each step opens at its own top, on the sheet and on the page.
   const sheetRef = useRef<HTMLDivElement>(null);
-  const place = `${state.step}:${state.mode}:${ui.familyPhase}`, shownPlace = useRef(place);
+  const place = `${state.step}:${state.mode}:${ui.familyPhase}:${onBirthday}`, shownPlace = useRef(place);
   useEffect(() => {
     if (shownPlace.current === place) return;
     shownPlace.current = place;
     sheetRef.current?.scrollTo?.({ top: 0 });
     sheetRef.current?.closest("main")?.scrollIntoView?.({ block: "start" });
+    // The button that was pressed is gone, so a keyboard or screen reader starts at the new question.
+    if (state.step === 1 && state.mode === "tap") sheetRef.current?.querySelector<HTMLElement>("h1[tabindex]")?.focus({ preventScroll: true });
   }, [place]);
   return <main className="arbor-app door first-run" data-ground="child" dir={uiLang === "he" ? "rtl" : "ltr"}>
     <DoorArt scene="child" />
     <div className="first-run-shell" data-later={state.step > 1 || (family && ui.familyPhase !== "share") ? "" : undefined}><header className="first-run-header">
-      {(family ? !!familyBack : state.step > 1) ? <button type="button" className="touch-target" onClick={() => void goBack()} disabled={state.busy} aria-label={t("ob.step.back")} data-testid="onboarding-back"><Icon name="chevron_left" size={24} style={uiLang === "he" ? { transform: "scaleX(-1)" } : undefined} /></button> : <ArborMark size={40} />}
+      {(family ? !!familyBack : state.step > 1 || onBirthday) ? <button type="button" className="touch-target" onClick={() => void goBack()} disabled={state.busy} aria-label={t("ob.step.back")} data-testid="onboarding-back"><Icon name="chevron_left" size={24} style={uiLang === "he" ? { transform: "scaleX(-1)" } : undefined} /></button> : <ArborMark size={40} />}
       <div role="progressbar" aria-valuemin={1} aria-valuemax={progress.total} aria-valuenow={progress.step} aria-label={t("ob.progress.step", progress)} className="first-run-progress">
         {Array.from({ length: progress.total }, (_, i) => i + 1).map(step => <span key={step} data-active={step === progress.step} />)}
       </div>
     </header>
     <div className="first-run-sheet" ref={sheetRef}>
-      {verifySent && state.step === 1 && <p role="status" className="first-run-hint first-run-sent" data-testid="onboarding-verify-sent">{t("elev.auth.signup.verifySent")}</p>}
-      {state.step === 1 && !showSituation && trial && !trial.moment && <p className="first-run-hint" data-testid="trial-setup-context">{t("elev.auth.trial.setup")}</p>}
-      {state.step === 1 && !showSituation && trial?.moment && <p className="first-run-hint" data-testid="trial-setup-context">{t(trial.kept ? "elev.situation.setup.kept" : "elev.situation.setup.moment")}</p>}
+      {verifySent && state.step === 1 && !onBirthday && <p role="status" className="first-run-hint first-run-sent" data-testid="onboarding-verify-sent">{t("elev.auth.signup.verifySent")}</p>}
+      {state.step === 1 && !onBirthday && !showSituation && trial && !trial.moment && <p className="first-run-hint" data-testid="trial-setup-context">{t("elev.auth.trial.setup")}</p>}
+      {state.step === 1 && !onBirthday && !showSituation && trial?.moment && <p className="first-run-hint" data-testid="trial-setup-context">{t(trial.kept ? "elev.situation.setup.kept" : "elev.situation.setup.moment")}</p>}
       {showSituation && trial?.moment && <SituationFirst moment={trial.moment} kept={!!trial.kept} onContinue={() => situationRef.current?.patch({ pastSituation: true })} />}
-      {state.step === 1 && !showSituation && !state.childId && !(family && ui.familyPhase !== "share") && <OnboardingOpening opening={state.opening} disabled={state.busy}
-        onOpening={opening => { controller.setOpening(opening); controller.setMode(opening === "family" ? "talk" : "tap"); uiStore.patch({ familyPhase: "share" }); }} />}
+      {state.step === 1 && !onBirthday && !showSituation && !state.childId && !(family && ui.familyPhase !== "share") && <OnboardingOpening opening={state.opening} disabled={state.busy}
+        onOpening={opening => { controller.setOpening(opening); controller.setMode(opening === "family" ? "talk" : "tap"); uiStore.patch({ familyPhase: "share", aboutPart: "topic" }); }} />}
       {family && <FamilyOpening state={state} controller={controller} uid={owner ?? ""} phase={ui.familyPhase} onPhase={familyPhase => uiStore.patch({ familyPhase })}
         fields={<AboutFields state={state} onEdit={edit => controller.edit(edit)} nameLabel={t("ob.tap.name")} compact />}
         consent={<ConsentLine state={state} onEdit={edit => controller.edit(edit)} />}
@@ -585,8 +606,8 @@ export default function OnboardingFlow() {
             schoolContext: "", strengths: [], challenges: [], onboardingComplete: true, onboardingCompletedAt: now.toISOString() },
             { isCurrent: () => mounted.current && collection.current.owner === originalOwner.current && isCurrentSession() });
         }} />}
-      {!family && state.step === 1 && !showSituation && <StepChild state={state} onEdit={edit => controller.edit(edit)} onNext={() => void controller.next()}
-        onTopic={topic => controller.setTopic(topic)} onMode={mode => controller.setMode(mode)} voice={ui.voice} onVoice={voice => uiStore.patch({ voice })} />}
+      {!family && state.step === 1 && !showSituation && <StepChild state={state} part={ui.aboutPart} onPart={aboutPart => uiStore.patch({ aboutPart })} onEdit={edit => controller.edit(edit)} onNext={() => void controller.next()}
+        onTopic={topic => controller.setTopic(topic)} onMode={mode => { uiStore.patch({ aboutPart: "topic" }); controller.setMode(mode); }} voice={ui.voice} onVoice={voice => uiStore.patch({ voice })} />}
       {showExample && trial?.moment && <SituationExampleReview name={state.name} moment={trial.moment} phase={situation.memoryId ? situation.phase : situation.phase === "pending" ? "loading" : situation.phase} busy={situation.busy}
         onRemember={() => { if (!situation.memoryId) return; situationRef.current?.patch({ busy: true }); void decideLandingExample(situation.memoryId, "approved").then(settleExample); }}
         onLeave={() => { if (!situation.memoryId) return; situationRef.current?.patch({ busy: true }); void decideLandingExample(situation.memoryId, "rejected").then(settleExample); }}

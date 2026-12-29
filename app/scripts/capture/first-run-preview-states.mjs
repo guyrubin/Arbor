@@ -107,9 +107,9 @@ export async function collectFirstRunPreviewStates({ page, viewport, screen, che
     await page.goto(previewUrl, { waitUntil: 'domcontentloaded', timeout: 90_000 }); await ready(about());
     talkStartedAt = Date.now();
     baseline = await profiles();
-    check(cell, 'INITIAL_BLANK_FORM', await name().inputValue() === '' && await month().inputValue() === '' && !await consent().isChecked());
+    check(cell, 'INITIAL_BLANK_FORM', await name().inputValue() === '' && await month().count() === 0 && await consent().count() === 0 && await about().locator('[data-topic][aria-pressed="true"]').count() === 0);
     check(cell, 'INITIAL_CONTINUE_DISABLED', await primary().isDisabled());
-    check(cell, 'THREE_STEP_PROGRESS', await page.locator('[role="progressbar"]').getAttribute('aria-valuemax') === '3');
+    check(cell, 'FOUR_STEP_PROGRESS', await page.locator('[role="progressbar"]').getAttribute('aria-valuemax') === '4');
     const frame = await page.evaluate(observeFirstRunPreview, { selector: '.first-run', lang: viewport.lang });
     check(cell, 'NO_CLOSE_CONTROL', frame.closeControls === 0 && await back().count() === 0);
     check(cell, 'ABOUT_TITLE_EXACT', frame.title === text.about);
@@ -131,7 +131,7 @@ export async function collectFirstRunPreviewStates({ page, viewport, screen, che
   });
   await run('about-unsaved-reload', async cell => {
     await page.reload({ waitUntil: 'domcontentloaded' }); await ready(about());
-    check(cell, 'UNSAVED_FORM_RESET_ON_RELOAD', await name().inputValue() === '' && await month().inputValue() === '' && !await consent().isChecked());
+    check(cell, 'UNSAVED_FORM_RESET_ON_RELOAD', await name().inputValue() === '' && await month().count() === 0 && await consent().count() === 0);
     check(cell, 'NO_CHILD_CREATED', (await facts()).newCount === 0);
   });
   await run('worry-local-created', async cell => {
@@ -377,16 +377,32 @@ export async function collectFirstRunPreviewStates({ page, viewport, screen, che
       && await about().locator('[data-topic][aria-pressed="true"]').count() === 1);
     const chip = await element(`[data-testid="onboarding-about"] [data-topic="${first}"]`);
     check(cell, 'TOPIC_SELECTION_CHECK_VISIBLE', chip.visible && chip.reachable && chip.pressed === 'true' && chip.checkVisible && chip.glyph === 'check', chip);
-    await name().fill(text.tapName); await setBirth(); await consent().check();
-    // JOURNEY-12: the first screen asks only name and birthday; languages wait for the notice step.
+    await name().fill(text.tapName);
+    check(cell, 'BIRTHDAY_AND_CONSENT_WAIT_FOR_SECOND_SCREEN', await month().count() === 0 && await consent().count() === 0);
+    check(cell, 'TAP_CONTINUE_EXACT', await primary().innerText() === text.next && !await primary().isDisabled());
+    check(cell, 'NO_CHILD_CREATED', (await tapChildren()).length === 0);
+  });
+  await run('birthday-consent', async cell => {
+    const first = FIRST_RUN_TAP_TOPICS[0];
+    await primary().click(); await step(2); await ready(month());
+    check(cell, 'BIRTHDAY_TITLE_EXACT', (await about().locator('h1').innerText()).trim() === text.birthdayTitle);
+    check(cell, 'TOPIC_AND_NAME_ON_FIRST_SCREEN_ONLY', await about().locator('[data-topic]').count() === 0 && await page.locator('[data-testid="onboarding-name"]').count() === 0);
+    await setBirth();
+    check(cell, 'CONSENT_REQUIRED_TO_CONTINUE', !await consent().isChecked() && await primary().isDisabled());
+    await consent().check();
+    await back().click(); await step(1); await ready(about());
+    const kept = await name().inputValue() === text.tapName && await about().locator(`[data-topic="${first}"]`).getAttribute('aria-pressed') === 'true';
+    await primary().click(); await step(2); await ready(month());
+    check(cell, 'BACK_RETAINS_TOPIC_AND_NAME', kept && await birthValue() === birthMonth && await consent().isChecked());
+    // JOURNEY-12: languages wait for the notice step.
     check(cell, 'LANGUAGES_DEFERRED_FROM_FIRST_SCREEN', await about().locator('[data-testid="onboarding-languages-line"]').count() === 0 && await about().locator('.first-run-languages').count() === 0);
     check(cell, 'TAP_PRIMARY_EXACT', await primary().innerText() === text.show && !await primary().isDisabled());
     check(cell, 'NO_CHILD_CREATED', (await tapChildren()).length === 0);
   });
   for (const [index, topic] of FIRST_RUN_TAP_TOPICS.entries()) {
     await run(`first-answer-${topic}`, async cell => {
-      if (index > 0) { await back().click(); await step(1); await ready(about()); await about().locator(`[data-topic="${topic}"]`).click(); }
-      await primary().click(); await step(2); await ready(tapAnswer());
+      if (index > 0) { await back().click(); await step(2); await ready(month()); await back().click(); await step(1); await ready(about()); await about().locator(`[data-topic="${topic}"]`).click(); await primary().click(); await step(2); await ready(month()); }
+      await primary().click(); await step(3); await ready(tapAnswer());
       check(cell, 'FIRST_ANSWER_VISIBLE', await tapAnswer().getAttribute('data-topic') === topic && (await tapAnswer().locator('h1').innerText()).trim().length > 0);
       check(cell, 'FIRST_ANSWER_PRIMARY_EXACT', await primary().innerText() === text.tapAnswer[FIRST_RUN_TAP_PRIMARY[topic]]);
       check(cell, 'ONE_FILLED_PRIMARY', await page.locator('.first-run .first-run-primary').count() === 1);
@@ -397,7 +413,7 @@ export async function collectFirstRunPreviewStates({ page, viewport, screen, che
     });
   }
   await run('tap-routine-kept', async cell => {
-    await primary().click(); await step(3); await ready(tapNotice());
+    await primary().click(); await step(4); await ready(tapNotice());
     const plans = await tapPlans();
     check(cell, 'ONE_ROUTINE_PLAN_WRITTEN', plans.length === 1 && /^plan-routine-morning-/.test(plans[0].id));
     const receiptText = await tapNotice().locator('[data-testid="onboarding-kept-receipt"]').innerText();

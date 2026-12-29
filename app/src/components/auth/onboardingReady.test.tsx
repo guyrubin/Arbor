@@ -72,7 +72,7 @@ describe("three-step authored first run", () => {
     expect(html).toContain("Which story shall we read before our goodnight hug?");
     expect(html).toContain("An illustration, not something your child did.");
     expect(html).not.toContain('data-testid="onboarding-about"');
-    expect(html).toContain('aria-valuemax="3"');
+    expect(html).toContain('aria-valuemax="4"');
     state.lang = "he";
     const hebrew = renderToStaticMarkup(<OnboardingFlow />);
     expect(hebrew).toContain("תנו להם לבחור את הסיפור האחרון.");
@@ -90,11 +90,13 @@ describe("three-step authored first run", () => {
     expect(review).toContain(">Not this<");
     expect(review).toContain("Noa");
   });
-  it("a fresh signed-in root starts About, three progress dots, no welcome/tool tour", () => {
+  it("a fresh signed-in root starts About, four progress dots, no welcome/tool tour", () => {
     const html = renderToStaticMarkup(<OnboardingFlow />);
-    expect(html).toContain('data-testid="onboarding-about"'); expect(html).toContain('aria-valuemax="3"');
-    expect(html).not.toContain("onboarding-promise-card"); expect(html).not.toMatch(/First steps|1 of 4|Create.*comic|demo/i);
-    expect(state.inputs.find(input => input["data-testid"] === "onboarding-birth-year")?.value).toBe("");
+    expect(html).toContain('data-testid="onboarding-about"'); expect(html).toContain('aria-valuemax="4"');
+    expect(html).not.toContain("onboarding-promise-card"); // The step bar's own label ("Step 1 of 4") is not the old tour's counter.
+    expect(html.replace(translate("en", "ob.progress.step", { step: 1, total: 4 }), "")).not.toMatch(/First steps|1 of 4|Create.*comic|demo/i);
+    expect(state.inputs.find(input => input["data-testid"] === "onboarding-name")?.value).toBe("");
+    expect(html).not.toContain("onboarding-birth-year");
   });
   it.each(["en", "he"] as const)("Continue is disabled until a birth month is supplied (%s)", lang => {
     state.lang = lang; const s = { ...base(), birthMonth: "" };
@@ -234,13 +236,29 @@ describe("three-step authored first run", () => {
 describe("Arbor 2.0 sign-up screens (H10/H11)", () => {
   const tapState = (topic?: FirstTopic) => ({ ...base(), mode: "tap" as const, name: "Dylan",
     worry: { ...base().worry, ...(topic ? { topic, choice: topicChoice(topic), choices: [topicChoice(topic)] } : {}) } });
-  it.each(["en", "he"] as const)("H11 first screen: five topics, a name, a birthday, one filled button, a door to talk (%s)", lang => {
-    state.lang = lang; const onMode = vi.fn();
-    const html = renderToStaticMarkup(<StepChild state={tapState()} onEdit={nothing} onNext={nothing} onTopic={nothing} onMode={onMode} />);
+  it.each(["en", "he"] as const)("H11 first screen: five topics, a name, one filled button, a door to talk (%s)", lang => {
+    state.lang = lang; const onMode = vi.fn(), onNext = vi.fn(), onPart = vi.fn();
+    const html = renderToStaticMarkup(<StepChild state={tapState()} onEdit={nothing} onNext={onNext} onPart={onPart} onTopic={nothing} onMode={onMode} />);
     expect((html.match(/data-topic=/g) ?? [])).toHaveLength(FIRST_TOPICS.length);
-    expect(html).toContain(escapedText(translate(lang, "ob.tap.title"))); expect(html).toContain(escapedText(translate(lang, "ob.tap.allWeAsk")));
+    expect(html).toContain(escapedText(translate(lang, "ob.tap.title"))); expect(html).toContain('data-testid="onboarding-name"');
+    // 29 Dec 2026: the birthday and consent wait for the second screen.
+    for (const later of ["onboarding-birthday", "onboarding-consent"]) expect(html).not.toContain(`data-testid="${later}`);
     expect((html.match(/class="first-run-primary"/g) ?? [])).toHaveLength(1);
     expect(state.buttons.find(button => button.className === "first-run-primary")?.disabled).toBe(true);
+    state.buttons.find(button => button["data-testid"] === "onboarding-mode-talk")!.onClick(); expect(onMode).toHaveBeenCalledWith("talk");
+    state.buttons = []; renderToStaticMarkup(<StepChild state={{ ...tapState("sleep"), name: "  " }} onEdit={nothing} onNext={onNext} onPart={onPart} />);
+    expect(state.buttons.find(button => button.className === "first-run-primary")?.disabled).toBe(true);
+    // Topic and name are enough to continue; consent is not asked yet and nothing is created here.
+    state.buttons = []; renderToStaticMarkup(<StepChild state={{ ...tapState("sleep"), birthMonth: "", consent: false }} onEdit={nothing} onNext={onNext} onPart={onPart} />);
+    const go = state.buttons.find(button => button.className === "first-run-primary")!;
+    expect(go.disabled).toBe(false); go.onClick(); expect(onPart).toHaveBeenCalledWith("birthday"); expect(onNext).not.toHaveBeenCalled();
+  });
+  it.each(["en", "he"] as const)("H11 second screen: the birthday and consent, one filled button (%s)", lang => {
+    state.lang = lang;
+    const html = renderToStaticMarkup(<StepChild state={tapState("sleep")} part="birthday" onEdit={nothing} onNext={nothing} />);
+    expect(html).toContain(escapedText(translate(lang, "ob.tap.birthdayTitle", { name: "Dylan" }))); expect(html).toContain(escapedText(translate(lang, "ob.tap.allWeAsk")));
+    expect(html).not.toContain("data-topic="); expect(html).not.toContain('data-testid="onboarding-name"');
+    expect((html.match(/class="first-run-primary"/g) ?? [])).toHaveLength(1);
     // JOURNEY-12 ("two fields, one tap"): one Birthday field, languages deferred to after
     // the first answer, and consent one affirmative line by the button (still a checkbox, never pre-ticked).
     expect(html).not.toContain('data-testid="onboarding-languages-line"'); expect(html).not.toContain("data-language=");
@@ -252,13 +270,11 @@ describe("Arbor 2.0 sign-up screens (H10/H11)", () => {
     expect(html).not.toContain(escapedText(translate(lang, "ob.consent.controller")));
     const consentBox = state.inputs.find(input => input["data-testid"] === "onboarding-consent");
     expect(consentBox?.type).toBe("checkbox"); expect(consentBox?.checked).toBe(true);
-    state.buttons.find(button => button["data-testid"] === "onboarding-mode-talk")!.onClick(); expect(onMode).toHaveBeenCalledWith("talk");
-    state.buttons = []; renderToStaticMarkup(<StepChild state={tapState("sleep")} onEdit={nothing} onNext={nothing} />);
     expect(state.buttons.find(button => button.className === "first-run-primary")?.disabled).toBe(false);
   });
   it("JOURNEY-12: the tap path's one-line consent still gates Continue and records the tick", () => {
     const edit = vi.fn();
-    renderToStaticMarkup(<StepChild state={{ ...tapState("mornings"), consent: false }} onEdit={edit} onNext={nothing} />);
+    renderToStaticMarkup(<StepChild state={{ ...tapState("mornings"), consent: false }} part="birthday" onEdit={edit} onNext={nothing} />);
     expect(state.buttons.find(button => button.className === "first-run-primary")?.disabled).toBe(true);
     const box = state.inputs.find(input => input["data-testid"] === "onboarding-consent")!;
     expect(box.checked).toBe(false);

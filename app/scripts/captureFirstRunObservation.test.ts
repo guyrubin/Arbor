@@ -12,13 +12,13 @@ const read = (file: string) => readFileSync(new URL(file, import.meta.url), 'utf
 const accepted: any = { id: 'today.child-1234567890123.2026-10-10', source: 'onboarding', observation: true, recommendation: 'Question\nFull details', capacity: 'tiny', status: 'accepted', acceptedAt: '2026-10-10T12:00:00.000Z', acceptanceKey: 'onboarding-v1.child-1234567890123.test' };
 afterEach(() => vi.unstubAllGlobals());
 describe('fresh first-run observation capture evidence', () => {
-  // Arbor 2.0 H11: 26 + the tap path's 9 (one templated run per first-week topic).
-  it('has exactly 35 real-control states, retaining the old 14 and adding 21 bounded checks', () => {
+  // Arbor 2.0 H11: 26 + the tap path's 10 (one templated run per first-week topic; its first step is two screens since 29 Dec 2026).
+  it('has exactly 36 real-control states, retaining the old 14 and adding 22 bounded checks', () => {
     const states = FIRST_RUN_PREVIEW_STATES.map((row: any) => row.state);
     const source = read('./capture/first-run-preview-states.mjs');
     const collected = [...source.matchAll(/await run\((?:'([^']+)'|`([^`]+)`)/g)].flatMap(match => match[1]
       ? [match[1]] : FIRST_RUN_TAP_TOPICS.map((topic: string) => match[2].replace('${topic}', topic)));
-    expect(collected).toEqual(states); expect(states).toHaveLength(35);
+    expect(collected).toEqual(states); expect(states).toHaveLength(36);
     expect(collected.filter(state => state.startsWith('first-answer-'))).toEqual(FIRST_RUN_TAP_TOPICS.map((topic: string) => `first-answer-${topic}`));
     expect(firstRunPreviewRequiredAssertions('about-consent-required')).toEqual(expect.arrayContaining(['ENGLISH_SELECTION_CHECK_VISIBLE', 'HEBREW_SELECTION_CHECK_VISIBLE']));
     expect(firstRunPreviewRequiredAssertions('worry-repeat-same-child')).toContain('NOTHING_SELECTION_CHECK_VISIBLE');
@@ -35,7 +35,8 @@ describe('fresh first-run observation capture evidence', () => {
     // Arbor 2.0 H10: the talk path's starts primary (card + portrait).
     expect(text.starts).toBe(translate(lang, 'ob.starts.go', { n: 2 }));
     // Arbor 2.0 H11: the tap path's controls, pinned to the shipped copy.
-    expect(text.show).toBe(translate(lang, 'ob.tap.show'));
+    expect(text.show).toBe(translate(lang, 'ob.tap.show')); expect(text.next).toBe(translate(lang, 'ob.step.continue'));
+    expect(text.birthdayTitle).toBe(translate(lang, 'ob.tap.birthdayTitle', { name: text.tapName }));
     expect(text.noticeDone).toBe(translate(lang, 'ob.notice.done'));
     expect(text.keptLater).toBe(translate(lang, 'ob.kept.later'));
     // HE isolates the title with bidi marks, so the capture reads the prefix and the title separately.

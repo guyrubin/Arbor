@@ -385,6 +385,22 @@ describe("Arbor 2.0 H11: the tap path (topic → first answer → three things t
     step(StepFirstAnswer).onKeep("none"); await flush();
     expect(h.plans.get("A:A-child")).toEqual([]); expect(step(StepNotice).receipt).toBe(translate("en", "ob.kept.later"));
   });
+  it("the first step is two screens: Continue and Back keep every answer, and no child exists before consent", async () => {
+    const bar = () => nodes(render()).find(el => el.props.role === "progressbar")!.props;
+    const tapBack = async () => { nodes(render()).find(el => el.props["data-testid"] === "onboarding-back")!.props.onClick(); await flush(); };
+    step(StepChild).onTopic("mornings"); step(StepChild).onEdit({ name: "Noa" });
+    expect(step(StepChild).part).toBe("topic"); expect(bar()).toMatchObject({ "aria-valuenow": 1, "aria-valuemax": 4 });
+    expect(nodes(render()).some(el => el.props["data-testid"] === "onboarding-back")).toBe(false);
+    step(StepChild).onPart("birthday"); await flush();
+    expect(step(StepChild).part).toBe("birthday"); expect(bar()["aria-valuenow"]).toBe(2); expect(h.add).not.toHaveBeenCalled();
+    step(StepChild).onEdit({ birthMonth: "2022-04" }); step(StepChild).onNext(); await flush();
+    expect(h.add).not.toHaveBeenCalled(); expect(step(StepChild).state.step).toBe(1);
+    await tapBack();
+    expect(step(StepChild)).toMatchObject({ part: "topic", state: { name: "Noa", birthMonth: "2022-04", worry: { topic: "mornings" } } });
+    step(StepChild).onPart("birthday"); step(StepChild).onEdit({ consent: true }); step(StepChild).onNext(); await flush();
+    expect(h.add).toHaveBeenCalledOnce(); expect(bar()["aria-valuenow"]).toBe(3);
+    await tapBack(); expect(step(StepChild).part).toBe("birthday"); await tapBack(); expect(step(StepChild).part).toBe("topic");
+  });
   it("reload → Undo removes the plan the first mount wrote", async () => {
     (await toAnswer("mornings")).onKeep("routine"); await flush();
     unmount();

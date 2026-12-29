@@ -37,7 +37,7 @@ export const FIRST_ANSWER_BUDGET_MS = 120_000;
 export const TALK_STARTS_BUDGET_MS = 180_000;
 const common = ['DEV_PREVIEW_BOUNDARY', 'CONTENT_AND_TITLE_VISIBLE', 'DIRECTION_MATCHES_LOCALE', 'UNCHANGED_BASELINE_PROFILES', 'NO_REMOTE_OR_MODEL_WRITES', 'FIRST_RUN_FINAL_NETWORK_GUARD'];
 export const FIRST_RUN_PREVIEW_REQUIRED_ASSERTIONS = Object.freeze({
-  'about-initial': ['INITIAL_BLANK_FORM', 'INITIAL_CONTINUE_DISABLED', 'THREE_STEP_PROGRESS', 'NO_CLOSE_CONTROL', 'ABOUT_TITLE_EXACT'],
+  'about-initial': ['INITIAL_BLANK_FORM', 'INITIAL_CONTINUE_DISABLED', 'FOUR_STEP_PROGRESS', 'NO_CLOSE_CONTROL', 'ABOUT_TITLE_EXACT'],
   'about-keyboard-escape': ['REAL_TAB_REACHES_FORM', 'ESCAPE_DOES_NOT_DISMISS', 'NO_CLOSE_CONTROL'],
   'about-consent-required': ['FORM_VALID_EXCEPT_CONSENT', 'ENGLISH_SELECTION_CHECK_VISIBLE', 'HEBREW_SELECTION_CHECK_VISIBLE', 'CONSENT_REQUIRED_TO_CONTINUE', 'NO_CHILD_CREATED'],
   'about-unsaved-reload': ['UNSAVED_FORM_RESET_ON_RELOAD', 'NO_CHILD_CREATED'],
@@ -64,7 +64,9 @@ export const FIRST_RUN_PREVIEW_REQUIRED_ASSERTIONS = Object.freeze({
   'observation-details-close': ['REAL_DETAILS_CLOSE', 'FOCUS_RESTORED_TO_EXACT_ROW', 'HISTORY_RECORD_UNCHANGED'],
   'observation-completed-reload': ['COMPLETED_ROW_SURVIVES_RELOAD', 'NO_REPEATED_OBSERVATION_TASK', 'NO_STALE_RECEIPT', 'SAME_CHILD_NO_DUPLICATE'],
   // Arbor 2.0 H11: the tap path, the default child entry (a second preview child, after the talk path above).
-  'topic-selected': ['TOPIC_SELECTED_BY_REAL_CLICK', 'TOPIC_SELECTION_CHECK_VISIBLE', 'LANGUAGES_DEFERRED_FROM_FIRST_SCREEN', 'TAP_PRIMARY_EXACT', 'NO_CHILD_CREATED'],
+  'topic-selected': ['TOPIC_SELECTED_BY_REAL_CLICK', 'TOPIC_SELECTION_CHECK_VISIBLE', 'BIRTHDAY_AND_CONSENT_WAIT_FOR_SECOND_SCREEN', 'TAP_CONTINUE_EXACT', 'NO_CHILD_CREATED'],
+  // 29 Dec 2026: the tap path's first step is two screens; this is the second.
+  'birthday-consent': ['BIRTHDAY_TITLE_EXACT', 'TOPIC_AND_NAME_ON_FIRST_SCREEN_ONLY', 'CONSENT_REQUIRED_TO_CONTINUE', 'BACK_RETAINS_TOPIC_AND_NAME', 'LANGUAGES_DEFERRED_FROM_FIRST_SCREEN', 'TAP_PRIMARY_EXACT', 'NO_CHILD_CREATED'],
   ...Object.fromEntries(FIRST_RUN_TAP_TOPICS.map(topic => [`first-answer-${topic}`, ['FIRST_ANSWER_VISIBLE', 'FIRST_ANSWER_PRIMARY_EXACT', 'ONE_FILLED_PRIMARY', 'GENERAL_FOR_NOW_LINE', 'FIRST_ANSWER_UNDER_2_MIN', 'NOTHING_KEPT_YET', 'ONE_TAP_CHILD']])),
   'tap-routine-kept': ['ONE_ROUTINE_PLAN_WRITTEN', 'KEPT_RECEIPT_NAMES_ROUTINE', 'UNDO_REACHABLE', 'NOTICE_STEP_VISIBLE'],
   'notice-three-pencil': ['THREE_PENCIL_LEAVES', 'NOTICE_DONE_PRIMARY_EXACT', 'NO_ACTION_ACCEPTED'],
@@ -135,6 +137,8 @@ export function firstRunPreviewText(lang) {
     starts: lang === 'he' ? 'להתחיל עם 2' : 'Start with 2',
     // Arbor 2.0 H11: the tap path (pinned to translate() in captureFirstRunPreview.test.ts).
     tapName: lang === 'he' ? 'ילדה לדוגמה' : 'Preview Tap Child',
+    next: lang === 'he' ? 'המשך' : 'Continue',
+    birthdayTitle: lang === 'he' ? 'מתי יום ההולדת של ילדה לדוגמה?' : "When is Preview Tap Child's birthday?",
     show: lang === 'he' ? 'תראו לי מה עוזר' : 'Show me what helps',
     tapAnswer: lang === 'he'
       ? { routine: 'להפוך לשגרה', watch: 'לשים לב לזה', before: 'לשים לב מה קורה לפני', portrait: 'להתחיל את הדיוקן' }

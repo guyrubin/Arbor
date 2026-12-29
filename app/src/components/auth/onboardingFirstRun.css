@@ -7,6 +7,13 @@
 .first-run-shell { display: flex; flex-direction: column; flex: 1; inline-size: 100%; }
 .first-run-header { display: flex; align-items: center; gap: 16px; min-block-size: 76px; margin-block-end: clamp(150px, 29dvh, 280px); padding: env(safe-area-inset-top) 18px 0; color: var(--wall-ink); }
 .first-run-shell[data-later] .first-run-header { margin-block-end: clamp(70px, 14dvh, 140px); }
+/* the tap path's two opening screens: a shorter painting, so the filled button is in view on a phone */
+@media (max-width: 767px), (orientation: portrait) {
+  .first-run:has([data-part]) .door-art { block-size: calc(76px + clamp(84px, 17dvh, 280px) + 44px); }
+  .first-run:has([data-part]) .first-run-header { margin-block-end: clamp(84px, 17dvh, 280px); }
+  .first-run:has([data-part]) .door-art img { object-position: 50% 62%; }
+}
+.first-run-step h1[tabindex="-1"]:focus-visible { outline: none; box-shadow: none; }
 .first-run-header button { display: grid; place-items: center; inline-size: 48px; block-size: 48px; border-radius: 50%; background: var(--arbor-paper-elevated); color: var(--arbor-ink); }
 .first-run-progress { display: flex; flex: 1; justify-content: center; gap: 8px; padding-inline-end: 44px; }
 .first-run-progress span { inline-size: 10px; block-size: 10px; border-radius: 50%; background: var(--wall-ink); opacity: .3; }
