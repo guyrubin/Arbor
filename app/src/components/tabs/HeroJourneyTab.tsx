@@ -56,7 +56,7 @@ import HeroCreateDialog from "../profile/HeroCreateDialog";
 import TonightFromToday from "../stories/TonightFromToday";
 import { consumeTonightMode, type TonightMode } from "../../lib/tonightMode";
 import { useKidTheme } from "../../hooks/useKidTheme";
-import { kidArtSrcSet, storyCoverArt } from "../../lib/kidThemeManifest";
+import { kidArtSrcSet, storyCoverArt, storySceneArt } from "../../lib/kidThemeManifest";
 import { storyBookArt, storyPageArt } from "../../lib/storyPlateArt";
 import { StoryArtwork } from "../stories/StoryArtwork";
 import { StoryCard, STORY_PACK_LABEL, STORY_PACK_SOFT } from "../stories/StoryCard";
@@ -1048,12 +1048,15 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
     const storyCards: TogetherCard[] = [...(tonightStory ? [tonightStory] : []), ...displayStories.filter((st) => st.id !== tonightStory?.id)].slice(0, 5).map((st) => {
       const read = storyNights(runs, st.id, cardNow);
       const isTonight = st.id === tonightStory?.id;
+      const cover = storyCover(st.id);
+      const scene = cover ? null : storySceneArt(st.id);
       return {
         key: st.id,
         areas: storyAreas(st.primaryMetric),
         meta: isTonight ? cardCopy.tonightPick : (he ? STORY_PACK_LABEL[st.pack].he : STORY_PACK_LABEL[st.pack].en),
         title: he ? st.titleHe : st.title,
-        art: storyCover(st.id)?.src,
+        art: cover?.src ?? scene?.src480,
+        storyScene: scene ? { position: scene.objectPosition, prop: <span data-kid-studio=""><StoryProp id={st.id} /></span> } : undefined,
         count: cardCopy.nights(read.nights, read.thisWeek),
         counted: read.nights > 0,
         // TOGETHER-01: the page's one move, read tonight's story, is tonight's card's one action.

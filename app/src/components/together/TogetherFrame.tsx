@@ -60,6 +60,8 @@ export interface TogetherCard {
   desc?: string;
   /** A real cover (a story's own picture); it wins over the form. */
   art?: string;
+  /** Story-specific crop and paper cut-out for a child-free landscape. */
+  storyScene?: { position: string; prop: React.ReactNode };
   /** The card's own Living Form; without it the frame draws the form of its first area. */
   form?: ParentArt;
   /** What the family did, in words with numerals ("Ticked on 5 days this week"). */
@@ -313,7 +315,7 @@ export function CardView({ card, form, lead = false, cover = false, t, areas, di
   const areaWords = card.areas.map((a) => <span key={a} title={domainName(a, t)}>{areas[a]}</span>);
   const counted = card.counted !== false;
   const art = card.art
-    ? <span className="tgf-card-art"><img src={card.art} alt="" loading="lazy" decoding="async" /></span>
+    ? <span className="tgf-card-art"><img src={card.art} alt="" loading={lead ? "eager" : "lazy"} decoding="async" style={card.storyScene ? { objectPosition: card.storyScene.position } : undefined} />{card.storyScene?.prop}</span>
     : form && <span className={cover ? "tgf-card-art is-form is-cover" : "tgf-card-art is-form"} data-art aria-hidden="true">
       <Art form={form} sizes={lead ? "(min-width: 768px) 560px, 50vw" : cover ? "240px" : "96px"} lazy={!lead} />
       {cover && <b dir="auto">{card.title}</b>}
