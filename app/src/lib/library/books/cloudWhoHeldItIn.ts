@@ -370,8 +370,8 @@ export const cloudWhoHeldItIn: Book = {
     knows: { en: "Asking again, and clever tricks, can make it harder to let go. Quiet company asks for nothing.", he: "לפעמים שאלות חוזרות ותחבולות רק מקשות לשחרר. מי שיושב לידנו בשקט לא מבקש כלום." },
     whyNow: { en: "The cloud says it is fine while it sloshes. That gap is funny, and children can enjoy spotting it before anyone in the book does.", he: "הענן אומר שהוא בסדר, ובינתיים משהו משקשק בו. זה מצחיק, וכיף לגלות את זה לפני הדמויות." },
     together: { en: "On the page where the friends sit down, wait with them. The cloud comes in its own time.", he: "בעמוד שבו החברים מתיישבים, אפשר פשוט לחכות איתם. הענן יורד כשמתאים לו." },
-    tomorrow: { en: "Squeeze a wet sponge over a plant, then sit and see who comes to look.", he: "אפשר לסחוט ספוג רטוב מעל עציץ, ואז לשבת ולראות מי בא להסתכל." },
-    askAfter: line("Which of the three ideas was the funniest?", "איזה מהרעיונות היה הכי מצחיק?"),
+    tomorrow: { en: "Sit beside your child for a minute. Try “I’m here” and let them choose what happens next.", he: "אפשר לשבת רגע יחד, להגיד ״אני כאן״ ולתת לילד או לילדה לבחור מה יקרה עכשיו." },
+    askAfter: line("What changed when the friends sat down?", "מה השתנה כשהחברים התיישבו?"),
     sourceNote: { en: "An original Arbor story. Editorial and native Hebrew review pending.", he: "סיפור מקורי של ארבור. ממתין לעריכה ולבדיקת עברית של דובר שפת אם." },
   },
 };

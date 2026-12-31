@@ -40,3 +40,24 @@ describe("B-BOOK-73: what a legacy page reads", () => {
     });
   });
 });
+
+describe("authored story continuations", () => {
+  it.each(["a", "b", "c"])("keeps outcome %s before the shared resolution", (choiceId) => {
+    expect(page({ beatId: "consequence", joinOutcome: true, choiceId })).toEqual([`outcome.${choiceId}`, "consequence"]);
+  });
+
+  it.each([
+    ["david-and-goliath", "growth"],
+    ["noahs-ark", "victory"],
+    ["noahs-ark", "reflection"],
+    ["jonah-and-the-great-fish", "reflection"],
+    ["jacob-wrestling-the-angel", "outcome.a"],
+  ])("%s retires only the old %s clip", (storyId, unit) => {
+    const units = ["title", unit, "outcome.b"];
+    const m = { kind: "legacy-narration", storyId, createdAt: "2026-10-11", folders: { en: units, "he-m": units, "he-f": units } };
+    for (const folder of ["en", "he-m", "he-f"] as const) {
+      expect(parseLegacyManifest({ ...m, set: "sulafat-v1" }, storyId)?.folders[folder]).toEqual(["title", "outcome.b"]);
+      expect(parseLegacyManifest({ ...m, set: "sulafat-v2" }, storyId)?.folders[folder]).toEqual(units);
+    }
+  });
+});

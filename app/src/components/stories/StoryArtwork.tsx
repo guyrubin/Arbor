@@ -1,6 +1,6 @@
 import React, { useState, type CSSProperties } from "react";
 import { Icon } from "../ui/Icon";
-import { ArborMascot } from "../ui/ArborMascot";
+import { ArborMascot, type MascotMood } from "../ui/ArborMascot";
 import { bookString } from "../../lib/library/bookStrings";
 import { kidsStoriesText } from "../../lib/i18nElevation/kidsStories";
 import { isolate } from "../../lib/i18n";
@@ -14,6 +14,7 @@ import "./storyArtwork.css";
 export function StoryArtwork(props: {
   art: StoryPlateArt;
   lang: "en" | "he";
+  mood?: MascotMood;
   heroUrl?: string;
   heroName?: string;
   decision?: boolean;
@@ -22,7 +23,7 @@ export function StoryArtwork(props: {
   return <StoryArtworkImage key={props.art.src} {...props} />;
 }
 
-function StoryArtworkImage({ art, lang, heroUrl, heroName, decision = false, guideOutside = false }: Parameters<typeof StoryArtwork>[0]) {
+function StoryArtworkImage({ art, lang, mood = "calm", heroUrl, heroName, decision = false, guideOutside = false }: Parameters<typeof StoryArtwork>[0]) {
   const [failedAttempt, setFailedAttempt] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [failedHero, setFailedHero] = useState<string | null>(null);
@@ -66,7 +67,7 @@ function StoryArtworkImage({ art, lang, heroUrl, heroName, decision = false, gui
     >
       {heroUrl && failedHero !== heroUrl
         ? <img src={heroUrl} alt={heroLabel} className="story-artwork-hero" onError={() => setFailedHero(heroUrl)} draggable={false} referrerPolicy="no-referrer" />
-        : <ArborMascot size={120} mood="wave" animate={false} className="story-artwork-hero" />}
+        : <ArborMascot size={120} mood={mood} animate={false} className="story-artwork-hero" />}
     </div>}
     {unavailable && <div className="story-artwork-recovery" data-story-picture-recovery="">
       <p role="status">{bookString("picture.unavailable", lang)}</p>

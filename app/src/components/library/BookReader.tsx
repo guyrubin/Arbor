@@ -422,7 +422,9 @@ export function BookReader({
   // A print replaces plate + sprite — unless a costume variant is shown or an
   // art state has come (the live composite returns under the dust / the
   // state plate). The layout ALWAYS uses the plate's own size: no frame jump.
-  const print = story || onCover || atEnd ? (prints && !(costume && page.heroAlt?.[costume]) && !(staged && stage > 0) ? heroPrint(sheet, page.id) : null) : null;
+  // Repair pages need live layers throughout. A print bakes the initial
+  // props and pose into the page, even after a child has changed them.
+  const print = story || onCover || atEnd ? (prints && !repair && !(costume && page.heroAlt?.[costume]) && !(staged && stage > 0) ? heroPrint(sheet, page.id) : null) : null;
   // ── the words fit (DOM safety net over the layout's estimate) ──────────────
   // Wave 6: on a phone the picture gives the measured overflow first (down to
   // its short floor), then the type steps down to 18 px; only then does the

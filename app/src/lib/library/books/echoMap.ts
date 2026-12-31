@@ -198,7 +198,7 @@ export const echoMap: Book = {
     whyNow: { en: "The mystery leaves room to make a prediction, challenge it and revise the map together.", he: "התעלומה משאירה מקום לנחש, לבחון את הניחוש ולעדכן את המפה יחד." },
     together: { en: "Pause before the gust of wind. Ask what evidence would change each of your minds.", he: "לפני משב הרוח אפשר לעצור ולשאול מה היה גורם לכל אחד מאיתנו לשנות את דעתו." },
     tomorrow: { en: "Draw a route for an ordinary sound at home. Try drawing it again from another room.", he: "אפשר לצייר מסלול של צליל מוכר בבית ולצייר אותו שוב מחדר אחר." },
-    askAfter: line("Which clue would you test next time?", "איזה רמז נבדוק בפעם הבאה?"),
+    askAfter: line("What could you call out to check Aya’s map?", "מה אפשר לצעוק כדי לבדוק את המפה של איה?"),
     sourceNote: { en: "An original Arbor mystery. Editorial and native Hebrew review pending.", he: "תעלומה מקורית של ארבור. ממתינה לעריכה ולבדיקת עברית של דובר שפת אם." },
   },
 };
