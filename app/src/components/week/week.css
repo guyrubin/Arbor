@@ -9,6 +9,14 @@
 /* The week spans the shell's width; only the child's full report keeps the reading measure. */
 .ds.ds-desk.wk10:has(> .wk14-lead) { max-width: none; margin-inline: 0; padding-inline: 0; }
 
+/* Include the edge-to-edge painting in the measured Week box. Keep the
+   sheet at its original reading width, including when the rail is docked. */
+.ds .wk14-lead > .wk14 {
+  --week-gutter: max(0px, (var(--main-w, calc(100vw - var(--rail-w, 0px))) - 100%) / 2);
+  margin-inline: calc(-1 * var(--week-gutter));
+  padding-inline: var(--week-gutter);
+}
+
 /* ── the wall ── */
 .ds .wk14 .wk14-title { margin: 0; font-size: var(--display-title-size); }
 @media (min-width: 1024px) { .ds .wk14 .wk14-title { font-size: var(--display-title-size-desk); } }
