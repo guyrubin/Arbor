@@ -4,9 +4,6 @@
   overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:none;scroll-padding-inline:8px}
 .s3-game-heading,.s3-game-return{display:flex;align-items:center;gap:8px}
 .s3-game-heading{justify-content:space-between}
-/* The sticky head is already accounted for by .s3-sheet scroll-padding.
-   Adding the same margin again can hide the first poster in landscape. */
-.s3-home .s3-game-heading h3{scroll-margin-block-start:0}
 .s3-home .s3-game-index button{
   flex:1 1 0;min-inline-size:48px;max-inline-size:190px;min-block-size:max(var(--kid-touch,48px),48px);
   display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;border:0;border-radius:28px;
