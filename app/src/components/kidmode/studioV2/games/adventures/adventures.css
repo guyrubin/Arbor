@@ -553,3 +553,9 @@
   .adventure-steps [data-done=true] svg { animation: adventure-check-in .32s var(--studio-ease-spring); }
   @keyframes adventure-check-in { from { scale: .3; rotate: -15deg; } }
 }
+
+/* Reinforce the spoken feeling with a static, high-contrast inner ring. */
+.forest-choices button[data-forest-hint="true"] {
+  background: #fff4cb;
+  box-shadow: inset 0 0 0 4px #24614e, 0 5px 0 #b8cfbf;
+}

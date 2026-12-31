@@ -61,9 +61,9 @@ export function HudCoach({ who, mood, line, side = 'start', onPoke, pokeLabel, q
   const stems = [...new Set(Object.values(COACH_HEADS[who] ?? COACH_HEADS.aya))];
   // The bubble re-animates when the line changes, the head when the expression does: the alternating attribute restarts the CSS animation.
   const [beat, setBeat] = useState(0), [pop, setPop] = useState(0);
-  const lastLine = useRef(line), lastStem = useRef(stem);
+  const lastLine = useRef(line), lastMood = useRef(mood);
   useEffect(() => { if (lastLine.current !== line) { lastLine.current = line; setBeat(n => n + 1); } }, [line]);
-  useEffect(() => { if (lastStem.current !== stem) { lastStem.current = stem; setPop(n => n + 1); } }, [stem]);
+  useEffect(() => { if (lastMood.current !== mood) { lastMood.current = mood; setPop(n => n + 1); } }, [mood]);
   const head = <span className="play-coach__head" data-mood={mood} data-pop={pop % 2 ? 'b' : 'a'}>
     {stems.map(s => <img key={s} src={studioMakerArt(`${s}-480`)} alt="" draggable={false} decoding="async" data-on={s === stem} />)}
   </span>;

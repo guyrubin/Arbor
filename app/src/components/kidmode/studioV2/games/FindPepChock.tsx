@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, Check, Search } from "lucide-react";
+import { ArrowRight, Check, Search, PawPrint } from "lucide-react";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { useArborOptional } from "../../../../context/ArborContext";
 import { STUDIO3_CAST, STUDIO3_ROOM_PLATES, STUDIO3_TOYS, type Studio3ToyId, type Studio3RoomId } from "../../../../lib/studio3Art";
@@ -64,8 +64,10 @@ function DogHunt() {
   const companion = (target + round + 1) % spots.length;
   const distance = (i: number) => Math.hypot(spots[i][1] - spots[target][1], spots[i][2] - spots[target][2]);
   const lastTry = checked[checked.length - 1];
+  const temperature = checked.length > 1 && lastTry !== companion
+    ? (distance(lastTry) < distance(checked[checked.length - 2]) ? "warmer" : "colder") : undefined;
   const trail = lastTry === companion ? `${words.other} ${words[other]}! ${words.miss} ${words[dog]}.`
-    : checked.length > 1 ? (distance(lastTry) < distance(checked[checked.length - 2]) ? words.warmer : words.colder)
+    : temperature ? words[temperature]
     : `${words.miss} ${words[dog]}`;
   const status = found ? `${words.found} ${words[dog]}!` : hint ? `${words.near} · ${words.toys[toy]}`
     : checked.length ? trail : words.places[place];
@@ -92,6 +94,7 @@ function DogHunt() {
             const friend = correct ? dog : i === companion ? other : null;
             return <button type="button" key={item} className="hunt-spot" autoFocus={i === 0 && round > 0} style={{ left: `${x}%`, top: `${y}%` }}
               aria-label={friend ? `${words.toys[item]} · ${words[friend]}` : words.toys[item]}
+              data-trail={i === lastTry && !found && !hint ? temperature : undefined}
               data-checked={checked.includes(i)} data-found={found && correct} data-hint={hint === 2 && correct && !found}
               disabled={found || checked.includes(i)} onClick={event => {
                 if (!correct && event?.detail === 0) {
@@ -106,6 +109,7 @@ function DogHunt() {
               }}>
               {friend && <span className="hunt-friend" data-dog={friend}><img alt="" draggable={false} src={STUDIO3_CAST[friend].src360} /></span>}
               <img alt="" draggable={false} src={STUDIO3_TOYS[item]} />
+              {i === lastTry && <PawPrint className="hunt-print" aria-hidden="true" />}
             </button>;
           })}
         </div>
@@ -114,7 +118,7 @@ function DogHunt() {
           <span role="status">{status}</span>
           {found ? <button type="button" key="next" className="studio-game-button studio-game-button--go" autoFocus
             onClick={() => setGame(last ? { ...game, finished: true } : hide(round + 1, target))}>
-            {last ? words.done : words.next}{last ? <Check aria-hidden="true" /> : <ArrowRight aria-hidden="true" />}
+            {last ? words.done : words.next}{last ? <Check aria-hidden="true" /> : <ArrowRight aria-hidden="true" style={lang === "he" ? { transform: "scaleX(-1)" } : undefined} />}
           </button> : <button type="button" className="studio-game-button" disabled={hint === 2}
             onClick={event => {
               if (hint === 1 && event?.detail === 0) {

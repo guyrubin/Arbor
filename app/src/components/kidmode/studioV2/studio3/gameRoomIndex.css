@@ -1,16 +1,37 @@
-/* The worlds as round swatches of their own colour: a row to jump by, the toy the child tapped at home. */
-.s3-game-index{display:flex;gap:clamp(6px,1.2vw,16px);padding:5px;margin:-5px;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:none}
+/* Let all five pictures fit a 320px phone. Keep a scrollable row for zoomed layouts. */
+.s3-game-index{
+  display:flex;gap:clamp(6px,1.2vw,16px);padding:8px;margin:-8px;
+  overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:none;scroll-padding-inline:8px}
 .s3-game-heading,.s3-game-return{display:flex;align-items:center;gap:8px}
 .s3-game-heading{justify-content:space-between}
+/* The sticky head is already accounted for by .s3-sheet scroll-padding.
+   Adding the same margin again can hide the first poster in landscape. */
+.s3-home .s3-game-heading h3{scroll-margin-block-start:0}
 .s3-home .s3-game-index button{
-  flex:1 1 0;min-inline-size:56px;max-inline-size:190px;min-block-size:max(var(--kid-touch,48px),48px);
+  flex:1 1 0;min-inline-size:48px;max-inline-size:190px;min-block-size:max(var(--kid-touch,48px),48px);
   display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;border:0;border-radius:28px;
   color:var(--studio-ink);background:none;font-size:clamp(15px,1.5vw,20px);font-weight:600;line-height:1.1;white-space:nowrap;cursor:pointer}
-.s3-game-index__scene{position:relative;display:grid;place-items:center;inline-size:100%;block-size:clamp(58px,10vh,92px);border-radius:28px;background:var(--w);overflow:hidden}
-.s3-game-index__scene>svg{opacity:.4}
-.s3-game-index__scene img{position:absolute;inset-inline:0;inset-block-start:8%;inline-size:100%;block-size:98%;object-fit:contain;transition:transform .2s var(--studio-ease-spring)}
+.s3-game-index__scene{
+  position:relative;display:grid;place-items:center;inline-size:100%;block-size:clamp(58px,10vh,92px);
+  border-radius:28px;background:var(--w);overflow:hidden}
+.s3-game-index__scene>svg{opacity:.5}
+/* The icon is a fallback, not a second toy visible through transparent artwork. */
+.s3-game-index__scene:has(img:not([hidden]))>svg{visibility:hidden}
+.s3-game-index__scene img{
+  position:absolute;inset-inline:0;inset-block-start:4%;inline-size:100%;block-size:92%;object-fit:contain;
+  filter:drop-shadow(0 4px 3px var(--studio-shade));transform-origin:50% 80%}
 .s3-game-index__scene img[hidden]{display:none}
-.s3-game-index button:active .s3-game-index__scene img{transform:scale(1.06,.9)}
-.s3-game-return{flex:none;justify-content:center;min-inline-size:max(var(--kid-touch,48px),48px);min-block-size:max(var(--kid-touch,48px),48px);border:0;border-radius:50%;color:var(--studio-ink);background:var(--studio-mist)}
+.s3-game-return{
+  flex:none;justify-content:center;min-inline-size:max(var(--kid-touch,48px),48px);min-block-size:max(var(--kid-touch,48px),48px);
+  border:0;border-radius:50%;color:var(--studio-ink);background:color-mix(in srgb,var(--w) 26%,var(--studio-pearl));cursor:pointer}
 .s3-home :is(.s3-game-heading h3,.s3-game-index button,.s3-game-return):focus-visible{outline:4px solid var(--studio-graphite);outline-offset:3px}
-@media (prefers-reduced-motion:reduce){.s3-game-index__scene img{transition:none}}
+.s3-game-index button:active .s3-game-index__scene,.s3-home .s3-game-return:active{background:var(--w-deep)}
+@media (prefers-reduced-motion:no-preference){
+  .s3-game-index__scene img,.s3-game-return svg{transition:transform .22s var(--studio-ease-spring)}
+  @media (hover:hover) and (pointer:fine){
+    .s3-game-index button:hover .s3-game-index__scene img{transform:rotate(-6deg) scale(1.06)}
+    .s3-game-index button:nth-child(even):hover .s3-game-index__scene img{transform:rotate(6deg) scale(1.06)}
+    .s3-game-return:hover svg{transform:translateY(-3px)}
+  }
+  .s3-home .s3-game-index button:active .s3-game-index__scene img{transform:scale(1.06,.9)}
+}

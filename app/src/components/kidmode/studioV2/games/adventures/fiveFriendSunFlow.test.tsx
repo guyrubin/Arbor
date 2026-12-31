@@ -234,6 +234,15 @@ describe.each(['en', 'he'] as const)('Five-Friend Sun (%s)', lang => {
     expect(seat(tree, 0).props['data-fresh']).toBe(false); expect(lit(tree)).toBe(1);
   });
 
+  it('lets the latest pad finish its wobble after two quick taps', () => {
+    rolls(0.999999);
+    button(render(), w.start).props.onClick!(); spinOn(render());
+    pad(render(), 5).props.onClick!(); vi.advanceTimersByTime(50);
+    pad(render(), 4).props.onClick!(); vi.advanceTimersByTime(WOBBLE_MS - 50);
+    expect(pad(render(), 4).props['data-wobble']).toBe(true);
+    vi.advanceTimersByTime(50);
+    expect(pad(render(), 4).props['data-wobble']).toBe(false);
+  });
   it('a tap on another pad changes nothing, shows how to count on, and never blocks the landing pad', () => {
     rolls(0.999999);
     button(render(), w.start).props.onClick!(); spinOn(render());

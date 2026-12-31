@@ -77,6 +77,7 @@ describe.each(['en','he'] as const)('real adventure flows in %s', lang => {
       const story=FOREST_STORIES.find(s=>words(tree).includes(s.story[lang]))!;expect(story).toBeDefined();
       const wrong=nodes(tree).find(n=>n.type==='button'&&n.props['data-feeling']&&n.props['data-feeling']!==story.feeling)!;
       wrong.props.onClick!();tree=render(FeelingsForest);expect(words(tree)).toContain(w.forestOther);expect(finished(tree)).toBe(false);
+      expect(nodes(tree).filter(n => n.props['data-forest-hint']).map(n => n.props['data-feeling'])).toEqual([story.feeling]);
       clickButton(tree,FEELING_NAMES[story.feeling][lang]);tree=render(FeelingsForest);
       const actions=nodes(tree).filter(n=>n.type==='button'&&n.props.children instanceof Array&&words(n.props.children).length>0);
       const action=actions[round];expect(action).toBeDefined();action.props.onClick!();tree=render(FeelingsForest);

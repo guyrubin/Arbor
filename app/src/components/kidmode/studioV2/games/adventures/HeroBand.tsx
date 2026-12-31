@@ -136,8 +136,8 @@ export default function HeroBand() {
     if (free < 0) { setStatus(w.full); return; }
     setLoop(placeMove(loopRef.current, free, id)); setStatus('');
   };
-  const reset = (level: Challenge) => {
-    stopBeat(); setChallenge(level); setRound(0); setTarget(phraseFor(level, 0)); setTempo(defaultTempo(level)); setLoop(emptyLoop());
+  const reset = (level: Challenge, at = 0) => {
+    stopBeat(); setChallenge(level); setRound(at); setTarget(phraseFor(level, at)); setTempo(defaultTempo(level)); setLoop(emptyLoop());
     input.current = []; setPlayed([]); setMove(null); setShowPattern(false); setStatus(''); setPhase('ready');
   };
   const next = () => {
@@ -170,7 +170,7 @@ export default function HeroBand() {
   return <GameShell fullBleed autoNarrate={false} worldId="rhythm-garden" title={w.title} instruction={w.instruction} hearIt={narration}>
     <section className="adventure adventure--band" data-adventure="hero-band" data-phase={phase} dir={lang === 'he' ? 'rtl' : 'ltr'}>
       {phase === 'done' ? <GameFinish creation={{ kind: 'dance', moves: [...loop], tempo }} title={w.finish} subtitle={w.transfer} onPlayAgain={() => reset(challenge)} playAgainLabel={shared.again} homeLabel={shared.home} /> : <>
-        {!jamming && <div className="adventure-toolbar">{(phase === 'ready' || (start.quick && round === 0)) && <ChallengePicker value={challenge} onChange={level => { start.rearm(); reset(level); }} words={shared} />}<AdventureSteps done={round} total={COPY_ROUNDS + 1} /></div>}
+        {!jamming && <div className="adventure-toolbar">{(phase === 'ready' || (start.quick && round === 0)) && <ChallengePicker value={challenge} onChange={level => { if (level !== challenge) { start.rearm(); reset(level, round); } }} words={shared} />}<AdventureSteps done={round} total={COPY_ROUNDS + 1} /></div>}
         <AdventureHeading focusKey={`${round}:${phase}`} onHear={guide.replay} muted={guide.muted || playing} hearLabel={w.hear}>{cue}</AdventureHeading>
         <div className="band-stage" data-phase={phase} data-move={move ?? 'none'} data-playing={playing}>
           <BopScene scene="scene-band" />

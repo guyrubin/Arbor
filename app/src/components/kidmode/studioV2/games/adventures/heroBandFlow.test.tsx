@@ -32,6 +32,7 @@ vi.mock('../../../audio/kidAudio', () => ({ kidSfx: h.sound, kidSay: h.say, useK
 vi.mock('../../../../../lib/voice', () => ({ stopVoice: vi.fn(), isActive: () => false, voiceState: () => ({ speaking: false }), subscribeVoice: () => () => {} }));
 vi.mock('../../studioCreations', () => ({ useStudioCreations: () => ({ items: h.kept, loaded: true, isCurrent: () => true }) }));
 vi.mock('./heroBandAudio', () => ({ createBandEngine: () => h.engine }));
+import { ChallengePicker } from './AdventureShared';
 import HeroBand from './HeroBand';
 import { GameFinish } from '../../../game/GameShell';
 import { HERO_BAND_COPY } from './heroBandCopy';
@@ -87,6 +88,12 @@ describe('Hero Band', () => {
     for (const move of target) { pad(render(), move).props.onClick!(); }
     tree = render(); expect(heading(tree)).toBe(en.matched); expect(h.sound).toHaveBeenCalledWith('correct'); expect(h.engine.hit).toHaveBeenCalledTimes(1 + target.length);
     button(tree, en.next).props.onClick!(); expect(heading(render())).toBe(en.ready);
+  });
+  it('keeps the completed dance when switching difficulty between rounds', () => {
+    for (const move of watch()) pad(render(), move).props.onClick!();
+    button(render(), en.next).props.onClick!();
+    nodes(render()).find(n => n.type === ChallengePicker)!.props.onChange('explore');
+    expect(watch()).toHaveLength(4);
   });
   it('builds a dance by hand with the beat paused, then on the beat, and keeps it after the show', () => {
     button(render(), en.own).props.onClick!(); let tree = render();
