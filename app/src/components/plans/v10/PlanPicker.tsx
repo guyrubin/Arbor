@@ -72,7 +72,7 @@ export function PlanPicker({ actionPlans, selectedId, challenges, lang, composit
         {face(TOGETHER_ART)}
         <span className="pt">
           <small>{planString("section.title", l)}</small>
-          {line(l === "he" ? "כל התוכניות והסיפורים" : "All plans and stories")}
+          {line(c.allBooks)}
         </span>
         {go}
       </a>,

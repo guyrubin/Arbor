@@ -14,7 +14,7 @@
  */
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { InsightRecord } from "../../types";
 import { LEARN_CARDS } from "../../learn/learnCards";
 import { EMPTY_JOURNEY, journeyOf, recolorTopic, renameTopic, tryIt } from "../../lib/playbookJourney";
@@ -128,6 +128,9 @@ describe("FORYOU-01 · one focus for the week", () => {
 });
 
 describe("FORYOU-02 · Arbor's read: two sentences from short names, dated chips", () => {
+  // The date formatter includes a year outside the current calendar year.
+  beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW); });
+  afterEach(() => { vi.useRealTimers(); });
   const eased = row("m1", "Leaving the house in the morning", "2026-11-10T08:00:00Z", {
     journey: { ...EMPTY_JOURNEY, attempts: [{ id: "a", text: "Train song first.", startedAt: "2026-11-15T08:00:00Z", endsOn: "2026-11-29", reflection: "easier", reflectedAt: "2026-11-29T19:00:00Z", decision: "keep", decidedAt: "2026-11-29T19:00:00Z" }] },
   });
