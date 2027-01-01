@@ -94,6 +94,7 @@ export const TIMING = {
   beatMs: { 1: 1100, 2: 1000, 3: 900 } as Readonly<Record<Level, number>>,
   tellMs: { 1: 900, 2: 650, 3: 550 } as Readonly<Record<Level, number>>,
   tellJitterMs: 60,
+  practiceTellMs: 300,
   /** The tell is never shorter than this: a stopping game, not a reflex test. */
   tellMinMs: 450,
   graceMs: { A: 400, B: 200 } as Readonly<Record<Track, number>>,
@@ -178,6 +179,8 @@ export interface SneakState {
   looksThisRound: number;
   sunglassesLook: number;
   catchesThisRound: number;
+  /** Consecutive catches. Cleared on a successful move, never persisted. */
+  practice: number;
   statuesThisRound: number;
   cleanRounds: number;
   prizeOrder: readonly PrizeId[];
@@ -256,6 +259,8 @@ export interface SittingOptions {
   intro?: boolean;
   /** Play again: the previous sitting's first prize; this one opens on another. */
   after?: PrizeId;
+  previousPose?: FreezePose;
+  previousShades?: number;
   priorChant?: number;
 }
 
@@ -300,6 +305,7 @@ export function startSitting(o: SittingOptions): SneakState {
     looksThisRound: 0,
     sunglassesLook: 1,
     catchesThisRound: 0,
+    practice: 0,
     statuesThisRound: 0,
     cleanRounds: 0,
     prizeOrder: PRIZES,
@@ -326,6 +332,9 @@ export function startSitting(o: SittingOptions): SneakState {
   s.freezePose = rand(s) < 0.5 ? "freeze-a" : "freeze-b";
   // Round 2 always meets the sunglasses trick on its 1st or 2nd look.
   s.sunglassesLook = randInt(s, 1, 2);
+  // Contrast the first statue and the first chance to dash on a replay.
+  if (o.previousPose === s.freezePose) s.freezePose = s.freezePose === "freeze-a" ? "freeze-b" : "freeze-a";
+  if (o.previousShades === s.sunglassesLook) s.sunglassesLook = 3 - s.sunglassesLook;
   return s;
 }
 
@@ -369,7 +378,13 @@ function beginCounting(s: SneakState): void {
   // Sunglasses from the second round on: guaranteed once in round 2, then by chance.
   const nextLook = s.looksThisRound + 1;
   s.sunglasses = s.round >= 1 && ((s.round === 1 && nextLook === s.sunglassesLook) || rand(s) < 0.2);
+  if (s.round === 1 && nextLook < s.sunglassesLook) s.sunglasses = false;
   if (s.sunglasses) emit(s, "sunglasses");
+  // Show one unambiguous release cue. No auto-stop or progress bonus.
+  if (s.practice >= 2 && !s.sunglasses) {
+    s.fakeAt = null;
+    s.tellDur += TIMING.practiceTellMs;
+  }
   s.holdMs = 0;
   s.dashing = false;
   s.lurchedThisBeat = false;
@@ -410,6 +425,7 @@ function bankCover(s: SneakState): void {
 
 function startVerdict(s: SneakState, v: Verdict): void {
   s.verdict = v;
+  if (v === "statue" || v === "blind") s.practice = 0;
   if (v === "statue") {
     s.statues = [...s.statues, { pose: s.freezePose, heldMs: Math.round(s.freezeMs), round: s.round, at: s.pathSteps > 0 ? s.pos / s.pathSteps : 0 }];
     s.statuesThisRound += 1;
@@ -420,12 +436,13 @@ function startVerdict(s: SneakState, v: Verdict): void {
     bankCover(s);
   } else if (v === "caught") {
     s.catchesThisRound += 1;
+    s.practice = Math.min(3, s.practice + 1);
     s.caughtFrom = s.pos;
     s.pos = s.lastCover;
     s.holdMs = 0;
     s.dashing = false;
     s.skidMs = 0;
-    if (s.catchesThisRound >= 2) emit(s, "hint");
+    if (s.practice === 2) emit(s, "hint");
   }
   enter(s, "verdict", TIMING.verdictMs[v]);
   emit(s, v);
@@ -461,6 +478,7 @@ function endRound(s: SneakState): void {
   s.lastCover = 0;
   s.looksThisRound = 0;
   s.catchesThisRound = 0;
+  s.practice = 0;
   s.statuesThisRound = 0;
   s.movedSinceVerdict = false;
   s.verdict = null;
@@ -683,7 +701,7 @@ export function step(state: SneakState, dtMs: number, input: { holding: boolean 
   let remaining = Math.max(0, Math.min(TIMING.maxDtMs, Number.isFinite(dtMs) ? dtMs : 0));
   let guard = 0;
   while (remaining > 0 && guard++ < 200) {
-    const phaseBefore = s.phase;
+    const phaseBefore: Phase = s.phase;
     const slice = Math.min(remaining, TIMING.maxSliceMs, Math.max(0.5, untilBoundary(s)));
     advance(s, slice);
     remaining -= slice;
@@ -744,6 +762,10 @@ function watcherPoseOf(s: SneakState): WatcherPose {
 
 function handOf(s: SneakState): HandCue | null {
   if (s.phase === "intro") return s.phaseMs >= TIMING.demo.pressAt && s.phaseMs < TIMING.demo.tellAt ? "press" : "lift";
+  if (s.practice >= 2 && !s.sunglasses && s.holding) {
+    if (s.phase === "counting" && s.beatIndex === s.beats - 1) return "press";
+    if (s.phase === "tell" || s.phase === "looking") return "lift";
+  }
   if (s.phase === "waiting" || s.hinted) return "hint";
   if (s.cueMs > 0 && !s.holding) return "pulse";
   return null;

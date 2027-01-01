@@ -20,3 +20,35 @@
   .s3-garage .s3-part img { transition: transform .2s var(--studio-ease-spring); }
   .s3-garage .s3-part:active img { transform: scale(.86); }
 }
+
+/* Keep the saved cars in the existing tray, leaving the workshop visible. */
+.s3-garage-heart, .s3-shelf button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-block-size: 48px; min-inline-size: 48px; border-radius: 16px; border: 0;
+  background: var(--studio-teal-soft); color: var(--studio-teal-ink);
+  font: inherit; font-weight: 800; cursor: pointer; touch-action: manipulation;
+}
+.s3-garage-heart { inline-size: 50px; block-size: 50px; margin-inline-start: auto; }
+.s3-shelf { display: grid; gap: 8px; min-block-size: 178px; align-content: start; }
+.s3-shelf__bar { display: flex; gap: 8px; }
+.s3-shelf__bar button:last-child { flex: 1; padding-inline: 8px; font-size: 15px; }
+.s3-shelf__bar button:disabled { cursor: auto; opacity: 1; }
+.s3-shelf:dir(rtl) .s3-shelf__bar button:first-child svg { transform: scaleX(-1); }
+.s3-shelf__cars { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+.s3-shelf__cars > div { display: grid; justify-items: center; gap: 2px; }
+.s3-shelf__cars button:last-child { font-size: 14px; background: var(--studio-surface); }
+.s3-shelf__cars button[aria-pressed=true] { background: var(--studio-mist); }
+.s3-shelf__cars .s3-shelf__rover {
+  position: relative; width: 100%; height: 96px; padding: 16px 8px 11px;
+  background: var(--studio-pearl); box-shadow: inset 0 0 0 2px var(--studio-mist);
+  --s3-car: min(86%, 92px);
+}
+.s3-shelf__rover > svg { position: absolute; top: 6px; right: 6px; }
+.s3-shelf__rover > span[aria-hidden] { position: absolute; bottom: 5px; display: flex; gap: 4px; }
+.s3-shelf__rover i { width: 10px; height: 6px; border-radius: 6px; background: var(--studio-mist); }
+.s3-shelf__rover i[data-on=true] { background: var(--studio-teal-ink); }
+.s3-garage .s3-shelf__rover .s3-car__addon[data-addon=flag] { inset-block-start: -16%; inset-inline-start: 8%; }
+@media (prefers-reduced-motion: no-preference) {
+  .s3-shelf__rover:active .s3-car { translate: 3px 0; }
+  .s3-garage-heart:active svg { scale: 1.15; }
+}

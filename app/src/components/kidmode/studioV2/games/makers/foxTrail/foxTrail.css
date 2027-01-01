@@ -229,3 +229,24 @@
   .ft-ghost svg, .ft-ghost__ring { animation: none !important; }
   .ft-ghost__ring { opacity: 1; }
 }
+
+/* Pearl wings and a lit abdomen. Each firefly starts on the lamp it can
+   wake, then follows Pep back to the Dome. */
+.ft-firefly {
+  top: 0; left: 0; width: 15px; height: 19px; border-radius: 60% 60% 50% 50%;
+  background: radial-gradient(ellipse at 50% 20%, var(--mk-white), currentColor 62%);
+  color: var(--mk-butter); box-shadow: 0 0 9px 3px currentColor, 0 0 28px 9px currentColor;
+  border: 2px solid var(--mk-plum);
+}
+.ft-firefly[data-zone="1"] { color: var(--mk-rose); }
+.ft-firefly[data-zone="2"] { color: var(--mk-sky-pale); }
+.ft-firefly::before, .ft-firefly::after {
+  content: ''; position: absolute; width: 13px; height: 9px; top: -4px;
+  border-radius: 100% 80% 95% 60%; background: var(--mk-white); opacity: .9;
+}
+.ft-firefly::before { right: 85%; transform: rotate(35deg); }
+.ft-firefly::after { left: 85%; transform: rotate(-35deg); }
+.ft-updraft[data-sleepy=true] .ft-updraft__vent {
+  background: var(--mk-butter); box-shadow: 0 0 18px var(--mk-butter);
+}
+.ft-updraft[data-sleepy=true] .ft-updraft__streak { background: linear-gradient(transparent, var(--mk-butter), transparent); }

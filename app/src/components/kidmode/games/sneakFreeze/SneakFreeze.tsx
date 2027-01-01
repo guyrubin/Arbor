@@ -294,6 +294,8 @@ function Scene({ ctx, v, art, sheet, prevProgress }: { ctx: PlayFieldContext; v:
         beat={v.watcher.beat}
         lean={(v.phase === "verdict" || v.demo === "statue") && v.watcher.pose === "looking"}
         hop={v.phase === "tagged"}
+        study={frozen && v.phase === "verdict" ? (v.heroPose === "freeze-a" ? "left" : "right") : undefined}
+        focus={p.x < layout.watcher.feet.x ? -1 : 1}
         feet={layout.watcher.feet}
         height={layout.watcher.h}
         zIndex={Math.round(layout.watcher.feet.y)}
@@ -465,6 +467,7 @@ function SneakFreezeGame({ art: firstArt, sheet }: { art: SneakArt; sheet: HeroS
   const stateRef = useRef<SneakState | null>(null);
   // B-GAME-07e: the demonstration on the device's first sitting only.
   if (!stateRef.current) stateRef.current = startSitting({ seed: newSeed(childId, 0), track: start.track, level: start.level, intro: !demoSeen() });
+  const openingPose = useRef(stateRef.current.freezePose);
   const [v, setV] = useState<SneakView>(() => viewOf(stateRef.current as SneakState));
   const prevProgress = useRef(0);
   const shownProgress = useRef(v.progress);
@@ -609,7 +612,8 @@ function SneakFreezeGame({ art: firstArt, sheet }: { art: SneakArt; sheet: HeroS
   const playAgain = () => {
     const s = stateRef.current;
     const n = sitting + 1;
-    stateRef.current = startSitting({ seed: newSeed(childId, n), track: s?.track ?? start.track, level: s?.level ?? start.level, intro: false, after: s?.prizeOrder[0], priorChant: s?.secondChant });
+    stateRef.current = startSitting({ seed: newSeed(childId, n), track: s?.track ?? start.track, level: s?.level ?? start.level, intro: false, after: s?.prizeOrder[0], priorChant: s?.secondChant, previousPose: openingPose.current, previousShades: s?.sunglassesLook });
+    openingPose.current = stateRef.current.freezePose;
     hold.current.pointers.clear();
     hold.current.keys.clear();
     prevProgress.current = 0;

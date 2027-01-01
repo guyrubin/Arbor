@@ -26,7 +26,9 @@ export const CLAY_THEATRE_COPY = {
     tunes: { tuneA: 'A rising tune', tuneB: 'A gentle tune', tuneC: 'A marching tune' }, tuneGroup: 'Tunes for the film',
     quest: { label: 'Three chapters', shape: 'Shape', animate: 'Animate', direct: 'Direct' },
     next: { animate: 'Lights, camera!', direct: 'Dress the scene', premiere: 'Premiere!' },
+    ideas: 'Tap Aya for a pose idea.', suggest: 'Aya, suggest another pose',
     coach: {
+      preview: 'Keep it? Tap the camera. Or change it.',
       welcome: 'Film night! Let’s make a clay film.', cans: 'Pick a film can.',
       body: 'Knead a colour into the clay.', trim: 'Now a second colour.', pull: 'Pull the clay into shape.', alive: 'It’s awake! Press it. It squishes.',
       first: 'Press the ProofLens. Click!', moveIt: 'Move the clay a little. Then click.', moveFirst: 'Move it first, then shoot.', nearly: 'Nearly a whole film!',
@@ -57,7 +59,9 @@ export const CLAY_THEATRE_COPY = {
     tunes: { tuneA: 'מנגינה עולה', tuneB: 'מנגינה עדינה', tuneC: 'מנגינת צעידה' }, tuneGroup: 'מנגינות לסרט',
     quest: { label: 'שלושה פרקים', shape: 'מפסלים', animate: 'מצלמים', direct: 'מביימים' },
     next: { animate: 'אורות, מצלמה!', direct: 'מקשטים את הבמה', premiere: 'הקרנת בכורה!' },
+    ideas: 'אפשר ללחוץ על איה לרעיון לתנוחה.', suggest: 'איה, הציעי תנוחה אחרת',
     coach: {
+      preview: 'אוהבים? מצלמים. אפשר גם לשנות.',
       welcome: 'ערב סרטים! עושים סרט מחימר.', cans: 'בוחרים קופסת סרט.',
       body: 'לשים צבע אל תוך החימר.', trim: 'ועכשיו צבע שני.', pull: 'מושכים את החימר לצורה.', alive: 'זה מתעורר! לוחצים, וזה נמעך.',
       first: 'לוחצים על המצלמה. קליק!', moveIt: 'מזיזים קצת את החימר. ואז קליק.', moveFirst: 'קודם מזיזים, אחר כך מצלמים.', nearly: 'עוד מעט יש סרט שלם!',

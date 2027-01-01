@@ -45,6 +45,8 @@ export interface Scene {
   clouds?: readonly { from: Pt; to: Pt }[];
   /** A loop hanging from a peg. */
   swings?: readonly { peg: Pt; length: number }[];
+  /** Horizontal surface and banks of the meadow brook. Positive current follows play. */
+  brook?: { left: number; right: number; surface: number; current: number };
   buttons?: readonly Pt[];
 }
 export interface Board extends Scene {
@@ -77,6 +79,7 @@ export function mirror(board: Board, w: number): Board {
   return {
     start: flip(board.start), basket: flip(board.basket), dir: board.dir === -1 ? 1 : -1, aloft: board.aloft,
     friendSide: friendSide(board) === 1 ? -1 : 1,
+    brook: board.brook && { ...board.brook, left: w - board.brook.right, right: w - board.brook.left },
     mounds: board.mounds?.map(flip), pads: board.pads?.map(flip), buttons: board.buttons?.map(flip),
     puffs: board.puffs?.map(p => ({ at: flip(p.at), half: p.half, push: [-p.push[0], p.push[1]] as Pt })),
     clouds: board.clouds?.map(c => ({ from: flip(c.from), to: flip(c.to) })),
@@ -173,7 +176,7 @@ export function curve(points: readonly Pt[]): Pt[] {
 /* ── the run ──────────────────────────────────────────────────────────────── */
 
 export type RunEvent =
-  | { kind: "tap" | "pad" | "friend" | "plop" | "grab" | "let-go" | "board" | "tip"; at: Pt; force: number; index?: number }
+  | { kind: "tap" | "pad" | "friend" | "plop" | "splash" | "grab" | "let-go" | "board" | "tip"; at: Pt; force: number; index?: number }
   | { kind: "button"; index: number };
 export type Ending = "basket" | "ground" | "rest";
 export interface Run {
@@ -313,6 +316,19 @@ export function stepRun(run: Run): RunEvent[] {
     }
   } else {
     let ax = 0, ay = G;
+    // The felt ball displaces more water as it sinks. Wet drag settles it
+    // near the surface; the current carries it towards the far bank.
+    const water = scene.brook;
+    if (water && run.x >= water.left && run.x <= water.right && run.y + BALL > water.surface) {
+      const wet = clamp((run.y + BALL - water.surface) / (2 * BALL), 0, 1);
+      ax += (water.current * dir - run.vx) * 6 * wet;
+      ay -= (G * 2.6 + run.vy * 11) * wet;
+      run.grounded = 0;
+      if (!run.spent.has("splash")) {
+        run.spent.add("splash");
+        events.push({ kind: "splash", at: [run.x, water.surface], force: Math.abs(run.vy) });
+      }
+    }
     for (const { at: [px, py], half, push } of scene.puffs ?? []) {
       if (Math.abs(run.x - px) < half[0] && Math.abs(run.y - py) < half[1]) {
         // A breath, not a cannon: it stops pushing once the ball is sailing along.

@@ -1,3 +1,7 @@
+import { currentKidSession, openRooms } from '../../../kidSession';
+import { deliveryBuild } from '../../studio3/playPaths';
+import { GarageRover } from '../../studio3/garageRover';
+import { knownAgeMonthsOf } from '../../../../../lib/age/forChild';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Play } from 'lucide-react';
 import { selectionHaptic } from '../../../../../lib/native';
@@ -29,6 +33,11 @@ export default function RoverDelivery() {
   const { uiLang } = useLanguage(); const lang = uiLang === 'he' ? 'he' : 'en';
   const w = ROVER_DELIVERY_COPY[lang], shared = ADVENTURE_COPY[lang];
   const child = useArborOptional()?.childProfile;
+  const [kept] = useState(() => {
+    const sitting = currentKidSession();
+    if (!child?.id || !sitting || sitting.childId !== child.id) return null;
+    return deliveryBuild(child.id, openRooms(child, sitting.rooms, lang), (knownAgeMonthsOf(child) ?? 0) < 60);
+  });
   // Studio owns the result and remounts the mechanic for Play again. Keep
   // the authored turned-floor replay there as well as on standalone routes.
   const firstSpin = (useGameSession()?.replay ?? 0) % ROVER_SPINS;
@@ -194,7 +203,12 @@ export default function RoverDelivery() {
             })}
             <span className="rover-car" data-at={car.cell} data-heading={headingOf(car.turn)} data-parked={phase === 'parked'} role="img" aria-label={roverLine(w.rover, w.directions[headingOf(car.turn)])} style={placed(car.cell, level.size, car.turn)}>
               {/* B-GAME-46: the parcel rides on the roof and turns with the rover, until it is handed to Pep. */}
-              <span className="rover-spin"><BopSprite name="rover-car" />{phase !== 'arrived' && <BopSprite name="rover-parcel" className="rover-parcel" />}</span>
+              <span className="rover-spin">
+                {kept ? <span className="rover-kept" aria-hidden="true">
+                  <GarageRover build={kept} alt="" driving={phase === 'drive'} />
+                </span> : <BopSprite name="rover-car" />}
+                {phase !== 'arrived' && <BopSprite name="rover-parcel" className="rover-parcel" />}
+              </span>
             </span>
             {/* B-GAME-45: a puff of dust where the rover rolls onto each tile. */}
             {phase === 'drive' && <span className="rover-puff" key={`${runs}:${trail.length}`} aria-hidden="true" style={placed(car.cell, level.size, 0)} />}

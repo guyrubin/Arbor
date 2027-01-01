@@ -14,7 +14,7 @@ import {
   CREW, FPS, GEL_IDS, GROUND, SHOTS, STEPS, STORIES, TUNES, TUNE_IDS, TWOS, PULL_ENOUGH,
   carriedPose, chaptersDone, chooseStory, clayLine, crewMood, directJobs, drawingAt, drawingPose, filmDone, filmFrames, frameOfKey, heroOf, keyNear, knead, lumpPose, movedEnough,
   newShow, nextAct, nextKnead, nextPull, placeBuddy, premiereAt, pressPrint, pull, pullAmount, setGel, setTune, shapeDone, shoot, showLook, stageLayout, startPose, storiesFor,
-  stagePropSpots, toAnimate, toDirect, toPremiere, toPx, toSet, unshoot,
+  stagePropSpots, suggestedPose, filmGaze, toAnimate, toDirect, toPremiere, toPx, toSet, unshoot,
   type ClayId, type CrewId, type CrewMood, type GelId, type PremierePhase, type Show, type StageLayout, type StoryId, type TuneId,
 } from './clayTheatreRules';
 import { FULL_PULLS, HEROES, PULL_IDS, heroHit, posePoint, unposePoint, type Pose, type PullId, type Pulls } from './clayBody';
@@ -30,7 +30,7 @@ import '../makerPalette.css';
 import './clayTheatre.css';
 
 type Phase = 'opening' | 'play' | 'done';
-type Note = 'moveFirst' | 'alive' | 'film' | 'poke' | null;
+type Note = 'preview' | 'moveFirst' | 'alive' | 'film' | 'poke' | null;
 interface Fly { key: number; clay: ClayId | null; from: Pt; to: Pt }
 interface Spring { x: number; v: number }
 interface Engine {
@@ -79,7 +79,7 @@ export default function ClayTheatre() {
   const stageProps = useContext(StageHandoffContext);
   const w = CLAY_THEATRE_COPY[lang], shared = ADVENTURE_COPY[lang];
   const reduced = useReducedMotion();
-  const [seed] = useState(() => roundSeed() + sitting.shows++ * 7919);
+  const [seed, setSeed] = useState(() => roundSeed() + sitting.shows++ * 7919);
   const look = useMemo(() => showLook(seed), [seed]);
   const offered = useMemo(() => storiesFor(seed), [seed]);
   const [show, setShowState] = useState<Show>(() => newShow(seed));
@@ -115,7 +115,15 @@ export default function ClayTheatre() {
   }, []);
   const commit = useCallback((next: Show) => { if (next !== showRef.current) { showRef.current = next; setShowState(next); eng.current.dirty = true; } return next; }, []);
   const setDraft = useCallback((pose: Pose | null) => { eng.current.draft = pose; eng.current.dirty = true; setDraftState(pose); }, []);
-  const say = useCallback((next: Note, feel: CoachMood = 'idle', ms = 3200) => { setNote(next); setMood(feel); if (next) later(() => { setNote(n => (n === next ? null : n)); setMood('idle'); }, ms); }, [later]);
+  const noteTurn = useRef(0);
+  const say = useCallback((next: Note, feel: CoachMood = 'idle', ms = 3200) => {
+    const turn = ++noteTurn.current;
+    setNote(next); setMood(feel);
+    if (next) later(() => {
+      if (turn !== noteTurn.current) return;
+      setNote(n => n === next ? null : n); setMood('idle');
+    }, ms);
+  }, [later]);
   const burst = useCallback((at: Pt, kind: Parameters<PlayFxHandle['burst']>[2], opts?: Parameters<PlayFxHandle['burst']>[3]) => { const L = layoutRef.current; if (L) fx.current?.burst(at[0] / L.w, at[1] / L.h, kind, opts); }, []);
   const heroPx = useCallback((): Pt => { const L = layoutRef.current, p = eng.current.pose; return L && p ? toPx(L, [p.x, p.y]) : [0, 0]; }, []);
 
@@ -154,7 +162,7 @@ export default function ClayTheatre() {
       story: s.story, look, drawing, gel: s.gel,
       hero: pose ? {
         id: story.hero, body: tone('body'), trim: tone('trim'), pulls: s.chapter === 'shape' ? shown : FULL_PULLS, pose, prints: s.prints,
-        press: e.press.amount > 0.02 ? { at: e.press.at, amount: e.press.amount } : null, look: e.look, blink: e.time > e.blinkAt && e.time < e.blinkAt + 0.16,
+        press: e.press.amount > 0.02 ? { at: e.press.at, amount: e.press.amount } : null, look: filming ? filmGaze(s, drawing) : e.look, blink: e.time > e.blinkAt && e.time < e.blinkAt + 0.16,
         marble: kneading ? { tone: clayTone(s[kneading], palette), amount: 1 - e.tone[kneading].k } : null, boil: reducedRef.current ? 0 : filming || e.carrying || e.press.down ? 1 : 0.55,
       } : null,
       ghosts: extras.ghosts && s.chapter === 'animate' && !filmDone(s) ? s.keys.slice(-2) : [],
@@ -310,7 +318,7 @@ export default function ClayTheatre() {
   };
   const finish = () => { sound.current?.stop(); setPrem(null); setPhase('done'); };
   /** Outside the Studio (which remounts the game itself): a fresh show on the same stage. */
-  const again = () => { eng.current = freshEngine(); commit(newShow(seed)); setDraft(null); setWoke(false); setFrame(0); setNote(null); setMood('idle'); setPhase('play'); };
+  const again = () => { const nextSeed = seed + 7919; setSeed(nextSeed); eng.current = freshEngine(); commit(newShow(nextSeed)); setDraft(null); setWoke(false); setFrame(0); setNote(null); setMood('idle'); setPhase('play'); };
 
   /* ── chapter 0: the film cans ──────────────────────────────────────────── */
   const pickCan = (story: StoryId) => {
@@ -467,6 +475,20 @@ export default function ClayTheatre() {
     touch(); sound.current?.pick(); setDraft(startPose(next)); setNote(null); setMood('curious'); later(() => setMood('idle'), 1500);
   };
   const cellPx = (index: number): Pt => { const L = layoutRef.current; if (!L) return [0, 0]; const inner = L.strip.w - L.strip.h * 0.9 - 14, cw = inner / SHOTS; return [L.strip.x + 7 + cw * (index + 0.5), L.strip.y + L.strip.h / 2]; };
+  const previewRef = useRef<{ shot: Pose; alternate: boolean } | null>(null);
+  const askAya = () => {
+    touch();
+    const s = showRef.current, L = layoutRef.current;
+    const shot = s.keys[s.keys.length - 1], prev = previewRef.current;
+    const alternate = !!prev && prev.shot === shot && !prev.alternate;
+    const idea = L && suggestedPose(s, L.field, alternate);
+    if (!idea || !L) {
+      sound.current?.note(9, { gain: 0.04, length: 0.3 }); say('poke', 'happy'); return;
+    }
+    previewRef.current = { shot, alternate };
+    setDraft(idea); sound.current?.pick(); say('preview', alternate ? 'wow' : 'happy');
+    if (!reducedRef.current) burst(toPx(L, [idea.x, idea.y]), 'sparkle', { count: 5, size: 0.6 });
+  };
   const takeShot = () => {
     const s = showRef.current, e = eng.current;
     if (s.chapter !== 'animate' || filmDone(s)) return;
@@ -479,6 +501,7 @@ export default function ClayTheatre() {
     const L = layoutRef.current;
     if (L) { burst([L.lens.x + L.lens.w * 0.5, L.lens.y + L.lens.h * 0.3], 'glint', { count: 4 }); if (!reducedRef.current) { const key = ++keys.current; setFlies(list => [...list, { key, clay: null, from: toPx(L, [pose.x, pose.y]), to: cellPx(next.keys.length - 1) }]); later(() => setFlies(list => list.filter(f => f.key !== key)), 420); } }
     if (filmDone(next)) later(() => {
+      if (showRef.current !== next) return;
       const en = eng.current; en.film = { frame: 0, playing: !reducedRef.current, rest: 0, shown: -1 };
       sound.current?.chapter(); say('film', 'wow', 5200); bump(); void hitPause(70);
       const LL = layoutRef.current; if (LL) for (let i = 0; i < SHOTS; i++) later(() => burst(cellPx(i), 'sparkle', { count: 5, size: 0.7 }), i * 70);
@@ -564,8 +587,13 @@ export default function ClayTheatre() {
   // 'next' names the glowing go-on button, so it waits until that button is on screen (on 'alive' the button needs the hero awake).
   const hintKind: keyof typeof w.hint | null = chapter === 'premiere' || (stepKey === 'alive' && !woke) ? null : stepKey === 'alive' || stepKey === 'film' || stepKey === 'ready' ? 'next' : chapter;
   const idle = useIdleHint({ active: phase === 'play' && hintKind !== null, step: `${chapter}:${stepKey}`, hold: HINT_HOLD_MS, watchInput: true });
-  const line = idle.hinting && hintKind ? w.hint[hintKind] : chapter === 'cans' && phase === 'play' && peek ? w.stories[peek] : w.coach[lineKey];
-  const premiereCaption = prem ? (prem.phase === 'dim' ? w.captions.dim : prem.phase === 'roll' ? w.captions.roll : prem.phase === 'hold' || prem.phase === 'encore' ? w.captions.encore : w.captions.applause) : undefined;
+  const lastKey = show.keys[show.keys.length - 1], carryCue = chapter === 'animate' && !filmed && !!lastKey && !movedEnough(lastKey, draft ?? lastKey);
+  const canSuggest = chapter === 'animate' && show.keys.length > 0 && !filmed;
+  const offerHelp = carryCue && (idle.hinting || note === 'moveFirst');
+  const line = offerHelp ? w.ideas
+    : idle.hinting && hintKind ? (chapter === 'animate' && !filmed ? w.coach.first : w.hint[hintKind])
+    : chapter === 'cans' && phase === 'play' && peek ? w.stories[peek] : w.coach[lineKey];
+  const premiereCaption = prem ? (prem.phase === 'dim' ? w.captions.dim : prem.phase === 'roll' ? (show.story ? w.stories[show.story] : w.captions.roll) : prem.phase === 'hold' || prem.phase === 'encore' ? w.captions.encore : w.captions.applause) : undefined;
   const questIndex = chapter === 'shape' || chapter === 'cans' ? 0 : chapter === 'animate' ? 1 : chapter === 'direct' ? 2 : 3;
   const total = filmFrames(show.keys.length), nowKey = show.keys.length ? keyNear(frame, show.keys.length) : -1;
   const heroBox = layout && story && (chapter === 'shape' ? lumpPose(show) : draft ?? (chapter === 'animate' ? startPose(show) : null));
@@ -575,11 +603,10 @@ export default function ClayTheatre() {
     return { id, at, dir: [tip[0] - at[0], tip[1] - at[1]] as Pt };
   }) : [];
   const cue = nextPull(show);
-  // The next thing to touch is marked: the clay until it has been moved, then the camera.
-  const lastKey = show.keys[show.keys.length - 1], carryCue = chapter === 'animate' && !filmed && !!lastKey && !movedEnough(lastKey, draft ?? lastKey);
+
 
   return <GameShell fullBleed autoNarrate={false} worldId="clay-theatre" title={w.title} instruction={w.instruction} hearIt={line}>
-    <section className="ct" data-adventure="clay-theatre" data-phase={phase} data-chapter={chapter} data-story={show.story ?? ''} data-keys={show.keys.length} data-frame={frame} data-premiere={prem?.phase ?? ''} data-idle-hint={idle.hinting || undefined} dir={rtl ? 'rtl' : 'ltr'}>
+    <section className="ct" data-adventure="clay-theatre" data-phase={phase} data-chapter={chapter} data-story={show.story ?? ''} data-keys={show.keys.length} data-frame={frame} data-premiere={prem?.phase ?? ''} data-idle-hint={idle.hinting || undefined} data-aya-idea={offerHelp || undefined} dir={rtl ? 'rtl' : 'ltr'}>
       {phase === 'done' ? <GameFinish title={w.finish} subtitle={w.transfer} onPlayAgain={again} playAgainLabel={shared.again} homeLabel={shared.home} /> : <PlayStage id="clay-theatre" grade="day" camera={camera} shake={shake} parallax
         world={<div className="ct-world" dir="ltr" ref={worldRef} role="group" aria-label={w.stage} data-orient={layout?.portrait ? 'portrait' : 'landscape'}>
           {layout && <img className="ct-room" src={KIT_ROOM.src} alt="" draggable={false} decoding="async" style={boxStyle(layout.room)} data-play-depth="3" />}
@@ -645,7 +672,7 @@ export default function ClayTheatre() {
           {flash > 0 && <span key={flash} className="ct-flash" aria-hidden="true" />}
         </div>}>
         {phase === 'opening' && <PlayOpening host="aya" title={w.title} place={w.place} onDone={() => { setPhase('play'); sound.current?.ambience(PLAY_AMBIENCE.hall); }} />}
-        <HudCoach who="aya" mood={mood} line={line} onPoke={() => { touch(); sound.current?.note(9, { gain: 0.04, length: 0.3 }); say('poke', 'happy'); }} pokeLabel={w.coach.pokeLabel} quiet={premiering} />
+        <HudCoach who="aya" mood={mood} line={line} onPoke={askAya} pokeLabel={canSuggest ? w.suggest : w.coach.pokeLabel} quiet={premiering} />
         <HudQuest label={w.quest.label} current={questIndex} steps={[
           { key: 'shape', label: w.quest.shape, done: done.shape, icon: <Hand aria-hidden="true" /> },
           { key: 'animate', label: w.quest.animate, done: done.animate, icon: <Camera aria-hidden="true" /> },

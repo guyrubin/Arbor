@@ -195,3 +195,6 @@
   .vg [data-vg-next] { animation: vg-ready .32s var(--studio-ease-spring); }
   @keyframes vg-ready { from { translate: 0 5px; } to { translate: 0 0; } }
 }
+
+.vg-bed .vg-embroidery { aspect-ratio: 1; pointer-events: none; }
+.vg-bed .vg-embroidery .sg-swatch { display: block; width: 100%; height: 100%; }
