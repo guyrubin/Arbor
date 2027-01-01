@@ -463,12 +463,41 @@ export async function runSignedInPass({ base, newAccount = null, out = process.e
             await wait(id);
             await identity();
             await page.evaluate(async () => { await document.fonts.ready; });
-            const fits = await visibleId(id).evaluate((el, he) => {
+            const layout = await visibleId(id).evaluate((el, he) => {
               const box = el.getBoundingClientRect();
-              return getComputedStyle(el).direction === (he ? 'rtl' : 'ltr') &&
+              const direction = getComputedStyle(el).direction;
+              const expectedDirection = he ? 'rtl' : 'ltr';
+              const round = value => Math.round(value * 10) / 10;
+              const fits = direction === expectedDirection &&
                 box.left >= -1 && box.right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1;
+              if (fits) return { fits: true };
+              // Geometry only: no text, child identifiers, URLs or form values.
+              // A painted full-bleed header may exceed the content column, so
+              // distinguish that from actual viewport overflow without relaxing
+              // the existing acceptance assertion.
+              const offenders = Array.from(el.querySelectorAll('*')).flatMap(node => {
+                const rect = node.getBoundingClientRect();
+                if (!rect.width || !rect.height) return [];
+                const viewportOverflow = Math.max(0, -rect.left, rect.right - innerWidth);
+                const columnOverflow = Math.max(0, box.left - rect.left, rect.right - box.right);
+                const internalOverflow = Math.max(0, node.scrollWidth - node.clientWidth);
+                if (Math.max(viewportOverflow, columnOverflow, internalOverflow) <= 1) return [];
+                return [{ tag: node.tagName.toLowerCase(),
+                  scene: node.matches('.place-scene, .place-scene *'),
+                  viewportOverflow: round(viewportOverflow), columnOverflow: round(columnOverflow),
+                  internalOverflow: round(internalOverflow) }];
+              }).sort((a, b) => Math.max(b.viewportOverflow, b.columnOverflow, b.internalOverflow) -
+                Math.max(a.viewportOverflow, a.columnOverflow, a.internalOverflow)).slice(0, 8);
+              return { fits, direction, expectedDirection, left: round(box.left), right: round(box.right),
+                viewportWidth: innerWidth, clientWidth: el.clientWidth, scrollWidth: el.scrollWidth,
+                documentWidth: document.documentElement.scrollWidth, offenders };
             }, lang === 'he');
-            if (!fits) throw new Error('V16 direction or overflow in ' + id);
+            if (!layout.fits) {
+              // The step's existing error receipt may truncate long messages.
+              // Emit this bounded, synthetic geometry record independently.
+              log({ step: 'v16-layout-diagnostics', cell: viewport.id, frame: id, layout });
+              throw new Error('V16 direction or overflow in ' + id);
+            }
           };
           await go('#/masterclasses?view=atlas&lens=child');
           await wait('atlas-node-area-talking');
