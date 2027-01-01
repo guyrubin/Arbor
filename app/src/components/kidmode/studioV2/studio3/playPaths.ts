@@ -4,7 +4,7 @@ import { readGarageFavorite } from "./garageCollection";
 
 // Sort a copy of the permitted activities. No extra shelf or duplicate route.
 // Keep the quick hunt within reach, then group the vehicles and tools together.
-const games = ["find-pep-chock", "chaos-garage", "flip-fever", "skyshift", "echo-heist",
+const games = ["find-pep-chock", "chaos-garage", "skyshift", "flip-fever", "echo-heist",
   "clay-theatre", "fox-trail", "sneak", "river-rescue", "windup-race", "crank-works", "maker-desk"];
 const make = ["chaos-garage", "windup-race", "crank-works", "maker-desk", "clay-theatre", "rhythm-garden"];
 
