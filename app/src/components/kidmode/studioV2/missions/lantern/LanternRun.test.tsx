@@ -30,6 +30,13 @@ const noop = () => {};
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/'/g, "&#x27;").replace(/"/g, "&quot;");
 const view = (years: number, lang: "en" | "he", initial?: Partial<LanternState>) => renderToStaticMarkup(<LanternRun child={child(years)} lang={lang} onLeave={noop} initial={initial} />);
 
+// These synthetic birthdays are relative to 2026. Keep the age bands stable across New Year.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 5, 15, 12));
+});
+afterEach(() => { vi.useRealTimers(); });
+
 beforeEach(() => { h.lang = "en"; h.visits = []; h.voice = []; h.years = 6; });
 
 describe.each(["en", "he"] as const)("Lantern Run screens (%s)", (lang) => {
