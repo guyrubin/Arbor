@@ -227,10 +227,20 @@ async function playSound({ page, press, trace }) {
     assert.equal(await root.locator('.studio-sound-scene .studio-game-button--go').isDisabled(), true, 'Sound off disables the listening control');
     const choices = root.locator('.studio-sound-choice');
     trace.push({ round, clue, choice: await textOf(choices.nth(target)) });
+    const status = root.locator('.studio-game-status[role="status"]');
+    const host = root.locator('[data-host-mood]');
+    assert.equal(await textOf(status), '', 'Previous feedback is cleared');
     await press(choices.nth((target + 1) % 3));
+    const retry = await textOf(status);
+    assert.ok(retry);
+    assert.equal(await host.getAttribute('data-host-mood'), 'curious');
     assert.equal(await root.locator('.studio-sound-choice[aria-pressed="true"]').count(), 0, 'A different source leaves the sound open for retry');
     await press(choices.nth(target));
     assert.equal(await choices.nth(target).getAttribute('aria-pressed'), 'true');
+    const match = await textOf(status);
+    assert.ok(match && match !== retry);
+    assert.equal(await host.getAttribute('data-host-mood'), 'happy');
+    Object.assign(trace.at(-1), { retry, match });
     await press(root.locator('.studio-game-button--go:enabled'));
   }
   await completeStudio(page).waitFor({ state: 'visible' });
@@ -598,6 +608,16 @@ export async function verifyAdditionalActivities({ browser, base, output }) {
         if (activity.id === 'pattern') assert.equal(await page.locator('.kid-socket[data-filled]').count(), 0);
         if (activity.id === 'puzzle') assert.equal(await page.locator('.studio-puzzle-cell[data-filled="true"]').count(), 0);
         await shot('replay-ready'); record.replayed = true;
+        if (activity.id === 'sound-explorer') {
+          const second = record.second = { trace: [] };
+          second.play = await playSound({ page, press, trace: second.trace });
+          assert.notEqual(second.trace[0].clue, trace[0].clue);
+          assert.notEqual(second.trace[0].clue, trace.at(-1).clue);
+          await result.locator('[data-kid-sticker="world:sound-explorer"]').waitFor({ state: 'visible' });
+          await shot('result-2');
+          await press(result.locator('[data-studio-replay]'));
+          await page.locator(activity.ready).first().waitFor({ state: 'visible' });
+        }
       }
       await press(page.locator('[data-review-back]'));
       await page.locator('.studio-v2--world').waitFor({ state: 'visible' });

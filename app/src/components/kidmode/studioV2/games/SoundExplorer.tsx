@@ -49,6 +49,9 @@ function ExplorerPlay({ childId }: { childId: string }) {
   const showClue = clue || muted || unavailable;
   const Glyph = matched ? SOUND_GLYPHS[sound] : Waves;
   // Kid Hebrew stays gender-free now that the line is spoken ("מצאת" speaks to one gender).
+  const retryLine = showClue
+    ? (lang === "he" ? "ניעזר ברמז וננסה תמונה אחרת." : "Use the clue and try another picture.")
+    : copy.soundRetry;
   const matchLine = `${copy.soundMatch} ${copy[sound]}`;
   // KS3-I B5: the host's face follows the answer seam: happy on a right answer, a curious
   // tilt (posture only, no new art) on a wrong one, resting otherwise.
@@ -63,7 +66,13 @@ function ExplorerPlay({ childId }: { childId: string }) {
   const choose = (choice: ExplorerSound) => {
     if (matched) return;
     if (choice === sound) { audio.current?.stop(); setMatched(true); setRetry(false); feedback.answer(true, matchLine); }
-    else { setRetry(true); feedback.answer(false, copy.soundRetry); }
+    else {
+      // A second miss opens the clue without selecting an answer.
+      // Leave the choice available, even if playback is muted or unavailable.
+      if (retry) setClue(true);
+      setRetry(true);
+      feedback.answer(false, retry ? clueText : retryLine);
+    }
   };
   const next = () => { audio.current?.stop(); feedback.clear(); setRound(value => value + 1); setMatched(false); setHeard(false); setClue(false); setRetry(false); };
   return <GameShell worldId="sound-explorer" title={copy.sound} instruction={copy.soundInstruction} progress={{ index: round, total: EXPLORER_SOUNDS.length }}>
@@ -103,7 +112,7 @@ function ExplorerPlay({ childId }: { childId: string }) {
             return <button type="button" className="studio-sound-choice" key={choice} aria-pressed={matched && choice === sound} disabled={matched} onClick={() => choose(choice)}><ChoiceGlyph aria-hidden="true" /><span>{copy[choice]}</span></button>;
           })}
         </div>
-        <p className="studio-game-status" role="status" aria-live="polite">{matched ? matchLine : retry ? copy.soundRetry : "\u00a0"}</p>
+        <p className="studio-game-status" role="status" aria-live="polite">{matched ? matchLine : retry ? retryLine : "\u00a0"}</p>
         {matched && <div className="studio-game-actions"><button type="button" className="studio-game-button studio-game-button--go" onClick={next}><Check aria-hidden="true" size={22} />{round === EXPLORER_SOUNDS.length - 1 ? copy.finish : copy.next}</button></div>}
       </>}
     </section>

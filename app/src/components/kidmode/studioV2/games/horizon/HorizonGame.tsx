@@ -29,7 +29,7 @@ import { steer, type View } from "./camera";
 import { StepPicture } from "../makers/play/PlayActs";
 import { StudioConfetti } from "../../StudioStage";
 import { horizonSound } from "./sound";
-import { nextRound, playCue } from "./coaching";
+import { nextRound, playCue, replayCue } from "./coaching";
 import "./horizon.css";
 
 type Props = { onBack?: () => void };
@@ -52,8 +52,8 @@ function readout(game: Round, he: boolean) {
             ? "hold-up"
             : "dash"
       : game.id === "flip-fever"
-        ? game.splash > 0
-          ? "cheer"
+        ? game.wait > 0
+          ? (game.missedOrders ? "oops" : "cheer")
           : game.ball
             ? "hold-up"
             : "idle"
@@ -65,6 +65,8 @@ function readout(game: Round, he: boolean) {
   return {
     ...info,
     hint: playCue(game, he) ?? info.hint,
+    replayHint: replayCue(game, he),
+    flipLocked: game.id === "flip-fever" && !game.canAct,
     echoBag: game.id === "echo-heist" ? game.carried : 0,
     pose,
     power:
@@ -108,18 +110,17 @@ function status(g: Round, he: boolean) {
   if (g.id === "flip-fever")
     return {
       counter: line("Toss ", "הקפצה ") + Math.min(g.tosses, g.shot + 1) + "/" + g.tosses,
-      prompt:
-        (orders[Math.min(g.shot, g.tosses - 1)] ? line("Hat", "כובע") : line("Plate", "צלחת")) +
-        " · " +
-        g.combo +
-        "/3",
+      prompt: g.settling || g.done
+        ? line("Served ", "הוגשו ") + g.served + "/" + g.tosses
+        : (orders[g.shot + Number(g.wait > 0)] ? line("Hat", "כובע") : line("Plate", "צלחת")) +
+          " · " + g.combo + "/3",
       action:
         g.manualAim !== null
           ? line("Release to flip", "לשחרר להקפצה")
           : g.wait > 0
-            ? line("Next…", "הבא…")
+            ? (g.settling ? line("Done!", "סיימנו!") : line("Next…", "הבא…"))
             : g.ball
-              ? g.ball.puff
+              ? !g.canPuff
                 ? line("In flight", "באוויר")
                 : gentle
                   ? line("Aim assist", "עזרה בכיוון")
@@ -185,8 +186,8 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
   const instruction =
     id === "flip-fever"
       ? l(
-          "Tap to flip, or drag across the counter and release to aim.",
-          "מקישים להקפצה, או גוררים על הדלפק ומשחררים כדי לכוון.",
+          "Flip onto the plate. Tap, or drag the arrow and let go.",
+          "מקפיצים לצלחת. מקישים או גוררים את החץ ומשחררים.",
         )
       : id === "echo-heist"
         ? l(
@@ -336,6 +337,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
         data.power,
         data.aiming,
         data.hint,
+        data.flipLocked,
       ].join("|");
       if (previous !== key) {
         previous = key;
@@ -653,7 +655,8 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
               ) : (
                 <HeroAvatar
                   size={width}
-                  mood={phase === "result" ? "cheer" : "wave"}
+                  mood={phase === "result" || ui.pose === "cheer" ? "cheer"
+                    : ui.pose === "oops" ? "think" : phase === "play" ? "happy" : "wave"}
                   animate={false}
                   ring={false}
                   decorative
@@ -665,7 +668,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
       </div>
       {play ? (
         <div className="hzn__panel">
-          <p>{phase === "ready" && !ui.aiming ? instruction : ui.hint}</p>
+          <p aria-live={id === "flip-fever" ? "polite" : undefined} aria-atomic="true">{phase === "ready" && !ui.aiming ? instruction : ui.hint}</p>
           {session.mark !== null && (
             <strong>
               {l("Beat", "שיא לשבירה")} {session.mark}
@@ -686,6 +689,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
             ) : (
               <button
                 className="hzn__primary"
+                disabled={ui.flipLocked}
                 onPointerDown={(e) => {
                   if (e.button !== 0 || !e.isPrimary) return;
                   e.preventDefault();
@@ -764,6 +768,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
                 </span>
               </strong>
               <p>{ui.result}</p>
+              {session.mark === null && ui.replayHint && <p className="hzn__replay-hint">{ui.replayHint}</p>}
               {session.mark !== null && (
                 <p>
                   {delta === 0

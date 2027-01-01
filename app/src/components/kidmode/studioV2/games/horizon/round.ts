@@ -196,6 +196,12 @@ export class FlipRound extends Base {
   readonly tosses = this.pace === "gentle" ? 5 : orders.length;
   cakes = [0, 0];
   shot = 0;
+  // Keep the landing on screen for Pep's relay. Once it settles, no new
+  // target or input should appear until the next order actually opens.
+  get lastToss() { return this.shot + 1 === this.tosses; }
+  get settling() { return this.wait > 0 && this.lastToss; }
+  get canPuff() { return !!this.ball && !this.ball.puff && this.ball.y <= panY; }
+  get canAct() { return !this.done && this.wait <= 0 && (!this.ball || this.canPuff); }
   combo = 0;
   exact = 0;
   served = 0;
@@ -246,10 +252,9 @@ export class FlipRound extends Base {
     return panY - 6 * Math.min(4, this.cakes[i]);
   }
   action() {
-    if (this.wait > 0 || this.done) return;
+    if (!this.canAct) return;
     const b = this.ball;
     if (b) {
-      if (b.puff || b.y > panY) return;
       b.puff = true;
       b.puffAt = b.age;
       if (this.pace === "gentle") {
