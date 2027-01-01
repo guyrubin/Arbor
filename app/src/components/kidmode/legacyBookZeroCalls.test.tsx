@@ -271,10 +271,14 @@ describe("B-BOOK-28: actual legacy kid open/page/choice/ending boundaries", () =
     if (voice === "recorded") {
       // Each page asks for exactly its authored units: the cover's title, each
       // beat, the Decision page's question and every answer, the chosen
-      // outcome, The End. Nothing else is ever requested.
+      // outcome, shared resolution, The End. Nothing else is ever requested.
       const asked = new Set(env.narrate.mock.calls.flatMap(([units]) => [...units]));
       expect(asked.has("decision") && asked.has("question") && asked.has("the-end")).toBe(true);
-      for (const unit of asked) expect(unit).toMatch(/^(title|call|challenge|fear|decision|question|growth|victory|reflection|the-end|choice\.[a-z0-9-]+|outcome\.[a-z0-9-]+)$/);
+      expect(asked.has("consequence")).toBe(true);
+      for (const [units] of env.narrate.mock.calls) {
+        if (units.includes("consequence")) expect(units).toEqual([expect.stringMatching(/^outcome\.[abc]$/), "consequence"]);
+      }
+      for (const unit of asked) expect(unit).toMatch(/^(title|call|challenge|fear|decision|question|consequence|growth|victory|reflection|the-end|choice\.[a-z0-9-]+|outcome\.[a-z0-9-]+)$/);
     } else {
       // No files for this child yet: silence, never a fallback voice.
       expect(env.narrate).not.toHaveBeenCalled();

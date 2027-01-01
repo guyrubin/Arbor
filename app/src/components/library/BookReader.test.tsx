@@ -334,6 +334,9 @@ describe("the ending", () => {
     const html = (sheet: HeroSheet) => renderToStaticMarkup(<BookReader book={book} lang="en" child={BOY} onClose={() => {}} dev narration="off" initialState={s} initialBox={WIDE} sheet={sheet} />);
     expect(html(lacking)).toContain(`src="${base}/look-up.webp"`);
     expect(html(having)).toContain(`src="${base}/stand-tall.webp"`);
+    const printed = html({ ...having, prints: { p7c: { url: "/prints/p7c.webp", width: 1920, height: 1280 } } });
+    expect(printed).not.toContain("/prints/p7c.webp");
+    expect(printed).toContain(`src="${base}/stand-tall.webp"`);
     expect(resolvePose(null, "stand-tall", book.poseFallbacks)).toBe("stand-tall");
   });
 

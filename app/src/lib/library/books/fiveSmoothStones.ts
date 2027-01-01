@@ -471,12 +471,12 @@ export const fiveSmoothStones: Book = {
       he: `ארבעים יום חיכה צבא שלם, והמלך איתו, שמישהו אחר יצא אל הענק. הצעיר מכולם יצא. אף אחד לא שלח אותו: הוא התנדב. הוא הלך כמו שהוא, עם מה שתרגל מול סכנות קטנות, והשאיר את שריון המלך כי מעולם לא ניסה אותו. כשהוא יצא, כל האחרים קמו.`,
     },
     whyNow: {
-      en: `Five-year-olds meet small giants every week: a new group, a bigger child, the dark, the deep end. The story never says David was not afraid; his heart thumps every time. It shows the order that works: practise small, then choose to go yourself. A fear faced by choice, in small steps, usually shrinks. A fear avoided, or always handled by an adult, usually grows.`,
-      he: `ילדים בני חמש פוגשים ענקים קטנים כל שבוע: קבוצה חדשה, ילד גדול יותר, החושך, המים העמוקים. הסיפור לא אומר שדוד לא פחד; הלב שלו דופק כל פעם. הוא מראה את הסדר שעובד: מתאמנים בקטן, ואז בוחרים ללכת בעצמך. פחד שפוגשים מבחירה, בצעדים קטנים, בדרך כלל קטן. פחד שבורחים ממנו, או שמבוגר תמיד פותר במקומך, בדרך כלל גדל.`,
+      en: `David’s heart is still thumping when he steps forward. Ask what he remembers from looking after the sheep, and who he trusts to be with him now.`,
+      he: `הלב של דוד עדיין דופק בחוזקה כשהוא צועד קדימה. מה הוא זוכר מהימים שבהם שמר על הצאן? על מי הוא סומך שיהיה איתו גם עכשיו?`,
     },
     tomorrow: {
-      en: `Choose one small "lion" your child can meet alone: ordering their own roll at the bakery, carrying the bag to the car, asking the teacher a question. Stand beside them; do not do it for them. Afterwards, say only what happened: "Your heart was thumping, and you did it."`,
-      he: `בחרו "אריה" קטן אחד שהילד יכול לפגוש לבד: להזמין בעצמו לחמנייה במאפייה, לסחוב את התיק לאוטו, לשאול את הגננת שאלה. עמדו לידו, אל תעשו במקומו. אחר כך אמרו רק מה שקרה: "הלב שלך דפק, ועשית את זה."`,
+      en: `At the bakery, ask, “Shall we order together, or would you like to try?” Practise the words on the way. Either choice is fine.`,
+      he: `בדרך למאפייה אפשר להתאמן על המילים ולשאול ״נזמין ביחד או שבא לך לנסות לבד?״ שתי האפשרויות טובות.`,
     },
     askAfter: same(`Why did David leave the king's armour in the tent?`, `למה דוד השאיר את השריון של המלך באוהל?`),
     askAfterOptional: {

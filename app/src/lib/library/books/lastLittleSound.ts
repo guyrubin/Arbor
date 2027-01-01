@@ -151,7 +151,7 @@ export const lastLittleSound: Book = {
     whyNow: { en: "Two corners make it easy to choose by pointing, even when words feel like work.", he: "אפשר להצביע על אחת משתי הפינות גם כשכבר עייפים מכדי לדבר." },
     together: { en: "Tap the beat softly on your palm. Let the last tap fade before turning the page.", he: "אפשר להקיש בעדינות על כף היד ולתת לצליל האחרון לדעוך לפני שמדפדפים." },
     tomorrow: { en: "In daylight, hide a favourite toy under a cloth and let a tiny part peek out.", he: "באור יום אפשר להחביא צעצוע אהוב מתחת לבד ולהשאיר קצה קטן בחוץ." },
-    askAfter: line("Which part of Mouse did we see first?", "איזה חלק של עכברונת ראינו קודם?"),
+    askAfter: line("Can we make Mouse’s last little tap?", "איך נשמעת הנקישה הקטנה האחרונה של עכברונת?"),
     sourceNote: { en: "An original Arbor bedtime story. Editorial and native Hebrew review pending.", he: "סיפור מקורי של ארבור לפני השינה. ממתין לעריכה ולבדיקת עברית של דובר שפת אם." },
   },
 };

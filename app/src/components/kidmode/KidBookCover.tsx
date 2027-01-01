@@ -118,15 +118,20 @@ export function kidBookPlates(books: readonly { pack: HeroPackId; titleCard: boo
 export function KidBookTitleCard({ title, pack, hero, heroSize = 44, titleSize = 17, theme, plate = KID_BOOK_PLATES[0], storyId, figure }: { title: string; pack: HeroPackId; hero?: React.ReactNode; heroSize?: number; titleSize?: number; theme?: KidThemeId; /** KS3-I C8: the Studio plate behind the title (default: the reading room). */ plate?: KidBookPlate;
   /** The story whose own painted scene the cover stands on (STORY_SCENES), when it has one. */ storyId?: string;
   /** The child's OWN hero, full figure (a sprite URL from their approved sheet), standing in the scene. */ figure?: string | null }) {
-  const scene = theme && storyId ? storySceneArt(storyId) : null;
-  const art: KidArt | null = scene ?? kidBookFallbackArt(theme, plate);
-  const standing = !!(art && figure) && !(scene && storyId && storySceneHasCast(storyId));
+  const [failedScene, setFailedScene] = useState<string>();
+  const [failedRoom, setFailedRoom] = useState<string>();
+  const [failedFigure, setFailedFigure] = useState<string>();
+  const candidate = theme && storyId ? storySceneArt(storyId) : null;
+  const scene = candidate?.src480 === failedScene ? null : candidate;
+  const room = scene ? null : kidBookFallbackArt(theme, plate);
+  const art: KidArt | null = scene ?? (room?.src480 === failedRoom ? null : room);
+  const standing = !!(art && figure) && figure !== failedFigure && !(scene && storyId && storySceneHasCast(storyId));
   const inset = Math.round(heroSize * 0.09);
   return (
     <span aria-hidden="true" data-kid-studio="" data-kid-book-titlecard="" data-kid-book-fallback-art={art ? "" : undefined} data-kid-book-scene={scene ? storyId : undefined} data-pack={pack} data-kid-book-plate={art && !scene ? plate : undefined} style={{ position: "absolute", inset: 0, display: "block", background: "var(--studio-pearl)" }}>
-      {art && <img src={art.src480} srcSet={kidArtSrcSet(art)} sizes="(max-width: 639px) 50vw, 360px" alt="" draggable={false} decoding="async" loading="lazy" data-kid-book-fallback-img="" style={{ position: "absolute", inset: 0, inlineSize: "100%", blockSize: "100%", objectFit: "cover", objectPosition: scene ? scene.objectPosition : plateCrop(plate, art) }} />}
+      {art && <img src={art.src480} srcSet={kidArtSrcSet(art)} sizes="(max-width: 639px) 50vw, 360px" alt="" draggable={false} decoding="async" loading="lazy" onError={() => scene ? setFailedScene(art.src480) : setFailedRoom(art.src480)} data-kid-book-fallback-img="" style={{ position: "absolute", inset: 0, inlineSize: "100%", blockSize: "100%", objectFit: "cover", objectPosition: scene ? scene.objectPosition : plateCrop(plate, art) }} />}
       {standing && <span className="kid-book-cover__ground" />}
-      {standing && <img src={figure!} alt="" draggable={false} decoding="async" loading="lazy" data-kid-book-own-figure="" className="kid-book-cover__figure" />}
+      {standing && <img src={figure!} alt="" draggable={false} decoding="async" loading="lazy" onError={() => setFailedFigure(figure ?? undefined)} data-kid-book-own-figure="" className="kid-book-cover__figure" />}
       <span className="kid-book-cover__spine" />
       {title && (art ? (
         <span data-kid-book-title-plate="" style={{ position: "absolute", ...(standing ? { insetBlockStart: 8 } : { insetBlockEnd: 8 }), insetInlineStart: 16, insetInlineEnd: 8, padding: "8px 10px", background: "var(--studio-frost)", border: "1px solid var(--studio-surface)", borderRadius: 12, boxShadow: "0 6px 16px var(--studio-shade)", backdropFilter: "blur(6px)" }}>
@@ -159,7 +164,9 @@ export function isKidCoverLoaded(currentArtSrc: string | null, loadedArtSrc: str
 }
 
 export function KidBookCover({ storyId, title, pack, theme, read, readLabel, onOpen, layout, eager = false, hero, plate, figure, shelfCaption = false, lang = "en" }: KidBookCoverProps) {
-  const art = storyCoverArt(theme, storyId);
+  const [failedCover, setFailedCover] = useState<string>();
+  const cover = storyCoverArt(theme, storyId);
+  const art = cover?.src480 === failedCover ? null : cover;
   const portraitSlot = storyBookArt(theme, storyId)?.cover.heroSlot;
   // B-KID-122: until the picture has loaded the slot shows the book's own
   // title card (Studio paper + title, tokens only), and the picture fades in over
@@ -207,6 +214,7 @@ export function KidBookCover({ storyId, title, pack, theme, read, readLabel, onO
             data-kid-book-img={loaded ? "loaded" : "pending"}
             ref={(el) => { if (el && el.complete && el.naturalWidth > 0 && !loaded) setLoadedArt(art.src480); }}
             onLoad={() => setLoadedArt(art.src480)}
+            onError={() => setFailedCover(art.src480)}
             className="absolute inset-0 h-full w-full object-cover transition-opacity duration-300 motion-reduce:transition-none"
             style={{ objectPosition: art.objectPosition, opacity: loaded ? 1 : 0 }}
           />

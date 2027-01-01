@@ -19,6 +19,7 @@ import { resolveHebrewSlash } from "../../lib/hebrewSlashGender";
 import { isolateNameIn, langDir } from "../../lib/bidi";
 import {
   HERO_STORIES,
+  KID_SHELF_STORY_IDS,
   PACKS,
   getStorySpec,
   storiesForLanguage,
@@ -55,7 +56,7 @@ import HeroCreateDialog from "../profile/HeroCreateDialog";
 import TonightFromToday from "../stories/TonightFromToday";
 import { consumeTonightMode, type TonightMode } from "../../lib/tonightMode";
 import { useKidTheme } from "../../hooks/useKidTheme";
-import { kidArtSrcSet, storyCoverArt } from "../../lib/kidThemeManifest";
+import { kidArtSrcSet, storyCoverArt, storySceneArt } from "../../lib/kidThemeManifest";
 import { storyBookArt, storyPageArt } from "../../lib/storyPlateArt";
 import { StoryArtwork } from "../stories/StoryArtwork";
 import { StoryCard, STORY_PACK_LABEL, STORY_PACK_SOFT } from "../stories/StoryCard";
@@ -450,10 +451,13 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
   const isReflection = beat?.id === "reflection";
   const chosen = choices.find((c) => c.id === choiceId);
 
-  // On the consequence beat, show the chosen choice's tailored outcome text.
+  // In the six authored books the choice is only the first part of this page.
+  // The common scene resolves the action (e.g. Jonah reaches the shore).
+  // Personalised parent renders already supply a complete outcome.
+  const joinOutcome = !!(kidMode && activeStory && KID_SHELF_STORY_IDS.has(activeStory.id));
   const displayScene: HeroSceneRender | undefined = scenes[sceneIndex]
     ? isConsequence && chosen
-      ? { ...scenes[sceneIndex], narration: chosen.consequence }
+      ? { ...scenes[sceneIndex], narration: joinOutcome ? [chosen.consequence, scenes[sceneIndex].narration].join(" ") : chosen.consequence }
       : scenes[sceneIndex]
     : undefined;
 
@@ -471,7 +475,7 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
   useEffect(() => {
     stopVoice();
     const stop = kidMode && activeStory && legacyVoice.status === "recorded"
-      ? legacyVoice.play(legacyPageUnits({ onCover, atEnd, beatId: beat?.id, choiceId, choiceIds: choices.map((c) => c.id) }))
+      ? legacyVoice.play(legacyPageUnits({ joinOutcome, onCover, atEnd, beatId: beat?.id, choiceId, choiceIds: choices.map((c) => c.id) }))
       : () => {};
     return () => { stop(); stopVoice(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1044,12 +1048,15 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
     const storyCards: TogetherCard[] = [...(tonightStory ? [tonightStory] : []), ...displayStories.filter((st) => st.id !== tonightStory?.id)].slice(0, 5).map((st) => {
       const read = storyNights(runs, st.id, cardNow);
       const isTonight = st.id === tonightStory?.id;
+      const cover = storyCover(st.id);
+      const scene = cover ? null : storySceneArt(st.id);
       return {
         key: st.id,
         areas: storyAreas(st.primaryMetric),
         meta: isTonight ? cardCopy.tonightPick : (he ? STORY_PACK_LABEL[st.pack].he : STORY_PACK_LABEL[st.pack].en),
         title: he ? st.titleHe : st.title,
-        art: storyCover(st.id)?.src,
+        art: cover?.src ?? scene?.src480,
+        storyScene: scene ? { position: scene.objectPosition, prop: <span data-kid-studio=""><StoryProp id={st.id} /></span> } : undefined,
         count: cardCopy.nights(read.nights, read.thisWeek),
         counted: read.nights > 0,
         // TOGETHER-01: the page's one move, read tonight's story, is tonight's card's one action.
@@ -1721,7 +1728,7 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLib
     const bigButton = { minBlockSize: 56, borderRadius: 16, fontFamily: "var(--studio-font)", fontWeight: 800, fontSize: 20, border: "1px solid var(--studio-line)", cursor: "pointer" } as const;
     // B-KID-128: the page's controls sit under the words - on the wide spread
     // that is the text column beside the picture, never under a giant image.
-    const replayPage = legacyVoice.canReplay?.(legacyPageUnits({ onCover, atEnd, beatId: beat?.id, choiceId, choiceIds: choices.map(c => c.id) }));
+    const replayPage = legacyVoice.canReplay?.(legacyPageUnits({ joinOutcome, onCover, atEnd, beatId: beat?.id, choiceId, choiceIds: choices.map(c => c.id) }));
     const bookNav = (
           <div className="flex items-stretch gap-3 px-5 pb-5 pt-4" data-kid-book-nav="">
             <button

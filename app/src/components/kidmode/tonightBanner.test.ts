@@ -90,8 +90,9 @@ describe("B-KID-70 (R-4b): tonight and the catalogue lead with illustrated stori
     const player = readFileSync(path.join(SRC, "components/stories/HeroScenePlayer.tsx"), "utf8");
     expect(player).toContain("objectPosition: BEAT_FOCUS[(beatNumber - 1) % BEAT_FOCUS.length]");
     // B-KID-76 (b): one cameo element shared by the card page and the kid book page.
-    expect(player).toContain("{!(fallbackArtUrl && fallbackArtHasHero) && cameo}");
-    expect(player).toContain("{!authoredArt && !sceneArt && !(fallbackArtUrl && fallbackArtHasHero) && !guideOutside && cameo}");
+    expect(player).toContain("const showCoverHero = !!cover && fallbackArtHasHero;");
+    expect(player).toContain("{!showCoverHero && cameo}");
+    expect(player).toContain("{!authoredArt && !sceneArt && !showCoverHero && !guideOutside && cameo}");
     expect(player).toContain("<StoryArtwork art={authoredArt}");
     // B-KID-53 polish: one visible indicator (the nav row); the player keeps only "Page n of N" for AT.
     expect(player).not.toContain('<span aria-hidden="true" dir="ltr"');

@@ -317,3 +317,35 @@ describe("journey page keys carry the story, not the illustration seed", () => {
     expect(harness.generateComic).not.toHaveBeenCalled();
   });
 });
+
+describe("story guide and picture recovery", () => {
+  const scene: HeroSceneRender = { beatId: "fear", title: "A long shadow", narration: "David paused.", imagePrompt: "" };
+  function page(cameoUrl?: string) {
+    harness.at = 0;
+    return nodes(HeroScenePlayer({ scene, storyId: "david-and-goliath", seed: "fear",
+      beatNumber: 3, beatTotal: 8, layout: "book", fallbackArtUrl: "/cover.webp", fallbackArtHasHero: true, cameoUrl }));
+  }
+  const fail = (tree: ReturnType<typeof page>, src: string) => {
+    const image = tree.find(n => n.type === "img" && n.props.src === src);
+    (image!.props.onError as () => void)();
+  };
+
+  it("avoids a second hero on the cover and restores a calm guide when the cover fails", () => {
+    const cover = page();
+    expect(cover.some(n => n.props["data-kid-book-portrait"])).toBe(false);
+    fail(cover, "/cover.webp");
+    const scenePage = page();
+    expect(scenePage.some(n => n.props.src === "/visuals/stories/scenes/david-and-goliath-480.webp")).toBe(true);
+    expect(scenePage.some(n => n.props.mood === "calm" && n.props.animate === false)).toBe(true);
+    fail(scenePage, "/visuals/stories/scenes/david-and-goliath-480.webp");
+    expect(page().some(n => n.props.seed === "fear")).toBe(true);
+  });
+
+  it("shows the guide when a portrait fails and accepts a different approved portrait", () => {
+    const hero = "data:image/png;base64,FIRST";
+    fail(page(hero), "/cover.webp");
+    fail(page(hero), hero);
+    expect(page(hero).some(n => n.props["data-kid-book-portrait"] === "mascot")).toBe(true);
+    expect(page("data:image/png;base64,NEXT").some(n => n.props["data-kid-book-portrait"] === "approved")).toBe(true);
+  });
+});

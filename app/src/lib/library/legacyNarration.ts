@@ -10,8 +10,8 @@
  *   children/{childId}/books/{storyId}/narration/{set}/<en|he-m|he-f>/<unit>.mp3
  * A book whose manifest is missing stays silent (never an error, never TTS).
  *
- * Units, one file each: `title` (the cover), each beat id but `consequence`
- * (that page shows the chosen answer's outcome), `question` ("What do you
+ * Units, one file each: `title` (the cover), each beat id (the shared
+ * `consequence` is optional after the recorded choice outcome), `question` ("What do you
  * do, {name}?"), `choice.<id>` (the answer's label), `outcome.<id>`, `the-end`.
  */
 import type { BookAssetSource } from "../bookAssetStore";
@@ -27,6 +27,7 @@ export function legacyFolder(lang: "en" | "he", gender: string | undefined): Leg
 
 /** What one legacy page reads, in order. */
 export function legacyPageUnits(page: {
+  joinOutcome?: boolean;
   onCover: boolean;
   atEnd: boolean;
   beatId: string | undefined;
@@ -37,7 +38,11 @@ export function legacyPageUnits(page: {
   if (page.onCover) return ["title"];
   if (!page.beatId) return [];
   if (page.beatId === "decision" && !page.choiceId) return ["decision", "question", ...page.choiceIds.map((id) => `choice.${id}`)];
-  if (page.beatId === "consequence") return page.choiceId ? [`outcome.${page.choiceId}`] : [];
+  if (page.beatId === "consequence") {
+    if (!page.choiceId) return [];
+    const outcome = `outcome.${page.choiceId}`;
+    return page.joinOutcome ? [outcome, "consequence"] : [outcome];
+  }
   return [page.beatId];
 }
 
@@ -56,14 +61,25 @@ export interface LegacyNarrationManifest {
   folders: Partial<Record<LegacyFolder, string[]>>;
 }
 
+// Only these lines changed after the original private recording. Keep all
+// matching units playable, including the outcome before a missing rejoin.
+// The player skips absent units. Never fall back to a synthetic voice.
+const supersededV1: Readonly<Record<string, readonly string[]>> = {
+  "david-and-goliath": ["growth"],
+  "noahs-ark": ["victory", "reflection"],
+  "jonah-and-the-great-fish": ["reflection"],
+  "jacob-wrestling-the-angel": ["outcome.a"],
+};
+
 export function parseLegacyManifest(raw: unknown, storyId: string): LegacyNarrationManifest | null {
   if (!raw || typeof raw !== "object") return null;
   const m = raw as Partial<LegacyNarrationManifest>;
   if (m.kind !== "legacy-narration" || m.storyId !== storyId || typeof m.set !== "string" || typeof m.createdAt !== "string" || !m.folders || typeof m.folders !== "object") return null;
   const folders: LegacyNarrationManifest["folders"] = {};
+  const stale = m.set === "sulafat-v1" && Object.hasOwn(supersededV1, storyId) ? supersededV1[storyId] : [];
   for (const f of ["en", "he-m", "he-f"] as const) {
     const list = (m.folders as Record<string, unknown>)[f];
-    if (Array.isArray(list)) folders[f] = list.filter((u): u is string => typeof u === "string" && /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$/.test(u));
+    if (Array.isArray(list)) folders[f] = list.filter((u): u is string => typeof u === "string" && !stale.includes(u) && /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$/.test(u));
   }
   return { kind: "legacy-narration", storyId, set: m.set, createdAt: m.createdAt, folders };
 }
