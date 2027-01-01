@@ -13,7 +13,7 @@ import WeekLessonCard from "./WeekLessonCard";
 import { programSharedObjectOn } from "../../lib/programs/sharedObject";
 import ProgramBookHandback from "../program/ProgramBookHandback";
 import { resolveHebrewSlash } from "../../lib/hebrewSlashGender";
-import { planString } from "../../lib/plans/planStrings";
+import { PracticeShelf } from "./PracticeShelf";
 import { leadPlan, nightMomentText, nightSet } from "../../lib/plans/planWeek";
 import type { PlanBookDoc } from "../../lib/library/plans/planBookDoc";
 import { dayKey } from "../../practice/signals";
@@ -708,9 +708,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
   const noticeStep = showNotice ? <div data-module="today-notice"><NowNoticeBlock loop={noticeLoop} name={name} practiceLeads={lead === "practice"}
     extras={<NowNoticeExtras keepsakeDocs={loop.keepsakeDocs} now={loop.now} isReturning={isReturning} suppressSayBack={lead === "record"} />} /></div>
     : lead !== "urgent" ? <NowNoticeExtras keepsakeDocs={loop.keepsakeDocs} now={loop.now} isReturning={isReturning} suppressSayBack={lead === "record"} /> : null;
-  // With no plan running, Tonight is one door line to Challenge Plans (the chooser and the composer live on Now › Plans).
-  const plansDoor = lead !== "urgent" && !plan ? <NowRow icon="auto_stories" testId="now-challenge-door" className="now-challenge-door"
-    title={planString("section.hard", lang)} sub={planString("section.title", lang)} onOpen={() => openPattern("")} /> : null;
+  const practiceShelf = lead !== "urgent" ? <PracticeShelf lang={lang} /> : null;
   const waiting: WaitingStep[] = [];
   if (noticeStep) waiting.push({ key: "now", when: v10.whenNow, sub: showNotice ? v10.oneQuestion(noticeRows.filter(c => !c.milestone.observationStatus).length || noticeRows.length) : null, current: true, grow: 1, body: noticeStep });
   // H04: when the plan book is the Focus, Tonight's step is not drawn again in "Waiting for you".
@@ -720,7 +718,6 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
       onUndoNight={() => void planRows.transact(plan.doc.id, (stored) => nightSet(stored, "undo", now)).catch(() => {})}
       onJournal={() => void addMoment(nightMomentText(plan.def, lang, name))}
       onOpen={openPlan} /> });
-  else if (plansDoor && lead !== "planNight") waiting.push({ key: "tonight", when: v10.whenTonight, body: plansDoor });
   if (lead !== "urgent" && notesWaiting > 0) waiting.push({ key: "later", when: v10.whenLater, sub: v10.whenLaterSub, body:
     <NowNotebookBadge waiting={notesWaiting} remembered={(approvedMemoryItems ?? []).length} copy={v10} notebook={t("companion.about.notebook")} label={t(notesWaiting === 1 ? "elev.childmem.pending.notes.one" : "elev.childmem.pending.notes", { count: notesWaiting })} onOpen={() => goToRoute("memory")} /> });
   // "Waiting for you · n things": the blocks the rail shows (a Now step with only its say-back extras is not counted).
@@ -927,6 +924,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
         <div className="nh-desk-main">
           {!staged && focusSheet}
           {staged && <NowDayLine now={now} quietStart={nudgePrefs.quietStart} quietEnd={nudgePrefs.quietEnd} next={nextUp} copy={v10} part="all" />}
+          {practiceShelf}
           {coParentCard}
           {!desk && !staged && lead !== "urgent" && <NowDayLine now={now} quietStart={nudgePrefs.quietStart} quietEnd={nudgePrefs.quietEnd} next={nextUp} copy={v10} part="rest" />}
           <NowByHour hour={hour} focus={lead as HourFocus} items={hourSpecs} copy={hc} now={now} showChildren={lead !== "urgent"} />
@@ -948,6 +946,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
         {desk ? <Row12>
           {waiting.length ? <>{stageScene}<aside className="siderail cards x4 nw-rail" id="now-waiting" aria-labelledby={waitingTitleId}>{waitingHead(true)}<NowWaiting composition={composition} steps={waiting} /></aside></> : <div className="x12 nw-stage-solo">{stageScene}</div>}
         </Row12> : stageScene}
+        {practiceShelf}
       </RouteSection>
       {/* H04 (spec Risks, A4): the end line closes the hour's list, not the page; this heading says the sections below are the rest of the week. */}
       {hour && <h2 className="nh-kept" data-testid="now-hour-kept">{hc.keptSection}</h2>}

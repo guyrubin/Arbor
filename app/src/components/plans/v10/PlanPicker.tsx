@@ -14,7 +14,7 @@ import { plansCopy } from "./plansCopy";
  * every plan is one row, its picture, its kind and one line (the action plan's title; the
  * Challenge plan's night). Each plan is drawn once, at its home: an action plan
  * opens below (this screen); a Challenge plan opens its own page
- * (#/plans?challenge=<id>). With no Challenge plan running, one row opens the
+ * (#/plans?challenge=<id>). A persistent row opens the
  * Challenge Plans list, so they stay one tap away. Counts only.
  */
 
@@ -26,7 +26,7 @@ export function PlanPicker({ actionPlans, selectedId, challenges, lang, composit
   composition: Composition;
   onSelect: (planId: string) => void;
   onOpenChallenge: (plan: ActivePlan) => void;
-  /** The Challenge Plans list (shown as a tab when none runs). */
+  /** The Challenge Plans list (also available with a running plan). */
   onAllChallenges?: () => void;
   /** Patterns this family may start; 0 hides the list tab. */
   challengeCount?: number;
@@ -66,13 +66,13 @@ export function PlanPicker({ actionPlans, selectedId, challenges, lang, composit
       </a>,
     );
   }
-  if (!challenges.length && challengeCount > 0 && onAllChallenges) {
+  if (challengeCount > 0 && onAllChallenges) {
     tabs.push(
       <a key="challenge-all" className={`pk tabk${m}`} href="#/plans?challenge=all" onClick={(e) => { e.preventDefault(); onAllChallenges(); }} data-plan-pick="challenge-all">
         {face(TOGETHER_ART)}
         <span className="pt">
           <small>{planString("section.title", l)}</small>
-          {line(planString("section.hard", l))}
+          {line(l === "he" ? "כל התוכניות והסיפורים" : "All plans and stories")}
         </span>
         {go}
       </a>,
