@@ -213,3 +213,10 @@
 @media (min-width: 700px) and (max-width: 1199.98px) and (min-height: 700px) {
   .ct-lump { min-block-size: 48px; }
 }
+
+/* Highlight Aya only while she is offering to help stage the next pose. */
+.ct[data-aya-idea=true] .play-coach__portrait {
+  outline: 3px solid var(--studio-signal);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px var(--studio-surface);
+}

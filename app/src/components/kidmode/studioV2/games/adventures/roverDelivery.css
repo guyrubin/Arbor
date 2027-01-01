@@ -126,3 +126,13 @@
 @keyframes rover-puff { 0% { opacity: .9; scale: .3; } 100% { opacity: 0; scale: 1.5; translate: 0 -6px; } }
 @keyframes rover-ring { 0% { scale: .7; } 60% { scale: 1.08; } 100% { scale: 1; } }
 @media (prefers-reduced-motion: reduce), (forced-colors: active) { .rover-swirl, .rover-puff, .rover-goal::after { display: none; } }
+
+/* Garage draws the nose to the right. The route board starts at north. */
+.rover-kept {
+  grid-area: 1 / 1;
+  inline-size: 70%;
+  --s3-car: 100%;
+  transform: rotate(-90deg);
+  direction: ltr;
+}
+.rover-kept + .rover-parcel { position: relative; z-index: 1; }

@@ -30,6 +30,9 @@ export interface WatcherProps {
   lean: boolean;
   /** Rising edge = a little hop (the laugh at a tag). */
   hop?: boolean;
+  /** The inspection mirrors the statue. The look starts toward its hiding place. */
+  study?: "left" | "right";
+  focus?: -1 | 1;
   feet: { x: number; y: number };
   /** Display height of the whole sprite (stool + cat), parent units. */
   height: number;
@@ -38,7 +41,7 @@ export interface WatcherProps {
 
 const SLOTS: readonly WatcherSlot[] = ["counting", "tell", "looking", "laughing", "sunglasses", "waiting"];
 
-export function Watcher({ art, pose, sunglasses, beat, lean, hop = false, feet, height, zIndex }: WatcherProps) {
+export function Watcher({ art, pose, sunglasses, beat, lean, hop = false, study, focus = -1, feet, height, zIndex }: WatcherProps) {
   const { slot } = watcherSprite(art, pose, sunglasses);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const lastSlot = useRef(slot);
@@ -65,13 +68,14 @@ export function Watcher({ art, pose, sunglasses, beat, lean, hop = false, feet, 
   useLayoutEffect(() => {
     const el = peerRef.current;
     if (pose !== "looking" || lean || !el || prefersReducedMotion() || typeof el.animate !== "function") return;
-    const dx = height * 0.012;
+    if (sunglasses) return;
+    const dx = -focus * height * 0.02;
     const a = el.animate(
       [{ transform: "translateX(0) rotate(0deg)" }, { transform: `translateX(${-dx}px) rotate(-1.2deg)` }, { transform: `translateX(${dx}px) rotate(1.2deg)` }, { transform: "translateX(0) rotate(0deg)" }],
       { duration: 1600, iterations: Infinity, easing: "ease-in-out" },
     );
     return () => a.cancel();
-  }, [pose, lean, height]);
+  }, [pose, lean, height, sunglasses, focus]);
 
   // Idle life: sway about the stool's feet, an ear twitch, breathing.
   const idleRef = useRef<HTMLDivElement | null>(null);
@@ -115,6 +119,21 @@ export function Watcher({ art, pose, sunglasses, beat, lean, hop = false, feet, 
     return () => a.cancel();
   }, [pose]);
 
+  // A double take and a little nod. Only the tell gets the ear twitch.
+  useLayoutEffect(() => {
+    const el = peerRef.current;
+    if (!lean || !study || sunglasses || !el || prefersReducedMotion() || typeof el.animate !== "function") return;
+    const tilt = study === "left" ? -5 : 5;
+    const a = el.animate([
+      { transform: "rotate(0deg)" },
+      { transform: `rotate(${tilt}deg)`, offset: 0.3 },
+      { transform: `rotate(${-tilt * 0.6}deg)`, offset: 0.61 },
+      { transform: "scale(1.025,0.96)", offset: 0.8 },
+      { transform: "scale(1)" },
+    ], { duration: 1500, easing: "ease-in-out" });
+    return () => a.cancel();
+  }, [lean, study, sunglasses]);
+
   const reduced = prefersReducedMotion();
   return (
     <div aria-hidden="true" data-watcher={slot} style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, zIndex, transform: `translate(${feet.x}px, ${feet.y}px)` }}>
@@ -136,7 +155,7 @@ export function Watcher({ art, pose, sunglasses, beat, lean, hop = false, feet, 
       <div ref={idleRef} style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, transformOrigin: "0 0" }}>
       <div ref={peerRef} style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, transformOrigin: "0 0" }}>
       <div ref={bodyRef} style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, transformOrigin: "0 0" }}>
-        <div style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, transformOrigin: "0 0", transform: lean ? "scale(1.04) rotate(-2.5deg)" : "none", transition: reduced ? undefined : "transform 420ms cubic-bezier(0.22, 1, 0.36, 1)" }}>
+        <div style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, transformOrigin: "0 0", transform: lean && !reduced ? "scale(1.04) rotate(-2.5deg)" : "none", transition: reduced ? undefined : "transform 420ms cubic-bezier(0.22, 1, 0.36, 1)" }}>
           {SLOTS.map((s) => {
             const sp = art.watcher[s];
             if (!sp) return null;

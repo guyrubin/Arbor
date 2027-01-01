@@ -469,3 +469,43 @@ describe("Sneak & Freeze rules — B-GAME-07f the caught moment and the statue b
     expect(TIMING.verdictMs.statue).toBeLessThanOrEqual(2200);
   });
 });
+
+describe("The courtyard's second chance", () => {
+  it("shows press then lift after two catches and retires both after a safe freeze", () => {
+    for (const level of [1, 2, 3] as const) {
+      let s = startSitting({ seed: "help", track: "B", level, intro: false });
+      const cues = new Set<string>();
+      for (let ms = 0; ms < 45000 && !s.statues.length; ms += DT) {
+        const helped = s.practice >= 2;
+        if (helped && s.phase === "counting") expect(s.fakeAt).toBeNull();
+        if (helped && s.phase === "tell") {
+          expect(s.tellDur).toBeGreaterThanOrEqual(TIMING.tellMs[level] + TIMING.practiceTellMs - TIMING.tellJitterMs);
+        }
+        const hand = view(s).hand;
+        if (hand) cues.add(hand);
+        s = step(s, DT, { holding: !helped || s.phase === "counting" });
+      }
+      expect([...cues]).toEqual(["press", "lift"]);
+      expect(s.catchesThisRound).toBe(2);
+      expect(s.statues).toHaveLength(1);
+      expect(s.practice).toBe(0);
+      expect(view(s).hand).toBeNull();
+    }
+  });
+
+  it("does not ask for a release on a safe sunglasses turn", () => {
+    const s = startSitting({ seed: "shades", track: "A", level: 1, intro: false });
+    for (const phase of ["counting", "tell", "looking"] as const) {
+      expect(view({ ...s, phase, practice: 2, holding: true, sunglasses: true }).hand).toBeNull();
+    }
+  });
+
+  it("varies the first statue and the first shades turn even when the seed repeats", () => {
+    const opts = { seed: "play", track: "A", level: 1, intro: false } as const;
+    const a = startSitting(opts);
+    const b = startSitting({ ...opts, previousPose: a.freezePose, previousShades: a.sunglassesLook });
+    expect(b.freezePose).not.toBe(a.freezePose);
+    expect(b.sunglassesLook).not.toBe(a.sunglassesLook);
+    expect(b.rng).toBe(a.rng);
+  });
+});

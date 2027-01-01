@@ -84,6 +84,22 @@ export class SkyshiftRound extends Base {
   passed = 0;
   hurt = 0;
   tail: Point[] = [];
+  // Blue lends a flight guide for two crossings. A missed gate offers the
+  // same help for one crossing. Neither changes the scoring or the controls.
+  guide = 0;
+  celebrate = 0;
+  route: "gulls" | "valley" | null = null;
+  flightGuide() {
+    const gate = this.gates[this.passed];
+    if (this.done || !gate || (!this.guide && this.pace !== "gentle")) return null;
+    const eta = Math.max(0, (gate.x - this.run - 210) / (this.speed * (226 + 4.4 * this.passed)));
+    const lead = this.y + this.vy * Math.min(0.19, eta);
+    const holes = doors(gate, this.time + eta, this.pace);
+    // At a fork, support the pilot's own line instead of always pointing at blue.
+    const [target, radius, gold] = holes.reduce((best, p) =>
+      Math.abs(p[0] - lead) < Math.abs(best[0] - lead) ? p : best);
+    return { target, gold, direction: Math.abs(target - lead) < radius * 0.52 ? 0 : Math.sign(target - lead) };
+  }
   action() {
     if (this.done) return;
     this.held = true;
@@ -106,6 +122,7 @@ export class SkyshiftRound extends Base {
       this.vy = 0;
     }
     this.hurt -= step;
+    this.celebrate = Math.max(0, this.celebrate - step);
     if (!this.tail.length || this.run - this.tail[0].x > 4) {
       this.tail.unshift({ x: this.run, y: this.y });
       if (this.tail.length > 32) this.tail.pop();
@@ -116,9 +133,15 @@ export class SkyshiftRound extends Base {
     // A rush consumes exactly three crossings, including a miss. It cannot compound itself.
     const powered = this.rush > 0;
     if (powered) this.rush--;
+    if (this.guide) this.guide--;
     if (opening) {
       const [y, , gold] = opening,
         star = Math.abs(y - this.y) <= (this.pace === "gentle" ? 52 : this.pace === "classic" ? 36 : 27);
+      if (a.fork) {
+        this.route = gold ? "gulls" : "valley";
+        if (!gold) this.guide = Math.min(2, this.gates.length - this.passed - 1);
+      }
+      if (gold || star) this.celebrate = 0.38;
       this.gold += gold;
       this.stars += Number(star);
       this.streak = star && !powered ? this.streak + 1 : 0;
@@ -138,6 +161,7 @@ export class SkyshiftRound extends Base {
       this.streak = 0;
       this.hits++;
       this.hurt = 0.48;
+      this.guide = Math.max(1, this.guide);
       this.award("miss", 265, this.y);
     }
     if (++this.passed === this.gates.length || this.hits === this.shields) this.end();
@@ -153,7 +177,21 @@ export function landing(b: Toss) {
   const sec = (b.vy + Math.sqrt(Math.max(0, b.vy * b.vy + 2 * gravity * (panY - b.y)))) / gravity;
   return b.x + b.vx * sec;
 }
+// Each order has one fruit. The first pancake keeps the familiar arc.
+// Fruit changes an optional puff, never the line the child has already aimed.
+export const fruitTray = ["blueberry", "strawberry", "lemon"] as const;
 export class FlipRound extends Base {
+  get fruit() { return fruitTray[this.shot % fruitTray.length]; }
+  get puffPower() {
+    return (this.pace === "classic" ? 88 : 114) *
+      (this.fruit === "strawberry" ? 0.72 : this.fruit === "lemon" ? 1.25 : 1);
+  }
+  missedOrders = 0;
+  get steady() { return this.missedOrders >= (this.pace === "gentle" ? 1 : 2) && this.pace !== "expert"; }
+  // A double catch springs a fruit off the stack for Pep to juggle.
+  relay = false;
+  get caught() { return Number(this.blue[0].off) + Number(this.blue[1].off); }
+
   readonly id = "flip-fever";
   readonly tosses = this.pace === "gentle" ? 5 : orders.length;
   cakes = [0, 0];
@@ -199,9 +237,9 @@ export class FlipRound extends Base {
     if (this.manualAim !== null) return this.manualAim;
     if (this.pace === "gentle") {
       const centre = orders[this.shot] ? 794 : 518;
-      return centre + 90 * Math.sin(this.elapsed * 1.32);
+      return centre + (this.steady ? 44 : 90) * Math.sin(this.elapsed * 1.32);
     }
-    if (this.pace === "classic") return 619 + 203 * Math.sin(this.elapsed * 1.32 - 0.52);
+    if (this.pace === "classic") return 619 + 203 * Math.sin(this.elapsed * (this.steady ? 0.84 : 1.32) - 0.52);
     return 619 + 216 * Math.sin(this.elapsed * (1.85 + this.shot * 0.16) - 0.485);
   }
   targetY(i: number) {
@@ -219,7 +257,7 @@ export class FlipRound extends Base {
         const goal = orders[this.shot] ? 794 : 518;
         b.vx = (goal - b.x) / Math.max(T - b.age, 0.05);
       } else {
-        b.vx += this.pace === "classic" ? 88 : 114;
+        b.vx += this.puffPower;
         b.vy -= 58;
       }
       this.award("puff", b.x, b.y);
@@ -245,6 +283,7 @@ export class FlipRound extends Base {
     if (this.wait > 0) {
       this.wait -= step;
       if (this.wait <= 0) {
+        this.relay = false;
         this.shot++;
         this.elapsed = 0;
         if (this.shot === this.tosses) this.end();
@@ -276,6 +315,8 @@ export class FlipRound extends Base {
     if (b.y < (on >= 0 ? this.targetY(on) - 2 : panY + 103)) return;
     const ok = on === orders[this.shot],
       exact = ok && Math.min(dx, dh) <= 18;
+    this.missedOrders = ok ? 0 : this.missedOrders + 1;
+    this.relay = on >= 0 && this.caught === 2;
     this.combo = ok ? this.combo + 1 : 0;
     let points = on < 0 ? 0 : ok ? 100 : 50;
     if (this.combo === 3) {
@@ -349,6 +390,35 @@ export class EchoRound extends Base {
   private collecting = false;
   dropped = false;
   private course = 0;
+  private losses = 0;
+  // The second echo on alternate courses skates across the vertical mirror.
+  // Rendering, preview and collisions all sample the same transformed recording.
+  mirrors(index: number) {
+    return this.pace !== "gentle" && this.course % 2 === 1 && index === 2;
+  }
+  skateAt(index: number, frame: number): Skate {
+    const point = this.history[frame];
+    return this.mirrors(index) ? { x: 960 - point.x, y: point.y, f: -point.f } : point;
+  }
+  get danger() {
+    if (!this.carried || this.pace === "gentle" || this.safe > .4) return false;
+    return this.copies.some((echo, i) => {
+      if (Math.hypot(echo.x - this.x, echo.y - this.y) < 108) return true;
+      const ahead = this.skateAt(i + 1, this.history.length - (i + 1) * this.echoDelay - 1 + 44);
+      return Math.hypot(ahead.x - this.x, ahead.y - this.y) < 72;
+    });
+  }
+  // A partner can guard a trip without overriding the skater's route. Shield
+  // and dash share one recharge, so this is a choice rather than a free bonus.
+  guardLeft = 0;
+  guard() {
+    if (this.done || this.pace === "gentle" || !this.carried || this.recharge > 0 ||
+        this.safe > .4 || !this.copies.length) return false;
+    this.guardLeft = this.safe = 1.6;
+    this.recharge = this.cooldown;
+    return true;
+  }
+  get recovering() { return this.losses >= 2; }
   // A fresh route on replay, with the same five choices and gentle pace.
   startCourse(sitting: number) {
     if (this.time || this.done) return;
@@ -453,6 +523,7 @@ export class EchoRound extends Base {
       this.y = clamp(this.y + (speed * dy) / len, 102, 461);
       if (Math.abs(dx) > 0.01) this.face = Math.sign(dx);
     }
+    this.guardLeft = Math.max(0, this.guardLeft - step);
     this.safe -= step;
     this.pop -= step;
     // Bounded foreground history. One friendly echo, up to two slower echoes or three fast ones.
@@ -461,8 +532,8 @@ export class EchoRound extends Base {
     const limit = this.pace === "gentle" ? 1 : this.pace === "classic" ? 2 : 3;
     this.copies = [1, 2, 3]
       .slice(0, Math.min(limit, this.banks + 1))
-      .map((n) => this.history[this.history.length - 1 - n * this.echoDelay])
-      .filter(Boolean);
+      .filter(n => this.history.length > n * this.echoDelay)
+      .map(n => this.skateAt(n, this.history.length - 1 - n * this.echoDelay));
     // Contact is a geometric fact. An empty crossing never spends a shield,
     // clears pickups, triggers loss sounds or penalises the next trip.
     const contact = this.pace !== "gentle" && this.copies.some(h => Math.hypot(h.x - this.x, h.y - this.y) < 36);
@@ -470,6 +541,7 @@ export class EchoRound extends Base {
     this.touchingShadow = contact;
     if (this.carried > 0 && contact && this.safe <= 0) {
       this.safe = 1.5;
+      this.losses++;
       this.dropped = true;
       this.award("drop", this.x, this.y);
       this.carried = 0;
@@ -483,7 +555,7 @@ export class EchoRound extends Base {
       // recovery shield on the next pickup, not while reading the cue.
       // The opening Collect control introduces a second decision. Allow a
       // full read of both controls before the first shadow can take a bag.
-      if (this.firstPickup || this.dropped) this.safe = Math.max(this.safe, this.firstPickup && this.collecting ? 4 : 2.5);
+      if (this.firstPickup || this.dropped) this.safe = Math.max(this.safe, (this.firstPickup && this.collecting) || this.recovering ? 4 : 2.5);
       this.firstPickup = false;
       this.dropped = false;
       this.carried++;
@@ -492,6 +564,8 @@ export class EchoRound extends Base {
     }
     if (this.carried && !this.collecting && Math.hypot(this.x - 480, this.y - 277) <= (this.pace === "gentle" ? 80 : 58)) {
       this.award("bank", 480, 245, value(this.carried));
+      this.losses = 0;
+      this.guardLeft = 0;
       this.banks++;
       this.total += this.carried;
       this.carried = 0;

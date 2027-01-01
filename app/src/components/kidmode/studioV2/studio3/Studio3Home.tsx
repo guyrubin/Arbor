@@ -1,3 +1,6 @@
+import { arrangedTiles, deliveryBuild } from "./playPaths";
+import { studioNextFlagOn } from "../studioNextFlag";
+import { knownAgeMonthsOf } from "../../../../lib/age/forChild";
 import { useMissionEscape } from "../missions/useStepFocus";
 import { moveAmongTiles } from "./tileNavigation";
 import { GameRoomIndex, ReturnToIndex, ROOM_SHORT } from "./GameRoomIndex";
@@ -163,17 +166,15 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
   // existing launch callbacks and intersect short games with this sitting's rooms.
   const roomSections = rooms.map(room => ({
     room,
-    // Surface the hunt beside the short game, without cloning it into a separate shelf.
-    tiles: [...(sheet.find(section => section.room === room)?.tiles ?? [])].sort((a, b) =>
-      Number(b.kind === "activity" && b.id === "find-pep-chock") - Number(a.kind === "activity" && a.id === "find-pep-chock")),
+    tiles: arrangedTiles(sheet.find(section => section.room === room)?.tiles ?? []),
     shortGames: onValleyGame ? games.filter(game => valleyRoom(game, childProfile) === room) : [],
   })).filter(section => section.tiles.length || section.shortGames.length);
   // Both pickers inherit the exact room, age, language and feature gates. The two
   // creation games outside the maker catalogue also have things a child can save.
   const makers = sheet.map(({ room, tiles }) => ({
     shortGames: [],
-    room, tiles: tiles.filter(tile => tile.kind === "chaosGarage" || isStudioMakerId(tile.id)
-      || tile.id === "calm-builder" || tile.id === "rhythm-garden"),
+    room, tiles: arrangedTiles(tiles.filter(tile => tile.kind === "chaosGarage" || isStudioMakerId(tile.id)
+      || tile.id === "calm-builder" || tile.id === "rhythm-garden"), true),
   })).filter(section => section.tiles.length);
   const hasGames = roomSections.length > 0;
   const hasMakers = makers.length > 0;
@@ -253,7 +254,15 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
   const valleyId = valleyInvite(valleyMissionsFor(childProfile, lang, rooms), valleyFinished(childProfile.id), valleyTurn(childProfile.id));
   // One direct way into the bridge game, with exactly the same eligibility as its sheet tile.
   const sneakRoom = onActivity && sheet.find(({ tiles }) => tiles.some(tile => tile.kind === "activity" && tile.id === "sneak"))?.room;
+  // A kept toy can travel only between open rooms. Opted-out devices have Canal Quest instead.
+  const delivery = onActivity && studioNextFlagOn()
+    ? sheet.find(({ tiles }) => tiles.some(tile => tile.kind === "activity" && tile.id === "river-rescue"))
+    : undefined;
+  const favorite = delivery ? deliveryBuild(childProfile.id, rooms, (knownAgeMonthsOf(childProfile) ?? 0) < 60) : null;
   const standing: HomeHint[] = [
+    ...(delivery && favorite ? [{ key: "deliver-kept", room: delivery.room, toy: "river-rescue",
+      line: lang === "he" ? "נביא לפפ חבילה ברכב שבנינו?" : "Take your rover to Pep?",
+      go: () => onActivity?.("river-rescue") }] : []),
     ...(valleyId ? [{ key: `valley:${valleyId}`, line: valleyCopy(lang).invite[valleyId], room: VALLEY_MISSION_ROOM[valleyId], go: () => launchValleyMission(valleyId, childProfile.id, onRoom) }] : []),
     ...(sneakRoom ? [{ key: "sneak", line: names.activities.sneak.title, room: sneakRoom, toy: "sneak", go: () => onActivity?.("sneak") }] : []),
     ...rooms.map((room) => ({ key: room, line: copy.sprout.rooms[room], room, go: () => enter(room) })),

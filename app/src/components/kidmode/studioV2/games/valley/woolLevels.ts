@@ -110,8 +110,12 @@ export const WOOL_LEVELS: readonly WoolLevel[] = [
   } },
 ];
 
-/** Nothing to solve: two mushrooms, a pinwheel, a cloud and a long, long thread. */
+/** Nothing to solve: a brook, mushrooms, a pinwheel, a cloud and a long, long thread. */
 export const WOOL_MEADOW: WoolLevel = { idea: "meadow", friend: "aya", lines: 8, spool: 7, boards: {
-  wide: { start: [170, 200], basket: [1330, 560], pads: [[520, 650], [980, 660]], puffs: [{ at: [760, 480], half: [110, 300], push: [120, -2150] }], buttons: [[420, 250], [700, 200], [1130, 300], [860, 420]], ideas: [] },
-  tall: { start: [145, 250], basket: [715, 800], pads: [[370, 960]], puffs: [{ at: [570, 760], half: [90, 340], push: [80, -2150] }], buttons: [[330, 330], [600, 260], [470, 560], [740, 480]], ideas: [] },
+  wide: { start: [170, 200], basket: [1330, 560],
+    brook: { left: 240, right: 1210, surface: 598, current: 320 }, clouds: [{ from: [590, 390], to: [970, 220] }],
+    pads: [[520, 650], [980, 660]], puffs: [{ at: [760, 480], half: [110, 300], push: [120, -2150] }], buttons: [[420, 250], [700, 200], [1130, 300], [860, 420]], ideas: [] },
+  tall: { start: [145, 250], basket: [715, 800],
+    brook: { left: 225, right: 620, surface: 890, current: 290 }, clouds: [{ from: [520, 485], to: [595, 290] }],
+    pads: [[425, 960]], puffs: [{ at: [528, 730], half: [90, 340], push: [80, -2150] }], buttons: [[330, 330], [600, 260], [470, 560], [740, 480]], ideas: [] },
 } };

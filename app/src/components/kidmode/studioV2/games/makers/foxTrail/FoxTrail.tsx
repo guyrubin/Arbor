@@ -13,6 +13,7 @@ import {
   ROLL_T, STEP_DT, buildCourse, cameraX, chainNote, clamp, duskDepth, initialRun, step, suggest, sweepX, warmth,
   type Course, type Hurdle, type Lamp, type Move, type RunEvent, type RunInput, type RunState,
 } from './foxTrailRules';
+import { needsGuide, perches, trailTempo } from './trailLights';
 import { STRIDE, applyPepPose, pepPose, type PuppetParts } from './pepPuppet';
 import { BLOOMS, DOME_SUN, FERNS, FRIENDS, GATHER, HORIZON, LAYERS, LEAD, PEP_SIDE, PLATES, SKY, SPRITES, STATION_CREW, WALL, pepParts, type FriendId } from './foxKit';
 import '../makerPalette.css';
@@ -78,6 +79,8 @@ interface Geometry { W: number; H: number; k: number; gy: number; viewW: number;
 
 function TrailRun({ w, seed, onSay, onDone }: { w: Words; seed: number; onSay: (text: string) => void; onDone: () => void }) {
   const course = useMemo(() => buildCourse(seed), [seed]);
+  const nests = useMemo(() => perches(course), [course]);
+  const lights = useRef<(HTMLElement | null)[]>([]);
   const zones = useMemo(() => zonesOf(course), [course]);
   const reduced = useReducedMotion(); const reducedRef = useRef(reduced); reducedRef.current = reduced;
   const [shake, bumpShake] = useShake();
@@ -170,6 +173,8 @@ function TrailRun({ w, seed, onSay, onDone }: { w: Words; seed: number; onSay: (
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
     observer?.observe(root);
 
+    const swarm = nests.map(row => ({ row, index: 0, following: false, x: row[0]?.x ?? 0, y: 145 }));
+    let starHint = false;
     const input = (): RunInput => { const e = edges.current; edges.current = {}; return { ...e, hold: keys.current.hold }; };
     const stretchSay = (n: number) => { tell(n === 0 ? 'lineStart' : n === 1 ? 'lineBridge' : 'lineBasin', 'idle', 3, HOSTS[n]); };
 
@@ -204,12 +209,21 @@ function TrailRun({ w, seed, onSay, onDone }: { w: Words; seed: number; onSay: (
             const n = ev.n ?? 1;
             play.note(chainNote(course, n), { gain: 0.052, length: 0.55 }); play.note(chainNote(course, n) + 5, { gain: 0.012, length: 0.2, at: 0.012 });
             spark(l.x, l.tier === 'pathLamp' ? 84 : l.y, 'sparkle', { count: n > 6 ? 12 : 8, tones: ['butter', 'gold-light', 'white'], size: l.tier === 'pathLamp' ? 0.8 : 1 });
-            if (n === 2 && s.stretch === 0 && s.bumps === 0) tell('lineLamp', 'happy', 2.6, undefined, false);
+            const fly = swarm[l.stretch];
+            if (!fly.following && l.id === fly.row[fly.index]?.id) {
+              fly.following = true;
+              L.shake = 0.5;
+              tell(swarm.filter(f => f.following).length > 1 ? 'lineFollow' : 'lineFly', 'wow', 2);
+            } else if (n === 2 && s.stretch === 0 && s.bumps === 0) tell('lineLamp', 'happy', 2.6, undefined, false);
             else if (n === 6) tell('lineTune', 'happy', 2.4, undefined, false);
             else if (n > 6 && n % 8 === 0) tell('lineTuneMore', 'wow', 2.4, undefined, false);
             break;
           }
-          case 'lampWaits': play.note(2, { gain: 0.012, length: 0.14 }); nudge(lampEls.get(ev.id ?? -1), 'blink'); break;
+          case 'lampWaits': {
+            const fly = swarm[s.stretch];
+            if (!fly.following && fly.row[fly.index]?.id === ev.id) fly.index++;
+            play.note(2, { gain: 0.012, length: 0.14 }); nudge(lampEls.get(ev.id ?? -1), 'blink'); break;
+          }
           case 'liftOff': play.breath({ tone: 720, gain: 0.03, length: 1 }); tell('lineLift', 'happy', 2.2, undefined, false); break;
           case 'starFound': [12, 14, 16, 19].forEach((n, i) => play.note(n, { at: i * 0.09, gain: 0.04, length: 0.5 })); spark(course.star.x, course.star.y, 'sparkle', { count: 20, tones: ['white', 'butter', 'sky-pale'], size: 1.3 }); tell('lineStar', 'wow', 3); setStarToast(true); later(3200, () => setStarToast(false)); L.joy = 1; void selectionHaptic(); break;
           case 'skidIn': play.breath({ tone: 900, gain: 0.03, length: 0.4 }); spark(s.x + 30, 2, 'dust', { tones: DUST,  count: 12, angle: 0, arc: 50, spread: 1.3 }); break;
@@ -264,6 +278,10 @@ function TrailRun({ w, seed, onSay, onDone }: { w: Words; seed: number; onSay: (
 
     const syncUi = (s: RunState) => {
       const due = L.sweepAt >= 0 || s.mode !== 'onTheRun' ? '' : suggest(course, s);
+      if (!starHint && !s.star && s.x >= course.star.x - 470 && s.x < course.star.x - 175) {
+        starHint = true;
+        tell('lineFindStar', 'curious', 1.4);
+      }
       if (due !== L.lastCue) { L.lastCue = due; setCue(due); }
       const at = Math.floor(L.cam / 700);
       if (at !== A.win) { A.win = at; setWin(at); }
@@ -330,6 +348,23 @@ function TrailRun({ w, seed, onSay, onDone }: { w: Words; seed: number; onSay: (
       const pose = pepPose({ phase: legPhase, speed: rolling ? 0 : running, accel: A.accel, air: (!s.onGround && !rolling) || joyHop > 5, vy: joyHop > 5 ? Math.cos((1 - L.joy) * 9) * 240 : s.vy, tuck: A.tuck, spin: A.spin + flip, squash: A.squash, stretch: A.stretch, sit: A.sit, shake: L.shake, t: L.t, reduced: rm });
       // a kite on the updraft: he rocks on the wind
       if (s.lifted && !rm) pose.pitch += Math.sin(L.t * 5) * 0.09;
+      // Glance at the waiting firefly. Travelling companions gather around the sun.
+      for (const [i, fly] of swarm.entries()) {
+        const el = lights.current[i], lamp = fly.row[fly.index];
+        if (!el || !lamp) { if (el) el.style.visibility = 'hidden'; continue; }
+        const close = lamp.x - pepX;
+        if (!rm && !rolling && s.onGround && !fly.following && close > 0 && close < 220)
+          pose.head -= .16 * Math.sin(Math.PI * close / 220);
+        const angle = (rm ? 0 : L.t * 2.6) + i * TAU / 3;
+        const bob = rm ? 0 : Math.sin(angle) * 12;
+        const x = L.gather && fly.following ? course.length + DOME_SUN.dx + Math.cos(angle) * 98
+          : fly.following ? pepX - 48 - i * 29 : lamp.x;
+        const y = L.gather && fly.following ? DOME_SUN.y + Math.sin(angle) * 98
+          : fly.following ? Math.max(0, s.y) + 105 - i * 12 + bob : 145 + bob;
+        const blend = rm || !fly.following ? 1 : Math.min(1, dt * (8 - i));
+        fly.x += (x - fly.x) * blend; fly.y += (y - fly.y) * blend;
+        el.style.transform = `translate3d(${(fly.x - 7).toFixed(1)}px,${(-fly.y - 9).toFixed(1)}px,0)`;
+      }
       pose.lift += joyHop;
       applyPepPose(parts, pose);
       const py = -s.y;
@@ -394,7 +429,7 @@ function TrailRun({ w, seed, onSay, onDone }: { w: Words; seed: number; onSay: (
       if (!alive) return;
       const dt = A.last ? clamp((now - A.last) / 1000, 0, 0.05) : 1 / 60;
       A.last = now;
-      const elapsed = practice.current && state.current.mode === 'onTheRun' ? dt * .68 : dt;
+      const elapsed = dt * trailTempo(course, state.current, practice.current);
       A.acc += elapsed;
       let guard = 0;
       while (A.acc >= STEP_DT && guard++ < 12) {
@@ -410,7 +445,11 @@ function TrailRun({ w, seed, onSay, onDone }: { w: Words; seed: number; onSay: (
     };
     const start = () => { if (alive) return; alive = true; A.last = 0; raf = requestAnimationFrame(tick); };
     const stop = () => { alive = false; cancelAnimationFrame(raf); };
-    const release = () => { keys.current.hold = false; keys.current.pointer = -1; };
+    const release = () => {
+      window.clearTimeout(keys.current.pending);
+      keys.current.pending = 0; keys.current.hold = false; keys.current.pointer = -1;
+      edges.current = {};
+    };
     const visibility = () => { if (document.hidden) { stop(); release(); } else start(); };
     if (!document.hidden) start();
     document.addEventListener('visibilitychange', visibility);
@@ -483,7 +522,12 @@ function TrailRun({ w, seed, onSay, onDone }: { w: Words; seed: number; onSay: (
     onContextMenu: (e: ReactMouseEvent) => e.preventDefault(),
   });
   const go = (slow: boolean) => { practice.current = slow; edges.current.go = true; sound.current?.tap(); void selectionHaptic(); };
-  const poke = () => { sound.current?.note(9, { gain: 0.04, length: 0.12 }); sound.current?.note(12, { gain: 0.04, length: 0.16, at: 0.1 }); live.current.joy = Math.max(live.current.joy, 0.6); tell('lineCrew', 'happy', 1.6); };
+  const poke = () => {
+    sound.current?.note(9, { gain: 0.04, length: 0.12 }); sound.current?.note(12, { gain: 0.04, length: 0.16, at: 0.1 }); live.current.joy = Math.max(live.current.joy, 0.6);
+    const s = state.current;
+    const found = nests[s.stretch].some(l => s.lamps[l.id] === 1);
+    tell(s.stretch === 1 && s.x < course.star.x ? 'lineFindStar' : !found && nests[s.stretch].some(l => s.lamps[l.id] === 0) ? 'lineSearch' : 'lineCrew', 'happy', 1.6);
+  };
 
   /* ── the picture ── */
   const lit = glow >= 1;
@@ -517,7 +561,11 @@ function TrailRun({ w, seed, onSay, onDone }: { w: Words; seed: number; onSay: (
   ];
 
   const world = <div className="ft-world" ref={rootRef} dir="ltr" data-glow={glow} data-fin={fin || undefined} data-air={course.air} data-act={act} data-pace={practice.current ? 'practice' : 'run'} data-stretch={stretch} data-cue={cue || undefined} role="group" aria-label={glow >= GLOW_ALL ? w.sceneLit : w.scene}
-    onPointerDown={worldDown} onPointerMove={worldMove} onPointerUp={worldUp} onPointerCancel={worldUp}>
+    onPointerDown={worldDown} onPointerMove={worldMove} onPointerUp={worldUp} onPointerCancel={e => {
+      const key = keys.current;
+      if (key.pointer !== e.pointerId) return;
+      window.clearTimeout(key.pending); key.pending = 0; key.hold = false; key.pointer = -1;
+    }}>
     <div className="ft-sky" ref={skyRef} data-lit={glow >= GLOW_ALL} data-play-depth="3">
       <i className="ft-tone" style={{ backgroundImage: bg(PLATES.sky.dusk.src) }} />
       <i className="ft-tone ft-tone--night" style={{ backgroundImage: bg(PLATES.sky.night.src) }} />
@@ -554,7 +602,7 @@ function TrailRun({ w, seed, onSay, onDone }: { w: Words; seed: number; onSay: (
       {zones.pads.filter(p => seen((p.from + p.to) / 2, (p.to - p.from) / 2)).map(p => <i key={p.from} className="ft-pad" style={{ left: p.from, width: p.to - p.from }} />)}
       <i className="ft-abutment ft-abutment--quay" style={{ left: zones.basinTo - 26 }} />
 
-      {course.updrafts.filter(u => seen((u.from + u.to) / 2, 200)).map(u => <span key={u.id} className="ft-updraft" style={{ left: u.from, width: u.to - u.from }}>
+      {course.updrafts.filter(u => seen((u.from + u.to) / 2, 200)).map(u => <span key={u.id} className="ft-updraft" data-sleepy={course.star.x > u.from && course.star.x < u.to} style={{ left: u.from, width: u.to - u.from }}>
         <i className="ft-updraft__vent" />{[0, 1, 2, 3, 4, 5].map(n => <i key={n} className="ft-updraft__streak" style={{ left: `${8 + n * 16}%`, animationDelay: `${(-n * 0.37).toFixed(2)}s` }} />)}
       </span>)}
       {course.hurdles.filter(h => h.kind === 'buntingLine' && seen(h.x, 120)).map(h => <BuntingPosts key={h.id} h={h} />)}
@@ -576,6 +624,7 @@ function TrailRun({ w, seed, onSay, onDone }: { w: Words; seed: number; onSay: (
       </>}
       {stations.map((sx, n) => seen(sx, 700) && STATION_CREW[n].map(who => <Crew key={who} who={who} x={sx + FRIENDS[who].dx} refTo={friendRef(who)} />))}
       {seen(course.start, 900) && <img className="ft-can" src={SPRITES.can.src} alt="" draggable={false} style={{ left: course.start - 190, top: -44, width: 62, height: 46 }} />}
+      {nests.map((_, i) => <i key={i} className="ft-firefly" aria-hidden="true" data-zone={i} ref={el => { lights.current[i] = el; }} />)}
       <span className="ft-star" ref={starRef} data-found={run.star}><i className="ft-star__halo" /><i className="ft-star__core" /></span>
 
       {/* Pep, his shadow and (over the basin) his reflection */}
@@ -624,7 +673,7 @@ function TrailRun({ w, seed, onSay, onDone }: { w: Words; seed: number; onSay: (
       </>}
     </HudDock>
     {/* the ghost hand: the first move of each kind is shown on the picture itself, in slow motion */}
-    {act === 'running' && cue && !run.learned[cue === 'holdNow' ? 'jumpNow' : cue] && <GhostHand move={cue} />}
+    {act === 'running' && cue && (needsGuide(course, run) || !run.learned[cue === 'holdNow' ? 'jumpNow' : cue]) && <GhostHand move={cue} />}
     {hinting && <GhostHand move="jumpNow" />}
     {act === 'opening' && <PlayOpening title={w.title} place={w.place} onDone={openingDone} />}
     <PlaySetPiece active={act === 'finale'} caption={fin === 'arrive' ? w.lineHome : fin === 'charge' ? w.lineFlash : fin === 'wave' ? w.lineWave : fin === 'crew' ? w.finish : undefined} />

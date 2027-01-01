@@ -8,6 +8,7 @@ import { gameWords } from "./gameCopy";
 import { WOOL_LEVELS, WOOL_MEADOW } from "./woolLevels";
 import { BALL, BASKET, CLOUD, HILL, PAD, STEP, WORLD, ballHome, curve, dist, friendSide, lay, length, mirror, play, pull, smooth, spool, startRun, stepRun,
   type Board, type Pt, type Run, type RunEvent, type Scene, type Shape } from "./woolPhysics";
+import { nearbyIdea, brookWords } from "./woolGuide";
 import { drawYarn, yarnTone } from "./yarn";
 import "./woolRun.css";
 
@@ -54,6 +55,15 @@ function Hill({ level: index, replay, meadow, advance, ...props }: RoundProps & 
   const [phase, setPhase] = useState<Phase>("draw");
   const [why, setWhy] = useState<"ground" | "rest">("ground");
   const [dots, setDots] = useState(false);
+  const [route, setRoute] = useState(0);
+  const misses = useRef(0);
+  const discovery = useRef<"build" | "float" | "ride" | "bounce">("build");
+  const friend = useRef<HTMLDivElement>(null);
+  const trace = (event: RunEvent) => {
+    if (event.kind === "splash") discovery.current = "ride";
+    if (event.kind === "board") discovery.current = "float";
+    if (event.kind === "pad") discovery.current = "bounce";
+  };
   const [note, setNote] = useState("");
   const [sewn, setSewn] = useState<ReadonlySet<number>>(new Set());
   const [poke, setPoke] = useState<{ what: string; n: number }>({ what: "", n: 0 });
@@ -67,12 +77,14 @@ function Hill({ level: index, replay, meadow, advance, ...props }: RoundProps & 
   const clouds = useRef<(HTMLImageElement | null)[]>([]);
   const loops = useRef<(SVGGElement | null)[]>([]);
   const stroke = useRef<{ pointer: number; raw: Pt[]; from: readonly Line[]; onBall: boolean; moved: boolean; sound: number; empty: boolean; frame: number } | null>(null);
+  const drag = useRef<{ pointer: number; line: Line; edited?: boolean } | null>(null);
   const run = useRef<Run | null>(null);
 
   const busy = phase === "run" || phase === "drop", complete = phase === "home" && !meadow;
+  const guide = base.ideas[route] ? route : 0;
   const line = phase === "home" ? words.home[level.friend] : busy ? words.rolling
-    : dots ? words.dots : phase === "miss" ? (meadow ? words.again : words[why])
-    : note || (lines.length && !meadow && lines.length >= Math.min(level.lines, base.ideas[0]?.length ?? 1) ? words.ready : words.idea[level.idea]);
+    : dots ? words.dots : phase === "miss" ? (meadow ? brookWords[lang][discovery.current] : words[why])
+    : note || (meadow ? brookWords[lang].build : lines.length && lines.length >= Math.min(level.lines, base.ideas[0]?.length ?? 1) ? words.ready : words.idea[level.idea]);
 
   /* ── the board fits the space, in whichever shape gives more hill ── */
   useLayoutEffect(() => {
@@ -97,7 +109,7 @@ function Hill({ level: index, replay, meadow, advance, ...props }: RoundProps & 
     if (was.current === shape) return;
     const a = WORLD[was.current], b = WORLD[shape];
     was.current = shape;
-    run.current = null; stroke.current = null;
+    run.current = null; stroke.current = null; drag.current = null;
     setDraft(null); setToys({}); setSewn(new Set());
     setPhase(p => p === "home" ? p : "draw");
     setHistory(h => [dress(h[h.length - 1].map(l => smooth(l.map(([x, y]): Pt => [x * b.w / a.w, y * b.h / a.h]))), base, yarn)]);
@@ -137,11 +149,17 @@ function Hill({ level: index, replay, meadow, advance, ...props }: RoundProps & 
   /* ── the ball ── */
   const place = useCallback((x: number, y: number, turn = 0, along: Pt = [0, -1], squash = 0, stretch = 0) => {
     if (!ball.current || !wool.current) return;
+    if (friend.current) {
+      // Lean towards the yarn as it approaches, then straighten up to catch it.
+      const dx = x - scene.basket[0];
+      const reach = Math.max(0, 1 - Math.abs(dx) / (world.w * .6));
+      friend.current.style.setProperty("--wool-lean", (Math.sign(dx) * reach * (1 - reach) * 36) + "deg");
+    }
     const angle = Math.atan2(along[1], along[0]);
     const long = 1 - .3 * squash + stretch, wide = 1 + .2 * squash - stretch * .7;
     ball.current.style.transform = `translate(${(x - BALL) * scale}px, ${(y - BALL) * scale}px) rotate(${angle}rad) scale(${long}, ${wide}) rotate(${-angle}rad)`;
     wool.current.style.transform = `rotate(${turn}rad)`;
-  }, [scale]);
+  }, [scale, scene, world]);
   const rest = useCallback(() => {
     const [x, y] = ballHome(scene);
     place(x, y);
@@ -153,9 +171,14 @@ function Hill({ level: index, replay, meadow, advance, ...props }: RoundProps & 
 
   const touch = (what: string) => setPoke(p => ({ what, n: p.n + 1 }));
   const land = useCallback((ending: Run["ending"]) => {
-    if (ending === "basket") { setPhase("home"); kidSfx("finish"); }
-    else { setWhy(ending === "rest" ? "rest" : "ground"); setPhase("miss"); kidSfx("tryAgain", .7); }
-  }, []);
+    if (ending === "basket") { setPhase("home"); kidSfx("finish"); return; }
+    if (!meadow && ++misses.current >= 2) {
+      // Trace a possible route without modifying the child's own yarn.
+      setRoute(nearbyIdea(base, lines, replay));
+      setDots(true);
+    }
+    setWhy(ending === "rest" ? "rest" : "ground"); setPhase("miss"); kidSfx("tryAgain", .7);
+  }, [meadow, base, lines, replay]);
   // The meadow never ends: the ball comes out of the basket for another go.
   useEffect(() => {
     if (phase !== "home" || !meadow) return;
@@ -164,6 +187,8 @@ function Hill({ level: index, replay, meadow, advance, ...props }: RoundProps & 
   }, [phase, meadow]);
 
   const hear = (event: RunEvent) => {
+    trace(event);
+    if (event.kind === "splash") { touch("splash"); kidSfx("pageTurn", .45); return; }
     if (event.kind === "button") { setSewn(set => new Set(set).add(event.index)); kidSfx("correct", .4); return; }
     if (event.kind === "pad") { touch("pad" + event.index); kidSfx("correct", .55); }
     else if (event.kind === "grab" || event.kind === "board") kidSfx("pageTurn", .5);
@@ -177,6 +202,7 @@ function Hill({ level: index, replay, meadow, advance, ...props }: RoundProps & 
     if (still()) {
       // No motion: the thread shows the whole way at once, then the answer.
       const whole = play(scene, shape, lines);
+      whole.events.forEach(trace);
       thread(whole.path); setSewn(whole.sewn);
       land(whole.ending);
       return;
@@ -230,7 +256,9 @@ function Hill({ level: index, replay, meadow, advance, ...props }: RoundProps & 
 
   const go = () => {
     if (busy || complete) return;
-    if (stroke.current) return;
+    if (stroke.current || drag.current) return;
+    discovery.current = "build";
+    touch("");
     clearTrail(); setSewn(new Set()); setDots(false); setNote(""); setPhase("run"); kidSfx("tap");
   };
 
@@ -281,7 +309,7 @@ function Hill({ level: index, replay, meadow, advance, ...props }: RoundProps & 
   const up = (event: PointerEvent<HTMLDivElement>) => {
     const s = stroke.current;
     if (!s || s.pointer !== event.pointerId) return;
-    const one = s.moved ? drawn() : null;
+    const one = s.moved && event.type === "pointerup" ? drawn() : null;
     cancelAnimationFrame(s.frame);
     stroke.current = null; setDraft(null);
     if (one && length(one) > 70) { change([...s.from, one]); setDots(false); kidSfx("tap", .6); }
@@ -289,7 +317,6 @@ function Hill({ level: index, replay, meadow, advance, ...props }: RoundProps & 
   };
 
   /* ── a line's two ends can be pulled, by hand or with the arrows ── */
-  const drag = useRef<{ pointer: number; line: Line } | null>(null);
   const pulled = (n: number, end: 0 | 1, to: Pt, one: Line) => {
     const others = lines.filter((_, i) => i !== n);
     const left = yarn - others.reduce((sum, other) => sum + length(other), 0);
@@ -326,8 +353,8 @@ function Hill({ level: index, replay, meadow, advance, ...props }: RoundProps & 
   return <Stage {...props} level={index} replay={replay} advance={advance} childId={childId} steps={HILLS} face={level.friend} after={words.meadow}
     sky={STUDIO3_WOOL.sky[meadow || (index + replay * 5) % 10 < 5 ? "day" : "evening"]}
     complete={complete} busy={busy} line={line}
-    onHint={meadow ? undefined : () => { if (dots) idea(0); else { setDots(true); setNote(""); setPhase("draw"); kidSfx("tap"); } }}
-    onReset={() => { clearTrail(); setHistory([[]]); setToys({}); setDots(false); setNote(""); setSewn(new Set()); setPhase("draw"); }}
+    onHint={meadow ? undefined : () => { if (dots) idea(guide); else { setRoute(nearbyIdea(base, lines, replay)); setDots(true); setNote(""); setPhase("draw"); kidSfx("tap"); } }}
+    onReset={() => { misses.current = 0; drag.current = null; stroke.current = null; setDraft(null); clearTrail(); setHistory([[]]); setToys({}); setDots(false); setNote(""); setSewn(new Set()); setPhase("draw"); }}
     onUndo={() => { if (busy || history.length < 2) return; clearTrail(); setHistory(h => h.length > 1 ? h.slice(0, -1) : h); setNote(""); setPhase("draw"); kidSfx("tap"); }}
     main={<>
       {meadow && <button type="button" className="vg-tool" data-wool-again="" disabled={busy} onClick={advance}>{words.fresh}</button>}
@@ -338,6 +365,12 @@ function Hill({ level: index, replay, meadow, advance, ...props }: RoundProps & 
       <div className="vg-wool-board" ref={board} style={{ width: world.w * scale, height: world.h * scale }}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         {scale > 0 && <>
+          {scene.brook && <div aria-hidden="true" className="vg-wool-brook"
+            style={unit(scene.brook.left, scene.brook.surface, scene.brook.right - scene.brook.left, world.floor - scene.brook.surface)}>
+            <svg viewBox="0 0 500 100" preserveAspectRatio="none" style={{ transform: `scaleX(${dir})` }}>
+              {[18, 40, 65].map((y, i) => <path key={i} d={`M0 ${y} q25 -10 50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0`} />)}
+            </svg>
+          </div>}
           {scene.puffs?.map(({ at: [x, y], half }, i) => <div key={i} className="vg-wool-wind" style={unit(x - half[0], y - half[1], half[0] * 2, Math.min(half[1] * 2, world.floor - y + half[1]))}>
             <svg viewBox="0 0 100 300" preserveAspectRatio="none" aria-hidden="true">{[18, 50, 82].map((cx, n) =>
               <path key={cx} style={{ animationDelay: -n * .55 + "s" }} d={`M${cx} 296c-16-34 14-62 0-104s14-62 0-104 10-44 0-70`} />)}</svg>
@@ -368,14 +401,14 @@ function Hill({ level: index, replay, meadow, advance, ...props }: RoundProps & 
           <canvas className="vg-wool-trail" ref={trailCanvas} aria-hidden="true" />
           <canvas ref={yarnCanvas} aria-hidden="true" />
           {dots && <svg className="vg-wool-dots" viewBox={`0 0 ${world.w} ${world.h}`} aria-hidden="true">
-            {dress(base.ideas[0].map(curve), scene, yarn).map((one, i) => <path key={i} d={path(one)} />)}
+            {dress(base.ideas[guide].map(curve), scene, yarn).map((one, i) => <path key={i} d={path(one)} />)}
           </svg>}
           {scene.swings?.map(({ peg: [x, y], length: long }, i) => <svg key={i} className="vg-wool-loop" aria-hidden="true" viewBox="-80 0 160 420" style={unit(x - 80, y, 160, 420)}>
             <g ref={el => { loops.current[i] = el; }}>
               <path d={`M0 0V${long - 58}`} /><ellipse cx="0" cy={long} rx="54" ry="58" /><path className="vg-wool-twist" d={`M0 0V${long - 58}`} /><ellipse className="vg-wool-twist" cx="0" cy={long} rx="54" ry="58" />
             </g>
           </svg>)}
-          <div className="vg-wool-friend" data-cheer={happy} data-poke={poke.what === "friend" || poke.what === "giggle" ? poke.what : undefined} key={poke.what === "friend" || poke.what === "giggle" ? "f" + poke.n : "f"}
+          <div ref={friend} className="vg-wool-friend" data-friend={level.friend} data-cheer={happy} data-rolling={busy} data-poke={poke.what === "friend" || poke.what === "giggle" || poke.what === "splash" ? poke.what : undefined} key={poke.what === "friend" || poke.what === "giggle" || poke.what === "splash" ? "f" + poke.n : "f"}
             style={unit(bx + side * 74 - 145, by + BASKET.tall - 268, 290, 290)}>
             <img src={happy ? CHEER[level.friend] : studioBopArt(level.friend + "-idle")} alt="" draggable={false} style={LOOKS[level.friend] === side ? { scale: "-1 1" } : undefined} />
           </div>
@@ -402,7 +435,11 @@ function Hill({ level: index, replay, meadow, advance, ...props }: RoundProps & 
                   if (drag.current?.pointer !== event.pointerId) return;
                   event.stopPropagation(); clearTrail();
                   const next = pulled(n, end, spot(event), drag.current.line);
-                  setHistory(h => [...h.slice(0, -1), next]); setPhase("draw"); setNote("");
+                  if (!drag.current.edited) {
+                    drag.current.edited = true;
+                    setLines(next);
+                  } else setHistory(h => [...h.slice(0, -1), next]);
+                  setPhase("draw"); setNote("");
                 }}
                 onPointerUp={event => { event.stopPropagation(); if (drag.current) kidSfx("tap", .5); drag.current = null; }}
                 onPointerCancel={() => { drag.current = null; }}><i /></button>;

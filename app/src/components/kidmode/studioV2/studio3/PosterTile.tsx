@@ -13,9 +13,10 @@ export function PosterTile({ id, title, hint, onOpen, ...data }: {
 } & Readonly<Record<`data-${string}`, string>>) {
   const { toy, world } = studio3Poster(id);
   // A name of three words or more is set smaller, so it stays on two lines above its toy.
+  const lead = id === "chaos-garage" || id === "clay-theatre" || id === "wool-run" || id === "find-pep-chock";
   const long = title.length > 13 && title.split(" ").length > 2;
   return <button type="button" className="s3-tile" data-world={world} data-long={long || undefined} aria-label={title} aria-description={hint} onClick={onOpen} {...data}>
     <span className="s3-tile__title">{title}</span>
-    <span className="s3-tile__art" aria-hidden="true" style={{ "--ar": toy.aspect } as CSSProperties}><img src={toy.src} alt="" draggable={false} decoding="async" loading="lazy" /></span>
+    <span className="s3-tile__art" aria-hidden="true" style={{ "--ar": toy.aspect } as CSSProperties}><img src={toy.src} alt="" draggable={false} decoding="async" loading={lead ? "eager" : "lazy"} /></span>
   </button>;
 }

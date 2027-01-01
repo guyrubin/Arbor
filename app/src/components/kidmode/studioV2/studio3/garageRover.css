@@ -1,0 +1,5 @@
+/* Keep both axles fixed as each wheel rotates. */
+.s3-car[data-driving=true] .s3-car__wheel { transform: none; translate: -50% -50%; }
+@media (prefers-reduced-motion: reduce) {
+  .s3-car[data-driving=true] .s3-car__wheel { animation: none !important; }
+}

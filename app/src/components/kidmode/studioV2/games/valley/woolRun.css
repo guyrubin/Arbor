@@ -84,3 +84,22 @@
 .vg-wool-go[data-ready=true]:not(:disabled){animation:wool-nudge 1.6s ease-in-out infinite}
 @keyframes wool-nudge{0%,70%,100%{transform:none}82%{transform:scale(1.07)}}
 @media(max-width:480px){.vg[data-valley-play=wool-run] .vg-tools{flex-wrap:nowrap}}
+
+/* Sewn banks, with short threads moving downstream. */
+.vg-wool-brook{pointer-events:none;border-radius:16% 22% 0 0 / 12% 15% 0 0;overflow:hidden;background:linear-gradient(var(--mk-sky-pale),var(--mk-teal));border-block-start:3px dashed var(--mk-white);box-shadow:0 -3px 0 var(--mk-teal-deep)}
+.vg-wool-brook svg{width:100%;height:100%}
+.vg-wool-brook path{stroke:var(--mk-white);stroke-width:3;stroke-linecap:round;fill:none;stroke-dasharray:14 36;opacity:.8}
+.vg-wool-brook path:nth-child(2){stroke-dashoffset:22;opacity:.55}
+.vg-wool-brook path:last-child{stroke-dashoffset:8;opacity:.4}
+@media(prefers-reduced-motion:no-preference){
+  .vg-wool-brook path{animation:wool-current 2.4s linear infinite}
+  .vg-wool-brook path:nth-child(2){animation-delay:-1s}
+  .vg-wool-brook path:last-child{animation-delay:-.5s}
+  @keyframes wool-current{from{stroke-dashoffset:50}to{stroke-dashoffset:0}}
+  .vg-wool-friend[data-rolling=true] img{transform-origin:50% 90%;rotate:var(--wool-lean,0deg)}
+  .vg-wool-friend[data-poke=splash]{animation:wool-hop .48s ease-out}
+  .vg-wool-friend[data-cheer=true][data-friend=pep]{animation:wool-wag .36s ease-in-out 3}
+  .vg-wool-friend[data-cheer=true][data-friend=chock]{animation:wool-nod .65s ease-in-out 2}
+  @keyframes wool-wag{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+  @keyframes wool-nod{35%{transform:scale(1.08,.88)}70%{transform:scale(.95,1.07)}}
+}

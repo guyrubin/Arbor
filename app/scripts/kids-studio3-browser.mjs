@@ -1165,6 +1165,51 @@ async function part18MissingSign(cell, record) {
   record.part18 = { entry: true, stage: 'look', clue: key, closed: true };
 }
 
+async function stitchedBrook(cell, record) {
+  const { page, press } = cell;
+  await cell.go();
+  await atValley(page);
+  await page.locator('[data-studio3-continue="textile"]').waitFor();
+  await press(page.locator(ALL_GAMES));
+  await press(page.locator('[data-valley-game="bloom-brook"]'));
+  await press(page.locator('[data-vg-turn="4"]'));
+  await page.locator('[data-kept-flower="daisy"]').waitFor();
+  await shot(cell, 'garden-at-the-brook');
+  await barBack(cell);
+  await page.locator('#s3-all-games').waitFor();
+  record.stitchedBrook = { flower: 'daisy', back: 'games' };
+}
+
+async function keptRoverJourney(cell, record) {
+  const { page, press } = cell;
+  await cell.go('&studioNext=1');
+  await atValley(page);
+  await openGarageFromSheet(cell);
+  await press(page.locator('[data-studio3-wheels="bouncy"]'));
+  await press(page.locator('[data-studio3-wind]'));
+  await press(page.locator('[data-garage-shelf-open]'));
+  await press(page.locator('[data-garage-keep]'));
+  const saved = page.locator('[data-garage-select="0"]');
+  await saved.waitFor();
+  await noOverflow(page, 'kept rovers');
+  await minTarget(page.locator('[data-garage-shelf] button'), 'kept rover actions');
+  await shot(cell, 'kept-vehicle');
+  await press(saved);
+  await page.locator('[data-garage-shelf-open]').waitFor();
+  await barBack(cell);
+  const delivery = page.locator('#s3-all-games [data-studio3-sheet-tile="river-rescue"]');
+  await delivery.waitFor();
+  await press(delivery);
+  await waitView(page, 'studio-game:river-rescue', 'Open Rover Delivery with a kept vehicle');
+  await press(page.locator('[data-studio-start]'));
+  await page.locator('.rover-car [data-studio3-rover="bouncy:2:wing"]').waitFor();
+  await noOverflow(page, 'kept rover on board');
+  await shot(cell, 'kept-vehicle-delivery');
+  await barBack(cell);
+  await delivery.waitFor();
+  record.keptRover = { selected: true, arrived: true, back: 'games' };
+}
+
 async function part3Garage(cell, record) {
   const { page } = cell;
   await cell.go();
@@ -2315,6 +2360,8 @@ const runs = [
   [1, 'valley', part1Valley, {}],
   [2, 'rooms-74m', part2Rooms, { months: 74 }],
   [2, 'rooms-38m', part2Rooms, { months: 38 }, ['mobile-en', 'desktop-he']],
+  [21, 'stitched-brook', stitchedBrook, { made: true }, ['desktop-en', 'mobile-he']],
+  [3, 'kept-rover', keptRoverJourney, { months: 85 }, ['mobile-en', 'desktop-he']],
   [3, 'garage-74m', part3Garage, { months: 74 }],
   [3, 'garage-38m', part3Garage, { months: 38 }, ['mobile-he']],
   [3, 'garage-motion', part3RunMotion, { motion: 'no-preference' }, ['desktop-en']],

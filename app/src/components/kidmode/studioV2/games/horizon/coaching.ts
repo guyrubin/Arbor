@@ -5,18 +5,31 @@ export function playCue(game: Round, he: boolean): string | undefined {
   const say = (en: string, heb: string) => he ? heb : en;
   if (game.id === "skyshift") {
     if (game.gates[game.passed]?.fork)
-      return say("Wide ring or gold? You choose!", "טבעת רחבה או זהב? אתם בוחרים!");
+      return game.passed + 1 === game.gates.length
+        ? say("Wide blue or tiny gold?", "כחול רחב או זהב קטן?")
+        : say("Blue guides you. Gold calls a gull!", "כחול מראה דרך. זהב מזמין שחף!");
+    if (game.celebrate > 0 && game.route === "gulls" && game.gates[game.passed - 1]?.fork)
+      return say("A gull joined your flight!", "שחף הצטרף לטיסה!");
+    if (game.guide && game.pace !== "gentle")
+      return say("Follow the arrow. A dot means stay level.", "עוקבים אחרי החץ. נקודה אומרת להישאר בגובה.");
     if (game.rush) return say("Double points! Fly through the rings.", "ניקוד כפול! עפים דרך הטבעות.");
     if (game.streak === 2 && game.passed + 1 < game.gates.length)
       return say("One more star for turbo!", "עוד כוכב אחד לטורבו!");
     if (game.hits && !game.streak)
       return say("Try little taps to stay level.", "הקשות קטנות עוזרות לעוף ישר.");
   } else if (game.id === "flip-fever") {
+    if (game.ball && !game.ball.puff && game.pace !== "gentle") {
+      if (game.fruit === "strawberry") return say("Tap for a soft puff right.", "מקישים לנשיפה קלה ימינה.");
+      if (game.fruit === "lemon") return say("Tap for a big puff right!", "מקישים לנשיפה חזקה ימינה!");
+    }
     if (game.ball || game.manualAim !== null) return;
     if (game.wait > 0) {
       if (game.shot + 1 === game.tosses) return say("Last pancake!", "פנקייק אחרון!");
       return orders[game.shot + 1] ? say("Next up: a pancake hat!", "עכשיו כובע פנקייק!") : say("Next up: the plate!", "עכשיו לצלחת!");
     }
+    if (game.steady) return game.pace === "gentle"
+      ? say("Ready to flip! Tap again to help it land.", "מקפיצים! עוד הקשה תעזור לנחות.")
+      : say("Take your time. Drag the arrow to the ring.", "יש זמן. גוררים את החץ לטבעת.");
     if (game.combo === 2) return say("One more order for a bonus!", "עוד הזמנה אחת לבונוס!");
     return orders[game.shot]
       ? say("Aim for Chock’s hat. Drag to line up the arrow.", "מכוונים לכובע של צ׳וק. גוררים כדי לכוון את החץ.")
@@ -24,7 +37,16 @@ export function playCue(game: Round, he: boolean): string | undefined {
   } else if (game.carried) {
     if (game.seconds - game.time <= 6)
       return say("Bring the gems home now!", "עכשיו מחזירים את היהלומים הביתה!");
+    if (game.guardLeft > 0) return say("Shield up! Follow the gold arrows.", "המגן פעיל! עוקבים אחרי החצים הזהובים.");
+    if (game.danger) return game.recharge > 0
+      ? say("Shadow close! Turn away.", "הצל קרוב! פונים הצידה.")
+      : say("Dash away or add a second finger for a shield!", "מזנקים הצידה או מוסיפים אצבע למגן!");
+    if (game.recovering && game.safe > 0) return say("Extra shield time. Try Bank!", "יש עוד זמן למגן. ננסה לשמור!");
     if (game.carried === 5) return say("Full bag! Tap the gold circle.", "התיק מלא! מקישים על העיגול הזהוב.");
+  } else if (game.dropped && game.recovering) {
+    return say("Collect, then Bank. The shield lasts longer.", "אוספים ואז שומרים. המגן מחזיק יותר זמן.");
+  } else if (game.mirrors(2) && game.copies.length >= 2) {
+    return say("The orange shadow mirrors your turns.", "הצל הכתום פונה לצד ההפוך.");
   }
 }
 

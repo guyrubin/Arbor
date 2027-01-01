@@ -46,16 +46,18 @@ function readout(game: Round, he: boolean) {
     game.id === "skyshift"
       ? game.hurt > 0
         ? "oops"
-        : game.held
-          ? "hold-up"
-          : "dash"
+        : game.celebrate > 0
+          ? "cheer"
+          : game.held
+            ? "hold-up"
+            : "dash"
       : game.id === "flip-fever"
         ? game.splash > 0
           ? "cheer"
           : game.ball
             ? "hold-up"
             : "idle"
-        : game.pop > 0
+        : game.guardLeft > 0 ? "hold-up" : game.dropped && !game.target ? "oops" : game.pop > 0
           ? "cheer"
           : game.target || game.direction.x || game.direction.y
             ? "dash"
@@ -200,7 +202,8 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
       ? l("Space to climb, C for camera.", "רווח לעלייה, C למצלמה.")
       : id === "flip-fever"
         ? l("Space to flip or puff.", "רווח להקפצה או לנשיפה.")
-        : l("Arrows to steer, Shift to dash, Space to collect, Enter to bank.", "חצים לתנועה, Shift לזינוק, רווח לאיסוף, Enter לשמירה.");
+        : (pace === "gentle" ? "" : l("A helper can press H to shield the bag. ", "אפשר לעזור עם מגן בלחיצה על H. ")) +
+          l("Arrows to steer, Shift to dash, Space to collect, Enter to bank.", "חצים לתנועה, Shift לזינוק, רווח לאיסוף, Enter לשמירה.");
   const ActionIcon = id === "skyshift" ? ChevronsUp : id === "flip-fever" ? CookingPot : Gem;
   const hero = useStudioHero();
   const sheet = useMemo(
@@ -457,6 +460,11 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
       );
     };
     function down(e: PointerEvent) {
+      if (!e.isPrimary && e.pointerType === "touch" && active === "play" && game.id === "echo-heist") {
+        e.preventDefault();
+        if (game.guard()) refresh();
+        return;
+      }
       if (!e.isPrimary || e.button !== 0 || game.done || active === "paused") return;
       e.preventDefault();
       el.focus({ preventScroll: true });
@@ -483,6 +491,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
       act(p);
     }
     function move(e: PointerEvent) {
+      if (game.id === "echo-heist" && !e.isPrimary) return;
       if (!el.hasPointerCapture(e.pointerId) || active === "paused" || game.done) return;
       if (game.id === "flip-fever" && aimed?.id === e.pointerId) {
         if (game.manualAim === null && Math.hypot(e.clientX - aimed.x, e.clientY - aimed.y) < 6) return;
@@ -500,6 +509,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
       }
     }
     function cancel(e: PointerEvent) {
+      if (game.id === "echo-heist" && !e.isPrimary) return;
       if (aimed?.id === e.pointerId) {
         aimed = undefined;
         game.clear();
@@ -528,6 +538,10 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
         viewRef.current = !viewRef.current;
         setChase(viewRef.current);
         camera(viewRef.current);
+        return;
+      }
+      if (game.id === "echo-heist" && active === "play" && e.code === "KeyH") {
+        if (e.type === "keydown" && !e.repeat && game.guard()) refresh();
         return;
       }
       if (id === "echo-heist" && (e.code === "ShiftLeft" || e.code === "ShiftRight")) {

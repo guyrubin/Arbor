@@ -332,6 +332,88 @@ export function createPainter(c, art, actors, he, low) {
     end();
   }
 
+  // Keep weather behind the gates. Two ridgelines move at different depths,
+  // with a low tree line on blue and sunlit snow caps on the high route.
+  function skyline(g, progress) {
+    const x0 = view.x, w = view.w, y0 = view.y, h = view.h;
+    const travel = low ? 0 : g.run;
+    const night = clamp((progress - 0.64) * 8, 0, 1);
+    const rain = clamp(1 - abs(progress - 0.47) * 7, 0, 1);
+    group();
+    c.globalAlpha = 0.75;
+    const sunX = x0 + w * 0.8, sunY = y0 + h * 0.25;
+    glow(sunX, sunY, 114, night > 0.5 ? "#a5cbff" : "#fff1a8da");
+    dot(sunX, sunY, 31, "#fffde0");
+    for (let layer = 0; layer < 2; layer++) {
+      const size = layer ? 125 : 214;
+      const scroll = travel * (layer ? 0.12 : 0.04);
+      const bottom = y0 + h;
+      const offset = Math.floor(scroll / size);
+      for (let i = -1; i <= Math.ceil(w / size); i++) {
+        const x = x0 + i * size - scroll % size;
+        const high = g.route === "gulls" && !layer ? 0.08 : 0;
+        const peak = bottom - h * ((layer ? 0.11 : 0.19) + 0.08 * sin((i + offset) * 2.7) + high);
+        c.globalAlpha = layer ? 0.78 : 0.48;
+        path([x - size, bottom, x, peak, x + size, bottom], layer ? "#14345a" : "#313977");
+        if (!layer) {
+          const a = size * 0.23, b = (bottom - peak) * 0.23;
+          path([x - a, peak + b, x, peak, x + a, peak + b, x + a * 0.3, peak + b * 0.72,
+            x - a * 0.25, peak + b * 1.15], "#eaffff");
+        } else if (g.route === "valley") {
+          for (let m = -1; m <= 1; m++) {
+            const tx = x + 19 * m, ty = peak + (m ? 14 : 0);
+            path([tx - 15, ty + 8, tx, ty - 43, tx + 15, ty + 8], "#093559");
+            path([tx - 8, ty - 12, tx, ty - 43, tx, ty - 15], "#14d2cc");
+          }
+        }
+      }
+    }
+    if (rain && !low) {
+      c.globalAlpha = rain * 0.46;
+      for (let i = 0; i < 34; i++) {
+        const x = x0 + ((i * 151 + 97 * sin(i * 47) + 5000 - travel * 0.48) % w);
+        const y = y0 + ((i * 83 + 61 * cos(i * 21) + travel * 0.78) % h);
+        line([x, y, x - 6, y + 11], "#eaffff", 2);
+      }
+    }
+    if (night) {
+      c.globalAlpha = night * 0.28;
+      for (let j = 0; j < 3; j++) {
+        const ribbon = [];
+        for (let i = 0; i <= 36; i++) {
+          const x = i / 36;
+          ribbon.push(x0 + x * w, y0 + h * (0.21 + sin(x * 8 + clock * 0.45 + j * 0.28) * 0.068 + j * 0.03));
+        }
+        line(ribbon, j ? "#4fffee" : "#bba2ff", 12 - j * 3);
+      }
+    }
+    end();
+  }
+
+  function pilotFriends(g, x, y) {
+    // A single flock travelling behind the pilot, one bird per gold route.
+    for (let i = 0; i < g.gold; i++) {
+      const birdY = clamp(y - 64 + (i % 2) * 30 + sin(clock * 3 + i) * 4, 45, 491);
+      group(x - 55 - i * 24, birdY, 0, 1 - i * 0.08);
+      const flap = 9 * sin(8 * clock + i);
+      path([-16, flap - 2, -10, -4, -2, 0, 7, -5, 14, flap - 4, 6, 3, -4, 6], "#fffcec", "#14345a", 2);
+      dot(6, 0, 5, "#fffcec", "#14345a", 1.5);
+      dot(7, -1, 1.5, "#14345a");
+      path([10, 0, 16, 2, 10, 3], "#ffae14");
+      end();
+    }
+  }
+
+  function guideMark(guide, x, y) {
+    group(x, y);
+    const tint = guide.gold ? "#ffe167" : "#a4ffff";
+    dot(0, 0, 17, "#14345a", tint, 2);
+    const sign = guide.direction;
+    if (sign) line([-8, -4 * sign, 0, 5 * sign, 8, -4 * sign], tint, 5);
+    else dot(0, 0, 5, tint);
+    end();
+  }
+
   function chaseArt(g) {
     const powered = g.rush > 0;
     flight = flightLens(g.run, g.y);
@@ -416,8 +498,11 @@ export function createPainter(c, art, actors, he, low) {
       oval(ax, ay, 10, 4, powered ? "#fff1a7" : "#cfffff");
     }
     move(0, x, y - 4, 1.59, 1, bank * 0.65, g.hurt > 0 ? 0.64 : 1);
+    pilotFriends(g, x + 142 + 24 * g.gold, y);
     const next = g.gates[g.passed];
-    if (next) {
+    const guide = g.flightGuide();
+    if (guide) guideMark(guide, x - 103, y);
+    else if (next) {
       const holes = doors(next, t, g.pace);
       const [gy, rad] = holes.reduce((best, p) => (abs(p[0] - g.y) < abs(best[0] - g.y) ? p : best));
       const dir = abs(gy - g.y) > rad * 0.52 ? Math.sign(gy - g.y) : 0;
@@ -450,6 +535,7 @@ export function createPainter(c, art, actors, he, low) {
         end();
       }
     }
+    skyline(g, progress);
     if (biome === 2)
       for (let i = 0; i < 75; i++)
         dot(
@@ -500,15 +586,10 @@ export function createPainter(c, art, actors, he, low) {
     const tilt = low ? 0 : g.vy * 0.00094;
     deck(210, g.y + 38, tilt, power);
     move(0, 210, g.y - 5, 1.08, 1, tilt, g.hurt > 0 ? 0.6 : 1);
-    let next = g.gates[g.passed];
-    if (next && g.pace === "gentle") {
-      const [y, radius] = doors(next, t, g.pace)[0];
-      if (Math.abs(g.y - y) > radius * 0.62) {
-        const sign = g.y > y ? -1 : 1;
-        line([265, g.y, 279, g.y + 14 * sign, 293, g.y], "#14345a", 12);
-        line([265, g.y, 279, g.y + 14 * sign, 293, g.y], "#fffbb4", 6);
-      }
-    }
+    pilotFriends(g, 210, g.y);
+    const next = g.gates[g.passed];
+    const guide = g.flightGuide();
+    if (guide) guideMark(guide, 282, g.y);
     if (next && next.fork && next.x - d < 860)
       tip(he ? "זהב 250     •     כחול 100" : "Gold 250     •     Blue 100");
   }
@@ -535,6 +616,25 @@ export function createPainter(c, art, actors, he, low) {
     end();
   }
 
+  function topping(kind, x, y, size, turn = 0) {
+    if (kind === "blueberry") return berry(x, y, size);
+    group(x, y, turn, size);
+    glow(0, 0, 28, "#fff99cb0");
+    if (kind === "lemon") {
+      dot(0, 0, 14, "#fff98b", "#692e21", 1.6);
+      dot(0, 0, 11, "#ffbe3d", "#fffbea", 2);
+      for (let i = 0; i < 6; i++) {
+        c.rotate(TAU / 6);
+        line([0, 0, 0, 10], "#fffbea", 1.7);
+      }
+    } else {
+      path([-13,-6,-8,-11,8,-11,13,-6,10,5,0,16,-10,5], "#ff446b", "#fffbea", 2);
+      path([-10,-14,0,-11,10,-14,5,-8,0,-5,-6,-8], "#32ffbd", "#14345a", 1.2);
+      for (const [a, b] of [[-6,-3],[5,-3],[0,2],[0,8]]) oval(a, b, 1.4, 2.2, "#fff98b");
+    }
+    end();
+  }
+
   function flipArt(g) {
     let order = orders[Math.min(g.shot, g.tosses - 1)],
       px = g.plateX(),
@@ -544,21 +644,30 @@ export function createPainter(c, art, actors, he, low) {
     if (!scene(0, 0, { at: 0.79, y: 462 })) wash("#fda645", "#fff1a8", "#de773a");
     oval(795, 460, 89, 13, "#96311455");
     oval(129, 457, 95, 16, "#96311455");
-    const bounce = low ? 0 : g.splash > 0 && g.landed === 1 ? sin(g.splash * 23) * 4 : 0;
+    const relay = g.relay && g.wait > 0;
+    const age = 1.03 - g.wait;
+    const catchBeat = low || !relay ? 0 : Math.max(0, 1 - abs(age - 0.62) / 0.15);
+    const hat = !low && g.landed === 1 && g.splash > 0 ? sin(g.splash * 23) * g.splash : 0;
+    const bounce = hat * 10;
     if (ready(art.chock)) {
       group();
       c.beginPath();
       c.rect(671, 335, 252, 131);
       c.clip();
-      c.drawImage(art.chock, 720, 346 + bounce, 148, 292);
+      // Chock ducks under the hat and tips it back into balance.
+      c.translate(794, 453);
+      c.rotate(hat * 0.3);
+      c.drawImage(art.chock, -74, -107 + bounce, 148, 292);
       end();
     } else label(he ? "כובע" : "HAT", 794, 416, 24, "#fff", "Studio", "#773322");
     box(686, 458, 218, 16, 8, "#783523");
     box(683, 455, 223, 13, 6, "#feb557");
     if (ready(art.pep)) {
-      const hop = low || !b ? 0 : Math.max(0, sin(b.age * 5)) * 21;
+      const hop = catchBeat * 24 + (low || !b ? 0 : Math.max(0, sin(b.age * 5)) * 21);
       oval(304, 457, 48, 8, "#6e321f49");
-      c.drawImage(art.pep, 256, 351 - hop, 94, 109);
+      group(303, 460 - hop, -0.24 * catchBeat);
+      c.drawImage(art.pep, -47, -109, 94, 109);
+      end();
     }
     move(0, 81, 369 - (b && !low ? Math.max(0, 1 - b.age * 3) * 31 : 0), 2.02, 1, b && !low ? -0.11 : 0);
     group(panX, panY + 13, b ? -0.27 * Math.max(0, 1 - b.age * 3) : 0);
@@ -616,7 +725,22 @@ export function createPainter(c, art, actors, he, low) {
         glow(land, y, 33, lined ? "#6affc9cc" : "#ff6935bb");
         path([land, y, land - 13, y - 22, land + 13, y - 22], lined ? "#32ffbd" : "#ff663e", "#571f26", 3);
       }
-      for (const item of g.blue) if (!item.off) berry(item.x, item.y, 1.32);
+      for (const item of g.blue) if (!item.off) topping(g.fruit, item.x, item.y, 1.32);
+    }
+    if (relay) {
+      // The stack launches one topping. Pep pops it back up, then balances it.
+      // No timers or hitboxes here. The same still picture is used with reduced motion.
+      const f = low ? 1 : clamp((age - 0.06) / 0.56, 0, 1);
+      const juggle = low ? 1 : clamp((age - 0.62) / 0.37, 0, 1);
+      const fromX = g.landed ? 794 : px;
+      const fromY = g.targetY(g.landed) - 14;
+      const x = fromX + (303 - fromX) * f;
+      const y = fromY + (336 - fromY) * f - 400 * f * (1 - f) - 250 * juggle * (1 - juggle) - catchBeat * 24;
+      topping(g.fruit, x, y, 1.19, TAU * (f + juggle));
+      if (!low && catchBeat > 0) {
+        star(266, 302, 12 * catchBeat);
+        star(338, 290, 10 * catchBeat);
+      }
     }
     if (b) {
       // A spinning solid casts a lengthening shadow on the counter. Only
@@ -639,6 +763,10 @@ export function createPainter(c, art, actors, he, low) {
         low ? 0 : 0.19 * b.age,
       );
     } else if (g.wait <= 0) flapjack3D(c, panX, panY - 4, 1.08, 0, 0);
+    if (b && g.caught) {
+      // Collected fruit rides on the spinning cake until it lands.
+      for (let i = 0; i < g.caught; i++) topping(g.fruit, b.x + (i - (g.caught - 1) / 2) * 22, b.y - 16, 0.82);
+    }
     if (g.splash > 0 && !low) {
       const f = 1 - g.splash / 0.45;
       const x = g.landed ? 794 : px,
@@ -725,12 +853,12 @@ export function createPainter(c, art, actors, he, low) {
       const h = g.history.length - j * g.echoDelay - 1,
         pts = [];
       for (let i = Math.max(0, h - 117); i <= h; i += 4) {
-        const a = g.history[i],
+        const a = g.skateAt(j, i),
           p = at(a.x, a.y);
         pts.push(p.x, p.y);
       }
       if (pts.length > 3) {
-        const col = j === 0 ? "#29ffe9" : g.pace === "gentle" ? "#bba2ff" : "#ff56cd";
+        const col = j === 0 ? "#29ffe9" : g.pace === "gentle" ? "#bba2ff" : g.mirrors(j) ? "#ffb344" : "#ff56cd";
         line(pts, col + "40", j === 0 && g.dashLeft > 0 ? 36 : 14);
         line(pts, col + "ce", j === 0 && g.dashLeft > 0 ? 9 : 4);
       }
@@ -833,7 +961,7 @@ export function createPainter(c, art, actors, he, low) {
         let from = p;
         const head = g.history.length - j * g.echoDelay - 1;
         for (let n = 11; n <= 66; n += 11) {
-          const future = g.history[head + n];
+          const future = g.skateAt(j, head + n);
           const to = at(future.x, future.y);
           line([from.x,from.y,(from.x+to.x)*.5,(from.y+to.y)*.5], "#ffd0f8", 4);
           from = to;
@@ -846,6 +974,17 @@ export function createPainter(c, art, actors, he, low) {
       const near = g.carried > 0 && Math.hypot(a.x - g.x, a.y - g.y) < 108 && g.pace !== "gentle" && g.safe <= 0;
       glow(p.x, p.y - 21, 63, near ? "#ff446bbb" : "#f644ec77");
       oval(p.x, p.y, 33 * p.k, 18 * p.k, null, near ? "#ff876f" : "#e795ff", 3);
+      if (g.mirrors(j)) {
+        // Two facing brackets distinguish the mirrored skater without colour.
+        for (const side of [-1, 1]) {
+          const x = p.x + side * 44 * p.k;
+          line([x + side * 8, p.y - 10, x, p.y, x + side * 8, p.y + 10], "#ffb344", 5);
+        }
+      }
+      if (near) {
+        // Static hazard marker survives reduced motion and muted audio.
+        label("!", p.x + 34 * p.k, p.y - 65 * p.k, 31, "#fff9b3", "Turbo", "#121635");
+      }
       move(j, p.x, p.y - 36 * p.k, 0.99 * p.k, view.upright ? 1 : a.f, 0, 0.68);
     }
     const last = g.history.at(-4);
@@ -853,6 +992,10 @@ export function createPainter(c, art, actors, he, low) {
     if (Math.abs(lean) > 0.02) facing = Math.sign(lean);
     oval(h.x, h.y, 38 * h.k, 10 * h.k, "#07102fb0", "#49fefe", 3);
     if (g.safe > 0) dot(h.x, h.y - 38 * h.k, 58 * h.k, "#9bfff825", "#85fffd", 3);
+    if (g.guardLeft > 0) {
+      const x = h.x, y = h.y - 38 * h.k, r = 66 * h.k;
+      path([x-r,y-r*.65,x,y-r,x+r,y-r*.65,x+r*.8,y+r*.36,x,y+r,x-r*.8,y+r*.36], null, "#adfff6", 5);
+    }
     move(0, h.x, h.y - 44 * h.k, 1.22 * h.k, view.upright ? facing : g.face, lean);
     for (let i = 0; i < g.carried; i++) {
       const a = clock * 2 + (i * TAU) / g.carried;

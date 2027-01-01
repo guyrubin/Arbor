@@ -372,3 +372,40 @@ export function stagePropSpots(cloth: { x: number; w: number }, count: number): 
   const at = [cloth.x + inset, cloth.x + cloth.w - inset, cloth.x + inset * 2.6];
   return at.slice(0, Math.max(0, Math.min(3, count))).map(x => [x, GROUND] as Pt);
 }
+
+/** Optional director's ideas. Each silhouette has two little stories, told in
+ * height above the ground. The child can change every proposed pose before
+ * photographing it. No extra scenes, scores or stored child preferences. */
+const PATHS = {
+  whaleJump: [[0, .42, 1, .82, .32, 0], [0, .61, .12, .78, .29, .04]],
+  moonRocket: [[0, .2, .53, .96, .85, .98], [0, .62, .97, .68, .34, 0]],
+  frogPond: [[0, .78, 0, .38, .9, 0], [0, .12, .74, 1, .42, 0]],
+  snailGarden: [[0, .05, .14, .19, .11, .04], [0, .18, .06, .21, .04, .12]],
+} as const;
+
+/** Start at the child's first mark, travel toward the open side, and
+ * accommodate improvised changes of direction without repeating a shot. */
+export function suggestedPose(show: Show, field: Field, alternate = false): Pose | null {
+  const first = show.keys[0], last = show.keys[show.keys.length - 1];
+  if (!show.story || !first || show.chapter !== 'animate' || filmDone(show)) return null;
+  const hero = heroOf(show), rest = startPose(show);
+  const variant = (showLook(show.seed).hour === 1) !== alternate ? 1 : 0;
+  const height = PATHS[show.story][variant][show.keys.length];
+  const left = first.x > (field.x0 + field.x1) / 2;
+  const reach = alternate ? 144 : 210;
+  const end = left ? Math.max(field.x0, first.x - reach) : Math.min(field.x1, first.x + reach);
+  const x = lerp(first.x, end, show.keys.length / (SHOTS - 1));
+  const y = lerp(rest.y, Math.max(field.y0, rest.y - 130), height);
+  const next = carriedPose(hero, last, x, y, field);
+  if (movedEnough(last, next)) return next;
+  const toward = last.x > (field.x0 + field.x1) / 2 ? -1 : 1;
+  return carriedPose(hero, last, last.x + 36 * toward, y, field);
+}
+
+/** Replay the child's directing choices. The hero looks ahead, then toward
+ * the supporting cast on the final beat instead of following a stale tap. */
+export function filmGaze(show: Show, drawing: number): Pt | null {
+  if (!filmDone(show)) return null;
+  const next = show.keys[Math.floor(drawing / STEPS) + 1];
+  return next ? [next.x, next.y] : show.buddy?.at ?? null;
+}

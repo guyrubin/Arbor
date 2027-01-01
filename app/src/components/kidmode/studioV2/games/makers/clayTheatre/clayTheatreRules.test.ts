@@ -6,7 +6,7 @@ import {
   CHAPTERS, CLAY_IDS, CREW, FPS, GEL_IDS, GROUND, MAX_PRINTS, PREMIERE, PULL_ENOUGH, PULL_REACH, ROOM, SET_W, SHOTS, STEPS, STORIES, STORY_IDS, TUNES, TUNE_IDS, TWOS,
   carriedPose, chaptersDone, chooseStory, clayLine, coloured, crewMood, directDone, directJobs, drawingAt, drawingPose, filmBeats, filmDone, filmDrawings, filmFrames, frameOfKey, heroOf, keyNear,
   knead, lumpPose, movedEnough, newShow, nextAct, nextKnead, nextPull, placeBuddy, premiereAt, premiereSeconds, pressPrint, pull, pullAmount, pullsDone, setGel, setTune, shapeDone, shoot,
-  showLook, stageLayout, startPose, storiesFor, toAnimate, toDirect, toPremiere, toPx, toSet, unshoot,
+  showLook, stageLayout, startPose, storiesFor, suggestedPose, filmGaze, toAnimate, toDirect, toPremiere, toPx, toSet, unshoot,
   type Field, type Show,
 } from './clayTheatreRules';
 import { BUDDY_ACTS, FULL_PULLS, HEROES, PULL_IDS, heroDrop, type Pose } from './clayBody';
@@ -345,4 +345,38 @@ describe('the stage for a room of any size', () => {
 
 describe('words', () => {
   it('fills numbered blanks', () => { expect(clayLine('frame {0} of {1}', 2, 6)).toBe('frame 2 of 6'); expect(clayLine('Film can: {0}', 'x')).toBe('Film can: x'); expect(clayLine('{0}{1}', 'a')).toBe('a'); });
+});
+
+describe('Aya’s optional directing ideas', () => {
+  it.each(STORY_IDS)('lets a child finish %s on each stage without recording any pose automatically', story => {
+    for (const [width, height] of [[320, 540], [844, 390], [1440, 850]]) {
+      const { field } = stageLayout(width, height);
+      for (const alternate of [false, true]) {
+        let show = toAnimate(shaped(story));
+        expect(suggestedPose(show, field)).toBeNull();
+        show = shoot(show, startPose(show));
+        for (let i = 1; i < SHOTS; i++) {
+          const idea = suggestedPose(show, field, alternate)!;
+          expect(show.keys).toHaveLength(i);
+          expect(idea.x).toBeGreaterThanOrEqual(field.x0);
+          expect(idea.x).toBeLessThanOrEqual(field.x1);
+          expect(idea.y).toBeGreaterThanOrEqual(field.y0);
+          expect(idea.y).toBeLessThanOrEqual(field.y1);
+          show = shoot(show, idea);
+          expect(show.keys).toHaveLength(i + 1);
+        }
+        expect(suggestedPose(show, field)).toBeNull();
+        expect(suggestedPose(unshoot(show), field, alternate)).toEqual(show.keys[SHOTS - 1]);
+      }
+    }
+  });
+
+  it('offers two choices after an improvised opening and reacts to the filmed path', () => {
+    const start = shoot(toAnimate(shaped('frogPond')), pose(300, 100));
+    expect(suggestedPose(start, FIELD)).not.toEqual(suggestedPose(start, FIELD, true));
+    expect(filmGaze(start, 0)).toBeNull();
+    const show = placeBuddy(toDirect(filmed()), [124, 100], FIELD);
+    expect(filmGaze(show, 0)).toEqual([show.keys[1].x, show.keys[1].y]);
+    expect(filmGaze(show, (SHOTS - 1) * STEPS)).toEqual(show.buddy?.at);
+  });
 });

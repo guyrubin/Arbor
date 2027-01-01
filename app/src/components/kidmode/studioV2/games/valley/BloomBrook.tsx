@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useConfirmedStudioCreations } from "../../studioCreations";
+import { FlowerSwatch } from "../makers/stitchGarden/StitchArt";
 import { studioBopArt } from "../../../../../lib/kidThemeManifest";
 import { kidSfx } from "../../../audio/kidAudio";
 import { Rounds, Stage, type RoundProps, type ValleyProps } from "./ValleyGameStage";
@@ -19,6 +21,11 @@ function Channel({ mask }: { mask: number }) {
 
 function Garden(props: RoundProps) {
   const { level, replay, lang } = props;
+  // Both activities live in Cozy. Only the signed-in child's acknowledged stitches
+  // can appear here, and only while that same creation remains available.
+  const { items } = useConfirmedStudioCreations(props.childId);
+  const kept = items.find(item => item.creation.kind === "textile")?.creation;
+  const cloth = kept?.kind === "textile" ? kept : null;
   const bed = brook(level, replay);
   const words = gameWords[lang];
   const [tiles, setTiles] = useState(bed.start);
@@ -26,7 +33,8 @@ function Garden(props: RoundProps) {
   const [help, setHelp] = useState(false);
   const { wet, distance, blooming, hint, complete } = flow(tiles, bed);
   const column = (cell: number) => ((cell % bed.size + .5) / bed.size * 100) + "%";
-  return <Stage {...props} complete={complete} line={complete ? words.grow : help ? words.bend : words.water}
+  const grown = cloth ? (lang === "he" ? "הפרחים שרקמנו פרחו!" : "Your stitched flowers bloomed!") : words.grow;
+  return <Stage {...props} complete={complete} line={complete ? grown : help ? words.bend : words.water}
     onHint={() => setHelp(true)}
     onUndo={history.length ? () => {
       setTiles(history[history.length - 1]); setHistory(history.slice(0, -1));
@@ -53,8 +61,15 @@ function Garden(props: RoundProps) {
               setTiles(next); setHelp(false);
             }}><Channel key={mask} mask={mask} /></button>
           : <div key={i} className="vg-grass" aria-hidden="true"><i /><i /><i /></div>)}
-        {bed.flowers.map(cell => {
+        {bed.flowers.map((cell, index) => {
           const open = blooming.includes(cell);
+          if (open && cloth) {
+            const motif = cloth.motifs[(index + level + replay) % cloth.motifs.length];
+            return <span key={cell} className="vg-bloom vg-embroidery" aria-hidden="true" data-bloom="true"
+              data-kept-flower={motif.flower} style={{ left: column(cell) }}>
+              <FlowerSwatch cloth={cloth.cloth} flower={motif.flower} thread={motif.thread} />
+            </span>;
+          }
           return <img key={cell} className="vg-bloom" alt="" data-bloom={open} draggable={false}
             src={studioBopArt(open ? "flower-open" : "flower-folded")} style={{ left: column(cell) }} />;
         })}
