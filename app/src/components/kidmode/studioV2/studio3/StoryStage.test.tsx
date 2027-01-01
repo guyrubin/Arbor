@@ -27,10 +27,10 @@ const noop = () => {};
 const render = (initial: StageState | null = STAGE_START, { books = true, fromBooks = true, back = undefined as string | undefined, book = false, bookTitle = undefined as string | undefined } = {}) =>
   renderToStaticMarkup(<StoryStage ownerUid={h.owner} onActivity={noop} onBooks={books ? noop : undefined} fromBooks={fromBooks} onBook={book ? noop : undefined} bookTitle={bookTitle} back={back ? { label: back, onBack: noop } : undefined} initial={initial ?? undefined} />);
 
-// Keep the January birthdays at the ages the fixture specifies.
+// These synthetic birthdays are relative to 2026. Keep the age bands stable across New Year.
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date(2026, 6, 1, 12));
+  vi.setSystemTime(new Date(2026, 5, 15, 12));
 });
 afterEach(() => { vi.useRealTimers(); });
 

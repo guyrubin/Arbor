@@ -4,7 +4,7 @@
  *  ball or reorders the winds), finishable, on a route this age may drive; the held longCourse
  *  never appears; the line says what changed; nothing times or records. Synthetic children only. */
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ lang: "en" as "en" | "he", visits: [] as { chapter: string; seed: number }[] }));
 vi.mock("../../games/makers/windupRace/WindupRace", () => ({
@@ -20,6 +20,13 @@ import { LANTERN_PACK_SEEDS, lanternApplyImprove, lanternChangeBetween, lanternC
 const child = (years: number) => ({ id: "c", name: "Synthetic", birthDate: new Date(Date.UTC(2026 - years, 0, 1)).toISOString().slice(0, 10) }) as never;
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/'/g, "&#x27;").replace(/"/g, "&quot;");
 const arrival = (route: LanternState["route"], seed?: number): LanternState & { seed?: number } => ({ stage: "arrival", route, stops: [], round: 1, ...(seed === undefined ? {} : { seed }) });
+
+// These synthetic birthdays are relative to 2026. Keep the age bands stable across New Year.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 5, 15, 12));
+});
+afterEach(() => { vi.useRealTimers(); });
 
 beforeEach(() => { h.lang = "en"; h.visits = []; });
 

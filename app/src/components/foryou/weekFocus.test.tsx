@@ -14,7 +14,7 @@
  */
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { InsightRecord } from "../../types";
 import { LEARN_CARDS } from "../../learn/learnCards";
 import { EMPTY_JOURNEY, journeyOf, recolorTopic, renameTopic, tryIt } from "../../lib/playbookJourney";
@@ -43,7 +43,7 @@ const NOW = new Date(2026, 11, 4, 17, 0);
 const signalsFor = (rows: InsightRecord[], lang: "en" | "he" = "en", familyTopic: { title: string; createdAt?: string } | null = null) =>
   weekSignals({ now: NOW, savedAnswers: rows, behaviorLogs: [], actionPlans: [], program: null, familyTopic, lang });
 
-afterEach(() => { vi.useRealTimers(); harness.lang = "en"; harness.rows = []; });
+afterEach(() => { harness.lang = "en"; harness.rows = []; });
 
 describe("FORYOU-03 · the short topic name and its colour", () => {
   it("derives a short name from the parent's question, in either language, with no model", () => {
@@ -128,6 +128,9 @@ describe("FORYOU-01 · one focus for the week", () => {
 });
 
 describe("FORYOU-02 · Arbor's read: two sentences from short names, dated chips", () => {
+  // The date formatter includes a year outside the current calendar year.
+  beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW); });
+  afterEach(() => { vi.useRealTimers(); });
   const eased = row("m1", "Leaving the house in the morning", "2026-11-10T08:00:00Z", {
     journey: { ...EMPTY_JOURNEY, attempts: [{ id: "a", text: "Train song first.", startedAt: "2026-11-15T08:00:00Z", endsOn: "2026-11-29", reflection: "easier", reflectedAt: "2026-11-29T19:00:00Z", decision: "keep", decidedAt: "2026-11-29T19:00:00Z" }] },
   });
@@ -158,8 +161,6 @@ describe("FORYOU-02 · Arbor's read: two sentences from short names, dated chips
     });
   }
   it("a try in progress is named with its Sunday, and the chip is dated", () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(NOW);
     const t = row("t1", DROP, "2026-11-20T08:00:00Z", { journey: tryIt(EMPTY_JOURNEY, "One hug, one wave, then go.", new Date(2026, 11, 2)) });
     const s = signalsFor([t]);
     const c = FOR_YOU_WEEK_COPY.en;

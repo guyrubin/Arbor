@@ -59,7 +59,7 @@ function setup(lang: "en" | "he" = "en") {
     useObservations: () => [], NowQuestionRow: "question-row", NowPlanFrame: "plan-frame", NowKidWorld: "kid-world",
     NowPlanBody: "plan-body", NowGuideReader: "guide-reader", stepLines: (text: string) => [text], WHY_KEY: {}, shelfLabel: () => "",
     // S1 (surfacing): the Everyday plans card under the lead (its own render test: components/plans/planSurfaces.test).
-    PlansSection: "plans-section", usePlanVisibility: () => null, openPrintablePlan: vi.fn(), keepPlan: (d: any) => d, closePlan: (d: any) => d,
+    PracticeShelf: "practice-shelf", PlansSection: "plans-section", usePlanVisibility: () => null, openPrintablePlan: vi.fn(), keepPlan: (d: any) => d, closePlan: (d: any) => d,
     // v4.1: Right now (its own render tests: nowV41.test).
     dayPart, NowRightNow: "now-right-now",
     // B-DESIGN-05 R1: one ask per screen (its own tests: nowV41.test).
