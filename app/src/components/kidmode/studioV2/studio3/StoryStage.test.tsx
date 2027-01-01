@@ -1,7 +1,7 @@
 /** KS-05 Story Stage (KIDS-07): the rendered stage in English and Hebrew. Synthetic child only. */
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,6 +26,13 @@ const noop = () => {};
  *  `fromBooks`: the child arrived from My books; `back`: the real origin's Back words. */
 const render = (initial: StageState | null = STAGE_START, { books = true, fromBooks = true, back = undefined as string | undefined, book = false, bookTitle = undefined as string | undefined } = {}) =>
   renderToStaticMarkup(<StoryStage ownerUid={h.owner} onActivity={noop} onBooks={books ? noop : undefined} fromBooks={fromBooks} onBook={book ? noop : undefined} bookTitle={bookTitle} back={back ? { label: back, onBack: noop } : undefined} initial={initial ?? undefined} />);
+
+// Keep the January birthdays at the ages the fixture specifies.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 6, 1, 12));
+});
+afterEach(() => { vi.useRealTimers(); });
 
 beforeEach(() => { h.lang = "en"; h.age = 4; h.owner = "local-sandbox"; });
 

@@ -43,7 +43,7 @@ const NOW = new Date(2026, 11, 4, 17, 0);
 const signalsFor = (rows: InsightRecord[], lang: "en" | "he" = "en", familyTopic: { title: string; createdAt?: string } | null = null) =>
   weekSignals({ now: NOW, savedAnswers: rows, behaviorLogs: [], actionPlans: [], program: null, familyTopic, lang });
 
-afterEach(() => { harness.lang = "en"; harness.rows = []; });
+afterEach(() => { vi.useRealTimers(); harness.lang = "en"; harness.rows = []; });
 
 describe("FORYOU-03 · the short topic name and its colour", () => {
   it("derives a short name from the parent's question, in either language, with no model", () => {
@@ -158,6 +158,8 @@ describe("FORYOU-02 · Arbor's read: two sentences from short names, dated chips
     });
   }
   it("a try in progress is named with its Sunday, and the chip is dated", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
     const t = row("t1", DROP, "2026-11-20T08:00:00Z", { journey: tryIt(EMPTY_JOURNEY, "One hug, one wave, then go.", new Date(2026, 11, 2)) });
     const s = signalsFor([t]);
     const c = FOR_YOU_WEEK_COPY.en;

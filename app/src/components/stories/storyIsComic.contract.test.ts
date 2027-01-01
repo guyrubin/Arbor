@@ -171,14 +171,14 @@ describe("M2 — the reader speaks the UI language", () => {
     expect(player).not.toMatch(/\/>\s+Save\b/);
     expect(player).toContain('{t("learn.save")}');
     expect(player).not.toContain("`Page ${beatNumber}: ${scene.title}`");
-    expect(player).toContain('alt={kidsStoriesText("journey.pageAlt", aiLang, { number: beatNumber, title: scene.title })}');
+    expect(player).toContain('alt={kidsStoriesText("journey.pageAlt", bookLang, { number: beatNumber, title: scene.title })}');
     expect(player).not.toContain("the story hero");
-    expect(player).toContain('kidsStoriesText("journey.heroAltUnnamed", aiLang)');
+    expect(player).toContain('kidsStoriesText("journey.heroAltUnnamed", bookLang)');
   });
 
   it("routes the hero's name through isolate() — a Hebrew name cannot reorder the label", () => {
     expect(player).toContain('import { isolate } from "../../lib/i18n";');
-    expect(player).toContain('kidsStoriesText("journey.heroAlt", aiLang, { name: isolate(heroName, aiLang) })');
+    expect(player).toContain('kidsStoriesText("journey.heroAlt", bookLang, { name: isolate(heroName, bookLang) })');
   });
 
   it("every new reader key exists in BOTH dictionaries", () => {
