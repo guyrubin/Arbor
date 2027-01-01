@@ -237,6 +237,8 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
   const today = (
     <div className="fi-today on-night" data-testid="family-inbox-today">
       <h2 className="fi-today-h">{groups.length === 0 ? c.inboxEmpty : todays.length > 0 || tonight ? briefing : c.todayNone}</h2>
+      {!pending && !held && <FamilyDecision plan={plan} c={c} lang={lang} onOpen={onOpen} onAsk={onAsk} />}
+      {!pending && add}
       {next.length > 0 && (
         <ol className="fi-who-rows">
           {next.map((d) => {
@@ -253,16 +255,14 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
           })}
         </ol>
       )}
-      {!pending && !held && <FamilyDecision plan={plan} c={c} lang={lang} onOpen={onOpen} onAsk={onAsk} />}
-      {add}
     </div>
   );
 
   const main = (
     <section className="fp-col fi-main" {...stamp.module("family-inbox-items")} aria-labelledby="fi-title">
+      {pending}
       {today}
       {!pending && <CalendarCheck key={plan.me.uid} plan={plan} lang={lang} onOpen={onOpen} />}
-      {pending}
       {/* The one decision waiting (a newer message moved a date) leads; what was read follows. */}
       {!pending && held && (
         <div className="fi-read held">

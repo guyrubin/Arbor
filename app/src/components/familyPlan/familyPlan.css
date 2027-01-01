@@ -224,7 +224,9 @@
 .ds .fi-add { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-block-start: 8px; }
 .ds .fi-add .btn.ghost { background: var(--card); box-shadow: none; color: var(--ink); }
 .ds .fi-add .ds-link { min-height: 44px; font-size: var(--fs-body); color: var(--ink); }
-.ds-phone .fi-add .btn { flex: 1 1 100%; }
+.ds-phone .fi-add .btn { flex: 1 1 auto; min-height: 44px; white-space: normal; }
+.ds-phone .fi-add { gap: 6px 12px; }
+.ds .fi-add + .fi-who-rows { margin-block-start: 8px; }
 
 /* ── white cards ── */
 .ds .fi-read, .ds .fi-rail-card, .ds .fi-lands, .ds .fw-panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 24px 20px; border-radius: var(--r-xl); background: var(--card); }
