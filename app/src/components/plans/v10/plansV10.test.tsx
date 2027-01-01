@@ -157,6 +157,13 @@ describe("the plan picker (V77: your plans as tabs)", () => {
     // negative control: the pre-V77 card carried the count beside the title
     expect("3 of 7 steps done").toMatch(/of \d+ steps/);
   });
+  it("keeps the chooser beside a running plan in both languages", () => {
+    for (const lang of ["he", "en"] as const) {
+      const html = pick({ lang, challengeCount: 8, onAllChallenges: noop });
+      expect(html).toContain('href="#/plans?challenge=plan-dropoff"');
+      expect(html.match(/href="#\/plans\?challenge=all"/g)).toHaveLength(1);
+    }
+  });
   it("with no Challenge plan running, one tab opens the Challenge Plans list", () => {
     const html = pick({ challenges: [], challengeCount: 8, onAllChallenges: noop });
     expect(html).toContain('data-plan-pick="challenge-all"');
