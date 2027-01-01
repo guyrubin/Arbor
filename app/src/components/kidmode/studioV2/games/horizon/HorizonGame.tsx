@@ -29,6 +29,7 @@ import { steer, type View } from "./camera";
 import { StepPicture } from "../makers/play/PlayActs";
 import { StudioConfetti } from "../../StudioStage";
 import { horizonSound } from "./sound";
+import { nextRound, playCue } from "./coaching";
 import "./horizon.css";
 
 type Props = { onBack?: () => void };
@@ -61,6 +62,7 @@ function readout(game: Round, he: boolean) {
             : "idle";
   return {
     ...info,
+    hint: playCue(game, he) ?? info.hint,
     echoBag: game.id === "echo-heist" ? game.carried : 0,
     pose,
     power:
@@ -130,15 +132,7 @@ function status(g: Round, he: boolean) {
               : gentle
                 ? line("Tap again to guide it home!", "עוד הקשה תעזור לנחות!")
                 : line("Tap once more to blow it right.", "עוד הקשה תעיף אותו ימינה.")
-            : gentle
-              ? line(
-                  "Tap when the arrow reaches the ring. Tap again to help it land.",
-                  "מקישים כשהחץ מגיע לטבעת. עוד הקשה עוזרת לנחות.",
-                )
-              : line(
-                  "Aim for the yellow ring. A second tap pushes right. Three correct orders add 150.",
-                  "מכוונים לטבעת הצהובה. הקשה נוספת דוחפת ימינה. שלוש הזמנות ברצף מוסיפות 150.",
-                ),
+            : line("Aim for the ring.", "מכוונים לטבעת."),
       result:
         line("Orders", "הזמנות") +
         " " +
@@ -215,7 +209,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
   );
   const canvas = useRef<HTMLCanvasElement>(null),
     stage = useRef<HTMLDivElement>(null);
-  const [session, setSession] = useState({ key: 0, mark: null as number | null });
+  const [session, setSession] = useState({ key: 0, course: 0, mark: null as number | null });
   const [ui, setUi] = useState(() => ({
     ...readout(newRound(id, undefined, pace), he),
     phase: "ready" as Phase,
@@ -274,7 +268,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
       },
       pace,
     );
-    if (game.id === "echo-heist") game.startCourse(session.key);
+    if (game.id === "echo-heist") game.startCourse(session.course);
     let active: Phase = "ready",
       previous = "",
       last = 0,
@@ -338,7 +332,7 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
         data.dashWait,
         data.power,
         data.aiming,
-        game.id === "echo-heist" ? data.hint : "",
+        data.hint,
       ].join("|");
       if (previous !== key) {
         previous = key;
@@ -585,8 +579,8 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
       window.removeEventListener("blur", pause);
       document.removeEventListener("visibilitychange", visibility);
     };
-  }, [id, session.key, he, pace, previewPace]);
-  const restart = (mark: number | null) => setSession((prev) => ({ key: prev.key + 1, mark }));
+  }, [id, session.key, session.course, he, pace, previewPace]);
+  const restart = (mark: number | null) => setSession((prev) => nextRound(prev, mark));
   const play = phase === "play" || phase === "ready";
   const action = () => controls.current?.act();
   const release = () => controls.current?.release();
@@ -730,11 +724,10 @@ export function HorizonGame({ id, onBack, previewPace }: Props & { id: HorizonId
                 {ui.dashWait ? ui.dashWait + l("s", " ש׳") : l("Dash", "זינוק")}
               </button>
             )}
-            {phase === "play" && (
-              <button type="button" aria-label={l("Pause", "הפסקה")} onClick={() => controls.current?.pause()}>
-                <Pause />
-              </button>
-            )}
+            <button type="button" className="hzn__pause" disabled={phase === "ready"}
+              aria-label={l("Pause", "הפסקה")} onClick={() => controls.current?.pause()}>
+              <Pause />
+            </button>
           </div>
         </div>
       ) : (

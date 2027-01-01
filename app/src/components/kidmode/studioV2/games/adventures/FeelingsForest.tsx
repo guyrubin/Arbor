@@ -55,7 +55,7 @@ export default function FeelingsForest() {
         </div>
         <AdventureHeading focusKey={`${round}:${phase}`}>{cue}</AdventureHeading>
         {phase === 'feeling' && <div className="forest-choices" role="group" aria-label={w.forestQuestion}>{choices.map(feeling => {
-          return <button type="button" key={feeling} data-feeling={feeling} onClick={() => {
+          return <button type="button" key={feeling} data-feeling={feeling} data-forest-hint={status === w.forestOther && feeling === story.feeling} onClick={() => {
             if (feeling === story.feeling) { setPhase('support'); setStatus(w.forestSame); kidSfx('correct'); } else setStatus(w.forestOther);
           }}><FeelingSprite feeling={feeling} /><span>{FEELING_NAMES[feeling][lang]}</span></button>;
         })}</div>}

@@ -44,7 +44,18 @@ export function GameRoomIndex({ sections, lang, make = false }: {
       const target = `s3-games-${room}`;
       return <button key={room} type="button" data-world={room} id={`s3-jump-${room}`} aria-controls={target} aria-label={`${ROOM_SHORT[lang][room]} · ${rooms[room].title}`}
         onKeyDown={event => {
-          if (event.altKey || event.metaKey || event.ctrlKey) return;
+          if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey || event.defaultPrevented) return;
+          // Enter still reads the heading. Down goes straight to a playable
+          // poster, including short games, in the already-filtered room.
+          if (event.key === "ArrowDown") {
+            const section = event.currentTarget.closest(".s3-sheet")?.querySelector(`[data-studio3-sheet-room="${room}"]`);
+            const first = section?.querySelector<HTMLButtonElement>("button.s3-tile:enabled");
+            if (!first) return;
+            event.preventDefault();
+            first.focus({ preventScroll: true });
+            first.scrollIntoView({ block: "nearest", inline: "nearest" });
+            return;
+          }
           const next = roomKeyIndex(event.key, index, sections.length, lang);
           if (next === null) return;
           event.preventDefault();
@@ -60,7 +71,7 @@ export function GameRoomIndex({ sections, lang, make = false }: {
 
 export function ReturnToIndex({ room, lang }: { room: Studio3RoomId; lang: Language }) {
   const target = `s3-jump-${room}`;
-  return <button type="button" className="s3-game-return" aria-controls={target}
+  return <button type="button" className="s3-game-return" data-world={room} aria-controls={target}
     aria-label={lang === "he" ? "חזרה לרשימת החדרים" : "Back to room list"}
     onClick={event => moveWithinPicker(event.currentTarget, target)}>
     <ArrowUp size={21} aria-hidden="true" />

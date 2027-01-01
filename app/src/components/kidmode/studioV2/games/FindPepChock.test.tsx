@@ -18,7 +18,7 @@ vi.mock("../../game/GameShell", () => ({ GameShell: () => null, GameFinish: () =
 
 type Props = {
   role?: string; children?: unknown; className?: string; disabled?: boolean; "aria-label"?: string;
-  "data-hint"?: boolean; onClick?: () => void; onPlayAgain?: () => void;
+  "data-trail"?: string; "data-hint"?: boolean; onClick?: () => void; onPlayAgain?: () => void;
 };
 function nodes(value: unknown): ReactElement<Props>[] {
   if (Array.isArray(value)) return value.flatMap(nodes);
@@ -47,7 +47,12 @@ describe.each(['en','he'] as const)("Find Pep & Chock %s", lang => {
       spots[miss].props.onClick!();
       expect(draw().spots[miss].props.disabled).toBe(true);
       if (count === 3) expect(draw().status).toContain(lang === "he" ? "צ'וק" : "Chock");
+      if (count === 3) {
+        draw().spots[(target + 2) % count].props.onClick!();
+        expect(draw().spots.filter(s => s.props["data-trail"])).toHaveLength(1);
+      }
       draw().control!.props.onClick!();
+      expect(draw().spots.every(s => !s.props["data-trail"])).toBe(true);
       expect(draw().spots.every(s => !s.props["data-hint"])).toBe(true);
       draw().control!.props.onClick!();
       expect(draw().spots.filter(s => s.props["data-hint"])).toHaveLength(1);

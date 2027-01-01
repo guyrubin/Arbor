@@ -24,7 +24,7 @@ export interface RoundProps extends ValleyProps {
 
 export function Rounds({ board: Board, ...props }: ValleyProps & { board: React.ComponentType<RoundProps> }) {
   const [index, setIndex] = useState(0);
-  return <Board {...props} key={index} level={index % 4} replay={Math.floor(index / 4)} advance={() => setIndex(n => n + 1)} />;
+  return <Board {...props} key={index} level={index % 4} replay={Math.floor(index / 4)} advance={() => setIndex(index + 1)} />;
 }
 
 const hosts = { pep: "kit-pep-playful", aya: "kit-aya-inquisitive", chock: "kit-chock-attentive" };
@@ -75,12 +75,12 @@ export function Stage({ game, lang, childId, level, advance, children, line, com
     <div className="vg-tools">
       {complete ? <>
         <button type="button" className="vg-tool" onClick={onBack}><Check aria-hidden="true" />{words.back}</button>
-        <button type="button" className="studio-v2__action-button" data-vg-next="" onClick={() => { kidSfx("tap"); advance(); }}>
-          {last ? after ?? words.again : words.next}{last ? after ? <Flower2 aria-hidden="true" /> : <RotateCcw aria-hidden="true" /> : <ArrowRight aria-hidden="true" />}
+        <button type="button" className="studio-v2__action-button" data-vg-next="" autoFocus onClick={() => { kidSfx("tap"); advance(); }}>
+          {last ? after ?? words.again : words.next}{last ? after ? <Flower2 aria-hidden="true" /> : <RotateCcw aria-hidden="true" /> : <ArrowRight aria-hidden="true" style={rtl ? { transform: "scaleX(-1)" } : undefined} />}
         </button>
       </> : <>
         <button type="button" className="vg-tool" aria-label={words.reset} disabled={busy} onClick={onReset}><RotateCcw aria-hidden="true" /></button>
-        {onUndo && <button type="button" className="vg-tool" aria-label={words.undo} onClick={onUndo}><Undo2 aria-hidden="true" /></button>}
+        {onUndo && <button type="button" className="vg-tool" aria-label={words.undo} disabled={busy} onClick={onUndo}><Undo2 aria-hidden="true" /></button>}
         {onHint && <button type="button" className="vg-tool" data-vg-hint="" disabled={busy} onClick={onHint}><Lightbulb size={21} aria-hidden="true" />{words.hint}</button>}
         {main}
       </>}

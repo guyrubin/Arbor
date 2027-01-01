@@ -273,3 +273,12 @@ button.play-coach__portrait:focus-visible, .play-button:focus-visible, .play-chi
 .play-stage :is(.play-button, .play-chip, button.play-coach__portrait):focus-visible {
   box-shadow: 0 0 0 6px var(--studio-surface);
 }
+
+/* A listening tilt also reads when two moods share the same painted head. */
+@media (prefers-reduced-motion: no-preference) {
+  .play-coach__head[data-mood=curious] img[data-on=true] { rotate: -9deg; }
+  .play-coach:dir(rtl) .play-coach__head[data-mood=curious] img[data-on=true] { rotate: 9deg; }
+  .play-coach__head img[data-on] { transition: opacity .12s linear, rotate .32s var(--studio-ease-spring); }
+  .play-quest__step[data-state=done] .play-quest__tick { animation: play-trace .29s .12s ease-out backwards; }
+  @keyframes play-trace { from { stroke-dasharray: 0 48; } to { stroke-dasharray: 48 48; } }
+}

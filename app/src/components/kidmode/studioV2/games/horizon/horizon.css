@@ -131,3 +131,30 @@
   @keyframes hzn-score { 30% { transform: scale(1.25); } }
   @keyframes hzn-end { from { opacity: 0; transform: translateY(26px) scale(.94); } }
 }
+
+/* Keep the launch button under the same thumb when pause appears. */
+.hzn__pause:disabled { visibility: hidden; }
+.hzn__end { justify-content: safe center; }
+.hzn__end > * { flex-shrink: 0; }
+.hzn .hzn__end .hzn__row { inline-size: 100%; }
+.hzn .hzn__end .hzn__row > button { flex: 1 1 110px; min-inline-size: 0; padding-inline: 8px; }
+.hzn .hzn__end .hzn__row > button > svg { inline-size: 21px; block-size: 21px; }
+.hzn .hzn__end .play-step { inline-size: 30px; }
+.hzn .hzn__end .hzn__primary { background: var(--beam, var(--mk-sun)); color: var(--mk-night); }
+@media (max-width: 440px) {
+  .hzn:not([data-preview]):not([data-horizon="echo-heist"]) .hzn__panel:not(.hzn__end) .hzn__row {
+    display: grid; grid-template-columns: minmax(0, 1fr) 56px; gap: 8px; inline-size: min(100%, 360px);
+  }
+  .hzn:not([data-preview])[data-horizon="skyshift"] .hzn__panel:not(.hzn__end) .hzn__row {
+    grid-template-columns: minmax(0, 1fr) 56px 56px;
+  }
+  .hzn:not([data-preview]):not([data-horizon="echo-heist"]) .hzn__panel:not(.hzn__end) .hzn__row button {
+    min-inline-size: 0; padding-inline: 6px; font-size: 16px;
+  }
+  .hzn .hzn__end { padding-inline: 14px; }
+  .hzn .hzn__end .hzn__row button { font-size: 16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hzn__stars [data-earned]:nth-child(2) { animation-delay: .42s; }
+  .hzn__stars [data-earned]:nth-child(3) { animation-delay: .54s; }
+}

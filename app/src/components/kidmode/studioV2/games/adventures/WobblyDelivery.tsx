@@ -160,7 +160,7 @@ export default function WobblyDelivery() {
     void selectionHaptic();
     const result = deliveryPick(requestRef.current, deliveredRef.current, item);
     // A toy already on the rug is not "not yet": it only wobbles, with no line and no sound.
-    if (result === 'repeat') { setWobble(item); if (oopsTimer.current !== null) clearTimeout(oopsTimer.current); oopsTimer.current = setTimeout(() => { oopsTimer.current = null; setWobble(null); }, OOPS_MS); return; }
+    if (result === 'repeat') { setOops(false); setWobble(item); if (oopsTimer.current !== null) clearTimeout(oopsTimer.current); oopsTimer.current = setTimeout(() => { oopsTimer.current = null; setWobble(null); }, OOPS_MS); return; }
     if (result === 'other') {
       // Nothing is lost and nothing locks: the toy wobbles, the hero shrugs
       // it off, and the same request is still waiting.

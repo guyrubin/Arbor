@@ -5,6 +5,7 @@ import { useArborOptional } from "../../../../context/ArborContext";
 import { useKidTheme } from "../../../../hooks/useKidTheme";
 import { kidArt, kidArtSrcSet } from "../../../../lib/kidThemeManifest";
 import { kidSfx } from "../../audio/kidAudio";
+import { useGameSession } from "../../game/GameSessionContext";
 import { GameFinish, GameShell } from "../../game/GameShell";
 import { StudioPlayHero } from "../StudioPlayHero";
 import { useStudioCreations } from "../studioCreations";
@@ -35,14 +36,14 @@ export const CORNER_SPOTS: readonly { x: number; y: number }[] = [
 const next = <T,>(list: readonly T[], value: T) => list[(list.indexOf(value) + 1) % list.length];
 type Say = { key: keyof typeof CALM_CORNER_COPY.en.say; mood: CoachMood };
 
-function Corner({ onDone }: { onDone: (corner: { layout: CornerLayout; light: CornerLight; scene: CornerScene }) => void }) {
+function Corner({ round, onDone }: { round: number; onDone: (corner: { layout: CornerLayout; light: CornerLight; scene: CornerScene }) => void }) {
   const { uiLang } = useLanguage(); const lang = uiLang === "he" ? "he" : "en";
   const w = CALM_CORNER_COPY[lang];
   const child = useArborOptional()?.childProfile;
   const saved = useStudioCreations(child?.id ?? "");
   const theme = useKidTheme();
-  const [scene, setScene] = useState<CornerScene>("treehouse");
-  const [light, setLight] = useState<CornerLight>("day");
+  const [scene, setScene] = useState<CornerScene>(SCENES[round % SCENES.length]);
+  const [light, setLight] = useState<CornerLight>(LIGHTS[round % LIGHTS.length]);
   const [layout, setLayout] = useState<CornerLayout>(emptyCorner);
   const [history, setHistory] = useState<CornerLayout[]>([]);
   const [held, setHeld] = useState<CornerObject | null>(null);
@@ -130,11 +131,12 @@ export default function CalmCorner() {
   const w = CALM_CORNER_COPY[lang];
   const childId = useArborOptional()?.childProfile?.id ?? "";
   const [finished, setFinished] = useState<{ layout: CornerLayout; light: CornerLight; scene: CornerScene } | null>(null);
-  const [round, setRound] = useState(0);
+  const [localRound, setRound] = useState(0);
+  const round = useGameSession()?.replay ?? localRound;
   return <GameShell fullBleed autoNarrate={false} worldId="calm-builder" title={w.title} instruction={w.instruction}>
     <section data-adventure="calm-builder" data-kit-shell="" dir={lang === "he" ? "rtl" : "ltr"}>
       {finished ? <GameFinish creation={{ kind: "corner", layout: [...finished.layout], light: finished.light, scene: finished.scene }} title={w.finish} subtitle={w.share} onPlayAgain={() => { setFinished(null); setRound(n => n + 1); }} playAgainLabel={w.again} homeLabel={w.home} />
-        : <Corner key={`${childId}:${round}`} onDone={setFinished} />}
+        : <Corner round={round} key={`${childId}:${round}`} onDone={setFinished} />}
     </section>
   </GameShell>;
 }

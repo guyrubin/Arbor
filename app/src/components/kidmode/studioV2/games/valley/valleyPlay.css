@@ -183,3 +183,15 @@
   .vg-steps i { transition: width .2s ease, background .2s ease; }
   .vg-tools [data-vg-next] { animation: vg-pop .3s var(--studio-ease-spring); }
 }
+
+/* The active bead stamps shut as the toy reaches its destination. */
+.vg-steps i[data-current=true][data-lit=true] { position: relative; height: 12px; margin-block: -2.5px; }
+.vg-steps i[data-current=true][data-lit=true]::after {
+  content: ""; position: absolute; left: 9px; top: 2px; width: 8px; height: 5px;
+  border: solid var(--studio-done-ink); border-width: 0 0 2px 2px; transform: rotate(-45deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vg-steps i[data-current=true][data-lit=true] { animation: vg-pop .32s var(--studio-ease-spring); }
+  .vg [data-vg-next] { animation: vg-ready .32s var(--studio-ease-spring); }
+  @keyframes vg-ready { from { translate: 0 5px; } to { translate: 0 0; } }
+}

@@ -144,3 +144,15 @@
   .hunt-route li { aspect-ratio: 1; }
   .hunt-route li svg { width: 16px; height: 16px; }
 }
+
+/* A larger, filled print means closer. A smaller outline means farther. */
+.hunt-spot .hunt-print { display: none; }
+.hunt-spot[data-trail] .hunt-print {
+  display: block; position: absolute; inset: 26%; width: 48%; height: 48%;
+  background: var(--studio-surface); color: var(--studio-teal-ink);
+  border-radius: 50%; padding: 6%; box-shadow: 0 2px 6px var(--bop-shade);
+}
+.hunt-spot[data-trail=warmer] .hunt-print { fill: currentColor; scale: 1.25; }
+@media (prefers-reduced-motion: no-preference) {
+  .hunt-spot[data-trail] .hunt-print { animation: hunt-stamp .32s var(--studio-ease-spring); }
+}

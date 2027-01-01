@@ -349,6 +349,12 @@ describe.each(['en', 'he'] as const)('Wobbly Delivery (%s)', lang => {
     shelfItem(tree, request[0]).props.onClick!(); tree = render();
     expect(landed(tree)).toEqual([request[0]]); expect(status(tree)).toBe(''); expect(shelfItem(tree, request[0]).props['data-wobble']).toBe(true);
     expect(hero(tree).props.pose).not.toBe('oops'); expect(sounds()).toEqual([]); expect(pictures(tree)).toEqual([request[0], null]);
+    // A quick tap on an already delivered item replaces the previous shrug animation.
+    shelfItem(tree, spare[0]).props.onClick!(); tree = render();
+    expect(hero(tree).props.pose).toBe('oops');
+    shelfItem(tree, request[0]).props.onClick!(); vi.advanceTimersByTime(OOPS_MS); tree = render();
+    expect(hero(tree).props.pose).toBe('idle');
+    expect(landed(tree)).toEqual([request[0]]);
     // No waiting: the next thing can be carried while the hero is still shrugging.
     shelfItem(tree, request[1]).props.onClick!(); tree = render();
     expect(phase(tree)).toBe('carry'); expect(hero(tree).props.pose).toBe('hold-up'); expect(status(tree)).toBe(''); expect(shelfItem(tree, request[0]).props['data-wobble']).toBe(false);

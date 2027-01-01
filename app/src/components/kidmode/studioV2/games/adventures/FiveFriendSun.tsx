@@ -35,6 +35,7 @@ export default function FiveFriendSun() {
   /** The seat that was filled a moment ago, so its friend can show it. */
   const [fresh, setFresh] = useState<number | null>(null);
   const [misses, setMisses] = useState(0);
+  const wobbleTurn = useRef(0);
   const [wobble, setWobble] = useState(0);
   const [status, setStatus] = useState('');
   const phaseRef = useRef<Phase>(phase);
@@ -88,7 +89,9 @@ export default function FiveFriendSun() {
     void selectionHaptic();
     if (hopCheck(position, spin, pad) !== 'land') {
       // Nothing moves and nothing is taken away: the count itself is the next step.
-      setMisses(value => value + 1); setWobble(pad); later(WOBBLE_MS, () => setWobble(0));
+      setMisses(value => value + 1); setWobble(pad);
+      const attempt = ++wobbleTurn.current;
+      later(WOBBLE_MS, () => { if (wobbleTurn.current === attempt) setWobble(0); });
       setStatus(countOnLine(w, position, spin)); kidSfx('tryAgain'); return;
     }
     const from = position, hops = spin, have = seated;
