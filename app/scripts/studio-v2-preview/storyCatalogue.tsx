@@ -84,7 +84,16 @@ export function mountStoryCatalogueReview(root: HTMLElement): void {
     const profile = { ...child, nameLatin: 'Noa', age: story.ageRange[0], ageMonths: story.ageRange[0] * 12, ageMonthsAsOf: '2026-11-19', kidTheme: 'film3d', primaryLanguage: lang, languages: ['en', 'he'], avatar: { source: 'descriptor', style: 'comichero' }, photoUrl: HERO };
     configurePreviewChild(profile);
     const choices = (story.beats.find(b => b.id === 'decision')?.choices ?? []).map(c => authoredChoice(c, lang, profile));
-    const paths = choices.map(choice => ({ choice: choice.id, label: choice.label, pages: story.beats.map(beat => ({ id: beat.id, text: beat.id === 'consequence' ? choice.consequence : authoredScene(beat, lang, undefined, profile).narration })) }));
+    // Every path must include both the individual response and the shared
+    // story resolution. Derive each independently from the manuscript.
+    const paths = choices.map(choice => ({
+      choice: choice.id,
+      label: choice.label,
+      pages: story.beats.map(beat => {
+        const narration = authoredScene(beat, lang, undefined, profile).narration;
+        return { id: beat.id, text: beat.id === 'consequence' ? `${choice.consequence} ${narration}` : narration };
+      }),
+    }));
     Object.assign(window, { storyCatalogueFixture: { ...evidence, title: lang === 'he' ? story.titleHe : story.title, paths, artwork: id === 'joseph-and-his-brothers' ? 'reviewed static cover and eight plates' : 'existing title card and seeded illustration; no new page art' } });
     view = <LegacyReview storyId={id} />;
   } else {
