@@ -25,6 +25,7 @@ import { goToRoute, useHashQuery } from "../../hooks/useHashQuery";
 import { lastPlanOutcomes, planDoneSteps, planEcho, suggestedChallenges, todaysPlanStep } from "../../lib/plans";
 import { dayKey } from "../../practice/signals";
 import { EMPTY_ART } from "../../lib/parentArt";
+import { availableHardMomentCards } from "../../content/selectCards";
 import { ageMonthsFromProfile } from "../../lib/childAge";
 import { authoredPatterns, getPattern } from "../../lib/library/plans/planBooks";
 import { heGender } from "../../lib/library/bookText";
@@ -65,6 +66,7 @@ import "../plans/v10/plans.css";
 export default function PlansTab() {
   const {
     childProfile,
+    openHardMomentNow,
     behaviorLogs,
     planChallengeTopic,
     setPlanChallengeTopic,
@@ -188,6 +190,10 @@ export default function PlansTab() {
   }
   if (target.kind !== "none") {
     const focus = target.kind === "pattern" ? target.pattern : null;
+    const guides = () => {
+      const at = new Date();
+      return availableHardMomentCards({ now: at, ageMonths: ageMonthsFromProfile(childProfile, at), locale: lang });
+    };
     return shell("challenge", (
           <ChallengeScreen
             lang={lang}
@@ -207,6 +213,10 @@ export default function PlansTab() {
             onClose={(p) => void planRows.upsert(closePlan(p.doc, new Date()))}
             onNight={(p) => void planRows.transact(p.doc.id, (stored) => nightSet(stored, "record", new Date())).catch(() => {})}
             onUndoNight={(p) => void planRows.transact(p.doc.id, (stored) => nightSet(stored, "undo", new Date())).catch(() => {})}
+            onHelp={guides().length ? (id) => {
+              const available = guides();
+              if (available.length) openHardMomentNow(available.find(card => card.id === id)?.id);
+            } : undefined}
             onCheckIn={async (p, day, answer) => {
               const stamp = new Date();
               if (dayKey(stamp) !== day || (planRows.remote && navigator.onLine === false)) throw new Error("Refresh before editing");

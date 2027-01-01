@@ -19,3 +19,15 @@
   .s3-picnic__choices img{transition:transform .2s var(--studio-ease-spring)}
   .s3-picnic__choices button:is(:hover,:focus-visible) img{transform:translateY(-3px) rotate(-6deg)}
 }
+.s3-picnic__friend{display:grid;place-items:center;flex:none;inline-size:clamp(42px,11cqi,76px);aspect-ratio:1;border-radius:50%;background:var(--studio-surface);overflow:hidden}
+.s3-picnic__friend>span,.s3-picnic__friend :is(img,svg){display:block;inline-size:100%;block-size:100%;object-fit:cover}
+.s3-picnic__end{display:flex;flex-wrap:wrap;gap:10px}
+.s3-home .s3-picnic__end button{flex:1 1 100px}
+.s3-home .s3-picnic__end button[aria-pressed=true]{background:var(--studio-graphite);color:var(--studio-pearl)}
+@media(prefers-reduced-motion:no-preference){
+  .s3-picnic__friend[data-mood=wave]{animation:picnic-hop .44s ease-out}
+  .s3-picnic__friend[data-mood=dance]{animation:picnic-hop .45s ease-in-out 3}
+  .s3-picnic__friend[data-mood=dream]{animation:picnic-nod 1.5s ease-in-out 2}
+  @keyframes picnic-hop{35%{transform:translateY(-6px) rotate(-10deg)}70%{transform:rotate(8deg)}}
+  @keyframes picnic-nod{50%{transform:translateY(4px) rotate(14deg)}}
+}

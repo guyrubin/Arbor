@@ -47,7 +47,19 @@ export function FamilyDocument({ lang, disabled, onBusy, onText }: {
     const timer = window.setTimeout(() => current.abort(), 20000);
     try {
       if (!file.size || file.size > 5_000_000) throw new Error("Size");
-      const words = await textFromPdf(file, current.signal);
+      let words: string;
+      if (/\.eml$/i.test(file.name) || file.type === "message/rfc822") {
+        // Read only the subject and plain text into the editable draft. Never render email HTML.
+        const { default: PostalMime } = await import("postal-mime");
+        current.signal.throwIfAborted();
+        const message = await PostalMime.parse(await file.arrayBuffer(), {
+          maxPartCount: 100, maxNestingDepth: 12, maxHeadersSize: 131072, forceRfc822Attachments: true,
+        });
+        if (!message.text?.trim()) throw new Error("No message text");
+        words = [message.subject, message.text.trim()].filter(Boolean).join("\n");
+      } else {
+        words = await textFromPdf(file, current.signal);
+      }
       current.signal.throwIfAborted();
       setState(onText(words) ? "cut" : "ready");
     } catch {
@@ -62,20 +74,20 @@ export function FamilyDocument({ lang, disabled, onBusy, onText }: {
   };
   return (
     <div>
-      <input ref={input} type="file" accept=".pdf,application/pdf" hidden onChange={(e) => {
+      <input ref={input} type="file" accept=".pdf,application/pdf,.eml,message/rfc822" hidden onChange={(e) => {
         const file = e.currentTarget.files?.[0];
         e.currentTarget.value = "";
         if (file) void read(file);
       }} />
       <button type="button" className="btn ghost" disabled={disabled || state === "working"} onClick={() => input.current?.click()}>
-        {state === "working" ? (he ? "בקריאה…" : "Reading…") : (he ? "הוספת טקסט מ־PDF" : "Add text from PDF")}
+        {state === "working" ? (he ? "בקריאה…" : "Reading…") : (he ? "הוספת PDF או מייל שמור" : "Add a PDF or saved email")}
       </button>
       <p role="status" className="small">{{
-        idle: he ? "במכשיר הזה בלבד · עד 10 עמודים ו־5MB" : "On this device · 10 pages, 5 MB max",
+        idle: he ? "PDF עד 10 עמודים או קובץ מייל ‎.eml · עד 5MB · קריאה במכשיר" : "PDF (up to 10 pages) or .eml · 5 MB max · Read on this device",
         working: "",
         ready: he ? "כדאי לבדוק את הטקסט לפני השליחה." : "Check the text before sending.",
         cut: he ? "חלק מהטקסט נחתך. יש לבדוק את ההודעה." : "Some text did not fit. Review the message.",
-        error: he ? "לא ניתן לקרוא את הקובץ. אפשר להדביק טקסט או להוסיף צילום מסך." : "Couldn’t read this PDF. Paste the text or use a screenshot.",
+        error: he ? "לא ניתן לקרוא את הקובץ. אפשר להדביק טקסט או להוסיף צילום מסך." : "Couldn’t read this file. Paste the text or use a screenshot.",
       }[state]}</p>
     </div>
   );

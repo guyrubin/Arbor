@@ -47,6 +47,7 @@ export interface ChallengeScreenProps {
   onFocus: (pattern: PatternId) => void;
   onStart: (def: PatternDef) => void;
   onOpenBook: (plan: ActivePlan) => void;
+  onHelp?: (id?: string) => void;
   onCheckIn?: SaveCheckIn;
   onChange: (plan: ActivePlan) => void;
   onPrint: (plan: ActivePlan) => void;
@@ -351,7 +352,7 @@ export function ChallengeScreen(p: ChallengeScreenProps) {
               </section>
               {book && p.onCheckIn && (
                 <PlanCoach key={JSON.stringify([plan.doc.id, plan.doc.approvedAt, lang, dayKey(p.now)])}
-                  plan={plan} day={dayKey(p.now)} lang={lang} panel={book.parent} save={p.onCheckIn}
+                  plan={plan} day={dayKey(p.now)} lang={lang} panel={book.parent} save={p.onCheckIn} gender={p.gender} help={p.onHelp}
                   edit={() => p.onChange(plan)} preview={() => p.onPrint(plan)} />
               )}
               {!desk && <section className="pl-sec pl-side" data-plan-today="">{todayCards}</section>}
