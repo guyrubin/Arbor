@@ -15,6 +15,10 @@ import { FpDialog } from "./FpDialog";
 import type { FamilyPlanCopy } from "./familyPlanCopy";
 import { adultLabel, dayNum, whenLabel, type Lang } from "./format";
 import { MessagePane } from "./FamilyInbox";
+import { FamilyDocument } from "./FamilyDocument";
+import { checklist, seriesDays, type Frequency } from "../../lib/familyPlan/familyBrief";
+import { PREP_MAX, TITLE_MAX } from "../../lib/familyPlan/model";
+import { dayShort } from "./format";
 import { NoteDictation } from "./NoteDictation";
 import { NotePhotoButton, readTextCut, withReadText } from "./NotePhotoButton";
 
@@ -148,6 +152,7 @@ export function ReviewSheet({ open, onClose, plan, childName, otherChildNames, l
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [dictated, setDictated] = useState(false);
   const readId = useRef(0);
+  const [documentBusy, setDocumentBusy] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [phase, setPhase] = useState<Phase>({ at: "paste" });
   const [choices, setChoices] = useState<ReviewChoice[]>([]);
@@ -158,7 +163,7 @@ export function ReviewSheet({ open, onClose, plan, childName, otherChildNames, l
   const [prepFor, setPrepFor] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    if (!open) { setPhotoBusy(false); setDictated(false); setText(""); setPhase({ at: "paste" }); setChoices([]); setEditing(null); setEditAll(false); setPrepFor({}); }
+    if (!open) { setDocumentBusy(false); setPhotoBusy(false); setDictated(false); setText(""); setPhase({ at: "paste" }); setChoices([]); setEditing(null); setEditAll(false); setPrepFor({}); }
   }, [open]);
   // A response from a closed sheet must never replace a fresh note.
   useEffect(() => () => { readId.current++; }, [open, inbound?.at]);
@@ -257,10 +262,11 @@ export function ReviewSheet({ open, onClose, plan, childName, otherChildNames, l
           {/* H05 (ADR 0008): a note's photo or screenshot, read on this device into the box above; the parent checks it, then Read. */}
           {open && !inbound && (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 13rem), 1fr))", gap: 12 }}>
-              <NoteDictation key={lang} lang={lang} disabled={phase.at === "reading" || photoBusy || text.length >= 4000}
+              <NoteDictation key={lang} lang={lang} disabled={phase.at === "reading" || documentBusy || photoBusy || text.length >= 4000}
                 onBusy={setVoiceBusy} onText={(words) => { setDictated(true); return appendNote(words); }} />
-              <NotePhotoButton lang={lang} disabled={phase.at === "reading" || voiceBusy || text.length >= 4000}
+              <NotePhotoButton lang={lang} disabled={phase.at === "reading" || documentBusy || voiceBusy || text.length >= 4000}
                 onBusy={setPhotoBusy} onText={appendNote} />
+              <FamilyDocument lang={lang} disabled={phase.at === "reading" || voiceBusy || photoBusy || text.length >= 4000} onBusy={setDocumentBusy} onText={appendNote} />
             </div>
           )}
           {/* H09 / B-GA-11: the pasted message goes to Arbor's AI (family-plan extract). */}
@@ -268,7 +274,7 @@ export function ReviewSheet({ open, onClose, plan, childName, otherChildNames, l
           {phase.at === "error" && phase.crisis && <UrgentSupport testId="family-plan-urgent-support" className="fp-col" requestLang={lang} lead={c.reviewCrisis} onSafety={() => { onClose(); onSafety(); }} />}
           {phase.at === "error" && !phase.crisis && <p role="alert" className="fp-err">{phase.message}</p>}
           <div className="fp-actions">
-            <button type="button" className="btn primary" disabled={!text.trim() || phase.at === "reading" || photoBusy || voiceBusy} onClick={() => void read()}>
+            <button type="button" className="btn primary" disabled={!text.trim() || documentBusy || phase.at === "reading" || photoBusy || voiceBusy} onClick={() => void read()}>
               {phase.at === "reading" ? c.reviewReading : c.reviewRead}
             </button>
             <button type="button" className="btn ghost" onClick={onClose}>{c.reviewNotNow}</button>
@@ -413,27 +419,57 @@ export function ReviewSheet({ open, onClose, plan, childName, otherChildNames, l
 export function AddDateSheet({ open, onClose, plan, lang, c }: { open: boolean; onClose: () => void; plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy }) {
   const blank = useMemo(() => ({ title: "", kind: "event" as FamilyPlanKind, date: dayKey(new Date()), time: "" }), [open]);
   const [row, setRow] = useState(blank);
-  useEffect(() => setRow(blank), [blank]);
+  const [frequency, setFrequency] = useState<Frequency>("once");
+  const [notes, setNotes] = useState("");
+  useEffect(() => { setRow(blank); setFrequency("once"); setNotes(""); }, [blank]);
+  const he = lang === "he";
+  const prep = checklist(notes);
+  const tooLong = prep.length > PREP_MAX || prep.some((line) => line.length > TITLE_MAX);
+  const days = seriesDays(row.date, frequency);
   const valid = row.title.trim() && isDay(row.date) && (!row.time || isTime(row.time));
-  const input = { ...row, time: row.time || undefined };
+  const input = { ...row, time: row.time || undefined, ...(prep.length ? { prep } : {}) };
   const match = valid ? matchDraft({ ...input, childIds: plan.childrenForTitle(row.title) }, plan.all) : { kind: "new" as const };
+  const repeatConflict = frequency !== "once" && (match.kind === "change" || days.slice(1).some((date) =>
+    matchDraft({ ...input, date, childIds: plan.childrenForTitle(row.title) }, plan.all).kind !== "new"));
+  const blocked = tooLong || repeatConflict || !days.length;
   const save = async () => {
-    if (!valid || match.kind === "duplicate") return;
+    if (!valid || blocked || match.kind === "duplicate") return;
     const keepBoth = match.kind === "change" ? reviewed(match.existing) : undefined;
-    const res = await plan.addDates([{ ...input, keepBoth }], "manual");
+    const res = await plan.addDates(days.map((date) => ({ ...input, date, keepBoth })), "manual");
     if (res.added) onClose();
   };
   return (
     <FpDialog open={open} onClose={onClose} title={c.manualTitle}>
       <DateFields row={row} c={c} onChange={(p) => setRow((r) => ({ ...r, ...p }))} />
+      <details className="fi-again">
+        <summary>{he ? "חזרות, ארוחות ורשימת קניות" : "Repeat, plan a meal or add a checklist"}</summary>
+        <label className="fp-field">
+          {he ? "חזרה" : "Schedule"}
+          <select value={frequency} onChange={(e) => setFrequency(e.target.value as Frequency)}>
+            <option value="once">{he ? "פעם אחת" : "Once"}</option>
+            <option value="weekly">{he ? "מדי שבוע · 4 פעמים" : "Weekly · 4 dates"}</option>
+            <option value="monthly">{he ? "מדי חודש · 4 פעמים" : "Monthly · 4 dates"}</option>
+            <option value="yearly">{he ? "מדי שנה · פעמיים" : "Yearly · 2 dates"}</option>
+          </select>
+        </label>
+        <label className="fp-field">
+          {he ? "קניות או הכנות · פריט בכל שורה" : "Groceries or preparation · one per line"}
+          <textarea rows={3} dir="auto" value={notes} onChange={(e) => setNotes(e.target.value)}
+            placeholder={he ? "עגבניות\nפסטה" : "Tomatoes\nPasta"} />
+        </label>
+      </details>
+      {frequency !== "once" && <p className="small">{he ? "מועדים נפרדים" : "Separate dates"} · {days.map((d) => dayShort(d, lang) + " " + d.slice(0, 4)).join(" · ")}</p>}
+      {prep.length > 0 && <p className="small">{he ? "פריטים לכל מועד" : "Checklist items per date"} · {prep.length}</p>}
+      {tooLong && <p role="alert" className="fp-err">{he ? "עד 12 פריטים, עד 120 תווים לפריט." : "Use up to 12 items of 120 characters each."}</p>}
+      {repeatConflict && <p role="alert" className="fp-err">{he ? "ייתכן שמועד כבר קיים. יש לבחור פעם אחת ולבדוק." : "A date may already be planned. Choose Once and review it."}</p>}
       {match.kind === "duplicate" && <p className="small" role="note">{c.reviewDuplicate}</p>}
-      {match.kind === "change" && (
+      {!blocked && match.kind === "change" && (
         <DateComparison key={`${row.title}|${row.date}|${row.time}|${row.kind}`} match={match} row={input}
           plan={plan} lang={lang} c={c} onApplied={onClose} onKeepBoth={() => void save()} />
       )}
       {plan.error && <p role="alert" className="fp-err">{c.saveError}</p>}
       <div className="fp-actions">
-        {match.kind !== "change" && <button type="button" className="btn primary grow" disabled={!valid || match.kind === "duplicate" || plan.busy} onClick={() => void save()}>{c.save}</button>}
+        {match.kind !== "change" && <button type="button" className="btn primary grow" disabled={!valid || blocked || match.kind === "duplicate" || plan.busy} onClick={() => void save()}>{c.save}</button>}
         <button type="button" className="btn ghost" onClick={onClose}>{c.cancel}</button>
       </div>
     </FpDialog>

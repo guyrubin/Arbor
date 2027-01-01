@@ -14,10 +14,10 @@ export const en: Record<string, string> = {
   // each one a thing that ships (Hard moment now, approved memory + "What
   // changed since you left", hero stories). Parent register; no child name
   // exists before sign-in.
-  "elev.auth.headline": "A companion that knows your child",
-  "elev.auth.p1": "A calm next step in a hard moment",
-  "elev.auth.p2": "Remembers what you choose, and notices what changes",
-  "elev.auth.p3": "Stories starring your child",
+  "elev.auth.headline": "A helping hand for your family",
+  "elev.auth.p1": "Turn school messages into a shared plan",
+  "elev.auth.p2": "Find the words for a hard moment",
+  "elev.auth.p3": "Play games and tell stories together",
   "elev.auth.evidence": "Research-anchored · CDC/AAP 2022",
 
   // ── Builder F · MOB-21 · the avatar step's CTA said "Continue", which
@@ -43,10 +43,10 @@ export const he: Record<string, string> = {
   "elev.auth.trial.steps": "פותחים חשבון. מוסיפים את הילד בהסכמתכם. בוחרים צעד קטן להיום.",
   "elev.auth.trial.existing": "כבר יש לכם חשבון? התחברו כדי להמשיך עם הגישה הקיימת שלכם.",
   "elev.auth.trial.setup": "בואו נתאים את ארבור למשפחה שלכם. מוסיפים את הילד ואז בוחרים דבר אחד שמעסיק אתכם. הדוגמאות שראיתם לא נשמרו בפרופיל הזה.",
-  "elev.auth.headline": "מלווה שמכיר את הילד שלכם",
-  "elev.auth.p1": "צעד הבא רגוע ברגע קשה",
-  "elev.auth.p2": "זוכר את מה שתבחרו, ושם לב למה שמשתנה",
-  "elev.auth.p3": "סיפורים שהילד שלכם מככב בהם",
+  "elev.auth.headline": "יד עוזרת לכל המשפחה",
+  "elev.auth.p1": "הופכים הודעות מהגן ומבית הספר לתוכנית משותפת",
+  "elev.auth.p2": "מוצאים את המילים ברגעים קשים",
+  "elev.auth.p3": "משחקים ומספרים סיפורים יחד",
   "elev.auth.evidence": "מבוסס מחקר · CDC/AAP 2022",
 
   // ── Builder F · MOB-21
