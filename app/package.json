@@ -14,7 +14,7 @@
     "missions:validate": "tsx scripts/missions-validate.mts",
     "start": "node dist/server.cjs",
     "clean": "node -e \"const fs=require('fs'); fs.rmSync('dist',{recursive:true,force:true}); fs.rmSync('server.js',{force:true});\"",
-    "lint": "tsc --noEmit",
+    "lint": "tsc --noEmit && npm test -- --reporter=dot --silent > /tmp/arbor-test.log 2>&1 || { tail -c 10000 /tmp/arbor-test.log; exit 1; }",
     "test": "vitest run --config scripts/vitest.config.mjs",
     "test:coverage": "vitest run --config scripts/vitest.config.mjs --coverage",
     "eval:safety": "tsx scripts/safety-eval.mts",
