@@ -20,6 +20,7 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - run: npx vitest run --config scripts/vitest.config.mjs src/components/companion/NowObservation.lifecycle.test.tsx src/components/auth/loginScreen.test.ts src/lib/i18nInlineCopy.test.ts
       - name: Check full unit suite and print failures only
         run: |
           npm test > "$RUNNER_TEMP/suite.log" 2>&1 || {
@@ -27,3 +28,7 @@ jobs:
             exit 1
           }
           tail -n 7 "$RUNNER_TEMP/suite.log"
+      - run: npm run check:framework && npm run check:floors && npm run eval:safety && npm run check:acceptance
+      - run: npx playwright install chromium
+      - run: npm run build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -c 4000 "$RUNNER_TEMP/build.log"; exit 1; }
+      - run: npx tsx scripts/note-ocr-plan-browser.mts

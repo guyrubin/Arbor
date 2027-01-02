@@ -1,3 +1,4 @@
+import { labels } from "./familyDocumentLabels";
 import React, { useEffect, useRef, useState } from "react";
 import type { Lang } from "./format";
 
@@ -37,7 +38,6 @@ export function FamilyDocument({ lang, disabled, onBusy, onText }: {
   const job = useRef<AbortController | null>(null);
   const [state, setState] = useState<"idle" | "working" | "ready" | "cut" | "error">("idle");
   useEffect(() => () => { job.current?.abort(); }, []);
-  const he = lang === "he";
   const read = async (file: File) => {
     if (disabled || job.current) return;
     const current = new AbortController();
@@ -80,14 +80,14 @@ export function FamilyDocument({ lang, disabled, onBusy, onText }: {
         if (file) void read(file);
       }} />
       <button type="button" className="btn ghost" disabled={disabled || state === "working"} onClick={() => input.current?.click()}>
-        {state === "working" ? (he ? "בקריאה…" : "Reading…") : (he ? "הוספת PDF או מייל שמור" : "Add a PDF or saved email")}
+        {state === "working" ? (labels[lang].reading) : (labels[lang].addAPdfOrSaved)}
       </button>
       <p role="status" className="small">{{
-        idle: he ? "PDF עד 10 עמודים או קובץ מייל ‎.eml · עד 5MB · קריאה במכשיר" : "PDF (up to 10 pages) or .eml · 5 MB max · Read on this device",
+        idle: labels[lang].pdfUpToPagesOr,
         working: "",
-        ready: he ? "כדאי לבדוק את הטקסט לפני השליחה." : "Check the text before sending.",
-        cut: he ? "חלק מהטקסט נחתך. יש לבדוק את ההודעה." : "Some text did not fit. Review the message.",
-        error: he ? "לא ניתן לקרוא את הקובץ. אפשר להדביק טקסט או להוסיף צילום מסך." : "Couldn’t read this file. Paste the text or use a screenshot.",
+        ready: labels[lang].checkTheTextBeforeSending,
+        cut: labels[lang].someTextDidNotFit,
+        error: labels[lang].couldnTReadThisFile,
       }[state]}</p>
     </div>
   );

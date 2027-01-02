@@ -1,3 +1,4 @@
+import { labels } from "./reviewSheetLabels";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError, EscalationRequiredError, PaywallError } from "../../lib/api";
 import { track } from "../../lib/analytics";
@@ -422,7 +423,6 @@ export function AddDateSheet({ open, onClose, plan, lang, c }: { open: boolean; 
   const [frequency, setFrequency] = useState<Frequency>("once");
   const [notes, setNotes] = useState("");
   useEffect(() => { setRow(blank); setFrequency("once"); setNotes(""); }, [blank]);
-  const he = lang === "he";
   const prep = checklist(notes);
   const tooLong = prep.length > PREP_MAX || prep.some((line) => line.length > TITLE_MAX);
   const days = seriesDays(row.date, frequency);
@@ -442,26 +442,26 @@ export function AddDateSheet({ open, onClose, plan, lang, c }: { open: boolean; 
     <FpDialog open={open} onClose={onClose} title={c.manualTitle}>
       <DateFields row={row} c={c} onChange={(p) => setRow((r) => ({ ...r, ...p }))} />
       <details className="fi-again">
-        <summary>{he ? "חזרות, ארוחות ורשימת קניות" : "Repeat, plan a meal or add a checklist"}</summary>
+        <summary>{labels[lang].repeatPlanAMealOr}</summary>
         <label className="fp-field">
-          {he ? "חזרה" : "Schedule"}
+          {labels[lang].schedule}
           <select value={frequency} onChange={(e) => setFrequency(e.target.value as Frequency)}>
-            <option value="once">{he ? "פעם אחת" : "Once"}</option>
-            <option value="weekly">{he ? "מדי שבוע · 4 פעמים" : "Weekly · 4 dates"}</option>
-            <option value="monthly">{he ? "מדי חודש · 4 פעמים" : "Monthly · 4 dates"}</option>
-            <option value="yearly">{he ? "מדי שנה · פעמיים" : "Yearly · 2 dates"}</option>
+            <option value="once">{labels[lang].once}</option>
+            <option value="weekly">{labels[lang].weeklyDates}</option>
+            <option value="monthly">{labels[lang].monthlyDates}</option>
+            <option value="yearly">{labels[lang].yearlyDates}</option>
           </select>
         </label>
         <label className="fp-field">
-          {he ? "קניות או הכנות · פריט בכל שורה" : "Groceries or preparation · one per line"}
+          {labels[lang].groceriesOrPreparationOnePer}
           <textarea rows={3} dir="auto" value={notes} onChange={(e) => setNotes(e.target.value)}
-            placeholder={he ? "עגבניות\nפסטה" : "Tomatoes\nPasta"} />
+            placeholder={labels[lang].tomatoesNpasta} />
         </label>
       </details>
-      {frequency !== "once" && <p className="small">{he ? "מועדים נפרדים" : "Separate dates"} · {days.map((d) => dayShort(d, lang) + " " + d.slice(0, 4)).join(" · ")}</p>}
-      {prep.length > 0 && <p className="small">{he ? "פריטים לכל מועד" : "Checklist items per date"} · {prep.length}</p>}
-      {tooLong && <p role="alert" className="fp-err">{he ? "עד 12 פריטים, עד 120 תווים לפריט." : "Use up to 12 items of 120 characters each."}</p>}
-      {repeatConflict && <p role="alert" className="fp-err">{he ? "ייתכן שמועד כבר קיים. יש לבחור פעם אחת ולבדוק." : "A date may already be planned. Choose Once and review it."}</p>}
+      {frequency !== "once" && <p className="small">{labels[lang].separateDates} · {days.map((d) => dayShort(d, lang) + " " + d.slice(0, 4)).join(" · ")}</p>}
+      {prep.length > 0 && <p className="small">{labels[lang].checklistItemsPerDate} · {prep.length}</p>}
+      {tooLong && <p role="alert" className="fp-err">{labels[lang].useUpToItemsOf}</p>}
+      {repeatConflict && <p role="alert" className="fp-err">{labels[lang].aDateMayAlreadyBe}</p>}
       {match.kind === "duplicate" && <p className="small" role="note">{c.reviewDuplicate}</p>}
       {!blocked && match.kind === "change" && (
         <DateComparison key={`${row.title}|${row.date}|${row.time}|${row.kind}`} match={match} row={input}
