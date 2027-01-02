@@ -3,6 +3,9 @@ export const NOW_COPY = {
   en: {
     title: (name: string) => `One thing tonight with ${name}`,
     subtitle: "One step, and why it fits tonight.",
+    rate: "How much did it help?",
+    defer: "Save as not tried",
+    correct: "Undo and answer again",
     done: "Done",
     haventTried: "Haven’t tried",
     moreTonight: "More for tonight",
@@ -152,6 +155,9 @@ export const NOW_COPY = {
   he: {
     title: (name: string) => `הערב, דבר אחד עם ${name}`,
     subtitle: "צעד אחד, ולמה הוא מתאים להערב.",
+    rate: "עד כמה זה עזר?",
+    defer: "לשמור כ״לא ניסינו״",
+    correct: "לבטל ולענות מחדש",
     done: "עשינו",
     haventTried: "עוד לא ניסינו",
     moreTonight: "עוד להערב",

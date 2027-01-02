@@ -88,6 +88,9 @@ export function DateComparison({ match, row, plan, lang, c, onKeepBoth, onApplie
   const choose = !fromBatch && candidates.length > 1;
   const [picked, setPicked] = useState<Pick<FamilyPlanDate, "id" | "version"> | null>(null);
   const target = fromBatch ? null : choose ? candidates.find((d) => d.id === picked?.id && d.version === picked.version) : match.existing;
+  const overlap = target && row.time && plan.all.find((d) =>
+    d.status === "open" && d.id !== target.id && d.date === row.date && d.time === row.time &&
+    ((target.holder && d.holder?.uid === target.holder.uid) || target.childIds?.some((id) => d.childIds?.includes(id))));
   const who = target && reaskedAdult(target, plan.me.uid);
   const label = who && adultLabel(who, plan.me.uid, c);
   const change = { title: row.title, kind: row.kind, date: row.date, time: row.time || undefined, sourceLine: row.sourceLine };
@@ -114,6 +117,7 @@ export function DateComparison({ match, row, plan, lang, c, onKeepBoth, onApplie
         <b className="small">{c.reviewIncoming}</b>
         <ThreadLine n={row.sourceLineNo} line={row.sourceLine} quote={row.quote ?? row.sourceLine} />
       </>}
+      {overlap && <span role="status" className="small">{labels[lang].overlap} · <bdi>{overlap.title}</bdi></span>}
       {target && <span className="small">{target.pendingChange ? c.reviewWaiting : label ? c.reviewIfApply(label) : c.reviewIfApplyNobody}</span>}
       <div className="fp-actions">
         {!fromBatch && (
@@ -209,13 +213,14 @@ export function ReviewSheet({ open, onClose, plan, childName, otherChildNames, l
       if (p.date !== undefined && isDay(p.date) && r.kind === "note") next.kind = "event";
       // An edit can resolve a match, or create a different one. Ask again for the new details.
       next.keepBoth = undefined;
+      next.confirmedDetails = undefined;
       next.keep = true;
     }
     return next;
   }));
 
   const toAdd = rows.filter((r) => r.include);
-  const undecided = rows.some((r) => r.match.kind === "change" && r.keep && !r.include);
+  const undecided = rows.some((r) => r.keep && (!!r.checkDetails || (r.match.kind === "change" && !r.include)));
   const resolved = rows.some((r) => r.outcome);
   // Only preview dates that will actually join the plan.
   const draftKey = JSON.stringify(phase.at === "review" && open
@@ -304,9 +309,10 @@ export function ReviewSheet({ open, onClose, plan, childName, otherChildNames, l
           <div className="fp-col" style={{ gap: 8, minWidth: 0 }}>
           {rows.map((r, j) => {
             const isDup = r.match.kind === "duplicate";
-            const isChange = r.match.kind === "change" && r.keep && !r.include;
+            const verifying = r.keep && !!r.checkDetails;
+            const isChange = !verifying && r.match.kind === "change" && r.keep && !r.include;
             // AB-Family-D / AB-Family-Phone 2: each item one compact dashed row in pencil; its fields open on Edit.
-            if (!isChange && !r.outcome && editing !== r.id && !(editAll && r.kind !== "note" && !isDup)) {
+            if (!verifying && !isChange && !r.outcome && editing !== r.id && !(editAll && r.kind !== "note" && !isDup)) {
               const when = !isDay(r.date) ? c.reviewNoDate : r.kind === "deadline" ? c.dueOn(whenLabel({ date: r.date, time: r.time || undefined }, lang)) : whenLabel({ date: r.date, time: r.time || undefined }, lang);
               return (
                 <div key={r.id} className={`fi-item pencil${isDup ? " merged" : ""}`} data-kind={itemKindLabel(r)} data-testid="family-review-row">
@@ -353,6 +359,11 @@ export function ReviewSheet({ open, onClose, plan, childName, otherChildNames, l
                     }}
                   />
                 ) : <ThreadLine n={r.line} line={r.sourceLine} quote={r.quote} />}
+                {verifying && <div className="fp-col" style={{ gap: 6 }} data-testid="family-review-confirm-details">
+                  <span className="small">{labels[lang].check}</span>
+                  <button type="button" className="btn ghost sm" disabled={plan.busy}
+                    onClick={() => patch(r.id, { confirmedDetails: r.checkDetails })}>{labels[lang].confirm}</button>
+                </div>}
                 {isDup && <p className="small" role="note">{r.fromBatch ? c.reviewInMessage : c.reviewMerged}</p>}
                 {itemKindLabel(r) === "pay" && !isDup && <p className="small">{c.payNote}</p>}
                 {r.outcome && <p className="small" role="status">{r.outcome === "held" ? c.receipt.held(1) : c.receipt.changed(1)}</p>}

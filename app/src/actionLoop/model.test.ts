@@ -1,9 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { activeActionFor, isTodayActionId, latestAction, nextTodayActionId, planAcceptedAction, sortActionLoop, todayActionId, type ActionLoopEntry } from "./model";
+import { reopenRatedStep, activeActionFor, isTodayActionId, latestAction, nextTodayActionId, planAcceptedAction, sortActionLoop, todayActionId, type ActionLoopEntry } from "./model";
 
 const entry = (id: string, acceptedAt: string): ActionLoopEntry => ({ id, acceptedAt, recommendation: id, source: "today-guidance", capacity: "standard", status: "accepted" });
 
 describe("action loop model", () => {
+  it.each(["did_not_help", "not_attempted"] as const)("undo %s restores only the same revision", outcome => {
+    const question = entry("step", "2027-01-01T08:00:00Z");
+    const rated = { ...question, outcome, outcomeAt: "2027-01-01T09:00:00Z", status: "completed" as const };
+    expect(reopenRatedStep(rated, rated)).toEqual(question);
+    expect(() => reopenRatedStep({ ...rated, outcomeAt: "2027-01-01T10:00:00Z" }, rated)).toThrow();
+    expect(() => reopenRatedStep(undefined, rated)).toThrow();
+    expect(() => reopenRatedStep({ ...rated, source: "plan" }, rated)).toThrow();
+  });
   it("uses one stable action id per child and day", () => {
     expect(todayActionId("child-1", new Date("2026-07-22T18:00:00Z"))).toBe("today.child-1.2026-07-22");
   });

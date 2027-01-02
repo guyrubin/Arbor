@@ -123,7 +123,7 @@ export function weekInstrument({
   if (newestMoment) newestMoment.latest = true;
 
   const steps = actionLoop
-    .filter((row) => row.outcome && row.outcomeAt)
+    .filter((row) => row.outcome && row.outcome !== "not_attempted" && row.outcome !== "not_today" && row.outcomeAt)
     .map((row) => ({ row, ms: Date.parse(row.outcomeAt!) }))
     .filter(({ ms }) => Number.isFinite(ms) && ms >= start && ms <= endMs)
     .sort((a, b) => a.ms - b.ms);

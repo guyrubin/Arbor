@@ -103,7 +103,7 @@ export type CompanionAction = {
   recommendation: string;
   source: ActionSource;
   status: "accepted" | "completed";
-  outcome?: "helped" | "somewhat" | "not_today";
+  outcome?: "helped" | "somewhat" | "not_today" | "did_not_help" | "not_attempted";
   adultAction?: "followed" | "adapted" | "skipped" | "unknown";
   childResponse?: "calmer" | "same" | "harder";
   familyImpact?: "easier" | "same" | "harder" | "unsure";
@@ -179,7 +179,7 @@ const ACTION_SOURCE_SET: { [K in ActionSource]: true } = {
   "from-record": true,
   practice: true,
 };
-const OUTCOMES = new Set(["helped", "somewhat", "not_today"]);
+const OUTCOMES = new Set(["helped", "somewhat", "not_today", "did_not_help", "not_attempted"]);
 
 const clean = (value: unknown, cap: number): string =>
   typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, cap) : "";

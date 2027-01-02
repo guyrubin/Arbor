@@ -120,6 +120,7 @@ export function validBookHistoryInstant(timestamp: unknown, latestMs: number): n
 export function ledgerFinishes<T>(rows: readonly T[] | null | undefined, nowMs: number = Date.now()): LedgerFinish<T>[] {
   if (!Array.isArray(rows) || !Number.isFinite(nowMs)) return [];
   const out: LedgerFinish<T>[] = [];
+  const seen = new Set<string>();
   for (const row of rows) {
     if (!row || typeof row !== "object") continue;
     const r = row as { bookId?: unknown; finishedAt?: unknown; lang?: unknown };
@@ -127,6 +128,11 @@ export function ledgerFinishes<T>(rows: readonly T[] | null | undefined, nowMs: 
     if (!bookId || typeof r.finishedAt !== "string" || !r.finishedAt.trim()) continue;
     const at = validBookHistoryInstant(r.finishedAt, nowMs);
     if (at === null) continue;
+    // Replays of an imported finish may use a different row id or UTC offset.
+    // Preserve every genuine reread, even later in the same visit.
+    const key = `${bookId}--${at}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
     out.push({ bookId, lang: r.lang === "he" ? "he" : r.lang === "en" ? "en" : null, at, row });
   }
   return out;

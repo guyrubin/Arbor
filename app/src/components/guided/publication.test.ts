@@ -3,7 +3,7 @@ import { focusSignalsForNow } from "../companion/nowRecommendationModel";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { practicePilotOpen, PRACTICE_PILOT_UNTIL } from "../../content/pilotRenderable";
 import type { GuidedApproval } from "./approvals";
-import { approvedUntil, eligible, propose, savedActionUntil } from "./model";
+import { approvedUntil, eligible, propose, reopenCurrentRating, savedActionUntil } from "./model";
 import { clearInvite, invite, peek } from "./bridge";
 import rows from "./moments.json";
 
@@ -113,6 +113,26 @@ describe("Stored Guided Moments in Today",()=>{
     approvals[0]={...stamp,reviewedContent:JSON.stringify({...m,he:{...m.he,play:"changed"}})};
     expect(nextChosenAction(rows,undefined,child,now)).toBe(other);
     expect(saved.status).toBe("accepted");
+  });
+  it.each(["helped", "somewhat", "did_not_help", "not_attempted"] as const)("revalidates %s undo on every transaction attempt", outcome => {
+    install(stamp);
+    const rated = Object.freeze({...saved, status:"completed" as const, outcome, outcomeAt:now.toISOString()});
+    vi.useFakeTimers({now:+expiry-1});
+    expect(reopenCurrentRating(rated, rated, child)).toEqual(saved);
+    expect(() => reopenCurrentRating({...rated, outcomeAt:new Date(+now+1).toISOString()}, rated, child)).toThrow();
+    expect(() => reopenCurrentRating({...rated, recommendation:m.he.action}, rated, child)).toThrow();
+    expect(() => reopenCurrentRating({...rated, acceptanceKey:undefined}, rated, child)).toThrow();
+    expect(() => reopenCurrentRating(rated, rated, {...child,id:"another"})).toThrow();
+    vi.setSystemTime(expiry);
+    expect(() => reopenCurrentRating(rated, rated, child)).toThrow();
+    vi.setSystemTime(now);
+    approvals[0]={...stamp,reviewedContent:stamp.reviewedContent+"!"};
+    expect(() => reopenCurrentRating(rated, rated, child)).toThrow();
+    approvals.length=0;
+    expect(() => reopenCurrentRating(rated, rated, child)).toThrow();
+    expect(rated.outcome).toBe(outcome);
+    const ordinary={...rated, acceptanceKey:"other"};
+    expect(reopenCurrentRating(ordinary, ordinary, child).status).toBe("accepted");
   });
   it("does not send expired or withdrawn recommendations back into focus",()=>{
     install(stamp);

@@ -2,7 +2,7 @@ import { ageYearsFromProfile, type ChildAgeProfile } from "../../lib/childAge";
 import { guidedApprovals } from "./approvals";
 import { practicePilotOpen, PRACTICE_PILOT_UNTIL } from "../../content/pilotRenderable";
 import moments from "./moments.json";
-import { planAcceptedAction, todayActionId, type ActionLoopEntry } from "../../actionLoop/model";
+import { planAcceptedAction, reopenRatedStep, todayActionId, type ActionLoopEntry } from "../../actionLoop/model";
 
 export type Moment = typeof moments[number];
 export type Lang = "en" | "he";
@@ -69,6 +69,19 @@ export function savedActionUntil(row?: ActionLoopEntry | null, child?: Audience,
   const matches = [m.en.action,m.he.action,m.en.alternative,m.he.alternative]
     .some(text=>text.trim()===row.recommendation);
   return matches ? approvedUntil(m,age,now) : 0;
+}
+
+// Called inside the transaction, including on retries. The card's approval
+// may have expired while waiting for the current persisted rating.
+export function reopenCurrentRating(stored: ActionLoopEntry | undefined, expected: ActionLoopEntry, child: Audience, now = new Date()) {
+  const reopened = reopenRatedStep(stored, expected);
+  const before = savedActionUntil(expected, child, now);
+  const current = savedActionUntil(reopened, child, now);
+  if (!before || !current || ((before !== Infinity || current !== Infinity) &&
+      (expected.acceptanceKey !== reopened.acceptanceKey || expected.recommendation !== reopened.recommendation))) {
+    throw new Error("This step is no longer available");
+  }
+  return reopened;
 }
 
 export function history(rows:readonly ActionLoopEntry[],child:string,m:Moment) {

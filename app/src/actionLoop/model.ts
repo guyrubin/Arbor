@@ -1,7 +1,7 @@
 import { dayKey } from "../practice/signals";
 
 export type ActionCapacity = "tiny" | "standard" | "roomy";
-export type ActionOutcome = "helped" | "somewhat" | "not_today";
+export type ActionOutcome = "helped" | "somewhat" | "not_today" | "did_not_help" | "not_attempted";
 
 /** Provenance of an accepted action. AIX-S6: `digest` marks a step accepted
  *  from the weekly digest's AI-generated tryThisWeek text — only `generated:
@@ -170,7 +170,7 @@ export function heldOutcome(_held: HeldAnswer): undefined {
 /** Preserve the source record. Suppress legacy synthetic outcomes at the read boundary. */
 export function readAttempt(row: ActionLoopEntry) {
   const adult: AdultAction = row.adultAction ?? (row.held === "yes" ? "followed" :
-    row.held === "no" ? "unknown" : row.outcome === "not_today" ? "skipped" : "unknown");
+    row.held === "no" ? "unknown" : row.outcome === "not_attempted" ? "skipped" : "unknown");
   const child = row.childResponse ?? "unknown";
   const impact = row.familyImpact ?? (row.triedIt && row.triedIt !== "did" ? row.triedIt : undefined);
   return { adult, child, impact } as const;
@@ -267,4 +267,17 @@ export function sortActionLoop(items: readonly ActionLoopEntry[]): ActionLoopEnt
 
 export function latestAction(items: ActionLoopEntry[]): ActionLoopEntry | null {
   return sortActionLoop(items)[0] ?? null;
+}
+
+/** An explicit correction returns to the same question. A linked plan has
+ * separate completion state and must be edited in its own surface. */
+export function reopenRatedStep(stored: ActionLoopEntry | undefined, expected: ActionLoopEntry): ActionLoopEntry {
+  if (!stored || stored.id !== expected.id || stored.acceptedAt !== expected.acceptedAt ||
+      !stored.outcome || !stored.outcomeAt || stored.outcomeAt !== expected.outcomeAt ||
+      stored.outcome !== expected.outcome || stored.status !== "completed" ||
+      stored.adultAction || stored.held || stored.familyImpact || stored.observation ||
+      stored.source === "plan" || stored.source === "practice" || stored.source === "from-record" ||
+      stored.source === "hard-moment") throw new Error("This report has changed");
+  const { outcome, outcomeAt, ...rest } = stored;
+  return { ...rest, status: "accepted" };
 }

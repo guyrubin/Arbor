@@ -1,5 +1,8 @@
 export const labels = {
   en: {
+    check: "Check who this is for and when. Edit the title or date if needed. Nobody is assigned automatically.",
+    confirm: "I checked the names and date",
+    overlap: "Also scheduled at this time",
     repeatPlanAMealOr: "Repeat, plan a meal or add a checklist",
     schedule: "Schedule",
     once: "Once",
@@ -14,6 +17,9 @@ export const labels = {
     aDateMayAlreadyBe: "A date may already be planned. Choose Once and review it.",
   },
   he: {
+    check: "למי זה מיועד ומתי? אפשר לתקן את הכותרת או המועד. האחריות לא מוקצית אוטומטית.",
+    confirm: "בדקתי את השמות והמועד",
+    overlap: "באותו זמן מתוכנן גם",
     repeatPlanAMealOr: "חזרות, ארוחות ורשימת קניות",
     schedule: "חזרה",
     once: "פעם אחת",

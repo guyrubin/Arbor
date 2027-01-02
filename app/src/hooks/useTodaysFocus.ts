@@ -23,7 +23,7 @@ export type FocusSignals = {
   milestonesChecked?: number;
   milestonesTotal?: number;
   lastActionRecommendation?: string;
-  lastActionOutcome?: "helped" | "somewhat" | "not_today";
+  lastActionOutcome?: "helped" | "somewhat" | "not_today" | "did_not_help" | "not_attempted";
   /** B-TODAY-11: ms of the newest behaviourLog, playLog or step outcome. */
   latestAt?: number;
 };

@@ -39,7 +39,7 @@ const milestone = (at: string, id: string, domains: DomainId[]) =>
   obs({ at, domains, kind: "milestone", origin: "milestones", value: { type: "milestone", milestoneId: id, title: `Invented ${id}` } });
 const practice = (at: string, activity: string, origin = "practiceEvents") =>
   obs({ at, kind: "practice", origin: origin as Observation["origin"], source: "kid_practice", value: { type: "practice", activity } });
-const step = (recommendation: string, outcome: "helped" | "somewhat" | "not_today", outcomeAt: string, status: "completed" | "accepted" = "completed") =>
+const step = (recommendation: string, outcome: "helped" | "somewhat" | "did_not_help", outcomeAt: string, status: "completed" | "accepted" = "completed") =>
   ({ recommendation, outcome, outcomeAt, status });
 
 describe("weekStepLines — What helped's rows", () => {
@@ -48,7 +48,7 @@ describe("weekStepLines — What helped's rows", () => {
       step("Name the feeling first", "helped", on(0, 20)),
       step("Name  the feeling first ", "helped", on(0, 21)),
       step("Name the feeling first", "helped", on(2, 8)),
-      step("Count to five together", "not_today", on(1, 9)),
+      step("Count to five together", "did_not_help", on(1, 9)),
       step("Count to five together", "somewhat", on(3, 9)),
     ], START, END);
     expect(lines.map((l) => [l.step, l.helped, l.notThisTime])).toEqual([

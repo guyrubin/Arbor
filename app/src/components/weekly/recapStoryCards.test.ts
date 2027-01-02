@@ -103,7 +103,7 @@ const record = (over: Partial<RecapRecord> = {}): RecapRecord => ({
   actionLoop: [
     { id: "a1", recommendation: "Name the next transition", status: "completed", acceptedAt: at(1), outcomeAt: at(6), outcome: "helped" },
     { id: "a2", recommendation: "Name the next transition", status: "completed", acceptedAt: at(10), outcomeAt: at(12), outcome: "helped" },
-    { id: "a3", recommendation: "Name the next transition", status: "completed", acceptedAt: at(20), outcomeAt: at(22), outcome: "not_today" },
+    { id: "a3", recommendation: "Name the next transition", status: "completed", acceptedAt: at(20), outcomeAt: at(22), outcome: "did_not_help" },
     { id: "a4", recommendation: "Offer two choices", status: "completed", acceptedAt: at(13), outcomeAt: at(14), outcome: "somewhat" },
     { id: "a0", recommendation: "Last week's step", status: "completed", acceptedAt: before(10), outcomeAt: before(9), outcome: "helped" },
   ],
@@ -212,7 +212,7 @@ describe("RecapStoryCards — the rendered letter", () => {
   it("EN: card 2's subject is the step, never the child", () => {
     const html = renderCard(1, "en");
     expect(html).toContain("Name the next transition");
-    expect(html).toContain("helped 2 · not today 1");
+    expect(html).toContain("helped 2 · didn’t help 1");
     expect(html).toContain("helped a little 1");
     expect(visible(html)).not.toMatch(/\bMaya\b/);
   });
@@ -222,7 +222,7 @@ describe("RecapStoryCards — the rendered letter", () => {
     expect(one).toContain("חדש השבוע");
     expect(one).toContain("⁨4⁩ רגעים נשמרו");
     const two = renderCard(1, "he");
-    expect(two).toContain("עזר ⁨2⁩ · לא היום ⁨1⁩");
+    expect(two).toContain("עזר ⁨2⁩ · לא עזר ⁨1⁩");
   });
 
   it("card 3 renders the parent's words quoted, dir=auto; the fallback is one question + a 44 px capture move", () => {

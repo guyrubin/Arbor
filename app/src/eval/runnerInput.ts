@@ -128,7 +128,7 @@ export function todaysFocusWireBody(
   const sig = (input.signals ?? {}) as Record<string, unknown>;
   const rated = (Array.isArray(input.ledger) ? input.ledger : [])
     .map((e) => (e ?? {}) as Record<string, unknown>)
-    .filter((e) => typeof e.recommendation === "string" && ["helped", "somewhat", "not_today"].includes(String(e.outcome)));
+    .filter((e) => typeof e.recommendation === "string" && ["helped", "somewhat", "not_today", "did_not_help", "not_attempted"].includes(String(e.outcome)));
   const last = rated[rated.length - 1];
   return {
     childProfile: cp,

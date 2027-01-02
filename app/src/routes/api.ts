@@ -2898,7 +2898,7 @@ Finalized parent transcript: ${privacy.redact(transcript.trim())}${REDACTION_DIR
     const count = Math.max(0, Math.min(500, Number(signals?.count ?? 0) || 0));
     const topTrigger = String(signals?.topTrigger ?? "").slice(0, 80);
     const clientLastRecommendation = String(signals?.lastActionRecommendation ?? "").slice(0, 300);
-    const clientLastOutcome = ["helped", "somewhat", "not_today"].includes(signals?.lastActionOutcome)
+    const clientLastOutcome = ["helped", "somewhat", "not_today", "did_not_help", "not_attempted"].includes(signals?.lastActionOutcome)
       ? (signals.lastActionOutcome as string)
       : "";
     const lang = language === "he" ? "he" : "en";
@@ -2916,13 +2916,7 @@ Finalized parent transcript: ${privacy.redact(transcript.trim())}${REDACTION_DIR
       ? createHash("sha256").update(JSON.stringify(sanitizeJournalRequest(journalInput)), "utf8").digest("hex").slice(0, 12)
       : "-";
 
-    const cacheKey = `${actorOf(req).uid}:${childProfile?.id ?? "none"}:${dateKey}:${lang}:${rev}:${journalKey}`;
-    const cached = focusCache.get(cacheKey);
-    if (cached) {
-      res.json(cached);
-      return;
-    }
-
+    res.setHeader("Cache-Control", "private, no-store");
     // AIR-9: focus is ambient — it gets the tight analysis budget.
     const budget = createRouteBudget(res, "analysis");
     try {
@@ -2936,6 +2930,11 @@ Finalized parent transcript: ${privacy.redact(transcript.trim())}${REDACTION_DIR
       // for a ledger the server cannot read (local adapter, read failure).
       const focusChildId = spokenChildId(childProfile);
       const canReadMemory = !focusChildId || await raceWithAbort(mayReadChildMemory(req, focusChildId), budget.signal);
+      if (!canReadMemory) {
+        budget.settle();
+        res.status(403).json({ error: "Not authorized for this child." });
+        return;
+      }
       const companion = await raceWithAbort(assembleCompanionContext({
         purpose: "todays-focus",
         audience: "parent",
@@ -2957,8 +2956,9 @@ Finalized parent transcript: ${privacy.redact(transcript.trim())}${REDACTION_DIR
       // chooser's own order (projectJournal); it never ranks shelves.
       const mayPick = !!journal && !journal.practice && journal.candidates.some((c) => c.firstTier);
       const rated = lastRatedAction(companion.acceptedActions);
-      const lastActionRecommendation = rated ? rated.recommendation : clientLastRecommendation;
       const lastActionOutcome = rated?.outcome ?? clientLastOutcome;
+      // Historical "not today" does not establish that a step was tried.
+      const lastActionRecommendation = lastActionOutcome === "not_today" ? "" : (rated ? rated.recommendation : clientLastRecommendation);
       const approvedFacts = companion.approvedFacts.map((fact) => fact.text);
       // B-TODAY-24 server half: the prompt is the versioned builder in
       // ai/prompts.ts (todays_focus); byte-parity with the old inline template
@@ -2976,6 +2976,20 @@ Finalized parent transcript: ${privacy.redact(transcript.trim())}${REDACTION_DIR
         // B-LOOP-13 (todays_focus 1.3.0): the journal block.
         journal,
       });
+
+      // Read current permissions and grounding even on a warm instance. A
+      // changed or erased fact, action, active skill or journal must miss.
+      const grounding = createHash("sha256").update(JSON.stringify([
+        actorOf(req).uid, focusChildId, childProfile?.name, prompt, journal,
+        lastActionRecommendation, lastActionOutcome, approvedFacts, triggerSent,
+      ])).digest("hex");
+      const cacheKey = `${dateKey}:${lang}:${rev}:${journalKey}:${grounding}`;
+      const cached = focusCache.get(cacheKey);
+      if (cached) {
+        budget.settle();
+        res.json(cached);
+        return;
+      }
 
       const privacy = createRedaction(childProfile?.name);
       const draft = (await raceWithAbort(modelProvider.generateJson({

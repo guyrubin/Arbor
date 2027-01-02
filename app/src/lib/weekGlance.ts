@@ -29,7 +29,7 @@ export const WEEK_ORDER: readonly WeekCountKey[] = ["moments", "helped", "milest
 
 /**
  * The last step outcome the parent recorded on a day. Only "helped" reads as
- * helped; "somewhat" and "not_today" both read "not this time". Null: no
+ * helped; "somewhat" and "did_not_help" read "not this time". Null: no confirmed
  * outcome that day.
  */
 export type DayOutcome = "helped" | "not-this-time" | null;
@@ -116,7 +116,7 @@ export function weekGlance({ observations, actionLoop, now, weekStartMs }: {
   const latest = days.map(() => Number.NEGATIVE_INFINITY);
   const triedDays = new Set<number>();
   for (const step of actionLoop) {
-    if (!step.outcome) continue;
+    if (!step.outcome || step.outcome === "not_attempted" || step.outcome === "not_today") continue;
     const ms = inWeek(step.outcomeAt);
     if (ms === null) continue;
     if (step.outcome === "helped") add("helped", ms);

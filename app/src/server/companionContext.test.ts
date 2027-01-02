@@ -387,14 +387,16 @@ describe("B-AI-01 — routes consume CompanionContext", () => {
     }
   });
 
-  it("/todays-focus cites the last rated step and its outcome from the SERVER ledger when the client sends none", async () => {
+  it("/todays-focus does not claim a legacy ambiguous server entry was tried", async () => {
     const res = await post("/todays-focus", { childProfile: { id: "child-a", age: 4 }, signals: { count: 2 }, language: "en" });
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(focusPrompt).toContain('The parent last tried "Two-minute warning before leaving" and reported the attempt as "not_today"');
+    expect(focusPrompt).not.toContain('The parent last tried');
+    expect(focusPrompt).not.toContain("Two-minute warning before leaving");
     expect(focusPrompt).toContain("Bedtime goes better after a warm bath");
     expect(focusPrompt).not.toContain("CHILD_B_FACT");
-    expect(body.inputsUsed).toMatchObject({ momentCount: 2, lastActionOutcome: "not_today", factCount: 1 });
+    expect(body.inputsUsed).toMatchObject({ momentCount: 2, factCount: 1 });
+    expect(body.inputsUsed.lastActionOutcome).toBeUndefined();
   });
 
   it("/todays-focus for child B carries none of child A's ledger or facts", async () => {

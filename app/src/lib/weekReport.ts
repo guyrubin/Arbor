@@ -117,7 +117,7 @@ export function weekStepLines(actionLoop: readonly StepRow[], startMs: number, e
   const groups = new Map<string, WeekStepLine>();
   for (const row of actionLoop) {
     const at = Date.parse(row.outcomeAt ?? "");
-    if (row.status !== "completed" || !row.outcome || !Number.isFinite(at) || at < startMs || at > endMs) continue;
+    if (row.status !== "completed" || !row.outcome || row.outcome === "not_attempted" || row.outcome === "not_today" || !Number.isFinite(at) || at < startMs || at > endMs) continue;
     const step = (row.recommendation ?? "").replace(/\s+/g, " ").trim();
     if (!step) continue;
     const line = groups.get(step) ?? { step, helped: 0, notThisTime: 0, helpedDays: [], latest: Number.NEGATIVE_INFINITY };

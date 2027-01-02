@@ -172,7 +172,7 @@ export default function FamilyTopicSheet({ onClose, draft, observationIds = [], 
             <button type="button" className="companion-text-button" onClick={() => close(() => setActiveTab("development"))}>{t("companion.family-topic-sheet.see-the-whole-picture")}</button>
           </div>
           <div><h4><Icon name="flag" size={18} />{t("companion.family-topic-sheet.what-we-chose-to-try")}</h4>
-            {actions.length ? actions.slice(0, 8).map(item => <div key={item.id} className="topic-linked-row"><p dir="auto">{item.recommendation}</p><small>{item.outcome ? ({ helped: t("companion.family-topic-sheet.outcome.helped"), somewhat: t("companion.family-topic-sheet.outcome.somewhat"), not_today: t("companion.family-topic-sheet.outcome.not_today") })[item.outcome] : t("companion.family-topic-sheet.you-haven-t-shared-how-it-went-yet")}</small></div>)
+            {actions.length ? actions.slice(0, 8).map(item => <div key={item.id} className="topic-linked-row"><p dir="auto">{item.recommendation}</p><small>{item.outcome ? ({ helped: t("companion.family-topic-sheet.outcome.helped"), somewhat: t("companion.family-topic-sheet.outcome.somewhat"), did_not_help: t("companion.family-topic-sheet.outcome.did_not_help"), not_attempted: t("companion.family-topic-sheet.outcome.not_attempted"), not_today: t("companion.family-topic-sheet.outcome.not_today") })[item.outcome] : t("companion.family-topic-sheet.you-haven-t-shared-how-it-went-yet")}</small></div>)
               : <p className="topic-linked-empty">{t("companion.family-topic-sheet.a-step-you-choose-will-appear-here")}</p>}
           </div>
           <div><h4><Icon name="forum" size={18} />{t("companion.family-topic-sheet.our-conversations")}</h4>
