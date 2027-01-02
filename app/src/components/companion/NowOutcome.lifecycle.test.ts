@@ -1,3 +1,4 @@
+import { savedActionUntil } from "../guided/model";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import ts from "typescript";
@@ -10,7 +11,7 @@ function setup(observation = false) {
   let resolve!: () => void, reject!: (error: unknown) => void;
   const pending = new Promise<void>((yes, no) => { resolve = yes; reject = no; });
   const lease = { key: "child:topic-a" };
-  const env = { action: { id: "step-a", source: observation ? "onboarding" : "coach", ...(observation ? { observation: true, recommendation: "The full question and details" } : {}) }, isObservationAction, retryAction: null, scopeLease: lease, currentOutcomeScope: { current: lease }, savingAction: { current: new Map() }, completedAction: { current: new Set() }, outcomeMounted: { current: true }, refreshSaving: vi.fn(), setSaveError: vi.fn(), setReceiptAction: vi.fn(), setRetryAction: vi.fn(), saveTodayOutcome: vi.fn(() => pending), saveTodayObservation: vi.fn((_id: string, words: string) => pending.then(() => ({ id: "step-a", source: "onboarding", observation: true, recommendation: "The full question and details", whatHappened: words, status: "completed" }))) };
+  const env = { savedActionUntil, childProfile: {id:"child", age:3}, action: { id: "step-a", source: observation ? "onboarding" : "coach", ...(observation ? { observation: true, recommendation: "The full question and details" } : {}) }, isObservationAction, retryAction: null, scopeLease: lease, currentOutcomeScope: { current: lease }, savingAction: { current: new Map() }, completedAction: { current: new Set() }, outcomeMounted: { current: true }, refreshSaving: vi.fn(), setSaveError: vi.fn(), setReceiptAction: vi.fn(), setRetryAction: vi.fn(), saveTodayOutcome: vi.fn(() => pending), saveTodayObservation: vi.fn((_id: string, words: string) => pending.then(() => ({ id: "step-a", source: "onboarding", observation: true, recommendation: "The full question and details", whatHappened: words, status: "completed" }))) };
   const code = ts.transpileModule(`${declaration}; return saveOutcome;`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
   return { ...env, resolve, reject, call: new Function(...Object.keys(env), code)(...Object.values(env)) as (value: string | { whatHappened: string }) => Promise<void> };
 }

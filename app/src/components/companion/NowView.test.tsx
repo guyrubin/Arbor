@@ -1,3 +1,8 @@
+import type { GuidedApproval } from "../guided/approvals";
+import catalogue from "../guided/moments.json";
+import { propose } from "../guided/model";
+const guidedFixtures=vi.hoisted(()=>[] as GuidedApproval[]);
+vi.mock("../guided/approvals",()=>({guidedApprovals:guidedFixtures}));
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -814,5 +819,41 @@ describe("B-TODAY-37 · 'Record a moment' on an older question opens that questi
       expect(html).toContain("Read one book together.");
       expect(html).not.toContain('data-testid="now-observation-answer"');
     }
+  });
+});
+
+describe("A saved Guided Moment must still be approved at interaction time",()=>{
+  const moment=catalogue.find(row=>row.id==="talking-home")!;
+  beforeEach(()=>{
+    legacyNow();
+    const at=new Date("2027-01-02T07:59:00.000Z");
+    vi.setSystemTime(at);
+    guidedFixtures.push({
+      id:moment.id,reviewStatus:"approved",reviewedBy:"Synthetic reviewer",reviewerRole:"Test role",
+      locales:["en","he"],evidenceRefs:["fixture"],reviewedContent:JSON.stringify(moment),
+      reviewedAt:"2027-01-01T00:00:00.000Z",reviewDueAt:"2027-01-02T08:00:00.000Z",
+    });
+    state.childProfile={...KNOWN_AGE,age:3};
+    state.actionLoop=[propose([],KNOWN_AGE.id,moment,"en",false,at)!];
+  });
+  afterEach(()=>{guidedFixtures.length=0});
+  it("suppresses a saved action after ageing out of its reviewed audience",()=>{
+    state.childProfile={...KNOWN_AGE,age:moment.max+1};
+    expect(renderToStaticMarkup(<NowView/>)).not.toContain(moment.en.action);
+    expect(state.saveTodayOutcome).not.toHaveBeenCalled();
+  });
+  it.each(["withdrawn","expired","changed","approved"])("rechecks already-rendered adaptation and outcome controls when %s",mode=>{
+    const onTalkOpen=vi.fn();
+    const html=renderToStaticMarkup(<NowView onTalkOpen={onTalkOpen}/>);
+    expect(html).toContain('data-module="now-step"');
+    const readAdapt=state.readerProps.onAdapt;
+    const adapt=button(NOW_COPY.en.adapt),done=button(NOW_COPY.en.done);
+    if(mode==="changed")guidedFixtures[0].reviewedContent+="!";
+    if(mode==="withdrawn")guidedFixtures.length=0;
+    if(mode==="expired")vi.setSystemTime(new Date(guidedFixtures[0].reviewDueAt));
+    readAdapt();adapt.onClick?.();done.onClick?.();
+    expect(onTalkOpen).toHaveBeenCalledTimes(mode==="approved"?2:0);
+    expect(state.saveTodayOutcome).toHaveBeenCalledTimes(mode==="approved"?1:0);
+    expect(state.actionLoop[0].status).toBe("accepted");
   });
 });

@@ -1,7 +1,9 @@
+import { nextChosenAction } from "../companion/companionChoices";
+import { focusSignalsForNow } from "../companion/nowRecommendationModel";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { practicePilotOpen, PRACTICE_PILOT_UNTIL } from "../../content/pilotRenderable";
 import type { GuidedApproval } from "./approvals";
-import { approvedUntil, eligible } from "./model";
+import { approvedUntil, eligible, propose, savedActionUntil } from "./model";
 import { clearInvite, invite, peek } from "./bridge";
 import rows from "./moments.json";
 
@@ -71,5 +73,55 @@ describe("Guided Moment publication",()=>{
     const end=Date.parse(PRACTICE_PILOT_UNTIL);
     expect(approvedUntil(m,3,new Date(end-1))).toBe(end);
     expect(approvedUntil(m,3,new Date(end))).toBe(0);
+  });
+});
+
+describe("Stored Guided Moments in Today",()=>{
+  const child={id:"test.child",age:3};
+  const saved=propose([],child.id,m,"en",false,now)!;
+  const expiry=new Date(stamp.reviewDueAt);
+  it.each(["en","he"] as const)("retains approved %s originals and alternatives, including after midnight",lang=>{
+    install({...stamp,reviewDueAt:"2027-01-05T00:00:00.000Z"});
+    const next=new Date("2027-01-03T12:00:00.000Z");
+    for (const alt of [false,true]){
+      const row=propose([saved],child.id,m,lang,alt,now);
+      expect(row).toBeNull(); // no overwrite
+      const other=propose([{...saved,status:"completed"}],child.id,m,lang,alt,now)!;
+      expect(other.id.endsWith(".2")).toBe(true);
+      expect(nextChosenAction([other],undefined,child,next)).toBe(other);
+      expect(nextChosenAction([other],undefined,undefined,next)).toBeNull();
+    }
+  });
+  it("fails closed for wrong profile, malformed IDs, edited copy, unknown key and out-of-range age",()=>{
+    install(stamp);
+    expect(nextChosenAction([saved],undefined,child,now)).toBe(saved);
+    for(const profile of [{...child,id:"test"},{...child,id:"other"},{...child,age:13}])
+      expect(savedActionUntil(saved,profile,now)).toBe(0);
+    for(const patch of [
+      {id:saved.id+".1"},{id:"today.test.child.2027-02-30"},{id:saved.id+".other"},
+      {acceptedAt:"invalid"},{acceptanceKey:"guided.unknown"},{recommendation:"different"},
+      {recommendation:m.en.say},{source:"coach" as const},
+    ])expect(nextChosenAction([{...saved,...patch}],undefined,child,now)).toBeNull();
+  });
+  it("ignores stale copies without losing history or displacing an unrelated step",()=>{
+    const other={...saved,id:"other",acceptanceKey:"other",acceptedAt:"2026-12-12T09:00:00.000Z"};
+    const rows=Object.freeze([Object.freeze(saved),other]);
+    expect(nextChosenAction(rows,undefined,child,now)).toBe(other);
+    install(stamp);
+    expect(nextChosenAction(rows,undefined,child,new Date(+expiry-1))).toBe(saved);
+    expect(nextChosenAction(rows,undefined,child,expiry)).toBe(other);
+    approvals[0]={...stamp,reviewedContent:JSON.stringify({...m,he:{...m.he,play:"changed"}})};
+    expect(nextChosenAction(rows,undefined,child,now)).toBe(other);
+    expect(saved.status).toBe("accepted");
+  });
+  it("does not send expired or withdrawn recommendations back into focus",()=>{
+    install(stamp);
+    const history={...saved,status:"completed" as const,outcome:"helped" as const,outcomeAt:now.toISOString()};
+    const signals=(at:Date)=>focusSignalsForNow({behaviorLogs:[],milestones:[],playLogs:[],actionLoop:[history],childProfile:child},at);
+    expect(signals(now).lastActionRecommendation).toBe(saved.recommendation);
+    expect(signals(expiry).lastActionRecommendation).toBeUndefined();
+    approvals.length=0;
+    expect(signals(now).lastActionRecommendation).toBeUndefined();
+    expect(signals(now).latestAt).toBe(+now);
   });
 });

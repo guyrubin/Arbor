@@ -1,3 +1,4 @@
+import { ageYearsFromProfile, type ChildAgeProfile } from "../../lib/childAge";
 import { guidedApprovals } from "./approvals";
 import { practicePilotOpen, PRACTICE_PILOT_UNTIL } from "../../content/pilotRenderable";
 import moments from "./moments.json";
@@ -45,8 +46,33 @@ export function match(list:Moment[], query:string) {
     return words.every(w=>tokens.includes(w));
   });
 }
+// A child ID may itself contain periods. Only the exact day key and the
+// numbered history suffix produced by nextTodayActionId belong to this child.
+function ownedDay(id: string, child: string) {
+  const prefix = "today."+child+".";
+  if (!child || !id?.startsWith(prefix)) return false;
+  const key = /^(\d{4}-\d{2}-\d{2})(?:\.(?:[2-9]|[1-9]\d+))?$/.exec(id.slice(prefix.length));
+  return !!key && Number.isFinite(instant(key[1]+"T00:00:00.000Z"));
+}
+
+// Persisted recommendations are copies, not publication credentials. This
+// returns Infinity for unrelated actions so their own policies remain intact.
+export type Audience = ChildAgeProfile & {id:string};
+export function savedActionUntil(row?: ActionLoopEntry | null, child?: Audience, now = new Date()): number {
+  const key = row?.acceptanceKey;
+  if (!row || typeof key!=="string" || !key.startsWith("guided.")) return Infinity;
+  if (!child || row.source!=="family-ritual" || !ownedDay(row.id,child.id)) return 0;
+  const m = moments.find(item=>"guided."+item.id===key);
+  const age = ageYearsFromProfile(child,now);
+  const accepted = instant(row.acceptedAt);
+  if (!m || !(accepted<=now.getTime()) || !approvedUntil(m,age,new Date(accepted))) return 0;
+  const matches = [m.en.action,m.he.action,m.en.alternative,m.he.alternative]
+    .some(text=>text.trim()===row.recommendation);
+  return matches ? approvedUntil(m,age,now) : 0;
+}
+
 export function history(rows:readonly ActionLoopEntry[],child:string,m:Moment) {
-  return rows.filter(row=>row.id.startsWith("today."+child+".") && row.source==="family-ritual" &&
+  return rows.filter(row=>ownedDay(row.id,child) && row.source==="family-ritual" &&
     row.status!=="superseded" && row.acceptanceKey==="guided."+m.id)
     .sort((a,b)=>b.acceptedAt.localeCompare(a.acceptedAt));
 }

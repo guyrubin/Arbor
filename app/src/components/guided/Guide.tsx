@@ -10,7 +10,7 @@ import { Journeys } from "./Journeys";
 import { studio3FlagOn } from "../kidmode/studioV2/studio3/studio3Flag";
 import { invite } from "./bridge";
 import { copy } from "./copy";
-import { approvedUntil, eligible, match, history, propose, aspectFor, type Moment, type Lang } from "./model";
+import { approvedUntil, savedActionUntil, eligible, match, history, propose, aspectFor, type Moment, type Lang } from "./model";
 import { isKidModeActive } from "../../lib/kidModeGate";
 
 type Props={domain?:string;lang:Lang;age:number;child:string;close:()=>void};
@@ -63,7 +63,7 @@ export default function Guide({domain,lang,age,child,close}:Props) {
     writing.current=true;setBusy(true);show("");
     const day=new Date().toDateString();
     try {
-      const valid=()=>mounted.current && day===new Date().toDateString() && (!after || allowed(m));
+      const valid=()=>mounted.current && day===new Date().toDateString() && (!after || (allowed(m) && savedActionUntil(after,childProfile)>0));
       const ok=await ledger.replaceIfCurrent(before,after,{valid});
       if(ok && after?.familyImpact==="harder" && m) change(![m.en.alternative,m.he.alternative].includes(after.recommendation));
       if(mounted.current) show(ok ? (!before?t.saved:"") : t.retry);
@@ -71,7 +71,7 @@ export default function Guide({domain,lang,age,child,close}:Props) {
     finally{writing.current=false;if(mounted.current){setBusy(false);setRemove("")}}
   }
   const previous=m?history(rows,child,m):[];
-  const current=previous.find(row=>row.status==="accepted");
+  const current=previous.find(row=>row.status==="accepted" && savedActionUntil(row,childProfile)>0);
   const latest=previous[0];
   const step=m?.[lang];
   const candidate=m?propose(rows,child,m,lang,alt,new Date()):null;
@@ -146,7 +146,7 @@ export default function Guide({domain,lang,age,child,close}:Props) {
         {related.map(item=><button type="button" className="gd-item" key={item.id} onClick={()=>choose(item)}>{t[layer(item)]} · {item[lang].title}</button>)}
       </details>}
       {previous.length>0 && <details><summary>{t.history}</summary>{previous.map(row=><div key={row.id}>
-        <p>{new Date(row.acceptedAt).toLocaleDateString(lang)} · {impact(row)}</p><p dir="auto">{row.recommendation}</p>
+        <p>{new Date(row.acceptedAt).toLocaleDateString(lang)} · {impact(row)}</p>{savedActionUntil(row,childProfile)>0 && <p dir="auto">{row.recommendation}</p>}
         <button type="button" disabled={busy||!ledger.confirmed} onClick={()=>remove===row.id?void write(row,null):setRemove(row.id)}>{remove===row.id?t.confirm:t.forget}</button>
       </div>)}</details>}
       <button type="button" title={t.askHint} onClick={()=>{if(!allowed(m))return;close();seedCoach({prompt:t.prompt+step.title,source:"guided-moment"})}}>{t.ask}</button>
