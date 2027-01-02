@@ -115,7 +115,9 @@
 .ask-button.is-tab-bar { inline-size: 56px; block-size: 56px; }
 .ask-button.is-page { display: none; }
 @media (min-width: 768px) {
-  .ask-button.is-page { display: inline-flex; position: absolute; z-index: 24; inset-inline-end: 32px; inset-block-end: 28px; min-block-size: 60px; padding-inline: 24px 28px; box-shadow: var(--arbor-e2); }
+  /* Reserve the last row so the assistant can never obscure a link. */
+  .companion-workspace:has(> .ask-button.is-page) { background: var(--arbor-paper); }
+  .ask-button.is-page { display: inline-flex; grid-column: 1; grid-row: 2; justify-self: end; margin: 6px 24px; min-block-size: 48px; padding-inline: 20px 24px; box-shadow: var(--arbor-e2); }
 }
 /* On Now the wall is cobalt, so the door is tomato. */
 [data-ground^="now"] .ask-button { --ask-fill: var(--paint-tomato); --ask-ink: var(--paint-navy); }

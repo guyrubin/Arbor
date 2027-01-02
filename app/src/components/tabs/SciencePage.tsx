@@ -310,7 +310,7 @@ export default function SciencePage() {
             onClick={() => goSection(id)}
             {...(id === SECTION_IDS[0] ? EVIDENCE_STAMP : undefined)}
             data-testid={`trust-nav-${id}`}
-            className="relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[var(--t-xs)] font-bold transition active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none before:absolute before:content-[''] before:-inset-y-2 before:inset-x-0"
+            className="relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[var(--t-xs)] font-bold transition active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none min-h-11"
             style={{ background: "var(--arbor-lav-soft)", color: "var(--arbor-lav-ink)" }}
           >
             <Icon name={SECTION_ICON[id]} size={14} />

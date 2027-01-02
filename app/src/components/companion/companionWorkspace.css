@@ -202,7 +202,7 @@
 .companion-conversation[aria-modal="true"] .companion-welcome::before {
   content: var(--talk-welcome, none);
   display: block;
-  block-size: clamp(148px, 22dvh, 280px);
+  block-size: clamp(120px, 16dvh, 168px);
   margin-block: -18px 20px;
   margin-inline: -20px;
   background: var(--wall) var(--talk-phone, none) 50% var(--talk-crop, 60%) / cover no-repeat;
@@ -210,6 +210,7 @@
 [dir="rtl"] .companion-welcome::before { transform: scaleX(-1); }
 @media (min-width: 521px) {
   .companion-conversation[aria-modal="true"] .companion-welcome::before {
+    block-size: clamp(148px, 22dvh, 280px);
     background-image: var(--talk-wide, none);
     background-position: 50% 52%;
     max-inline-size: clamp(340px, 52dvh, 660px);
