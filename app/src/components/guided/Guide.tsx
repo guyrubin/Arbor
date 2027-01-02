@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from "react";
 import { useArbor } from "../../context/ArborContext";
-import { useKidModeEntry } from "../kidmode/useKidModeEntry";
+import ProgramKidWorldDoor from "../program/ProgramKidWorldDoor";
 import { kidModeOpenFor } from "../../lib/age/playGate";
 import { useChildCollection } from "../../hooks/useChildCollection";
 import type { ActionLoopEntry as Entry, FamilyImpact } from "../../actionLoop/model";
@@ -34,11 +34,7 @@ export default function Guide({domain,lang,age,child,close}:Props) {
   const [status,show]=useState("");
   const [busy,setBusy]=useState(false);
   const [remove,setRemove]=useState("");
-  const entry=useKidModeEntry(()=>{
-    if (m) invite(child,{en:m.en.play,he:m.he.play});
-    close();
-  });
-  const pendingHero=!!entry.step;
+  const [pendingHero,setPendingHero]=useState(false);
   const ref=useRef<HTMLDialogElement>(null);
   const mounted=useRef(false);
   const writing=useRef(false);
@@ -89,7 +85,7 @@ export default function Guide({domain,lang,age,child,close}:Props) {
     "media-stop":["emotion-pause","media-swap","dynamics-agreement"]
   } as Record<string,string[]>)[m.id]?.flatMap(id=>all.filter(x=>x.id===id)):undefined;
   const impact=(row:Entry)=>row.familyImpact==="easier"?t.easier:row.familyImpact==="same"?t.same:row.familyImpact==="harder"?t.harder:row.outcome==="not_today"?t.skip:"";
-  return <>{entry.step}<dialog className="gd-box" ref={ref} aria-label={t.library} dir={lang==="he"?"rtl":"ltr"} onCancel={close}>
+  return <dialog className="gd-box" ref={ref} aria-label={t.library} dir={lang==="he"?"rtl":"ltr"} onCancel={close}>
     <div className="gd-bar">
       {(m||group||query) && <button type="button" disabled={busy} onClick={()=>{choose();setQuery("");setGroup("")}}>{t.back}</button>}
       <button type="button" className="gd-close" onClick={close}>{t.close}</button>
@@ -132,7 +128,10 @@ export default function Guide({domain,lang,age,child,close}:Props) {
         {rehearse&&<p aria-live="polite">{alt?step.alternative:step.action}</p>}
       </details>
       <details><summary>{t.later}</summary><p>{step.play}</p>
-        {studio3FlagOn() && childProfile?.id===child && kidModeOpenFor(childProfile) && <button type="button" className="gd-primary" onClick={()=>entry.request({view:"home"})}>{t.play}</button>}
+        {studio3FlagOn() && childProfile?.id===child && kidModeOpenFor(childProfile) && <ProgramKidWorldDoor label={t.play} guided={{
+          showHero:setPendingHero,
+          handOver:()=>{invite(child,{en:m.en.play,he:m.he.play});close()}
+        }}/>}
       </details>
       <details><summary>{t.hand}</summary><textarea rows={4} dir="auto" aria-label={t.hand} style={{width:"100%",boxSizing:"border-box",fontSize:16}} maxLength={500} value={message} onChange={e=>{edit(e.target.value);show("")}}/>
         <div className="gd-bar"><button type="button" onClick={()=>{edit(undefined);setRecipient(recipient==="he"?"en":"he");show("")}}>{copy[recipient].swap}</button>
@@ -148,5 +147,5 @@ export default function Guide({domain,lang,age,child,close}:Props) {
       </div>)}</details>}
       <button type="button" title={t.askHint} onClick={()=>{close();seedCoach({prompt:t.prompt+step.title,source:"guided-moment"})}}>{t.ask}</button>
     </>}
-  </dialog></>;
+  </dialog>;
 }

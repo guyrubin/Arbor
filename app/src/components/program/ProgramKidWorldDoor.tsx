@@ -11,8 +11,25 @@ import { useKidModeEntry } from "../kidmode/useKidModeEntry";
  * open for this child, so the hook never runs for a page without a door.
  * A quiet secondary control: the week band's one gradient stays the primary move.
  */
-export default function ProgramKidWorldDoor({ worldId, label }: { worldId: string; label: string }) {
-  const { request, step } = useKidModeEntry();
+type Props = { label:string } & (
+  | { worldId:string; guided?:never }
+  | { worldId?:never; guided:{ showHero:(pending:boolean)=>void; handOver:()=>void } }
+);
+
+export default function ProgramKidWorldDoor({ worldId, label, guided }: Props) {
+  const { request, step } = useKidModeEntry(guided?.handOver);
+  // The avatar sheet is portalled outside the practice dialog. Suspend
+  // the native modal while the parent decides, then restore it on cancel.
+  const showHero = guided?.showHero;
+  const pending = !!step;
+  React.useLayoutEffect(() => {
+    showHero?.(pending);
+    return () => showHero?.(false);
+  }, [showHero, pending]);
+  if (guided) return <>
+    <button type="button" className="gd-primary" onClick={()=>request({view:"home"})}>{label}</button>
+    {step}
+  </>;
   return (
     <>
       <button
