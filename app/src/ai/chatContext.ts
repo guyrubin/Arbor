@@ -35,7 +35,7 @@ import type { JournalRequest } from "./journalContext.js";
 export type RecentTurnRole = "parent" | "coach";
 export type RecentTurn = { role: RecentTurnRole; text: string };
 
-export type WeeklyContextOutcome = "helped" | "somewhat" | "not_today";
+export type WeeklyContextOutcome = "helped" | "somewhat" | "not_today" | "did_not_help" | "not_attempted";
 export type WeeklyContext = {
   /** Behavior moments logged in the trailing 7 days — an integer, never text. */
   momentCount: number;
@@ -63,7 +63,7 @@ export const RECENT_TURNS_TOTAL_CHAR_CAP = 4000;
 const COUNT_MAX = 999;
 
 const VALID_ROLES: ReadonlySet<string> = new Set(["parent", "coach"]);
-const VALID_OUTCOMES: ReadonlySet<string> = new Set(["helped", "somewhat", "not_today"]);
+const VALID_OUTCOMES: ReadonlySet<string> = new Set(["helped", "somewhat", "not_today", "did_not_help", "not_attempted"]);
 
 /**
  * Server-defensive (and client-shared) normalization of a recentTurns array:

@@ -241,7 +241,7 @@ describe.each([
   { lang: "he", title: "איסוף", old: "כניסה משער א׳", incoming: "כניסה משער ב׳", another: "כניסה משער ג׳" },
 ] as const)("H05 · $lang · changed instructions", ({ lang, title, old, incoming, another }) => {
   const c = familyPlanCopy[lang];
-  const plan = { me, busy: false, error: false } as never;
+  const plan = { me, busy: false, error: false, all: [] } as never;
   const row = { title, date: day(2), time: "15:00", kind: "event" as const, sourceLine: incoming };
   const existing = takeIt(createDate({ ...row, id: "one", origin: "message", sourceLine: old }, me.uid, ISO), co, ISO);
   const props = { row, c, lang, plan, onApplied: () => {}, onKeepBoth: () => {}, onEdit: () => {} };
@@ -250,6 +250,15 @@ describe.each([
     const html = renderToStaticMarkup(<DateComparison {...props} match={{ kind: "change", existing }} />);
     for (const token of [old, incoming, c.reviewEdit, c.reviewKeepBoth, c.reviewApplyAsk("Parent.two")]) expect(text(html)).toContain(token);
     expect(html).not.toContain("<s>15:00</s>");
+  });
+
+  it("shows a conflicting pickup for the same adult and ignores completed dates", () => {
+    const other = { ...existing, id: "other", title: another };
+    const render = (status: "done" | "open") => text(renderToStaticMarkup(
+      <DateComparison {...props} plan={{ me, all: [{ ...other, status }] } as never} match={{ kind: "change", existing }} />
+    ));
+    expect(render("open")).toContain(another);
+    expect(render("done")).not.toContain(another);
   });
 
   it("requires a target before applying a change with multiple candidates", () => {

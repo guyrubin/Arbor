@@ -55,7 +55,7 @@ export default function CarryOverActionAsk({ onSkip }: { onSkip?: () => void } =
   const outcomes: { value: ActionOutcome; label: string }[] = [
     { value: "helped", label: t("today.action.helped") },
     { value: "somewhat", label: t("today.action.somewhat") },
-    { value: "not_today", label: t("today.action.notToday") },
+    { value: "did_not_help", label: t("companion.family-topic-sheet.outcome.did_not_help") }, { value: "not_attempted", label: t("companion.family-topic-sheet.outcome.not_attempted") },
   ];
 
   return (
@@ -101,7 +101,7 @@ export default function CarryOverActionAsk({ onSkip }: { onSkip?: () => void } =
         /* B-ASKJB-33: a hard-moment step asks "Did you manage to hold the plan calmly?" */
         <div className="mt-3"><HeldPlanAsk row={entry} via="carry" /></div>
       ) : (
-      <div className="mt-3 grid grid-cols-3 gap-2">
+      <div className="mt-3 grid grid-cols-2 gap-2">
         {outcomes.map(({ value, label }) => (
           <button
             key={value}

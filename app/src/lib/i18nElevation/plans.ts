@@ -74,6 +74,8 @@ export const en: Record<string, string> = {
   "elev.plans.adjust.outcomes": " Recent steps: {list}.",
   "elev.plans.outcome.helped": "helped",
   "elev.plans.outcome.somewhat": "helped a little",
+  "elev.plans.outcome.did_not_help": "Tried, didn’t help",
+  "elev.plans.outcome.not_attempted": "Didn’t try",
   "elev.plans.outcome.not_today": "not today",
   // ── v3 FEAT-07: a routine plan runs again every day (counts only, no share)
   "elev.plans.routineRun.title": "Today’s steps",
@@ -151,6 +153,8 @@ export const he: Record<string, string> = {
   "elev.plans.adjust.outcomes": " הצעדים האחרונים: {list}.",
   "elev.plans.outcome.helped": "עזר",
   "elev.plans.outcome.somewhat": "עזר קצת",
+  "elev.plans.outcome.did_not_help": "ניסינו ולא עזר",
+  "elev.plans.outcome.not_attempted": "לא ניסינו",
   "elev.plans.outcome.not_today": "לא היום",
   // ── v3 FEAT-07: שגרה שרצה מחדש בכל יום (ספירות בלבד, בלי יחס)
   "elev.plans.routineRun.title": "הצעדים של היום",

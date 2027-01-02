@@ -53,6 +53,8 @@ const stubModelProvider = {
   },
 } as unknown as ModelProvider;
 
+let authorized = true;
+let approved = false;
 let server: Server;
 let baseUrl: string;
 
@@ -61,12 +63,21 @@ beforeAll(async () => {
   const entitlementStore = createEntitlementStore(config);
   const app = express();
   app.use(express.json());
+  app.use((req, _res, next) => { Object.assign(req, { user: { uid: "synthetic-parent" } }); next(); });
+  const memoryStore = Object.assign(new LocalMemoryStore(), {
+    ownsChild: async () => authorized,
+    listEvents: async (childId: string) => approved ? [{
+      eventId: "event", memoryId: "fact", familyId: "family", childId,
+      fact: "The purple umbrella", status: "approved" as const, eventType: "approved" as const,
+      createdAt: new Date().toISOString(), source: "parent", retention: "3 months", actor: "parent",
+    }] : [],
+  });
   app.use(
     "/api",
     createApiRouter({
       config,
       modelProvider: stubModelProvider,
-      memoryStore: new LocalMemoryStore(),
+      memoryStore,
       shareStore: new LocalShareStore(),
       consentStore: new LocalConsentStore(),
       framework: loadFramework(),
@@ -193,6 +204,26 @@ describe("/api/todays-focus daily cache (AIR-5 firewall condition 4)", () => {
     expect(second.status).toBe(200);
     expect(providerCalls).toBe(1);
     expect(second.json.text).toEqual(first.json.text);
+  });
+
+  it.each(["en", "he"])("rechecks erased memory and revoked access on identical %s requests", async language => {
+    const input = { childProfile: { id: "warm-" + language, age: 5 }, signals: { count: 2 }, language };
+    draft = { ...CLEAN_DRAFT };
+    providerCalls = 0;
+    try {
+      approved = true;
+      expect((await postFocus(input)).status).toBe(200);
+      expect(lastPrompt).toContain("purple umbrella");
+      approved = false;
+      expect((await postFocus(input)).status).toBe(200);
+      expect(lastPrompt).not.toContain("purple umbrella");
+      authorized = false;
+      expect((await postFocus(input)).status).toBe(403);
+      expect(providerCalls).toBe(2);
+    } finally {
+      authorized = true;
+      approved = false;
+    }
   });
 
   it("a different child misses the cache", async () => {
@@ -361,7 +392,7 @@ describe("B-TODAY-11 · /todays-focus dateKey + rev", () => {
     await postFocus(body("2026-10-02T09:30:00.000Z", 3));
     expect(providerCalls).toBe(2); // a capture after it: one call
     const src = fs.readFileSync(path.join(__dirname, "api.ts"), "utf8");
-    expect(src).toContain("const cacheKey = `${actorOf(req).uid}:${childProfile?.id ?? \"none\"}:${dateKey}:${lang}:${rev}:${journalKey}`;");
+    expect(src).toContain("const cacheKey = `${dateKey}:${lang}:${rev}:${journalKey}:${grounding}`;");
   });
 });
 

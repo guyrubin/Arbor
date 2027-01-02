@@ -142,3 +142,25 @@ describe("simultaneous pickup edits", () => {
     }
   });
 });
+
+describe.each([
+  { lang: "en", title: "School pickup", uncertain: "Pickup on Tuesday or Wednesday", named: "Mika pickup", second: "Mika or Alex?" },
+  { lang: "he", title: "איסוף מבית הספר", uncertain: "איסוף ביום שלישי או רביעי", named: "איסוף מיקה", second: "מיקה או אלכס?" },
+])("H05 · $lang · uncertain details", ({ title, uncertain, named, second }) => {
+  const scope = (s: string) => s === named ? ["one"] : s === second ? ["one", "two"] : [];
+  it.each([uncertain, named, second])("requires confirmation for %s and invalidates a stale decision", (sourceLine) => {
+    const draft = { ...day, id: "draft", title, keep: true, sourceLine, quote: sourceLine, line: 1 };
+    const [row] = reviewMessage([draft], [], scope);
+    expect(row.checkDetails).toBeTruthy();
+    expect(row.include).toBe(false);
+    expect(prepareDates([toKeep(row)], [], scope).needsReview).toBe(true);
+    const decided = { ...draft, confirmedDetails: row.checkDetails };
+    expect(reviewMessage([decided], [], scope)[0].include).toBe(true);
+    const saved = prepareDates([toKeep(decided)], [], scope);
+    expect(saved.needsReview).toBe(false);
+    expect(saved.inputs[0]).not.toHaveProperty("confirmedDetails");
+    expect(prepareDates([{ ...toKeep(decided), date: "2026-12-16" }], [], scope).needsReview).toBe(true);
+    const old = createDate({ ...saved.inputs[0], id: "existing", origin: "message" }, "owner", now);
+    expect(reviewMessage([draft], [old], scope)[0]).toMatchObject({ match: { kind: "duplicate" }, include: false, checkDetails: undefined });
+  });
+});

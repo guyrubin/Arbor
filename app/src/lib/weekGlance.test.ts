@@ -48,7 +48,7 @@ const kid = (at: string, origin: Observation["origin"] = "practiceEvents", domai
 /** A word the parent did not confirm: never a moment, so it feeds the words count. */
 const word = (at: string) =>
   obs({ at, domains: ["talking"], kind: "moment", origin: "langObs", source: "unverified", value: { type: "word", language: "en", phrase: "ball" } });
-const step = (outcome: "helped" | "somewhat" | "not_today", outcomeAt: string) => ({ outcome, outcomeAt });
+const step = (outcome: "helped" | "somewhat" | "did_not_help", outcomeAt: string) => ({ outcome, outcomeAt });
 
 /** NowWeekSoFar's computation as it shipped at 3d21926b, verbatim, as the reference. */
 function legacyWeek(observations: readonly Observation[], actionLoop: readonly { outcome?: string; outcomeAt?: string }[], now: Date) {
@@ -92,7 +92,7 @@ const OBSERVATIONS: Observation[] = [
 ];
 const STEPS = [
   step("helped", on(0, 20)),
-  step("not_today", on(1, 9)),
+  step("did_not_help", on(1, 9)),
   step("helped", on(1, 21)),
   step("helped", on(2, 8)),
   step("somewhat", on(2, 20)),
@@ -137,12 +137,12 @@ describe("weekGlance — the report week as counts (v3 EXTRA-WEEKLY)", () => {
 
   it("a day's outcome is the last one recorded that day; anything but 'helped' reads 'not this time'", () => {
     expect(glance.perDay.map((day) => day.outcome)).toEqual(["helped", "helped", "not-this-time", null, null, null, null]);
-    const alone = (outcome: "somewhat" | "not_today") =>
+    const alone = (outcome: "somewhat" | "did_not_help") =>
       weekGlance({ observations: [], actionLoop: [step(outcome, on(1, 9))], now: NOW, weekStartMs: START });
     expect(alone("somewhat").perDay[1].outcome).toBe("not-this-time");
-    expect(alone("not_today").perDay[1].outcome).toBe("not-this-time");
-    expect(alone("not_today").counts.helped).toBe(0);
-    expect(alone("not_today").counts.tried).toBe(1);
+    expect(alone("did_not_help").perDay[1].outcome).toBe("not-this-time");
+    expect(alone("did_not_help").counts.helped).toBe(0);
+    expect(alone("did_not_help").counts.tried).toBe(1);
   });
 
   it("by area: the parent's own moments only, once per area each carries; milestones, words, Kid Mode sessions and records outside the week add nothing", () => {
@@ -179,7 +179,7 @@ describe("weekGlance — the report week as counts (v3 EXTRA-WEEKLY)", () => {
     expect(glanceHasCounts(empty)).toBe(false);
     expect(empty.byDomain).toEqual({});
     expect(empty.perDay.every((day) => day.outcome === null)).toBe(true);
-    expect(glanceHasCounts(weekGlance({ observations: [], actionLoop: [step("not_today", on(0, 9))], now: NOW, weekStartMs: START }))).toBe(true);
+    expect(glanceHasCounts(weekGlance({ observations: [], actionLoop: [step("did_not_help", on(0, 9))], now: NOW, weekStartMs: START }))).toBe(true);
     expect(glanceHasCounts(weekGlance({ observations: [], actionLoop: [step("helped", on(-1, 9))], now: NOW, weekStartMs: START }))).toBe(false);
   });
 
@@ -245,4 +245,10 @@ describe("weekGlance — a parent's photo-only moment counts once, from any door
   it("NEGATIVE CONTROL: unverified WORDS are still not counted as the parent's moment", () => {
     expect(count([log("words", { contentSource: "unverified", trigger: "Words from somewhere" })])).toBe(0);
   });
+});
+
+it.each(["not_attempted", "not_today", undefined] as const)("does not count %s as an attempt", outcome => {
+  const glance = weekGlance({ observations: [], actionLoop: [{ outcome, outcomeAt: on(1, 9) }], now: NOW, weekStartMs: START });
+  expect(glance.counts.tried).toBe(0);
+  expect(glance.perDay[1].outcome).toBeNull();
 });

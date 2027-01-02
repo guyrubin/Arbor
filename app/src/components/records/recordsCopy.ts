@@ -149,7 +149,7 @@ const EN: RecordsCopy = {
     onboarding: "setting up", "today-guidance": "Now", digest: "the week", "learn-read": "a read", "family-ritual": "Family",
     coach: "a conversation", plan: "a plan", vision: "a photo", "hard-moment": "a hard-moment guide", other: "Arbor",
   },
-  outcomes: { helped: "Helped", somewhat: "Somewhat", not_today: "Not today" },
+  outcomes: { did_not_help: "Tried, didn’t help", not_attempted: "Didn’t try", helped: "Helped", somewhat: "Somewhat", not_today: "Not today" },
   compare: {
     kicker: "Comparison",
     title: "Compare two records",
@@ -283,7 +283,7 @@ const HE: RecordsCopy = {
     onboarding: "ההרשמה", "today-guidance": "עכשיו", digest: "סיכום השבוע", "learn-read": "קריאה", "family-ritual": "משפחה",
     coach: "שיחה", plan: "תוכנית", vision: "תמונה", "hard-moment": "מדריך לרגע קשה", other: "ארבור",
   },
-  outcomes: { helped: "עזר", somewhat: "קצת", not_today: "לא היום" },
+  outcomes: { did_not_help: "ניסינו ולא עזר", not_attempted: "לא ניסינו", helped: "עזר", somewhat: "קצת", not_today: "לא היום" },
   compare: {
     kicker: "השוואה",
     title: "השוואה בין שתי רשומות",

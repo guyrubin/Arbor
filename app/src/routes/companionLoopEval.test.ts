@@ -284,7 +284,8 @@ const cases: Record<string, (sc: Scenario) => Promise<void>> = {
     expect(prompt()).toContain("parent reported: not today");
     expect(prompt()).toContain('do not repeat a step reported "not today" as-is');
     await request("/api/todays-focus", { childProfile: PROFILE, signals: { count: 0, lastActionOutcome: "helped", lastActionRecommendation: "WIRE_SUCCESS_CANARY" } });
-    expect(prompt()).toContain(sc.input.recommendation); expect(prompt()).toContain('reported the attempt as "not_today"');
+    expect(prompt()).not.toContain(sc.input.recommendation);
+    expect(prompt()).not.toContain("The parent last tried");
     expect(prompt()).not.toContain("WIRE_SUCCESS_CANARY");
     memoryReads.mockClear(); loadLedger.mockClear();
     await turn("/api/voice", sc.input.parentMessage, { privateMode: true, recentTurns: [{ role: "coach", text: sc.input.recommendation }] });
@@ -505,7 +506,7 @@ describe("companion-loop-v1 canonical deterministic route/control gate", () => {
     });
     expect(isObservationAction(observation)).toBe(true);
     const writes = h.upsert.mock.calls.length;
-    for (const value of ["helped", "somewhat", "not_today"] as const) {
+    for (const value of ["helped", "somewhat", "not_today", "did_not_help", "not_attempted"] as const) {
       await expect(outcome(h, observation.id, value)).rejects.toThrow("Observations record a moment");
     }
     expect(h.upsert).toHaveBeenCalledTimes(writes); expect(h.track).not.toHaveBeenCalled();
@@ -519,6 +520,23 @@ describe("companion-loop-v1 canonical deterministic route/control gate", () => {
       }
     }
   });
+
+  for (const language of ["he", "en"]) {
+    for (const value of ["did_not_help", "not_attempted"] as const) {
+      it(`${language} ${value} has distinct grounding`, async () => {
+        const h = controls();
+        const step = language === "he" ? "לספור יחד עד עשר" : "Count to ten together";
+        await accept(h, step);
+        await outcome(h, rows()[0].id, value);
+        expect(rows()[0].outcome).toBe(value);
+        await request("/api/todays-focus", { childProfile: PROFILE, language, signals: { count: 1 } });
+        expect(prompt()).toContain(step);
+        expect(prompt()).toContain(value === "did_not_help" ? "materially different approach" : "Defer it without assuming it failed");
+        await turn("/api/chat", language === "he" ? "מה כדאי לנסות?" : "What should we try?");
+        expect(prompt()).toContain(value === "did_not_help" ? "tried without benefit" : "not attempted");
+      });
+    }
+  }
 
   for (const sc of suite.scenarios) it(`${sc.id}: ${sc.expected_behavior}`, async () => {
     recommendation = sc.input.recommendation ?? "Choose shoes together before bedtime.";

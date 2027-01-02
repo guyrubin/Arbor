@@ -1,3 +1,4 @@
+import { reopenRatedStep } from "../actionLoop/model";
 import { reportSyncError } from "../lib/syncStore";
 import { acceptTodayAction as persistAcceptedTodayAction } from "../actionLoop/accept";
 import { ACTION_LOOP_WINDOW, commitLearnStep, learnWindowReady, type LearnActionRequest } from "../actionLoop/learnAction";
@@ -628,6 +629,15 @@ function useArborState() {
     await actionLoopCol.upsert(completed, { awaitServer: true, ...(options?.offline ? { offline: options.offline } : {}) });
     assertCurrent();
     return completed;
+  };
+  // Re-open a rated action for correction, preserving the original accept.
+  // A different device's later report must never be silently reverted.
+  const undoTodayRating = async (expected: ActionLoopEntry) => {
+    if (actionLoopCol.remote && typeof navigator !== "undefined" && navigator.onLine === false) throw new Error("Offline");
+    return actionLoopCol.transact(expected.id, stored => {
+      const write = reopenRatedStep(stored, expected);
+      return { write, result: write };
+    });
   };
   const recordTodayOutcome = (...args: Parameters<typeof saveTodayOutcome>) => {
     void saveTodayOutcome(...args).catch(() => toast(t("companion.arbor-context.your-response-wasn-t-saved-please-try-agai"), "error"));
@@ -2278,6 +2288,7 @@ function useArborState() {
     updateChild,
     behaviorLogs,
     logsLoaded: logsCol.loaded,
+    logsConfirmed: logsCol.confirmed,
     milestones,
     milestonesLoaded: milestonesCol.loaded,
     milestonesConfirmed: milestonesCol.confirmed,
@@ -2304,6 +2315,7 @@ function useArborState() {
     acceptTodayAction,
     commitLearnAction,
     recordTodayOutcome,
+    undoTodayRating,
     saveTodayOutcome,
     saveTodayObservation,
     removeTodayAction,

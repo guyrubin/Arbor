@@ -7,7 +7,7 @@ import { translate } from "../../lib/i18n";
 
 /** The Ask seed for "Adjust the plan": the plan title and its last step
  *  outcomes (plan text + outcome enum) — never a logged moment's text. */
-export function planAdjustSeed(lang: UiLang, title: string, outcomes: { step: string; outcome: "helped" | "somewhat" | "not_today" }[]): string {
+export function planAdjustSeed(lang: UiLang, title: string, outcomes: { step: string; outcome: "helped" | "somewhat" | "not_today" | "did_not_help" | "not_attempted" }[]): string {
   const t = (key: string, vars?: Record<string, string | number>) => translate(lang, key, vars);
   const list = outcomes.map((o) => `"${o.step}" (${t(`elev.plans.outcome.${o.outcome}`)})`).join(", ");
   return t("elev.plans.adjust.seed", { title, outcomes: list ? t("elev.plans.adjust.outcomes", { list }) : "" });

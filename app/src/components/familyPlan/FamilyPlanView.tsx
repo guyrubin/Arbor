@@ -39,6 +39,8 @@ import "./familyPlan.css";
  * inbox, as do its requests and reminders timeline, the asked / accepted /
  * done counts and "Add to my calendar" for every open date (Requests.tsx).
  */
+const FamilyPractice = React.lazy(() => import("./FamilyPractice"));
+
 export type FamilyPlanViewId = "inbox" | "weeks" | "board";
 /** V15 B4: `?view=board` is the coordination board (FamilyBoard.tsx); anything unknown opens the inbox. */
 export const familyPlanViewOf = (q: URLSearchParams): FamilyPlanViewId => (q.get("view") === "weeks" ? "weeks" : q.get("view") === "board" ? "board" : "inbox");
@@ -71,6 +73,7 @@ export function FamilyPlanViews({ view, c, boardLabel }: { view: FamilyPlanViewI
  */
 export default function FamilyPlanView() {
   const arbor = useArbor();
+  const [practiceOpen, setPracticeOpen] = useState(false);
   const { childProfile, setActiveTab } = arbor;
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -196,6 +199,14 @@ export default function FamilyPlanView() {
         )}
         {view === "inbox" && <FamilyInbox tabs={tabs} plan={plan} lang={lang} c={c} composition={composition} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} onAddDate={() => setSheet({ at: "manual" })} onCalendar={() => void addToCalendar(plan.dates)} identity={identity} stamp={stamp} pending={pending} draft={draft} />}
       </div>
+      {view === "inbox" && !draft.length && !pending && <details key={childProfile.id + lang} data-family-practice=""
+        className="mx-auto my-3 w-full max-w-2xl rounded-2xl border border-current/10 px-4"
+        onToggle={e => setPracticeOpen(e.currentTarget.open)}>
+        <summary className="cursor-pointer py-4 font-semibold">{lang === "he" ? "מה נתרגל יחד היום?" : "What can we practise together?"}</summary>
+        {practiceOpen && <React.Suspense fallback={<p role="status">{lang === "he" ? "רגע…" : "Loading…"}</p>}>
+          <FamilyPractice key={childProfile.id + lang} lang={lang} />
+        </React.Suspense>}
+      </details>}
       {sheets}
     </DsRoot>
   );

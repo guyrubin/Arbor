@@ -25,7 +25,7 @@ describe("weekInstrument", () => {
   ];
   const actionLoop = [
     { id: "s1", outcome: "helped" as const, outcomeAt: at(0, 20) },
-    { id: "s2", outcome: "not_today" as const, outcomeAt: at(1, 21) },
+    { id: "s2", outcome: "did_not_help" as const, outcomeAt: at(1, 21) },
     { id: "s3", outcome: undefined, outcomeAt: undefined },
   ];
   const logs = [{ id: "a", intensity: 4 }, { id: "b" }];
@@ -100,7 +100,7 @@ describe("weekInstrument — a plan step done is its own kind (N-Week-D: Plan st
     const data = weekInstrument({ observations: [], logs: [], dayStarts, endMs: START + 7 * DAY - 1, isCurrent: false,
       actionLoop: [
         { id: "p1", source: "plan", outcome: "helped", outcomeAt: at(1, 9) },
-        { id: "p2", source: "plan", outcome: "not_today", outcomeAt: at(1, 10) },
+        { id: "p2", source: "plan", outcome: "did_not_help", outcomeAt: at(1, 10) },
         { id: "s1", source: "digest", outcome: "helped", outcomeAt: at(2, 9) },
       ] });
     expect(data.counts).toMatchObject({ plan: 1, not: 1, helped: 1 });

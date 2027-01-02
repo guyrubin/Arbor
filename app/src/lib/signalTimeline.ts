@@ -112,7 +112,7 @@ export interface TimelineSignal {
    * "helped" green and "not_today" coral would make the row a verdict strip.
    */
   actionObservation?: true;
-  actionStatus?: "accepted" | "helped" | "somewhat" | "not_today" | "done";
+  actionStatus?: "accepted" | "helped" | "somewhat" | "not_today" | "did_not_help" | "not_attempted" | "done";
   /**
    * B-DATA-10 (kind "moment" only) — the parent marked this moment resolved.
    * FIREWALL: rendered as a glyph + label on the row ("Resolved"), never as a

@@ -35,7 +35,9 @@ export const en: Record<string, string> = {
   "elev.closeloop.thread.title.accepted": "You made this today's step",
   "elev.closeloop.thread.title.helped": "You tried today's step — it helped",
   "elev.closeloop.thread.title.somewhat": "You tried today's step — it helped a little",
-  "elev.closeloop.thread.title.not_today": "You tried today's step — not today",
+  "elev.closeloop.thread.title.did_not_help": "Tried, didn’t help",
+  "elev.closeloop.thread.title.not_attempted": "Didn’t try",
+  "elev.closeloop.thread.title.not_today": "Today’s step · Not today",
   "elev.closeloop.thread.title.done": "You closed out today's step",
 
   // ── TJB-05: the same act on the since-your-last-visit strip.
@@ -144,7 +146,9 @@ export const he: Record<string, string> = {
   "elev.closeloop.thread.title.accepted": "הפכתם את זה לצעד של היום",
   "elev.closeloop.thread.title.helped": "ניסיתם את הצעד של היום וזה עזר",
   "elev.closeloop.thread.title.somewhat": "ניסיתם את הצעד של היום וזה עזר קצת",
-  "elev.closeloop.thread.title.not_today": "ניסיתם את הצעד של היום ולא היום",
+  "elev.closeloop.thread.title.did_not_help": "ניסינו ולא עזר",
+  "elev.closeloop.thread.title.not_attempted": "לא ניסינו",
+  "elev.closeloop.thread.title.not_today": "הצעד של היום · לא היום",
   "elev.closeloop.thread.title.done": "סגרתם את הצעד של היום",
 
   "elev.closeloop.since.accepted": "קבעתם צעד ליום",

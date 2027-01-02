@@ -106,7 +106,7 @@ export function weekStepRows(actionLoop: RecapRecord["actionLoop"], weekStartMs:
   const groups = new Map<string, RecapStepRow & { latest: number }>();
   for (const a of actionLoop) {
     const at = ms(a.outcomeAt);
-    if (a.status !== "completed" || !a.outcome || !(at >= weekStartMs)) continue;
+    if (a.status !== "completed" || !a.outcome || a.outcome === "not_attempted" || a.outcome === "not_today" || !(at >= weekStartMs)) continue;
     const step = a.recommendation.replace(/\s+/g, " ").trim();
     if (!step) continue;
     const g = groups.get(step) ?? { step, helped: 0, somewhat: 0, notToday: 0, latest: 0 };

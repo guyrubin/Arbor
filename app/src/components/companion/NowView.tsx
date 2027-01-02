@@ -167,7 +167,7 @@ const LIFECYCLE_NOTE: Partial<Record<string, string>> = {
 
 function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewProps) {
   const { childProfile, actionLoop, actionPlans, approvedMemoryItems, seedCoach, setActiveTab, openCaptureSheet,
-    saveTodayOutcome, saveTodayObservation, requestJournalFocus, pendingCaptureMode, consumeCaptureRequest, addMoment, requestLearnRead, pendingMemoryItems, learnReadIds,
+    saveTodayOutcome, undoTodayRating, saveTodayObservation, requestJournalFocus, pendingCaptureMode, consumeCaptureRequest, addMoment, requestLearnRead, pendingMemoryItems, learnReadIds,
     milestones = [] } = useArbor();
   const { t, uiLang } = useLanguage();
   const arborPause = useArborPause();
@@ -233,6 +233,24 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
   const [retryAction, setRetryAction] = useState<{ scope: object; action: ActionLoopEntry } | null>(null);
   const currentSaveError = saveError && retryAction?.scope === scopeLease;
   const receipt = receiptAction?.scope === scopeLease ? receiptAction.action : null;
+  const savedRating = receipt && actionLoop.find(row => row.id === receipt.id && row.acceptedAt === receipt.acceptedAt && row.outcome && row.status === "completed");
+  const [undoing, setUndoing] = useState(false);
+  const [undoError, setUndoError] = useState<object | null>(null);
+  const undoRating = async () => {
+    if (!savedRating || undoing) return;
+    setUndoing(true); setUndoError(null);
+    try {
+      const reopened = await undoTodayRating(savedRating);
+      if (!outcomeMounted.current || currentOutcomeScope.current !== scopeLease) return;
+      completedAction.current.delete(reopened.id);
+      setReceiptAction(null); setRetryAction({ scope: scopeLease, action: reopened });
+      setNotYetFor(null);
+    } catch {
+      if (outcomeMounted.current) setUndoError(scopeLease);
+    } finally {
+      if (outcomeMounted.current) setUndoing(false);
+    }
+  };
   const receiptQueued = !!receipt && !!receiptAction?.queued;
   // B-DATA-14: the kept-on-this-phone line follows the connection live.
   const online = useOnline();
@@ -263,7 +281,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
     scrollQuestionIntoMain(stepTitle.current);
   }, [requestedOpen, observeId]);
   const talk = (prompt?: string) => onTalkOpen ? onTalkOpen(prompt) : seedCoach({ prompt: prompt ?? "", source: "companion-now" });
-  const saveOutcome = async (outcome: "did" | "helped" | "not_today" | { whatHappened: string }) => {
+  const saveOutcome = async (outcome: "did" | "helped" | "somewhat" | "did_not_help" | "not_attempted" | { whatHappened: string }) => {
     const target = retryAction?.scope === scopeLease ? retryAction.action : action;
     if (!target || savingAction.current.has(target.id) || completedAction.current.has(target.id) || currentOutcomeScope.current !== scopeLease || !outcomeMounted.current) return;
     const isObservation = isObservationAction(target);
@@ -671,8 +689,20 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
             <PrimaryMove type="button" className="companion-primary" disabled={saving} onClick={() => void saveOutcome("did")}><Icon name="check" size={19} />{saving ? copy.saving : copy.done}</PrimaryMove>
             <button type="button" className="companion-secondary" disabled={saving} aria-pressed={notYetFor === chosen.id} onClick={() => setNotYetFor(chosen.id)}>{copy.haventTried}</button>
           </div>}
-          {!observation && !receipt && <button type="button" className="companion-text-button" disabled={saving} onClick={() => void saveOutcome("not_today")}>{copy.notToday}</button>}
-          {!observation && !receipt && notYetFor === chosen.id && <p role="status" className="now-inline-status">{copy.notYetAck}</p>}
+          {!observation && !receipt && (notYetFor === chosen.id ? <>
+            <p role="status" className="now-inline-status">{copy.notYetAck}</p>
+            <button type="button" className="companion-text-button" disabled={saving} onClick={() => void saveOutcome("not_attempted")}>{copy.defer}</button>
+          </> : <details>
+            <summary className="companion-text-button">{copy.rate}</summary>
+            <div className="now-lead-actions">
+              {(["helped", "somewhat", "did_not_help"] as const).map(value => <button key={value} type="button" className="companion-secondary" disabled={saving} onClick={() => void saveOutcome(value)}>{value === "helped" ? copy.helped : value === "somewhat" ? t("today.action.somewhat") : t("companion.family-topic-sheet.outcome.did_not_help")}</button>)}
+            </div>
+          </details>)}
+          {!observation && savedRating && <>
+            <p className="now-inline-status">{t(`companion.family-topic-sheet.outcome.${savedRating.outcome}`)}</p>
+            {!receiptQueued && online && !["plan", "practice", "hard-moment", "from-record"].includes(savedRating.source) && <button type="button" className="companion-text-button" disabled={undoing} onClick={() => void undoRating()}>{copy.correct}</button>}
+            {undoError === scopeLease && <p role="alert">{copy.saveError}</p>}
+          </>}
           {!observation && <PrimaryMove primary={!!receipt} type="button" className="companion-text-button" onClick={() => talk(copy.adaptPrompt(chosen.recommendation))}>{copy.adapt}<Icon name="chat_bubble" size={18} /></PrimaryMove>}
           {currentSaveError && <p role="alert" className="now-inline-status">{copy.saveError}</p>}
         </section> : lead === "practice" && loop.pick ? <section className="now-loop-lead" data-module="today-practice" data-plan={hourPractice ? "practice" : undefined} aria-label={copy.today}>

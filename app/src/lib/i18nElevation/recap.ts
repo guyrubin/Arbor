@@ -39,7 +39,7 @@ export const en: Record<string, string> = {
   "elev.recap.helped.eyebrow": "What helped",
   "elev.recap.helped.helped": "helped {n}",
   "elev.recap.helped.somewhat": "helped a little {n}",
-  "elev.recap.helped.notToday": "not today {n}",
+  "elev.recap.helped.notToday": "didn’t help {n}",
   "elev.recap.helped.empty": "Steps you try this week appear here, with how they went.",
   // Card 3 — In your words (parent-written moments, client-side only).
   "elev.recap.words.eyebrow": "In your words",
@@ -83,7 +83,7 @@ export const he: Record<string, string> = {
   "elev.recap.helped.eyebrow": "מה עזר",
   "elev.recap.helped.helped": "עזר {n}",
   "elev.recap.helped.somewhat": "עזר קצת {n}",
-  "elev.recap.helped.notToday": "לא היום {n}",
+  "elev.recap.helped.notToday": "לא עזר {n}",
   "elev.recap.helped.empty": "צעדים שתנסו השבוע יופיעו כאן, עם איך שהם הלכו.",
   "elev.recap.words.eyebrow": "במילים שלכם",
   "elev.recap.words.prompt": "שאלה לשבוע הזה",
