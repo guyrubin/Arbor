@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from "react";
+import { AreaHeading } from "../../scene/AreaHeading";
+import { DOMAIN_ART } from "../../../lib/parentArt";
 import { useArbor } from "../../../context/ArborContext";
 import { useLanguage } from "../../../context/LanguageContext";
 import { goToRoute } from "../../../hooks/useHashQuery";
@@ -134,7 +136,7 @@ export default function MilestoneMapView({ model, open, selected, name, copy, le
       </div>
       <div className="pr-map-grid">
         <section className="pr-map-list" id="pr-map-panel" data-testid="map-rows" data-domain={open} aria-labelledby="ms-area-title">
-          <h2 className="pr-area-title" id="ms-area-title">{domainName(open, t)}</h2>
+          <h2 className="pr-area-title" id="ms-area-title"><AreaHeading art={DOMAIN_ART[open]}>{domainName(open, t)}</AreaHeading></h2>
           {model.noAgeLine.includes(open) && <p className="pr-look-text" data-testid="map-no-age-line">{copy.noAgeLine}</p>}
           {!model.noAgeLine.includes(open) && (
             <section className="pr-ms-band" data-band="now">

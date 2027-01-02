@@ -10,7 +10,7 @@ import { useHashQuery } from "../../hooks/useHashQuery";
 import { sectionForTab, pillRowFor, pageDrawsScope } from "../../lib/navigation";
 import { useComposition } from "../../design/useComposition";
 import { useNowClock } from "../companion/useNowClock";
-import { groundFor } from "../../lib/placeScenes";
+import { groundFor, placeSceneArt } from "../../lib/placeScenes";
 import AskButton from "../line/AskButton";
 import { useShellSlots } from "../../lib/shellSlots";
 import { ShellRowEndView } from "./ShellRowEnd";
@@ -320,6 +320,8 @@ export default function Shell() {
   const kidLocked = useSyncExternalStore(subscribeKidMode, isKidModeActive);
   // The phone's status bar wears the room's wall; Kids Studio keeps the plain paper it always had.
   const ground = groundFor(activeTab, now.getHours());
+  // The welcome echoes only the room the parent opened. No prompts or family data.
+  const welcomeArt = activeTab === "safety" || kidLocked ? null : placeSceneArt(ground);
   const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const root = rootRef.current;
@@ -402,7 +404,12 @@ export default function Shell() {
     // KidModeProvider is pure UI state — no Firestore write, no child-data mutation.
     <KidModeProvider>
     {/* select-none removed: parents must be able to select/copy scripts and guidance (a11y + core utility) */}
-    <div className="arbor-app h-dvh text-sans antialiased overflow-hidden relative" ref={rootRef} data-ground={ground}>
+    <div className="arbor-app h-dvh text-sans antialiased overflow-hidden relative" ref={rootRef} data-ground={ground}
+      style={welcomeArt ? {
+        "--talk-welcome": '""',
+        "--talk-phone": `url("${welcomeArt.phone}")`,
+        "--talk-wide": `url("${welcomeArt.wide}")`,
+      } as React.CSSProperties : undefined}>
       {/* B-SHELL-23: the first Tab stop is a skip link to <main>. Hash routing
           owns #/<tab>, so the link focuses <main> instead of changing the hash. */}
       <a

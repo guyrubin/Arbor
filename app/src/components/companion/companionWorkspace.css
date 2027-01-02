@@ -195,17 +195,39 @@
    moments as lines. Presentation only; every word is CoachTab's. */
 /* the panel takes focus when it opens; it is a region, not a control, so it draws no ring */
 .arbor-app .companion-conversation[tabindex]:focus-visible { outline: none; }
-.companion-conversation .companion-welcome::before { content: ""; display: block; block-size: clamp(110px, 21dvh, 280px); margin-block: -18px 24px; margin-inline: -20px; background: url("/visuals/parent/v3/guidance-960.webp") 50% 42% / cover no-repeat; }
+[data-ground="together"], [data-ground="week"], [data-ground="now-morning"], [data-ground="child"] { --talk-crop: 75%; }
+[data-ground="now-midday"], [data-ground="foryou"] { --talk-crop: 54%; }
+/* A docked conversation already has the painting alongside it. On the safety
+   route the shell omits the variables, so even a full-screen panel stays quiet. */
+.companion-conversation[aria-modal="true"] .companion-welcome::before {
+  content: var(--talk-welcome, none);
+  display: block;
+  block-size: clamp(148px, 22dvh, 280px);
+  margin-block: -18px 20px;
+  margin-inline: -20px;
+  background: var(--wall) var(--talk-phone, none) 50% var(--talk-crop, 60%) / cover no-repeat;
+}
+[dir="rtl"] .companion-welcome::before { transform: scaleX(-1); }
+@media (min-width: 521px) {
+  .companion-conversation[aria-modal="true"] .companion-welcome::before {
+    background-image: var(--talk-wide, none);
+    background-position: 50% 52%;
+    max-inline-size: clamp(340px, 52dvh, 660px);
+    margin-inline: auto;
+    margin-block-start: 0;
+    border-radius: var(--r-tile, 24px);
+  }
+}
 .companion-conversation .companion-welcome h3 { font-size: clamp(2.25rem, 9vw, 3rem); line-height: 1; letter-spacing: -.03em; text-wrap: balance; }
 .companion-conversation .companion-welcome p { margin-block-start: 12px; font-size: var(--fs-lede); line-height: 1.45; color: var(--arbor-ink-soft); }
 /* the thread is a region, not a card: index.css gives it a shadow. The token is emptied here only. */
 .companion-conversation [data-module="coach-thread"] { --shadow-sm: 0 0 0 0 transparent; }
 @media (max-width: 520px) {
-  .companion-conversation .companion-welcome::before { margin-inline: -16px; }
+  .companion-conversation[aria-modal="true"] .companion-welcome::before { margin-inline: -16px; }
   .companion-conversation-heading { padding: 10px 16px; gap: 10px; }
 }
 /* a short window: the picture gives way, so the question and its starters stay in view */
-@media (max-height: 640px) { .companion-conversation .companion-welcome::before { block-size: 96px; } }
+@media (max-height: 640px) { .companion-conversation[aria-modal="true"] .companion-welcome::before { content: none; } }
 /* the bubble around an answer paints white behind the card: give it the card's own corners */
 .companion-workspace.is-answer-view .companion-conversation [data-companion-messages] :has(> .answer-wrap) { border-radius: var(--r-sheet, 32px); }
 
