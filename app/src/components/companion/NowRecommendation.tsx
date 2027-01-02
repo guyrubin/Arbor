@@ -52,7 +52,7 @@ export default function NowRecommendation({ name, onTalkOpen, journal }: {
   const minute = Math.floor(now.getTime() / 60_000);
   const ageText = formatChildAge(childProfile, t, now);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const signals = useMemo(() => focusSignalsForNow({ behaviorLogs, playLogs, milestones, actionLoop }, now), [behaviorLogs, playLogs, milestones, actionLoop, minute]);
+  const signals = useMemo(() => focusSignalsForNow({ behaviorLogs, playLogs, milestones, actionLoop, childProfile }, now), [behaviorLogs, playLogs, milestones, actionLoop, childProfile, now]);
   // FEAT-02: the active question's guide topic ranks library ideas in its areas first.
   const topic = activeFamilyTopic?.title ? guideTopicFor({ title: activeFamilyTopic.title }) : undefined;
   const { focus, loading, error, regenerate } = useTodaysFocus(childProfile, signals, journal);

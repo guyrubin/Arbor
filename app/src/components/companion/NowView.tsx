@@ -1,3 +1,5 @@
+import { savedActionUntil } from "../guided/model";
+import { useDeadline } from "../guided/useDeadline";
 import { GuideDoor } from "../guided/GuideDoor";
 import FamilyNext from "./FamilyNext";
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -148,7 +150,7 @@ function PracticeFocus({ journal, onFocus, onPending, now }: {
   onPending: (pending: boolean) => void;
 }) {
   const { childProfile, behaviorLogs, playLogs, milestones, actionLoop } = useArbor();
-  const signals = useMemo(() => focusSignalsForNow({ behaviorLogs, playLogs, milestones, actionLoop }, now), [behaviorLogs, playLogs, milestones, actionLoop, now]);
+  const signals = useMemo(() => focusSignalsForNow({ behaviorLogs, playLogs, milestones, actionLoop, childProfile }, now), [behaviorLogs, playLogs, milestones, actionLoop, childProfile, now]);
   const { focus, loading } = useTodaysFocus(childProfile, signals, journal);
   useEffect(() => { onFocus(focus); }, [focus, onFocus]);
   useEffect(() => { onPending(loading); }, [loading, onPending]);
@@ -206,7 +208,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
   const showLessonFace = !!lessonFace && (!namedLesson || !!weekLesson);
   // B-TODAY-37: "Record a moment" on an older question asks Now for THAT question's form.
   const observeId = useHashQuery().get("observe");
-  const action = useMemo(() => requestedObservation(actionLoop, observeId) ?? nextChosenAction(actionLoop, topic?.id), [actionLoop, observeId, topic?.id]);
+  const action = requestedObservation(actionLoop, observeId) ?? nextChosenAction(actionLoop, topic?.id, childProfile, now);
   // v3 question continuity (audit #3): the loop's picks are drawn from the question's shelves.
   const questionShelves = useMemo(() => shelvesForQuestion(topic?.title), [topic?.title]);
   const questionGuided = !!topic && questionShelves.length > 0;
@@ -218,27 +220,32 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
   useEffect(() => { trackCompanionPlaceOpen("now"); }, []);
   const outcomeScope = `${childProfile.id}:${topic?.id ?? ""}`;
   const currentOutcomeScope = useRef({ key: outcomeScope, action });
+  const savingAction = useRef(new Map<string, { scope: object; action: ActionLoopEntry }>());
+  const completedAction = useRef(new Set<string>());
+  const [retryAction, setRetryAction] = useState<{ scope: object; action: ActionLoopEntry } | null>(null);
   const previousChoice = currentOutcomeScope.current.action;
   // A newer explicit choice retires the old pending/retry/receipt lease.
   // An optimistic completion may expose an OLDER open row; that must not
   // cancel this choice's acknowledgement or make its receipt disappear.
-  if (currentOutcomeScope.current.key !== outcomeScope || (action && action.id !== previousChoice?.id
+  // Retire the receipt, retry and pending write together, even when the
+  // expired step reveals an older valid choice or no choice at all.
+  const held = [receiptAction, retryAction, ...savingAction.current.values()];
+  const retired = !savedActionUntil(previousChoice, childProfile, now) ||
+    held.some(item => item?.scope === currentOutcomeScope.current && !savedActionUntil(item.action, childProfile, now));
+  if (currentOutcomeScope.current.key !== outcomeScope || retired || (action && action.id !== previousChoice?.id
     && (!previousChoice || action.acceptedAt >= previousChoice.acceptedAt))) {
     currentOutcomeScope.current = { key: outcomeScope, action };
   }
   const scopeLease = currentOutcomeScope.current;
   const outcomeMounted = useRef(true);
   useEffect(() => { outcomeMounted.current = true; return () => { outcomeMounted.current = false; }; }, []);
-  const savingAction = useRef(new Map<string, { scope: object; action: ActionLoopEntry }>());
-  const completedAction = useRef(new Set<string>());
-  const [retryAction, setRetryAction] = useState<{ scope: object; action: ActionLoopEntry } | null>(null);
   const currentSaveError = saveError && retryAction?.scope === scopeLease;
   const receipt = receiptAction?.scope === scopeLease ? receiptAction.action : null;
-  const savedRating = receipt && actionLoop.find(row => row.id === receipt.id && row.acceptedAt === receipt.acceptedAt && row.outcome && row.status === "completed");
+  const savedRating = receipt && actionLoop.find(row => row.id === receipt.id && row.acceptedAt === receipt.acceptedAt && row.outcome && row.status === "completed" && savedActionUntil(row, childProfile, now) > 0);
   const [undoing, setUndoing] = useState(false);
   const [undoError, setUndoError] = useState<object | null>(null);
   const undoRating = async () => {
-    if (!savedRating || undoing) return;
+    if (!savedRating || undoing || !mayUseChoice() || !savedActionUntil(savedRating, childProfile)) return;
     setUndoing(true); setUndoError(null);
     try {
       const reopened = await undoTodayRating(savedRating);
@@ -260,7 +267,10 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
   // v3: "Haven't tried yet" writes nothing; the step simply stays. This only acknowledges it.
   const [notYetFor, setNotYetFor] = useState<string | null>(null);
   // v3 F-NOW-1 r2: the chosen step's How to begin, read-only (it is already chosen).
-  const [stepReaderOpen, setStepReaderOpen] = useState(false);
+  const [readerFor, setReaderFor] = useState<{ scope: object; action: ActionLoopEntry } | null>(null);
+  useDeadline(savedActionUntil(chosen, childProfile, now));
+  const mayUseChoice = () => !!chosen && currentOutcomeScope.current === scopeLease && outcomeMounted.current
+    && savedActionUntil(chosen, childProfile) > 0;
   const observations = useObservations();
   const [observationDraft, setObservationDraft] = useState<{ scope: object; id: string; words: string } | null>(null);
   const observationWords = observationDraft?.scope === scopeLease && observationDraft.id === chosen?.id ? observationDraft.words : "";
@@ -284,7 +294,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
   const talk = (prompt?: string) => onTalkOpen ? onTalkOpen(prompt) : seedCoach({ prompt: prompt ?? "", source: "companion-now" });
   const saveOutcome = async (outcome: "did" | "helped" | "somewhat" | "did_not_help" | "not_attempted" | { whatHappened: string }) => {
     const target = retryAction?.scope === scopeLease ? retryAction.action : action;
-    if (!target || savingAction.current.has(target.id) || completedAction.current.has(target.id) || currentOutcomeScope.current !== scopeLease || !outcomeMounted.current) return;
+    if (!target || !savedActionUntil(target, childProfile) || savingAction.current.has(target.id) || completedAction.current.has(target.id) || currentOutcomeScope.current !== scopeLease || !outcomeMounted.current) return;
     const isObservation = isObservationAction(target);
     if (isObservation !== (typeof outcome === "object") || (typeof outcome === "object" && (!outcome.whatHappened.trim() || outcome.whatHappened.trim().length > 240))) return;
     savingAction.current.set(target.id, { scope: scopeLease, action: target });
@@ -667,9 +677,9 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
           {receipt && <p className="now-lead-body" dir="auto" style={{ whiteSpace: "pre-wrap" }}>{observation ? chosen.whatHappened : chosen.recommendation}</p>}
           {!observation && <p className="now-lead-body" role={receipt ? "status" : undefined}>{receipt ? copy.finished : chosen.acceptanceKey?.startsWith("onboarding-v1.") && dayKey(new Date(chosen.acceptedAt)) === dayKey(now) ? t("ob.first.tomorrow") : copy.chosenWhy}</p>}
           {!observation && !receipt && <>
-            <button type="button" className="companion-text-button now-plan-how" aria-haspopup="dialog" onClick={() => setStepReaderOpen(true)}>{copy.steps}<Icon name="arrow_forward" size={18} className="rtl:-scale-x-100" /></button>
-            <NowGuideReader open={stepReaderOpen} onClose={() => setStepReaderOpen(false)} lang={lang} title={chosen.recommendation} crumb={copy.planTag.step}
-              how={stepLines(chosen.recommendation)} onAdapt={() => talk(copy.adaptPrompt(chosen.recommendation))} />
+            <button type="button" className="companion-text-button now-plan-how" aria-haspopup="dialog" onClick={() => { if (mayUseChoice()) setReaderFor({ scope: scopeLease, action: chosen }); }}>{copy.steps}<Icon name="arrow_forward" size={18} className="rtl:-scale-x-100" /></button>
+            <NowGuideReader open={readerFor?.scope === scopeLease && readerFor.action === chosen} onClose={() => setReaderFor(null)} lang={lang} title={chosen.recommendation} crumb={copy.planTag.step}
+              how={stepLines(chosen.recommendation)} onAdapt={() => { if (mayUseChoice()) talk(copy.adaptPrompt(chosen.recommendation)); }} />
           </>}
           {observation && (receipt ? <>
             <Receipt testId="now-observation-receipt">{t(receiptQueued ? savedOnPhoneKey(online) : "ob.first.observation.saved")}</Receipt>
@@ -704,7 +714,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
             {!receiptQueued && online && !["plan", "practice", "hard-moment", "from-record"].includes(savedRating.source) && <button type="button" className="companion-text-button" disabled={undoing} onClick={() => void undoRating()}>{copy.correct}</button>}
             {undoError === scopeLease && <p role="alert">{copy.saveError}</p>}
           </>}
-          {!observation && <PrimaryMove primary={!!receipt} type="button" className="companion-text-button" onClick={() => talk(copy.adaptPrompt(chosen.recommendation))}>{copy.adapt}<Icon name="chat_bubble" size={18} /></PrimaryMove>}
+          {!observation && <PrimaryMove primary={!!receipt} type="button" className="companion-text-button" onClick={() => { if (mayUseChoice()) talk(copy.adaptPrompt(chosen.recommendation)); }}>{copy.adapt}<Icon name="chat_bubble" size={18} /></PrimaryMove>}
           {currentSaveError && <p role="alert" className="now-inline-status">{copy.saveError}</p>}
         </section> : lead === "practice" && loop.pick ? <section className="now-loop-lead" data-module="today-practice" data-plan={hourPractice ? "practice" : undefined} aria-label={copy.today}>
           <NowPracticeLead loop={loop} name={name} whyText={focus?.why} headerNote={lifecycleNote} adaptLabel={copy.adapt} choosing={focusPending}

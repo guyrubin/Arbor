@@ -403,7 +403,11 @@ describe("ENG-24 — Today mounts the honest anchor, and only the honest one", (
     // step is Now's lead and its outcome writes through saveTodayOutcome.
     // B-TODAY-37: an explicit "Record a moment" request for an older open
     // question (#/overview?observe=<id>) is the one thing ahead of it.
-    expect(OVERVIEW).toContain("const action = useMemo(() => requestedObservation(actionLoop, observeId) ?? nextChosenAction(actionLoop, topic?.id), [actionLoop, observeId, topic?.id]);");
+    // A saved Guided Moment can expire without any change to the ledger.
+    // Preserve observation priority and re-evaluate eligibility on every render.
+    expect(OVERVIEW).toContain("const action = requestedObservation(actionLoop, observeId) ?? nextChosenAction(actionLoop, topic?.id, childProfile, now);");
+    expect(OVERVIEW).toContain("useDeadline(savedActionUntil(chosen, childProfile, now));");
+    expect(OVERVIEW).toContain("if (!target || !savedActionUntil(target, childProfile) ||");
     expect(OVERVIEW).toContain("const target = retryAction?.scope === scopeLease ? retryAction.action : action;");
     // B-DATA-14: both saves take the bounded offline answer (`offline`).
     const save = "(await saveTodayOutcome(target.id, outcome, \"card\", undefined, { awaitServer: true, offline }), target)";

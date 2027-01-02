@@ -1,3 +1,4 @@
+import { savedActionUntil, type Audience } from "../guided/model";
 import { isObservationAction, type ActionLoopEntry } from "../../actionLoop/model";
 import { TOGETHER_ART } from "../../lib/parentArt";
 import type { ActiveTab } from "../../lib/routes";
@@ -13,8 +14,8 @@ const pair = (key: CopyKey) => ({ en: companionEn[key], he: companionHe[key] });
  * never become a new task. v3 question continuity (audit #3): with an active
  * question only a step chosen under it leads; nothing links → null, never a
  * previous question's step. Without a question the newest open step leads. */
-export function nextChosenAction(rows: readonly ActionLoopEntry[], topicId?: string): ActionLoopEntry | null {
-  const open = rows.filter((row) => row.status === "accepted" && !row.outcome && row.recommendation.trim());
+export function nextChosenAction(rows: readonly ActionLoopEntry[], topicId?: string, child?: Audience, now = new Date()): ActionLoopEntry | null {
+  const open = rows.filter((row) => row.status === "accepted" && !row.outcome && savedActionUntil(row, child, now) > 0 && row.recommendation.trim());
   const pool = topicId ? open.filter((row) => (row as ActionLoopEntry & { topicId?: string }).topicId === topicId) : open;
   return [...pool].sort((a, b) => b.acceptedAt.localeCompare(a.acceptedAt))[0] ?? null;
 }
@@ -47,7 +48,7 @@ export function shelvesForQuestion(title: string | null | undefined): ShelfId[] 
 export function requestedObservation(rows: readonly ActionLoopEntry[], id: string | null | undefined): ActionLoopEntry | null {
   if (!id) return null;
   const row = rows.find((entry) => entry.id === id);
-  return row && row.status === "accepted" && !row.outcome && row.recommendation.trim() && isObservationAction(row) ? row : null;
+  return row && row.status === "accepted" && !row.outcome && row.recommendation.trim() && isObservationAction(row) && savedActionUntil(row) > 0 ? row : null;
 }
 
 /** v4: Together is three filters — Routines (Today's rhythm), Play (the games

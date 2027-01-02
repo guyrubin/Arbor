@@ -1,4 +1,6 @@
-import React, { useMemo, useState } from "react";
+import { savedActionUntil } from "../guided/model";
+import { useDeadline } from "../guided/useDeadline";
+import React, { useState } from "react";
 import { Icon } from "../ui/Icon";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
@@ -39,11 +41,10 @@ export default function CarryOverActionAsk({ onSkip }: { onSkip?: () => void } =
   const [skipped, setSkipped] = useState<string[]>(() => readSkippedCarryOvers());
   const observing = useHashQuery().get("observe");
 
-  const todayId = todayActionId(childProfile.id);
-  const entry = useMemo(
-    () => selectCarryOverAction(actionLoop, todayId, Date.now(), skipped),
-    [actionLoop, todayId, skipped],
-  );
+  const now = new Date();
+  const todayId = todayActionId(childProfile.id, now);
+  const entry = selectCarryOverAction(actionLoop.filter(row => savedActionUntil(row, childProfile, now) > 0), todayId, now.getTime(), skipped);
+  useDeadline(savedActionUntil(entry, childProfile, now));
 
   if (!entry) return null;
 
@@ -106,7 +107,7 @@ export default function CarryOverActionAsk({ onSkip }: { onSkip?: () => void } =
           <button
             key={value}
             type="button"
-            onClick={() => recordTodayOutcome(entry.id, value, "carry")}
+            onClick={() => { if (savedActionUntil(entry, childProfile)) recordTodayOutcome(entry.id, value, "carry"); }}
             className="min-h-11 rounded-xl px-2 text-xs font-bold transition active:scale-[0.98]"
             style={{
               border: "1px solid var(--arbor-rule-strong)",

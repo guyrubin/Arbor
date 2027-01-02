@@ -1,4 +1,4 @@
-import { reopenRatedStep } from "../actionLoop/model";
+import { reopenCurrentRating, savedActionUntil } from "../components/guided/model";
 import { reportSyncError } from "../lib/syncStore";
 import { acceptTodayAction as persistAcceptedTodayAction } from "../actionLoop/accept";
 import { ACTION_LOOP_WINDOW, commitLearnStep, learnWindowReady, type LearnActionRequest } from "../actionLoop/learnAction";
@@ -570,7 +570,7 @@ function useArborState() {
   // B-ASKJB-33: a hard-moment row also stores `held` (the two-tap ask).
   const saveTodayOutcome = async (id: string, outcome: ActionOutcome | "did" | undefined, via: TodayOutcomeVia = "card", held?: HeldAnswer, options?: Pick<ChildWriteOptions, "awaitServer" | "offline">) => {
     const item = actionLoop.find((entry) => entry.id === id);
-    if (!item) throw new Error("The selected action is no longer available");
+    if (!item || !savedActionUntil(item, childProfile)) throw new Error("The selected action is no longer available");
     if (isObservationAction(item)) throw new Error("Observations record a moment, not an efficacy outcome");
     if (held || outcome === "did") {
       if (held && item.source !== "hard-moment") throw new Error("Not a hard moment");
@@ -635,7 +635,8 @@ function useArborState() {
   const undoTodayRating = async (expected: ActionLoopEntry) => {
     if (actionLoopCol.remote && typeof navigator !== "undefined" && navigator.onLine === false) throw new Error("Offline");
     return actionLoopCol.transact(expected.id, stored => {
-      const write = reopenRatedStep(stored, expected);
+      if (acceptScopeRef.current !== acceptScope) throw new Error("The action request is no longer current");
+      const write = reopenCurrentRating(stored, expected, childProfile);
       return { write, result: write };
     });
   };

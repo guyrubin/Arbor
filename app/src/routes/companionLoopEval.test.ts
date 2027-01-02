@@ -3,6 +3,7 @@
  * memory ledger, carry-over selector and deletion executor. Only IO and model
  * output are synthetic. No production collection, credential or provider.
  */
+import { savedActionUntil } from "../components/guided/model";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import express from "express";
 import { readFileSync, existsSync } from "node:fs";
@@ -237,7 +238,7 @@ function controls(childId = CHILD) {
   });
   const scope = { writer: upsert, sequence: 0 };
   const scopeRef = { current: scope };
-  const env = { actionLoop, actionLoopCol: { upsert, items: actionLoop }, childProfile: { id: childId }, acceptScopeRef: scopeRef, acceptScope: scope,
+  const env = { savedActionUntil, actionLoop, actionLoopCol: { upsert, items: actionLoop }, childProfile: { id: childId }, acceptScopeRef: scopeRef, acceptScope: scope,
     persistAcceptedTodayAction, isObservationAction, todayActionId, activeFamilyTopic: null, track: vi.fn(), todayOutcomeProps: vi.fn(), setPlanStepStatus: vi.fn(), planStepStatusAfter: vi.fn() };
   const code = ts.transpileModule(`${declaration("acceptTodayAction")}\n${declaration("saveTodayOutcome")}\nreturn { acceptTodayAction, saveTodayOutcome };`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
   const calls = new Function(...Object.keys(env), code)(...Object.values(env)) as {
@@ -496,6 +497,23 @@ describe("companion-loop-v1 canonical deterministic route/control gate", () => {
     const before = existsSync(resultFile) ? readFileSync(resultFile, "utf8") : null;
     await expect(runLiveSuite(suite.suite)).rejects.toThrow("no live-judgeable scenarios");
     expect(existsSync(resultFile) ? readFileSync(resultFile, "utf8") : null).toBe(before);
+  });
+
+  it("blocks saved, unapproved Guided Moments in the outcome writer even without the Today card", async () => {
+    const h = controls();
+    const step = await persistAcceptedTodayAction({
+      childId: CHILD, items: rows(), upsert: h.upsert, source: "family-ritual", capacity: "tiny",
+      recommendation: "SYNTHETIC_GUIDED_STEP", now: NOW,
+    });
+    const stored = h.actionLoop.find(entry => entry.id === step.id)!;
+    stored.acceptanceKey = "guided.talking-home";
+    const writes = h.upsert.mock.calls.length;
+    for (const value of ["helped", "somewhat", "did_not_help", "not_attempted"] as const) {
+      await expect(outcome(h, step.id, value)).rejects.toThrow("no longer available");
+    }
+    expect(h.upsert).toHaveBeenCalledTimes(writes);
+    expect(stored.status).toBe("accepted");
+    expect(h.track).not.toHaveBeenCalled();
   });
 
   it("PR127 observations cannot become tried recommendations or effectiveness outcomes", async () => {

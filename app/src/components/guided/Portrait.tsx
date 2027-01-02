@@ -24,8 +24,8 @@ type Example={id:string;moment:string;setting:Setting;result:Result;alternative:
 export function usePortrait(){
   return useAccountCollection<Example>("parent","parentGuidedExamples",{orderByField:"updatedAt",orderDir:"desc",max:300,trackConfirmation:true});
 }
-type Props={store:ReturnType<typeof usePortrait>;lang:Lang;list:Moment[];selected?:Moment;alt:boolean;choose:(item:Moment,alt:boolean)=>void};
-export function Portrait({store,lang,list,selected,alt,choose}:Props){
+type Props={store:ReturnType<typeof usePortrait>;lang:Lang;list:Moment[];selected?:Moment;allowed?:(m:Moment)=>boolean;alt:boolean;choose:(item:Moment,alt:boolean)=>void};
+export function Portrait({store,lang,list,selected,allowed,alt,choose}:Props){
   const t=prompts[lang];
   const [setting,pick]=useState<Setting>();
   const [result,rate]=useState<Result>();
@@ -38,7 +38,8 @@ export function Portrait({store,lang,list,selected,alt,choose}:Props){
     if(busy||!store.confirmed)return;
     lock(true);error(false);
     try{
-      if(!await store.replaceIfCurrent(before,after))throw Error();
+      const valid=()=>!after || (!!selected && after.moment===selected.id && allowed?.(selected)===true);
+      if(!valid() || !await store.replaceIfCurrent(before,after,{valid}))throw Error();
       pick(undefined);rate(undefined);setPending("");
     }catch{error(true)}finally{lock(false)}
   }

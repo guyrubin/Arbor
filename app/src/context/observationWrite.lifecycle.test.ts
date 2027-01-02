@@ -1,3 +1,4 @@
+import { savedActionUntil } from "../components/guided/model";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import ts from "typescript";
@@ -48,7 +49,7 @@ describe("actual observation write acknowledgement/lifetime seam", () => {
     expect(saved.id).toBe(row.id); expect(h.actionLoopCol.upsert).toHaveBeenCalledTimes(2);
   });
   it("does not let the ordinary outcome seam rate an observation", async () => {
-    const env = { actionLoop: [row], actionLoopCol: { upsert: vi.fn() }, isObservationAction };
+    const env = { savedActionUntil, childProfile: {id:"fixture"}, actionLoop: [row], actionLoopCol: { upsert: vi.fn() }, isObservationAction };
     const code = ts.transpileModule(`${declaration("saveTodayOutcome")}; return saveTodayOutcome;`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
     const call = new Function(...Object.keys(env), code)(...Object.values(env));
     await expect(call(row.id, "helped")).rejects.toThrow("not an efficacy outcome");

@@ -1,3 +1,4 @@
+import { savedActionUntil, type Audience } from "../guided/model";
 import { isSupportedPlayAge } from "../../lib/age/playEligibility";
 import type { ActionLoopEntry } from "../../actionLoop/model";
 import type { FocusSignals } from "../../hooks/useTodaysFocus";
@@ -16,6 +17,7 @@ export function focusSignalsForNow(input: {
   playLogs: readonly Pick<PlayLog, "timestamp">[];
   milestones: readonly Pick<Milestone, "checked" | "observationUpdatedAt">[];
   actionLoop: readonly ActionLoopEntry[];
+  childProfile?: Audience;
 }, now: Date): FocusSignals {
   const end = now.getTime();
   const since = end - 7 * DAY;
@@ -33,7 +35,7 @@ export function focusSignalsForNow(input: {
     .filter((row) => row.status === "completed" && (row.outcome || row.held || row.adultAction || row.familyImpact || row.childResponse || row.triedIt) && Date.parse(row.outcomeAt ?? row.acceptedAt) <= end)
     .sort((a, b) => (b.outcomeAt ?? b.acceptedAt).localeCompare(a.outcomeAt ?? a.acceptedAt))[0];
   // A new report supersedes an older rating even if no efficacy was reported.
-  const rating = completed && !completed.held && !completed.familyImpact && !completed.childResponse && !completed.triedIt &&
+  const rating = completed && savedActionUntil(completed, input.childProfile, now) > 0 && !completed.held && !completed.familyImpact && !completed.childResponse && !completed.triedIt &&
     (!completed.adultAction || (completed.adultAction === "skipped" && completed.outcome === "not_today"))
     ? completed.outcome : undefined;
   const stamps = [

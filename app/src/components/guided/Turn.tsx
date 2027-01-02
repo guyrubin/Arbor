@@ -1,3 +1,4 @@
+import { useDeadline } from "./useDeadline";
 import React, { useEffect, useRef, useState } from "react";
 import { clearInvite, peek } from "./bridge";
 import "./guided.css";
@@ -7,7 +8,9 @@ const turns = {
   he: { title:"משחקים יחד", first:"מי מתחיל?", me:"התור שלי", you:"התור שלך", again:"שוב", end:"חזרה לסטודיו", swap:"מחליפים תורות", done:"סיימנו!", listen:"להאזנה", celebrate:"יצרתם משחק יחד!" },
 };
 export function Turn({child,lang,speak,buddy}:{child:string;lang:"en"|"he";speak:(line:string)=>void;buddy:React.ReactNode}) {
-  const [play, setPlay] = useState(() => peek(child));
+  const [invitation, setPlay] = useState(() => peek(child));
+  useDeadline(invitation?.until);
+  const play = invitation && Date.now()<invitation.until ? invitation : undefined;
   const [turn,setTurn] = useState<"me"|"you"|"done"|null>(null);
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -32,7 +35,7 @@ export function Turn({child,lang,speak,buddy}:{child:string;lang:"en"|"he";speak
     <div className="gd-bar"><strong>{t.title}</strong><button type="button" onClick={()=>setPlay(undefined)}>{t.end}</button></div>
     <div aria-hidden="true" className="gd-buddy">{buddy}</div>
     <h2 aria-live="polite">{turn==="done"?t.celebrate:turn?t[turn]:t.first}</h2>
-    {turn!=="done" && <><p>{line}</p><button type="button" onClick={()=>speak(line)}>{t.listen}</button></>}
+    {turn!=="done" && <><p>{line}</p><button type="button" onClick={()=>Date.now()<play.until?speak(line):setPlay(undefined)}>{t.listen}</button></>}
     <div className="gd-bar">
       {!turn ? <><button type="button" className="gd-primary" onClick={()=>switchTo("me")}>{t.me}</button><button type="button" onClick={()=>switchTo("you")}>{t.you}</button></> :
       turn==="done" ? <button type="button" onClick={()=>setTurn(null)}>{t.again}</button> :
