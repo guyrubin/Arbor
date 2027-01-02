@@ -1,3 +1,5 @@
+import { AreaHeading } from "../../scene/AreaHeading";
+import { DOMAIN_ART } from "../../../lib/parentArt";
 import React from "react";
 import { useArbor } from "../../../context/ArborContext";
 import { useLanguage } from "../../../context/LanguageContext";
@@ -71,7 +73,7 @@ export default function AreaPanel({ domain, leaves, name, copy, onLeaf, onExplor
     <div className="pr-panel" data-area={domain}>
     <section className="pr-area" data-testid="ms-open-area" data-domain={domain} aria-labelledby="ms-area-title">
       <div className="pr-area-top">
-        <h2 className="pr-area-title" id="ms-area-title">{domainName(domain, t)}</h2>
+        <h2 className="pr-area-title" id="ms-area-title"><AreaHeading art={DOMAIN_ART[domain]}>{domainName(domain, t)}</AreaHeading></h2>
         {n > 0 && <a className="pr-link" href={`#${routeHash("timeline", { view: "areas", area: domain })}`} data-testid="area-every-item">{n > shown.length ? fill(copy.seeAll, { n }) : copy.everyItem}</a>}
       </div>
       {n > 0 ? (

@@ -722,3 +722,23 @@ html:not(.js) .fam-again,.still .fam-again,.fam-again[hidden]{display:none}
 .filmonly .hero-copy::before{content:"Arbor";display:block;margin-bottom:30px;padding-inline-start:54px;background:url(/brand/arbor-mark-128.webp) left center/42px 42px no-repeat;font:600 1.7rem/42px ArborDisplay,Georgia,serif;color:var(--ink)}
 .filmonly .hero-stage{min-height:0;height:720px}
 .filmonly .hero-stage .phone{--pw:296px}
+
+/* The last invitation opens into the same room as sign-in. Keep the
+   interactive product demo and the children's worlds independent. */
+.close.sec {
+  --ink:#0f1b4d; --sapphire:#1c53ab; --sapphire-deep:#173a86;
+  background:#eff5e9;
+  isolation:isolate;
+  z-index:var(--z-content);
+  position:relative;
+}
+.close .btn { border-radius:999px; box-shadow:none }
+.close .close-stage {
+  background:#779f69 url('/visuals/parent/painted/scene-together-phone.webp') center 86% / cover no-repeat;
+  border-radius:32px;
+}
+.close .close-stage .fallback-art { display:none }
+[dir=rtl] .close-stage { transform:scaleX(-1) }
+@media(max-width:900px){
+  .close .close-stage { background-position:center 88% }
+}
