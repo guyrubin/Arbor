@@ -10,8 +10,8 @@ import { Journeys } from "./Journeys";
 import { studio3FlagOn } from "../kidmode/studioV2/studio3/studio3Flag";
 import { invite } from "./bridge";
 import { copy } from "./copy";
-import { eligible, match, history, propose, aspectFor, type Moment, type Lang } from "./model";
-import { practicePilotOpen } from "../../content/pilotRenderable";
+import { approvedUntil, eligible, match, history, propose, aspectFor, type Moment, type Lang } from "./model";
+import { isKidModeActive } from "../../lib/kidModeGate";
 
 type Props={domain?:string;lang:Lang;age:number;child:string;close:()=>void};
 const personal = ["identity","emotion","state","relation","cognition","caregiver"];
@@ -25,7 +25,8 @@ export default function Guide({domain,lang,age,child,close}:Props) {
   const all=eligible(age);
   const [group,setGroup]=useState(eligible(age,domain).length?domain??"":"");
   const [query,setQuery]=useState("");
-  const [m,select]=useState<Moment>();
+  const [selected,select]=useState<Moment>();
+  const m=all.find(item=>item===selected);
   const [alt,setAlt]=useState(false);
   const [draft,edit]=useState<string>();
   function change(value:boolean){setAlt(value);edit(undefined);show("")}
@@ -54,12 +55,15 @@ export default function Guide({domain,lang,age,child,close}:Props) {
     change(preferred??(last?.familyImpact==="harder"?!wasAlt:wasAlt));
     if(ref.current) {ref.current.scrollTop=0;ref.current.focus()}
   }
+  function allowed(item?:Moment) {
+    return !!item && mounted.current && !isKidModeActive() && childProfile?.id===child && approvedUntil(item,age)>0;
+  }
   async function write(before:Entry|null, after:Entry|null) {
-    if(writing.current || !ledger.confirmed) return;
+    if(writing.current || !ledger.confirmed || (after && !allowed(m))) return;
     writing.current=true;setBusy(true);show("");
     const day=new Date().toDateString();
     try {
-      const valid=()=>mounted.current && day===new Date().toDateString() && practicePilotOpen();
+      const valid=()=>mounted.current && day===new Date().toDateString() && (!after || allowed(m));
       const ok=await ledger.replaceIfCurrent(before,after,{valid});
       if(ok && after?.familyImpact==="harder" && m) change(![m.en.alternative,m.he.alternative].includes(after.recommendation));
       if(mounted.current) show(ok ? (!before?t.saved:"") : t.retry);
@@ -122,7 +126,7 @@ export default function Guide({domain,lang,age,child,close}:Props) {
       <details><summary>{t.reflect}</summary><p>{step.notice}</p><p>{step.review}</p>
         {personal.includes(m.domain)?<p>{t.quiet}</p>:<a href={"#/profile?aspect="+aspectFor[m.area]} onClick={close}>{t.note}</a>}
       </details>
-      {personal.includes(m.domain)&&<Portrait key={m.id} store={portrait} lang={lang} list={all} selected={m} alt={alt} choose={choose}/>}
+      {personal.includes(m.domain)&&<Portrait key={m.id} store={portrait} lang={lang} list={all} allowed={allowed} selected={m} alt={alt} choose={choose}/>}
       <details><summary>{t.rehearsal}</summary><p>{step.trigger}</p><h3>{alt?step.alternative:step.say}</h3>
         <div className="gd-bar"><button type="button" onClick={()=>{change(!alt);setRehearse(true)}}>{t.stuck}</button><button type="button" onClick={()=>{setRehearse(true)}}>{t.ok}</button></div>
         {rehearse&&<p aria-live="polite">{alt?step.alternative:step.action}</p>}
@@ -130,12 +134,12 @@ export default function Guide({domain,lang,age,child,close}:Props) {
       <details><summary>{t.later}</summary><p>{step.play}</p>
         {studio3FlagOn() && childProfile?.id===child && kidModeOpenFor(childProfile) && <ProgramKidWorldDoor label={t.play} guided={{
           showHero:setPendingHero,
-          handOver:()=>{invite(child,{en:m.en.play,he:m.he.play});close()}
+          handOver:()=>{if(allowed(m)) invite(child,m,age);close()}
         }}/>}
       </details>
       <details><summary>{t.hand}</summary><textarea rows={4} dir="auto" aria-label={t.hand} style={{width:"100%",boxSizing:"border-box",fontSize:16}} maxLength={500} value={message} onChange={e=>{edit(e.target.value);show("")}}/>
         <div className="gd-bar"><button type="button" onClick={()=>{edit(undefined);setRecipient(recipient==="he"?"en":"he");show("")}}>{copy[recipient].swap}</button>
-        <button type="button" disabled={!message.trim()} onClick={async()=>{try{await navigator.clipboard.writeText(message);show(t.copied)}catch{show(t.noCopy)}}}>{t.copy}</button></div>
+        <button type="button" disabled={!message.trim()} onClick={async()=>{if(!allowed(m))return;try{await navigator.clipboard.writeText(message);show(t.copied)}catch{show(t.noCopy)}}}>{t.copy}</button></div>
         <span role="status">{status===t.copied||status===t.noCopy?status:""}</span>
       </details>
       {!!related?.length&&<details><summary>{lang==="he"?"עוד דרכים לעזור באותו רגע":"More ways to help in this moment"}</summary>
@@ -145,7 +149,7 @@ export default function Guide({domain,lang,age,child,close}:Props) {
         <p>{new Date(row.acceptedAt).toLocaleDateString(lang)} · {impact(row)}</p><p dir="auto">{row.recommendation}</p>
         <button type="button" disabled={busy||!ledger.confirmed} onClick={()=>remove===row.id?void write(row,null):setRemove(row.id)}>{remove===row.id?t.confirm:t.forget}</button>
       </div>)}</details>}
-      <button type="button" title={t.askHint} onClick={()=>{close();seedCoach({prompt:t.prompt+step.title,source:"guided-moment"})}}>{t.ask}</button>
+      <button type="button" title={t.askHint} onClick={()=>{if(!allowed(m))return;close();seedCoach({prompt:t.prompt+step.title,source:"guided-moment"})}}>{t.ask}</button>
     </>}
   </dialog>;
 }

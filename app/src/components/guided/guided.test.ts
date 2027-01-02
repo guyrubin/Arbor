@@ -1,7 +1,19 @@
-import {describe,expect,it} from "vitest";
+import {afterAll,describe,expect,it,vi} from "vitest";
 import {eligible,history,match,propose} from "./model";
 import {invite,peek,clearInvite} from "./bridge";
+// Exercise the full authoring catalogue with a test-only review fixture.
+// Real builds have no preview mode. publication.test.ts covers the empty list.
+vi.mock("./approvals",async()=>{
+  const {default:catalogue}=await import("./moments.json");
+  return { guidedApprovals: catalogue.map(m=>({
+    id:m.id,reviewStatus:"approved",reviewedBy:"Synthetic reviewer",reviewerRole:"Test role",
+    evidenceRefs:["fixture"],locales:["en","he"],reviewedContent:JSON.stringify(m),
+    reviewedAt:"2027-01-01T00:00:00.000Z",reviewDueAt:"2027-02-01T00:00:00.000Z",
+  })) };
+});
 describe("guided moments",()=>{
+  vi.useFakeTimers({now:new Date("2027-01-02T12:00:00Z")});
+  afterAll(()=>{vi.useRealTimers()});
   const all=eligible(3);
   it("keeps all eighteen areas bilingual and addressable",()=>{
     expect(new Set(all.map(m=>m.domain)).size).toBe(18);
@@ -29,9 +41,9 @@ describe("guided moments",()=>{
     expect(b.recommendation).toBe(all[0].he.alternative);
   });
   it("hands over only an invitation to the selected child",()=>{
-    invite("a",{en:"play",he:"משחק"});
+    invite("a",all[0],3);
     expect(peek("b")).toBeUndefined();
-    expect(peek("a")).toEqual({en:"play",he:"משחק"});
+    expect(peek("a")).toMatchObject({en:all[0].en.play,he:all[0].he.play});
     clearInvite();
     expect(peek("a")).toBeUndefined();
   });

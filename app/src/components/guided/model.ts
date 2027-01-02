@@ -1,3 +1,5 @@
+import { guidedApprovals } from "./approvals";
+import { practicePilotOpen, PRACTICE_PILOT_UNTIL } from "../../content/pilotRenderable";
 import moments from "./moments.json";
 import { planAcceptedAction, todayActionId, type ActionLoopEntry } from "../../actionLoop/model";
 
@@ -11,8 +13,30 @@ export const aspectFor: Record<string,string> = {
   feelings:"temper", talking:"lang", playing:"social", thinking:"school",
   body:"sleep", hands:"senses", moving:"strengths", family:"routine",
 };
-export function eligible(age:number, domain?:string) {
-  return moments.filter(m=>age>=m.min && age<=m.max && (!domain || m.domain===domain));
+// A pilot window is an outer limit, never publication evidence. Require
+// unambiguous UTC instants (including milliseconds) and reject date rollover.
+function instant(value: string) {
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) && new Date(ms).toISOString() === value ? ms : NaN;
+}
+const present = (value: unknown) => typeof value === "string" && !!value.trim();
+const fields = ["title","trigger","notice","say","action","alternative","play","review"] as const;
+export function approvedUntil(m: Moment, age: number, now = new Date()): number {
+  if (!practicePilotOpen(now) || !Number.isInteger(age) || age<1 || age>12 ||
+      !Number.isInteger(m.min) || !Number.isInteger(m.max) || age<m.min || age>m.max) return 0;
+  const approvals = guidedApprovals.filter(a=>a?.id===m.id);
+  const [a] = approvals;
+  if (approvals.length!==1 || a.reviewStatus!=="approved" ||
+      !present(a.reviewedBy) || !present(a.reviewerRole) || a.reviewedBy.trim()===a.reviewerRole.trim() ||
+      !Array.isArray(a.evidenceRefs) || !a.evidenceRefs.some(present) ||
+      !Array.isArray(a.locales) || !a.locales.includes("en") || !a.locales.includes("he") ||
+      !fields.every(k=>present(m.en?.[k]) && present(m.he?.[k])) ||
+      a.reviewedContent!==JSON.stringify(m)) return 0;
+  const end = Math.min(instant(a.reviewDueAt), Date.parse(PRACTICE_PILOT_UNTIL));
+  return instant(a.reviewedAt)<=now.getTime() && now.getTime()<end ? end : 0;
+}
+export function eligible(age:number, domain?:string, now = new Date()) {
+  return moments.filter(m=>(!domain || m.domain===domain) && approvedUntil(m,age,now)>0);
 }
 export function match(list:Moment[], query:string) {
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
