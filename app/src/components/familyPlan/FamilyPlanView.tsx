@@ -1,4 +1,5 @@
 import { translate } from "../../lib/i18n";
+import { GuideDoor } from "../guided/GuideDoor";
 import React, { useEffect, useState } from "react";
 import type { FamilyPrimaryMove, FamilyStamps } from "./familyPlanPrimary";
 import { useArbor } from "../../context/ArborContext";
@@ -208,6 +209,7 @@ export default function FamilyPlanView() {
           <FamilyPractice key={childProfile.id + lang} lang={lang} />
         </React.Suspense>}
       </details>}
+      {view === "weeks" && <div className="fp-col"><GuideDoor /></div>}
       {sheets}
     </DsRoot>
   );

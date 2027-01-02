@@ -1,3 +1,4 @@
+import { GuideDoor } from "../guided/GuideDoor";
 import React, { useMemo, useState } from "react";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
@@ -184,6 +185,7 @@ export default function AreaPage() {
       <AreaLandscape key={`${childProfile.id}:${domain}:land`} domain={domain} leaves={leaves[domain]} sub={rs.sub}
         onSelect={(sub) => recNav({ sub })} onShowRecords={showSubRecords} areaName={area} lang={lang} />
 
+      <GuideDoor domain={"area-"+domain} />
       <MomentOfferCard key={`${childProfile.id}:${domain}`} domain={domain} copy={copy} />
 
       {phone ? (

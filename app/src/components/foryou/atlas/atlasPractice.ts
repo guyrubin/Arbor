@@ -10,6 +10,14 @@ import type { ChildProfile, Milestone } from "../../../types";
 // Explicit editorial links only. The idea in Learn and the related practice
 // keep their own wording, identities and outcomes.
 const LINKS: Readonly<Record<string, readonly string[]>> = {
+  "outdoor-time": ["pr-cdc-48m-13","pr-cdc-60m-13"],
+  "early-number-sense": ["pr-cdc-60m-8","pr-cdc-60m-9"],
+  "travel-sleep": ["pr-sleep-21"],
+  "chores-by-development": ["pr-family-02","pr-cdc-48m-5","pr-cdc-60m-2"],
+  "naming-feelings": ["pr-cdc-9m-1"],
+  "family-meals": ["pr-family-04"],
+  "picky-eating-arc": ["pr-asha-feed-24m"],
+  "attention-spans": ["pr-cdc-60m-10"],
   "serve-and-return": ["pr-cdc-2m-3", "pr-cdc-4m-3", "pr-cdc-6m-3", "pr-cdc-9m-4", "pr-cdc-24m-3", "pr-cdc-36m-3"],
   "gestures-before-words": ["pr-cdc-15m-4", "pr-cdc-18m-2"],
   "language-explosion": ["pr-cdc-15m-4", "pr-cdc-24m-3", "pr-cdc-30m-4"],
