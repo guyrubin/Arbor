@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from "react";
 import { useArbor } from "../../context/ArborContext";
-import { useKidMode } from "../kidmode/KidModeContext";
+import { useKidModeEntry } from "../kidmode/useKidModeEntry";
+import { kidModeOpenFor } from "../../lib/age/playGate";
 import { useChildCollection } from "../../hooks/useChildCollection";
 import type { ActionLoopEntry as Entry, FamilyImpact } from "../../actionLoop/model";
 import { ACTION_LOOP_WINDOW } from "../../actionLoop/learnAction";
@@ -19,8 +20,7 @@ const layer = (m:Moment)=>m.domain.startsWith("area-")?"child":personal.slice(0,
 export default function Guide({domain,lang,age,child,close}:Props) {
   const t=copy[lang];
   const portrait=usePortrait();
-  const {openKidMode}=useKidMode();
-  const {seedCoach}=useArbor();
+  const {seedCoach,childProfile}=useArbor();
   const ledger=useChildCollection<Entry>(child,"actionLoops",{orderByField:"acceptedAt",orderDir:"desc",max:ACTION_LOOP_WINDOW,trackConfirmation:true});
   const all=eligible(age);
   const [group,setGroup]=useState(eligible(age,domain).length?domain??"":"");
@@ -32,15 +32,20 @@ export default function Guide({domain,lang,age,child,close}:Props) {
   const [status,show]=useState("");
   const [busy,setBusy]=useState(false);
   const [remove,setRemove]=useState("");
+  const entry=useKidModeEntry(()=>{
+    if (m) invite(child,{en:m.en.play,he:m.he.play});
+    close();
+  });
+  const pendingHero=!!entry.step;
   const ref=useRef<HTMLDialogElement>(null);
   const mounted=useRef(false);
   const writing=useRef(false);
   useEffect(()=>{
     mounted.current=true;
     const dialog=ref.current!;
-    dialog.showModal();
+    if (!pendingHero) dialog.showModal();
     return ()=>{mounted.current=false;dialog.close()};
-  },[]);
+  },[pendingHero]);
   const rows=ledger.items;
   const pending=all.filter(x=>history(rows,child,x)[0]?.status==="accepted");
   const list=match(all.filter(x=>!group||x.domain===group||layer(x)===group),query);
@@ -75,7 +80,7 @@ export default function Guide({domain,lang,age,child,close}:Props) {
   }
   const message=m?copy[recipient].cue+m[recipient].say:"";
   const impact=(row:Entry)=>row.familyImpact==="easier"?t.easier:row.familyImpact==="same"?t.same:row.familyImpact==="harder"?t.harder:row.outcome==="not_today"?t.skip:"";
-  return <dialog className="gd-box" ref={ref} aria-label={t.library} dir={lang==="he"?"rtl":"ltr"} onCancel={close}>
+  return <>{entry.step}<dialog className="gd-box" ref={ref} aria-label={t.library} dir={lang==="he"?"rtl":"ltr"} onCancel={close}>
     <div className="gd-bar">
       {(m||group||query) && <button type="button" disabled={busy} onClick={()=>{choose();setQuery("");setGroup("")}}>{t.back}</button>}
       <button type="button" className="gd-close" onClick={close}>{t.close}</button>
@@ -116,7 +121,7 @@ export default function Guide({domain,lang,age,child,close}:Props) {
         {rehearse&&<p aria-live="polite">{alt?step.alternative:step.action}</p>}
       </details>
       <details><summary>{t.later}</summary><p>{step.play}</p>
-        {studio3FlagOn() && <button type="button" className="gd-primary" onClick={()=>{invite(child,{en:m.en.play,he:m.he.play});close();openKidMode({view:"home"})}}>{t.play}</button>}
+        {studio3FlagOn() && childProfile?.id===child && kidModeOpenFor(childProfile) && <button type="button" className="gd-primary" onClick={()=>entry.request({view:"home"})}>{t.play}</button>}
       </details>
       <details><summary>{t.hand}</summary><p dir="auto">{message}</p>
         <div className="gd-bar"><button type="button" onClick={()=>{setRecipient(recipient==="he"?"en":"he");show("")}}>{copy[recipient].swap}</button>
@@ -129,5 +134,5 @@ export default function Guide({domain,lang,age,child,close}:Props) {
       </div>)}</details>}
       <button type="button" title={t.askHint} onClick={()=>{close();seedCoach({prompt:t.prompt+step.title,source:"guided-moment"})}}>{t.ask}</button>
     </>}
-  </dialog>;
+  </dialog></>;
 }

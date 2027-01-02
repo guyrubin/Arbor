@@ -41,6 +41,8 @@ interface StageProps extends RoundProps {
   busy?: boolean;
   /** How many hills this game has (four unless it says so). */
   steps?: number;
+  /** The meadow stays open after the last hill. */
+  freePlay?: boolean;
   /** Who is talking, when it is not the game's own host. */
   face?: keyof typeof hosts;
   /** A game's own sky picture. */
@@ -49,11 +51,13 @@ interface StageProps extends RoundProps {
   after?: string;
 }
 
-export function Stage({ game, lang, childId, level, advance, children, line, complete, onHint, onReset, onUndo, main, onBack, busy, steps = 4, sky, after, face = game.host }: StageProps) {
+export function Stage({ game, lang, childId, level, advance, children, line, complete, onHint, onReset, onUndo, main, onBack, busy, steps = 4, freePlay, sky, after, face = game.host }: StageProps) {
   const words = gameWords[lang];
   const voice = useGameVoice({ childId, lang, text: line, cueKey: game.id + level + line, enabled: !busy });
   const last = level === steps - 1;
+  const completed = freePlay ? steps : level + Number(complete);
   const rtl = lang === "he";
+  const progress = rtl ? `הושלמו ${completed} מתוך ${steps} שלבים` : `${completed} of ${steps} levels complete`;
   return <section className="studio-v2 vg" data-world={studio3Poster(game.id).world} data-valley-play={game.id} data-complete={complete}
     dir={rtl ? "rtl" : "ltr"} aria-label={game.title[lang]}>
     {sky ? <img className="vg-sky" src={sky.src} srcSet={sky.src800 + " 800w, " + sky.src + " 1600w"} sizes="100vw" alt="" draggable={false} />
@@ -63,10 +67,11 @@ export function Stage({ game, lang, childId, level, advance, children, line, com
     <div className="vg-guide">
       <img src={studioMakerArt(hosts[face] + "-480")} alt="" draggable={false} />
       <div>
-        <div className="vg-steps" aria-hidden="true">
-          {Array.from({ length: steps }, (_, step) => <i key={step} data-lit={step < level || (step === level && complete)} data-current={step === level} />)}
+        <div className="vg-steps" role="progressbar" aria-label={game.title[lang]}
+          aria-valuemin={0} aria-valuemax={steps} aria-valuenow={completed} aria-valuetext={progress}>
+          {Array.from({ length: steps }, (_, step) => <i key={step} data-lit={step < completed} data-current={!freePlay && step === level} />)}
         </div>
-        <p aria-live="polite">{line}</p>
+        <p role="status" aria-atomic="true">{line}</p>
       </div>
       {!voice.muted && <button type="button" className="vg-read" disabled={busy} onClick={voice.replay}
         aria-label={rtl ? REPEAT.he : REPEAT.en}><Volume2 size={21} aria-hidden="true" /></button>}

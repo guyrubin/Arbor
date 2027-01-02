@@ -9,6 +9,7 @@ import { activePlans, nightRecorded, nightsCount, planReflectFrom, tonightStepFo
 import { planBookFromDoc } from "../../../lib/library/plans/planBookDoc";
 import type { PatternDef } from "../../../lib/library/plans/patterns";
 import type { HeGender, PatternId } from "../../../lib/library/types";
+import { PlanCoach, type SaveCheckIn } from "./PlanCoach";
 import { ChallengeBook } from "./ChallengeBook";
 import { plansCopy } from "./plansCopy";
 import { JourneyBar } from "./JourneyBar";
@@ -46,6 +47,8 @@ export interface ChallengeScreenProps {
   onFocus: (pattern: PatternId) => void;
   onStart: (def: PatternDef) => void;
   onOpenBook: (plan: ActivePlan) => void;
+  onHelp?: (id?: string) => void;
+  onCheckIn?: SaveCheckIn;
   onChange: (plan: ActivePlan) => void;
   onPrint: (plan: ActivePlan) => void;
   onKeep: (plan: ActivePlan) => void;
@@ -347,6 +350,11 @@ export function ChallengeScreen(p: ChallengeScreenProps) {
                 {runNow}
                 {stage}
               </section>
+              {book && p.onCheckIn && (
+                <PlanCoach key={JSON.stringify([plan.doc.id, plan.doc.approvedAt, lang, dayKey(p.now)])}
+                  plan={plan} day={dayKey(p.now)} lang={lang} panel={book.parent} save={p.onCheckIn} gender={p.gender} help={p.onHelp}
+                  edit={() => p.onChange(plan)} preview={() => p.onPrint(plan)} />
+              )}
               {!desk && <section className="pl-sec pl-side" data-plan-today="">{todayCards}</section>}
               <section className="pl-sec" id="cp-steps" data-module="plans-challenge-page">
                 <RouteHead title={c.theSteps} />

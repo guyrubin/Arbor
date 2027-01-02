@@ -14,6 +14,7 @@
  * Written by the server compose route (server/plans.ts) in a Firebase build;
  * in the local sandbox by the device after the server's visibility answer.
  */
+import { readCheckIns, type CheckIn } from "../../plans/planFeedback";
 import { composePlanBook, OWN_STEP, validatePlanComposition, type OwnStep, type PlanComposition } from "./composePlanBook";
 import { getPattern } from "./planBooks";
 import { isPatternId } from "./planVisibility";
@@ -34,6 +35,8 @@ export interface PlanBookDoc extends PlanComposition {
    *  happened (a sit, a night) — a COUNT on the parent's shelf, never a rate,
    *  a streak or a verdict; nothing the child sees. */
   nights?: string[];
+  /** Adult reflections, excluded from the composed child book. */
+  parentCheckIns?: CheckIn[];
   /** S1 (surfacing): the LOCAL day keys the child tapped "I tried!" on the
    *  kid home rail — a COUNT beside `nights` (the parent's confirmations),
    *  never a streak, a rate or a verdict; "missed" is not a word here. */
@@ -79,8 +82,10 @@ export function readPlanBookDoc(raw: unknown): PlanBookDoc | null {
   const dayKeys = (v: unknown): string[] => (Array.isArray(v) ? v.filter((d): d is string => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d)) : []);
   const nights = dayKeys(r.nights);
   const tries = dayKeys(r.tries);
+  const parentCheckIns = readCheckIns(r.parentCheckIns);
   return {
     ...(ownStep ? { ownStep } : {}),
+    ...(parentCheckIns.length ? { parentCheckIns } : {}),
     ...(nights.length ? { nights: [...new Set(nights)].sort() } : {}),
     ...(tries.length ? { tries: [...new Set(tries)].sort() } : {}),
     ...(str(r.closedAt) ? { closedAt: r.closedAt } : {}),

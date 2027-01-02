@@ -93,10 +93,12 @@ import { GAMES as MAKER_GAMES, pauseMakerClock, play as playMaker } from './kids
 const output = path.resolve(process.env.KIDS_STUDIO3_EVIDENCE_DIR || 'output/kids-studio3');
 await mkdir(output, { recursive: true });
 const partArg = process.argv.indexOf('--part');
-const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]);
+const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
 /** KS3-H-1: the 390 x 844 phone the Play-line wrap was measured on, beside the release cells.
  *  Only parts that name these ids run on them. */
-const EXTRA_VIEWPORTS = [{ id: 'mobile390-en', w: 390, h: 844, lang: 'en' }, { id: 'mobile390-he', w: 390, h: 844, lang: 'he' },
+const EXTRA_VIEWPORTS = [
+  ...['en', 'he'].map(lang => ({ id: 'tablet-' + lang, w: 768, h: 1024, lang })),
+  { id: 'mobile390-en', w: 390, h: 844, lang: 'en' }, { id: 'mobile390-he', w: 390, h: 844, lang: 'he' },
   // A2-09 (part 19): a phone on its side, the device box of record (release-config.mjs).
   ...DEVICE_VIEWPORTS.filter(viewport => viewport.id.startsWith('landscape-'))];
 
@@ -193,7 +195,7 @@ async function syntheticHeroSheetJson() {
 async function openCell(browser, viewport, { months = 74, motion = 'reduce', plan = false, clock = true, made = false, realHero = false } = {}) {
   const heroSheet = realHero ? await syntheticHeroSheetJson() : 'null';
   // Every mobile cell (the release phones, the 390 x 844 Play-line phone and the phone on its side) is a touch phone.
-  const phone = viewport.id.startsWith('mobile') || viewport.id.startsWith('landscape');
+  const phone = /^(mobile|landscape|tablet)/.test(viewport.id);
   const context = await browser.newContext({ viewport: { width: viewport.w, height: viewport.h }, reducedMotion: motion, hasTouch: phone, isMobile: phone });
   const problems = [];
   await context.route('**/*', route => {
@@ -2154,6 +2156,64 @@ const BOTTLES_TOY = {
 };
 
 /** Short games use the real home, parent bar, game route and All games origin. */
+// All four activities expose a real next-level action. Play two complete
+// courses on touch screens using the game's own hints, including the meadow.
+async function valleyCourses(cell, game, id, record) {
+  const { press } = cell;
+  const progress = game.locator('.vg-steps[role="progressbar"]');
+  const next = game.locator('[data-vg-next]');
+  const hint = game.locator('[data-vg-hint]');
+  const levels = id === 'wool-run' ? 10 : 4;
+  const trace = (record.courses ??= {})[id] = [];
+  for (let run = 1; run <= 2; run++) {
+    for (let level = 0; level < levels; level++) {
+      await hint.waitFor();
+      assert.equal(await progress.getAttribute('aria-valuemax'), String(levels));
+      assert.equal(await progress.getAttribute('aria-valuenow'), String(level));
+      assert.equal(await next.count(), 0);
+      if (id === 'hoop-hop') {
+        await press(hint);
+        const pads = game.locator('[data-vg-pad]');
+        if (!level) assert.equal(await pads.count(), run, 'Encore starts with a longer course');
+        for (const pad of await pads.all()) {
+          for (let turn = 0; turn <= 2; turn++) {
+            const [, current, target] = (await pad.getAttribute('aria-label')).split(' → ');
+            assert.ok(current && target);
+            if (current === target) break;
+            assert.ok(turn < 2, 'A pad cycles through three heights');
+            await press(pad);
+          }
+        }
+        await press(game.locator('[data-vg-bounce]'));
+      } else if (id === 'wool-run') {
+        await press(hint);
+        await press(hint);
+        await game.locator('[data-wool-knob="0-1"]').waitFor();
+        await press(game.locator('[data-wool-go]'));
+      } else {
+        for (let move = 0; move < 48 && !await next.count(); move++) {
+          await press(hint);
+          await press(game.locator('button[data-cue="true"]'));
+        }
+      }
+      await next.waitFor();
+      assert.equal(await progress.getAttribute('aria-valuenow'), String(level + 1));
+      const feedback = (await game.locator('.vg-guide [role="status"]').innerText()).trim();
+      assert.ok(feedback);
+      trace.push({ run, level: level + 1, feedback });
+      if (level + 1 === levels) await shot(cell, id + '-finish-' + run);
+      await press(next);
+    }
+    if (id === 'wool-run') {
+      await game.locator('[data-wool-again]').waitFor();
+      assert.equal(await progress.getAttribute('aria-valuenow'), String(levels));
+      await press(game.locator('[data-wool-again]'));
+    }
+    await hint.waitFor();
+    assert.equal(await progress.getAttribute('aria-valuenow'), '0');
+  }
+}
+
 async function part21ValleyGames(cell, record) {
   const { page, press } = cell;
   await cell.go();
@@ -2174,6 +2234,12 @@ async function part21ValleyGames(cell, record) {
     await minTarget(game.locator('button'), id);
     await noOverflow(page, id);
     await shot(cell, id);
+    if (cell.phone) {
+      await valleyCourses(cell, game, id, record);
+      await barBack(cell);
+      await page.locator('#s3-all-games').waitFor();
+      continue;
+    }
     await press(game.locator('[data-vg-hint]'));
     if (id === 'hoop-hop') {
       await press(game.locator('[data-vg-pad="0"]'));
@@ -2255,6 +2321,86 @@ async function horizonRound(cell, record) {
   record.games = games;
 }
 
+// Keep part 23's camera and pause tests independent. Time advances through
+// normal animation frames, never by setting a score or calling an engine.
+async function horizonFinishes(cell, record) {
+  const { page, press, viewport } = cell;
+  await cell.go();
+  await atValley(page);
+  await press(page.locator(ALL_GAMES));
+  record.finishes = [];
+  for (const id of ['flip-fever', 'skyshift', 'echo-heist']) {
+    await press(page.locator('#s3-all-games [data-horizon-game="' + id + '"]'));
+    const game = page.locator('[data-horizon="' + id + '"]');
+    const primary = game.locator('.hzn__primary');
+    const points = async () => Number(await game.locator('[data-horizon-points]').textContent());
+    const pose = () => game.locator('[data-horizon-actor="0"] img[data-hero-pose]').evaluateAll(async frames => {
+      const visible = frames.filter(img => getComputedStyle(img).opacity === '1');
+      if (visible.length !== 1) return null;
+      await visible[0].decode();
+      return visible[0].naturalWidth > 0 ? visible[0].dataset.heroPose : null;
+    });
+    const tick = ms => page.clock.runFor(ms);
+    await game.locator('[data-horizon-actor="0"][data-game-hero-source="current-character"] img[data-hero-pose]').first().waitFor({ state: 'attached' });
+    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
+    for (let run = 1; run <= 2; run++) {
+      assert.equal(await game.getAttribute('data-phase'), 'ready');
+      assert.equal(await points(), 0);
+      const tip = game.locator('.hzn__panel > p').first();
+      const instruction = (await tip.innerText()).trim();
+      assert.ok(instruction);
+      assert.equal(/[א-ת]/.test(instruction), viewport.lang === 'he');
+      if (id === 'flip-fever') {
+        for (let shot = 1; shot <= 5; shot++) {
+          assert.equal(/Last pancake|פנקייק אחרון/.test(await tip.innerText()), shot === 5);
+          await press(primary);
+          await tick(240);
+          assert.equal(await pose(), 'hold-up');
+          await press(primary);
+          await tick(1480);
+          assert.ok(await primary.isDisabled());
+          if (shot === 5) {
+            assert.match(await primary.innerText(), /Done!|סיימנו!/i);
+            assert.doesNotMatch(await tip.innerText(), /Next|Last pancake|עכשיו|פנקייק אחרון/i);
+          }
+          await tick(900);
+        }
+      } else if (id === 'skyshift') {
+        for (let n = 0; n < 50 && await game.getAttribute('data-phase') !== 'result'; n++) {
+          await press(primary);
+          await tick(704);
+        }
+      } else {
+        const bank = game.locator('[data-echo-bank]');
+        for (let n = 0; n < 60; n++) {
+          if (await bank.isEnabled()) await press(bank);
+          else await press(game.locator('[data-echo-collect]'));
+          await tick(1000);
+        }
+        await tick(200);
+      }
+      assert.equal(await game.getAttribute('data-phase'), 'result');
+      assert.equal(await pose(), 'cheer');
+      const score = await points();
+      assert.ok(score > 0, id + ' scores through play');
+      const cue = (await game.locator('.hzn__replay-hint').innerText()).trim();
+      assert.ok(cue);
+      assert.equal(/[א-ת]/.test(cue), viewport.lang === 'he');
+      await minTarget(game.locator('.hzn__end button'), id + ' result');
+      await noOverflow(page, id + ' result');
+      await shot(cell, id + '-result-' + run);
+      record.finishes.push({ id, run, instruction, score, cue });
+      await press(game.locator('[data-horizon-replay]'));
+      await tick(100);
+      assert.equal(await game.getAttribute('data-phase'), 'ready');
+      assert.equal(await points(), 0);
+    }
+    await page.clock.resume();
+    await barBack(cell);
+    await page.locator('#s3-all-games').waitFor();
+  }
+}
+
 // A five-year-old can play Sneak before the Trail unlocks. Both doors follow the same rules.
 async function part24Sneak(cell, record, disabled = false) {
   const { page, press, months } = cell;
@@ -2304,7 +2450,7 @@ async function part24Sneak(cell, record, disabled = false) {
   await atRoom(page, room);
 }
 
-async function findPepChockRound(cell) {
+async function findPepChockRound(cell, record) {
   const { page, press, months } = cell;
   await cell.go();
   await atValley(page);
@@ -2321,18 +2467,36 @@ async function findPepChockRound(cell) {
   await press(page.locator('[data-studio-start]'));
   const spots = page.locator('.hunt-spot');
   const action = page.locator('.hunt-dock button');
-  for (let round = 0; round < 5; round++) {
-    await page.waitForFunction(n => document.querySelectorAll('.hunt-spot').length === n, round + 3);
-    await minTarget(spots, 'Hiding spots');
-    await noOverflow(page, 'Find Pep & Chock');
-    if (round === 0 || round === 4) await shot(cell, 'hunt-' + round);
-    await press(action);
-    await press(action);
-    await press(page.locator('.hunt-spot[data-hint="true"]'));
-    await page.locator('.hunt-spot[data-found="true"]').waitFor();
-    await press(action);
+  record.hunts = [];
+  for (let run = 1; run <= 2; run++) {
+    for (let round = 0; round < 5; round++) {
+      await page.waitForFunction(n => document.querySelectorAll('.hunt-spot').length === n, round + 3);
+      await minTarget(spots, 'Hiding spots');
+      await noOverflow(page, 'Find Pep & Chock');
+      assert.equal(await page.locator('.hunt-spot:is(:disabled,[data-hint="true"])').count(), 0);
+      if (run === 1) {
+        if (round === 0 || round === 4) await shot(cell, 'hunt-' + round);
+        await press(action);
+        await press(action);
+        await press(page.locator('.hunt-spot[data-hint="true"]'));
+      } else {
+        const dog = name => spots.filter({ has: page.locator('[data-dog="' + name + '"]') });
+        const companion = dog(round % 2 ? 'pep' : 'chock');
+        const status = page.locator('.hunt-dock [role="status"]');
+        const before = await status.innerText();
+        await press(companion);
+        assert.ok(await companion.isDisabled());
+        assert.notEqual(await status.innerText(), before);
+        await press(dog(round % 2 ? 'chock' : 'pep'));
+      }
+      await page.locator('.hunt-spot[data-found="true"]').waitFor();
+      await press(action);
+    }
+    await page.locator('[data-studio-phase="result"]').waitFor();
+    await shot(cell, 'hunt-result-' + run);
+    record.hunts.push({ run, rooms: 5, usedClues: run === 1 });
+    if (run === 1) await press(page.locator('[data-studio-replay]'));
   }
-  await page.locator('[data-studio-phase="result"]').waitFor();
   await barBack(cell);
   await tile.waitFor();
   await page.waitForFunction(() => document.activeElement?.dataset.studio3SheetTile === 'find-pep-chock');
@@ -2350,9 +2514,10 @@ const browser = await chromium.launch({ headless: true,
 });
 const results = [], failures = [], started = Date.now();
 const runs = [
-  [25, 'find-pep-chock-toybox', findPepChockRound, { months: 60 }, ['mobile-en', 'mobile-he']],
+  [26, 'horizon-finishes', horizonFinishes, { months: 60, realHero: true }, ['mobile-en', 'mobile-he', 'tablet-en', 'tablet-he']],
+  [25, 'find-pep-chock-toybox', findPepChockRound, { months: 60 }, ['mobile-en', 'mobile-he', 'tablet-en', 'tablet-he']],
   [25, 'find-pep-chock-trail', findPepChockRound, { months: 85 }, ['desktop-en', 'landscape-he']],
-  [21, 'valley-games', part21ValleyGames, {}, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
+  [21, 'valley-games', part21ValleyGames, {}, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he', 'tablet-en', 'tablet-he']],
   [21, 'valley-games-young', part21ValleyGames, { months: 38 }, ['mobile-en']],
   [23, 'horizon-gentle', horizonRound, { months: 60, realHero: true }, ['mobile390-en', 'mobile-he']],
   [23, 'horizon-classic', horizonRound, { months: 85, realHero: true, motion: 'no-preference' }, ['mobile-en', 'desktop-he']],

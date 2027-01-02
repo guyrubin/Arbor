@@ -350,7 +350,7 @@ function Hill({ level: index, replay, meadow, advance, ...props }: RoundProps & 
   const left = Math.max(0, 1 - used / yarn);
   const happy = phase === "home";
 
-  return <Stage {...props} level={index} replay={replay} advance={advance} childId={childId} steps={HILLS} face={level.friend} after={words.meadow}
+  return <Stage {...props} level={index} replay={replay} advance={advance} childId={childId} steps={HILLS} freePlay={meadow} face={level.friend} after={words.meadow}
     sky={STUDIO3_WOOL.sky[meadow || (index + replay * 5) % 10 < 5 ? "day" : "evening"]}
     complete={complete} busy={busy} line={line}
     onHint={meadow ? undefined : () => { if (dots) idea(guide); else { setRoute(nearbyIdea(base, lines, replay)); setDots(true); setNote(""); setPhase("draw"); kidSfx("tap"); } }}

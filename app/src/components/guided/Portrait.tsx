@@ -6,16 +6,16 @@ const prompts = {
   en:{
     title:"My own patterns", note:"Keep only the situation, selected context and response in your parent account. This stays outside child profiles and Kids Studio.",
     context:"When does it happen?", morning:"Morning", evening:"Evening", change:"A change of plan", busy:"When things get busy", quiet:"During quiet time",
-    choice:"What did you notice?", helped:"This helped", adjust:"Try another way", unsure:"Still exploring", save:"Keep this example", remove:"Forget", cancel:"Cancel", confirm:"Confirm", compare:"Compare another setting", use:"Try this again", failed:"Could not update. Refresh and try again.", alternate:"Alternative", first:"First approach", export:"Download my examples", mine:"Your examples", edit:"Edit",
+    choice:"What did you notice?", helped:"This helped", tryAnother:"Try another way", unsure:"Still exploring", save:"Keep this example", remove:"Forget", cancel:"Cancel", confirm:"Confirm", compare:"Compare another setting", use:"Try this again", failed:"Could not update. Refresh and try again.", alternate:"Alternative", first:"First approach", export:"Download my examples", mine:"Your examples", edit:"Edit",
   },
   he:{
     title:"הדפוסים שלי",note:"רק המצב, ההקשר שבחרתם והתגובה יישמרו בחשבון ההורה. הם לא יוצגו בפרופיל הילד או בסטודיו לילדים.",
     context:"מתי זה קורה?",morning:"בבוקר",evening:"בערב",change:"כשהתוכנית משתנה",busy:"כשיש עומס",quiet:"ברגע שקט",
-    choice:"מה שמתם לב?",helped:"זה עזר",adjust:"כדאי לנסות דרך אחרת",unsure:"עדיין בודקים",save:"שמירת הדוגמה",remove:"לשכוח",cancel:"ביטול",confirm:"אישור",compare:"להשוות למצב אחר",use:"לנסות שוב",failed:"העדכון לא הצליח. אפשר לרענן ולנסות שוב.",alternate:"דרך אחרת",first:"הדרך הראשונה",export:"הורדת הדוגמאות שלי",mine:"הדוגמאות שלכם",edit:"עריכה",
+    choice:"מה שמתם לב?",helped:"זה עזר",tryAnother:"כדאי לנסות דרך אחרת",unsure:"עדיין בודקים",save:"שמירת הדוגמה",remove:"לשכוח",cancel:"ביטול",confirm:"אישור",compare:"להשוות למצב אחר",use:"לנסות שוב",failed:"העדכון לא הצליח. אפשר לרענן ולנסות שוב.",alternate:"דרך אחרת",first:"הדרך הראשונה",export:"הורדת הדוגמאות שלי",mine:"הדוגמאות שלכם",edit:"עריכה",
   }
 };
 const settings=["morning","evening","change","busy","quiet"] as const;
-const results=["helped","adjust","unsure"] as const;
+const results=["helped","tryAnother","unsure"] as const;
 type Setting=typeof settings[number];
 type Result=typeof results[number];
 // Store only parent-selected catalogue references. One current example per
@@ -64,7 +64,7 @@ export function Portrait({store,lang,list,selected,alt,choose}:Props){
         <small>{new Date(x.updatedAt).toLocaleDateString(lang)} · {t[x.setting]}</small>
         <p>{m?.[lang].title} · <strong>{t[x.result]}</strong></p>
         {m&&<p>{x.alternative?m[lang].alternative:m[lang].action}</p>}
-        <div className="gd-bar">{m&&<button type="button" onClick={()=>choose(m,x.result==="adjust"?!x.alternative:x.alternative)}>{x.result==="adjust"?t.adjust:t.use}</button>}
+        <div className="gd-bar">{m&&<button type="button" onClick={()=>choose(m,x.result==="tryAnother"?!x.alternative:x.alternative)}>{x.result==="tryAnother"?t.tryAnother:t.use}</button>}
           <button type="button" disabled={busy||!store.confirmed} onClick={()=>pending===x.id?void save(x,null):setPending(x.id)}>{pending===x.id?t.confirm:t.remove}</button>
           {pending===x.id&&<button type="button" onClick={()=>setPending("")}>{t.cancel}</button>}
         </div>

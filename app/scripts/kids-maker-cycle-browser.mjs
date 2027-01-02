@@ -1,6 +1,6 @@
 /** Real-input acceptance for the twelve makers and three remaining curated
  * activities. The five replacement adventures have their own two-session gate.
- * One full completion, fresh replay, active exit per EN/HE phone/desktop cell.
+ * Two completions and an active exit per EN/HE phone/desktop cell.
  * Keyboard alternatives are deliberately exercised on canvas toys, alongside
  * touch/mouse on their visible docks. No engine/React state or completion seam. */
 import assert from 'node:assert/strict';
@@ -223,6 +223,31 @@ const SEASONS = {
   dryBask: { season: 1, clear: true, taps: 0 },
 };
 
+// Keep a real pointer down across successive game signals. A fixed-length
+// tap cannot test a child letting go on Freeze or at the end of a jump.
+async function startHold(h, locator, code) {
+  if (!h.phone) {
+    await locator.focus();
+    await h.page.keyboard.down(code);
+    return () => h.page.keyboard.up(code);
+  }
+  const box = await locator.boundingBox();
+  assert.ok(box && box.width > 0 && box.height > 0, 'Hold control is visible');
+  const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const cdp = await h.page.context().newCDPSession(h.page);
+  try {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+  } catch (error) {
+    await cdp.detach();
+    throw error;
+  }
+  h.inputs.held++;
+  return async () => {
+    try { await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
+    finally { await cdp.detach(); }
+  };
+}
+
 /** The authored real-input finish of one maker or curated activity (exported for the
  *  Kids Studio 3.0 room path, kids-studio3-browser part 8). */
 export async function play(h, game) {
@@ -271,7 +296,11 @@ export async function play(h, game) {
   if (game.id === 'stitch-garden') {
     let planted = 0, pulls = 0;
     for (let i = 0; i < 100 && !await done(); i++) {
-      if (await exists('[data-sg-sew]')) { await key(page.locator('[data-sg-sew]'), 'Enter'); pulls++; await advance(1100); }
+      if (await exists('[data-sg-sew]')) {
+        const needle = page.locator('[data-sg-sew]');
+        if (h.phone) await press(needle); else await key(needle, 'Enter');
+        pulls++; await advance(1100);
+      }
       else if (await exists('[data-sg-finish]')) { await snapshot('created'); await press(page.locator('[data-sg-finish]')); await until(done, 30000, 'Held-up embroidery'); }
       else if (await exists('[data-sg-spot]')) { await press(page.locator('[data-sg-spot]').first()); planted++; await advance(400); }
       else await advance(500);
@@ -434,27 +463,44 @@ export async function play(h, game) {
   if (game.id === 'calm-builder') {
     // KS3 E2: the Game Cut corner. One tap on a tray picture hops it into the
     // next free spot; the scene and light buttons each step on by one.
+    const corner = async () => ({
+      scene: await page.locator('[data-cc-scene]').getAttribute('data-cc-scene'),
+      light: await page.locator('[data-cc-light]').getAttribute('data-cc-light'),
+    });
+    const initial = await corner();
+    assert.equal(await page.locator('[data-cc-spot][data-filled="true"]').count(), 0);
     await press(page.locator('[data-cc-scene]'));
     await press(page.locator('[data-cc-light]'));
     for (let i = 0; i < 3; i++) await press(page.locator('[data-cc-pick]').nth(i));
-    assert.equal(await page.locator('[data-cc-spot][data-filled="true"]').count(), 3);
+    const placed = await page.locator('[data-cc-spot][data-filled="true"]').count();
+    assert.equal(placed, 3);
+    const current = await corner();
+    assert.ok(initial.scene && initial.light && current.scene && current.light);
+    assert.notEqual(current.scene, initial.scene);
+    assert.notEqual(current.light, initial.light);
+    assert.equal(await page.locator('.cc-light').getAttribute('data-light'), current.light);
     assert.equal(await page.locator('[data-cc-spot] [data-corner-picture]').count(), 3, 'Each placed thing is drawn as its picture');
     await snapshot('created'); await press(page.locator('[data-cc-done]'));
     await until(done, 5000, 'Actual calm corner result');
-    return { placed: 3, light: 'evening', scene: 'garden' };
+    return { placed, initial, ...current };
   }
 
   if (game.id === 'sneak') {
-    let held = false, goWindows = 0, stops = 0;
+    let release, goWindows = 0, stops = 0;
     await root.focus();
     for (let i = 0; i < 4000 && !await exists('[data-sneak-ending]'); i++) {
       const { signal, phase } = await page.evaluate(() => ({ signal: document.querySelector('[data-sneak-signal]')?.getAttribute('data-sneak-signal'), phase: document.querySelector('[data-sneak-stage]')?.getAttribute('data-sneak-phase') }));
       const want = signal === 'go' && phase !== 'intro';
-      if (want !== held) { if (want) { await page.keyboard.down('Space'); goWindows++; } else { await page.keyboard.up('Space'); stops++; } held = want; }
+      if (want && !release) {
+        release = await startHold(h, h.phone ? page.locator('[data-sneak-pad]') : root, 'Space');
+        goWindows++;
+      } else if (!want && release) {
+        await release(); release = undefined; stops++;
+      }
       await advance(80);
       if (i === 100) await snapshot('sneaking');
     }
-    if (held) await page.keyboard.up('Space');
+    await release?.();
     assert.ok(await exists('[data-sneak-ending]'), 'Sneak reaches its own real ending');
     assert.ok(goWindows >= 1 && stops >= 1, 'The child sneaks and freezes in response to the pictured signal');
     return { goWindows, stops, ending: 'Sneak ending' };
@@ -475,7 +521,9 @@ async function playOtherMaker(h, game) {
         if (Number(state.clicks) < 10) { await press(page.locator('[data-wr-wind]')); windTurns++; }
         else if (await exists('[data-wr-go]')) { await press(page.locator('[data-wr-go]')); launches++; }
       } else if (state.gust === 'head' && await exists('[data-wr-lean]')) {
-        const lean = page.locator('[data-wr-lean]'); await lean.focus(); await page.keyboard.down('Space'); await advance(250); await page.keyboard.up('Space'); leaned = true;
+        const release = await startHold(h, page.locator('[data-wr-lean]'), 'Space');
+        try { await advance(250); } finally { await release(); }
+        leaned = true;
       } else await advance(250);
       if (launches === 2 && i % 30 === 0) await snapshot('race');
     }
@@ -602,19 +650,26 @@ async function playOtherMaker(h, game) {
   }
 
   if (game.id === 'fox-trail') {
-    const stretches = new Set(); let rolls = 0, jumps = 0, held = false;
+    const stretches = new Set(); let rolls = 0, jumps = 0, release;
     for (let i = 0; i < 2300 && !await done(); i++) {
       const state = await page.evaluate(() => ({ ...document.querySelector('.ft-world')?.dataset }));
       if (state.stretch) stretches.add(state.stretch);
-      if (await exists('[data-ft-go]')) { if (held) { await page.keyboard.up('ArrowUp'); held = false; } await press(page.locator('[data-ft-go]')); }
-      else if (state.cue === 'rollNow') { if (held) { await page.keyboard.up('ArrowUp'); held = false; } await key(page.locator('[data-ft-key="roll"]'), 'ArrowDown'); rolls++; }
-      else if (state.cue === 'jumpNow' || state.cue === 'holdNow') {
-        if (!held) { await page.locator('[data-ft-key="jump"]').focus(); await page.keyboard.down('ArrowUp'); held = true; jumps++; }
-      } else if (held) { await page.keyboard.up('ArrowUp'); held = false; }
+      const go = await exists('[data-ft-go]');
+      const jump = !go && (state.cue === 'jumpNow' || state.cue === 'holdNow');
+      if (!jump && release) { await release(); release = undefined; }
+      if (go) await press(page.locator('[data-ft-go]'));
+      else if (state.cue === 'rollNow') {
+        const roll = page.locator('[data-ft-key="roll"]');
+        if (h.phone) await press(roll); else await key(roll, 'ArrowDown');
+        rolls++;
+      } else if (jump && !release) {
+        release = await startHold(h, page.locator('[data-ft-key="jump"]'), 'ArrowUp');
+        jumps++;
+      }
       await advance(150);
       if (i === 90) await snapshot('trail');
     }
-    if (held) await page.keyboard.up('ArrowUp');
+    await release?.();
     assert.ok(await done(), 'Fox traverses the authored trail and its finale');
     assert.ok(stretches.size >= 3 && rolls >= 1 && jumps >= 1);
     return { stretches: [...stretches], rolls, jumps };
@@ -747,12 +802,17 @@ export async function verifyMakerGameCycles({ browser, base, output, gameIds, vi
       page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text()); });
       page.on('response', response => { if (response.status() >= 400 && !new URL(response.url()).pathname.endsWith('/favicon.ico')) brokenResources.push({ url: response.url(), status: response.status() }); });
       const selector = game.selector ?? `[data-adventure="${game.id}"]`, root = page.locator(selector);
+      await page.addInitScript(() => {
+        const events = window.makerInputEvents = { touch: 0, mouse: 0, key: 0 };
+        addEventListener('pointerdown', event => { if (event.pointerType === 'touch') events.touch++; else events.mouse++; }, true);
+        addEventListener('keydown', () => { events.key++; }, true);
+      });
       const shots = new Set();
       const snapshot = async label => {
         if (shots.has(label)) return; shots.add(label);
         const controlledCanvas = !nativeClock ? controlledCanvasCapture(game.id) : null;
         const canvasSelector = nativeScene?.canvas ?? controlledCanvas;
-        const inspectPaint = canvasSelector && !['intro', 'result', 'home', 'failed'].includes(label);
+        const inspectPaint = canvasSelector && !['intro', 'result', 'result-2', 'home', 'failed'].includes(label);
         const resumeForCapture = !!(controlledCanvas && inspectPaint);
         let paint;
         if (resumeForCapture) await page.clock.resume();
@@ -775,13 +835,14 @@ export async function verifyMakerGameCycles({ browser, base, output, gameIds, vi
           if (resumeForCapture) await pauseMakerClock(page);
         }
       };
+      let trace = record.trace;
       let controlledMs = 0, nativeWaitMs = 0, lastState = '';
       const attrs = () => page.evaluate(sel => ({ ...document.querySelector(sel)?.dataset }), selector);
       const advance = async ms => {
         if (nativeClock) { await page.waitForTimeout(ms); nativeWaitMs += ms; }
         else { await page.clock.runFor(ms); controlledMs += ms; }
         const state = await attrs(), text = JSON.stringify(state);
-        if (text !== lastState && record.trace.length < 160) { lastState = text; record.trace.push({ at: controlledMs + nativeWaitMs, ...state }); }
+        if (text !== lastState && trace.length < 160) { lastState = text; trace.push({ at: controlledMs + nativeWaitMs, ...state }); }
       };
       const exists = async sel => { const loc = page.locator(sel); return await loc.count() > 0 && await loc.first().isVisible(); };
       const press = async (loc, options = {}) => { if (phone) await loc.tap(options); else await loc.click(options); record.inputs.pointer++; await advance(32); };
@@ -858,9 +919,10 @@ export async function verifyMakerGameCycles({ browser, base, output, gameIds, vi
         await snapshot('ready');
         record.metrics = {};
         const h = { page, root, phone, inputs: record.inputs, lang: viewport.lang, press, key, advance, until, exists, attrs, snapshot, hold, metrics: record.metrics, trace: record.trace };
-        record.play = await play(h, game); record.completionCount = 1;
+        record.play = await play(h, game);
         const resultSelector = game.id === 'sneak' ? '[data-sneak-ending]' : '[data-studio-phase="result"]';
         await page.locator(resultSelector).waitFor({ state: 'visible' });
+        record.completionCount = 1;
         if (game.creation) {
           const created = page.locator(`[data-creation="${game.creation}"]`); await created.waitFor({ state: 'visible' });
           assert.equal(await page.locator('[data-studio-created]').getAttribute('data-studio-created'), game.creation, 'Finish displays the actual created object');
@@ -901,10 +963,33 @@ export async function verifyMakerGameCycles({ browser, base, output, gameIds, vi
           for (const button of controls) assert.ok(button.width >= 44 && button.height >= 44 && button.left >= Math.max(0, field.left) - 1 && button.right <= Math.min(viewport.w, field.right) + 1 && button.top >= Math.max(0, field.top) - 1 && button.bottom <= Math.min(viewport.h, field.bottom) + 1 && button.centreReceivesPointer, 'Every Sneak ending control fits the first view completely and receives pointer input');
         }
         await snapshot('result');
-        if (game.id === 'sneak') await press(page.locator('[data-kid-finish-again]'));
-        else await press(page.locator('[data-studio-replay]'));
-        await root.waitFor({ state: 'visible' });
-        assert.equal(await page.locator(resultSelector).count(), 0, 'Replay clears the prior completion');
+        const restart = async () => {
+          const again = game.id === 'sneak' ? '[data-kid-finish-again]' : '[data-studio-replay]';
+          await until(() => exists(again), 12000, 'Visible replay action');
+          await press(page.locator(again));
+          await root.waitFor({ state: 'visible' });
+          assert.equal(await page.locator(resultSelector).count(), 0, 'Replay clears the prior completion');
+        };
+        await restart();
+        // Preserve the original trace. Each replay has its own budget and must
+        // actually play through the mechanic before a new result can count.
+        if (gameIds === undefined && viewports === RELEASE_VIEWPORTS) {
+          lastState = '';
+          trace = [];
+          const second = record.second = { trace, metrics: {} };
+          second.play = await play({ ...h, trace, metrics: second.metrics, snapshot: async () => {} }, game);
+          await page.locator(resultSelector).waitFor({ state: 'visible' });
+          if (game.id !== 'sneak') second.resultScene = await verifyStudioResultScene(page, game.world);
+          if (game.creation) assert.equal(await page.locator('[data-studio-created]').getAttribute('data-studio-created'), game.creation);
+          if (game.id === 'calm-builder') {
+            assert.notEqual(second.play.initial.scene, record.play.initial.scene);
+            assert.notEqual(second.play.initial.light, record.play.initial.light);
+          }
+          record.completionCount++;
+          await snapshot('result-2');
+          trace = record.exitTrace = [];
+          await restart();
+        }
         const replayOpening = page.locator('[data-play-skip]');
         let openingPressed = false;
         if (nativeClock) {
@@ -917,8 +1002,8 @@ export async function verifyMakerGameCycles({ browser, base, output, gameIds, vi
           record.replayLayout = await renderedSneakField('Replayed Sneak scene covers the field with its control in reach');
           await until(() => exists('[data-sneak-stage][data-sneak-phase="counting"]'), 6000, 'Replayed Sneak begins its next count');
           const before = Number(await page.locator('[data-hero-at]').getAttribute('data-hero-at'));
-          await root.focus(); await page.keyboard.down('Space'); record.inputs.keyboard++;
-          try { await advance(320); } finally { await page.keyboard.up('Space'); record.inputs.keyboard++; }
+          const release = await startHold(h, phone ? page.locator('[data-sneak-pad]') : root, 'Space');
+          try { await advance(320); } finally { await release(); }
           await advance(32);
           const after = Number(await page.locator('[data-hero-at]').getAttribute('data-hero-at'));
           assert.ok(after > before, 'The replayed hero moves in response to a real hold and release');
@@ -944,6 +1029,9 @@ export async function verifyMakerGameCycles({ browser, base, output, gameIds, vi
         record.failureState = await page.evaluate(sel => ({ root: document.querySelector(sel)?.outerHTML.slice(0, 12000) ?? null, studio: document.querySelector('[data-studio-phase]')?.getAttribute('data-studio-phase'), loading: !!document.querySelector('[data-testid="kid-stage-fallback"]') }), selector).catch(() => null);
         Object.assign(record, { passed: false, error: String(error), errors, brokenResources, unexpectedRequests }); failures[index] = new Error(`${stem}: ${error instanceof Error ? error.message : error}`, { cause: error });
       }
+      record.observedInputs = await page.evaluate(() => window.makerInputEvents).catch(() => null);
+      const observed = record.observedInputs;
+      if (observed) record.input = [observed.touch && 'emulated touch', observed.mouse && 'mouse', observed.key && 'keyboard'].filter(Boolean).join(' + ');
       record.controlledMs = controlledMs; record.nativeWaitMs = nativeWaitMs;
     } catch (error) {
       Object.assign(record, { passed: false, error: String(error), errors, brokenResources, unexpectedRequests, failureStage: 'cell-setup' });

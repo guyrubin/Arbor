@@ -1,4 +1,7 @@
 import { Turn } from "../../../guided/Turn";
+import { MoonPicnicCard, type PicnicDoor } from "./MoonPicnicCard";
+import type { PicnicBookmark } from "./moonPicnic";
+import { horizonCopy } from "../games/horizon/catalogue";
 import { arrangedTiles, deliveryBuild } from "./playPaths";
 import { studioNextFlagOn } from "../studioNextFlag";
 import { knownAgeMonthsOf } from "../../../../lib/age/forChild";
@@ -52,6 +55,7 @@ const FROM_MAKE: StudioOrigin = { kind: "make" };
 type Picker = "games" | "make";
 
 export interface Studio3HomeProps {
+  picnic?: PicnicBookmark;
   returnTile?: string | null;
   games?: ValleyGame[];
   onValleyGame?: (game: ValleyGame, from?: StudioOrigin) => void;
@@ -106,7 +110,7 @@ const HOME_NAV = {
 
 /** The guide offers one invitation. The fixed dock is the only index, so its targets never
  * move when a plan, creation or different suggestion arrives. */
-export default function Studio3Home({ returnTile, games = [], onValleyGame, onRoom, onGarage, onWorld, onCollection, onBooks, onExit, onQuest, onOpenBook, onActivity, initialSheetOpen = false, initialMakeOpen = false, visitGreeted, handedOver = false, rooms: roomsProp, hud }: Studio3HomeProps) {
+export default function Studio3Home({ picnic, returnTile, games = [], onValleyGame, onRoom, onGarage, onWorld, onCollection, onBooks, onExit, onQuest, onOpenBook, onActivity, initialSheetOpen = false, initialMakeOpen = false, visitGreeted, handedOver = false, rooms: roomsProp, hud }: Studio3HomeProps) {
   useEffect(() => prefetchKidSurfaces(), []);
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -177,6 +181,28 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
     room, tiles: arrangedTiles(tiles.filter(tile => tile.kind === "chaosGarage" || isStudioMakerId(tile.id)
       || tile.id === "calm-builder" || tile.id === "rhythm-garden"), true),
   })).filter(section => section.tiles.length);
+  // No second catalogue. Each door closes over the same age-, room- and language-filtered tile as the grid.
+  const keepsake = creation ? CREATION_ACTIVITY[creation.kind] : null;
+  const picnicDoors: PicnicDoor[] = [];
+  if (picker === "games" && picnic) {
+    for (const { tiles, shortGames } of roomSections) {
+      if (onValleyGame) for (const game of shortGames) {
+        picnicDoors.push({ id: game.id, title: game.title[lang], go: () => onValleyGame(game, FROM_SHEET) });
+      }
+      for (const tile of tiles) {
+        if (tile.kind === "chaosGarage") {
+          picnicDoors.push({ id: "chaos-garage", title: copy.garage.title, go: () => onGarage(FROM_SHEET) });
+        } else if (onActivity) {
+          const id = tile.id;
+          const title = isHorizon(id) ? horizonCopy[lang][id].title : names.activities[id].title;
+          picnicDoors.push({ id, title, kept: keepsake === id, go: () => {
+            if (keepsake === id) markStudio3Resume(id);
+            onActivity(id, FROM_SHEET);
+          } });
+        }
+      }
+    }
+  }
   const hasGames = roomSections.length > 0;
   const hasMakers = makers.length > 0;
   const allOpen = hasGames && picker === "games";
@@ -353,6 +379,7 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
         <button type="button" className="s3-sheet__close" ref={sheetClose} aria-label={copy.dock.close} onClick={() => setPicker(null)}><X size={28} strokeWidth={3.2} aria-hidden="true" /></button>
       </div>
       <GameRoomIndex sections={sections} lang={lang} make={makeOpen} />
+      {allOpen && picnic && <MoonPicnicCard key={childProfile.id} doors={picnicDoors} lang={lang} child={childProfile.id} name={name} bookmark={picnic} />}
       {sections.map(({ room, tiles, shortGames }) => <section key={room} className="s3-sheet__room" data-studio3-sheet-room={room} aria-label={copy.rooms[room].title}>
         <div className="s3-game-heading">
           <h3 id={`s3-games-${room}`} tabIndex={sections.length > 1 ? -1 : undefined}>{copy.rooms[room].title}</h3>

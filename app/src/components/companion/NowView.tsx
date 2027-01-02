@@ -1,4 +1,5 @@
 import { GuideDoor } from "../guided/GuideDoor";
+import FamilyNext from "./FamilyNext";
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { savedOnPhoneKey } from "../../lib/firestoreWrite";
 import { useOnline } from "../../hooks/useSyncStatus";
@@ -925,6 +926,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
         <div className="nh-desk-main">
           {!staged && focusSheet}
           {staged && <NowDayLine now={now} quietStart={nudgePrefs.quietStart} quietEnd={nudgePrefs.quietEnd} next={nextUp} copy={v10} part="all" />}
+          {lead !== "urgent" && <FamilyNext lang={lang} childId={childProfile.id} tomorrow={tomorrowKey} />}
           {practiceShelf}
           {coParentCard}
           {!desk && !staged && lead !== "urgent" && <NowDayLine now={now} quietStart={nudgePrefs.quietStart} quietEnd={nudgePrefs.quietEnd} next={nextUp} copy={v10} part="rest" />}
@@ -947,7 +949,8 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
         {desk ? <Row12>
           {waiting.length ? <>{stageScene}<aside className="siderail cards x4 nw-rail" id="now-waiting" aria-labelledby={waitingTitleId}>{waitingHead(true)}<NowWaiting composition={composition} steps={waiting} /></aside></> : <div className="x12 nw-stage-solo">{stageScene}</div>}
         </Row12> : stageScene}
-        {practiceShelf}
+        {lead !== "urgent" && <FamilyNext lang={lang} childId={childProfile.id} tomorrow={tomorrowKey} />}
+          {practiceShelf}
       </RouteSection>
       {/* H04 (spec Risks, A4): the end line closes the hour's list, not the page; this heading says the sections below are the rest of the week. */}
       {hour && <h2 className="nh-kept" data-testid="now-hour-kept">{hc.keptSection}</h2>}

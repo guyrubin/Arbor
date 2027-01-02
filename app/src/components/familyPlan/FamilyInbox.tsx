@@ -15,6 +15,7 @@ import { StateMark, coveredLine, reasonLine, shortLabel, stateWord } from "./wee
 import { AdultAvatar, type AdultIdentity } from "./adultTone";
 import { UsualWeek } from "./UsualWeek";
 import { RequestsCard } from "./Requests";
+import { CalendarCheck, FamilyDecision } from "./FamilyBrief";
 import { FamilyHead, FoldCard } from "./FamilyHead";
 
 /** The one device key the weekly time-saved tap keeps: the week id it was asked in (no names, no text). */
@@ -120,7 +121,7 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
   /** The view switch, placed in the head. */
   tabs?: React.ReactNode;
   plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; composition: Composition;
-  onOpen: (id: string) => void; onAsk: (id: string) => void; onAddMessage: () => void; onAddDate: () => void;
+  onOpen: (id: string) => void; onAsk: (id: string, prefer?: string) => void; onAddMessage: () => void; onAddDate: () => void;
   /** Every open date to the parent's own calendar (an .ics file; nothing is sent). */
   onCalendar: () => void; identity: AdultIdentity; stamp: FamilyStamps;
   /** FAMILY-04: a pending read reviewed inline (desk), in pencil until kept. */
@@ -229,9 +230,15 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
   const open = plan.all.filter((d) => d.status === "open" && d.date >= plan.window.today).sort((a, b) => `${a.date} ${a.time ?? ""}`.localeCompare(`${b.date} ${b.time ?? ""}`));
   const todays = open.filter((d) => d.date === plan.window.today);
   const next = [...todays, ...open.filter((d) => d.date !== plan.window.today).slice(0, Math.max(0, 3 - todays.length))];
+  const morning = plan.now.getHours() < 12;
+  const tonight = plan.now.getHours() * 60 + plan.now.getMinutes() >= eveningTime().split(":").reduce((h, m) => h * 60 + Number(m), 0);
+  const briefing = tonight ? (lang === "he" ? "לקראת מחר" : "Ready for tomorrow")
+    : morning ? (lang === "he" ? "הבוקר במשפחה" : "Your morning brief") : c.relDay(0);
   const today = (
     <div className="fi-today on-night" data-testid="family-inbox-today">
-      <h2 className="fi-today-h">{groups.length === 0 ? c.inboxEmpty : todays.length > 0 ? c.relDay(0) : c.todayNone}</h2>
+      <h2 className="fi-today-h">{groups.length === 0 ? c.inboxEmpty : todays.length > 0 || tonight ? briefing : c.todayNone}</h2>
+      {!pending && !held && <FamilyDecision plan={plan} c={c} lang={lang} onOpen={onOpen} onAsk={onAsk} />}
+      {!pending && add}
       {next.length > 0 && (
         <ol className="fi-who-rows">
           {next.map((d) => {
@@ -248,14 +255,14 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
           })}
         </ol>
       )}
-      {add}
     </div>
   );
 
   const main = (
     <section className="fp-col fi-main" {...stamp.module("family-inbox-items")} aria-labelledby="fi-title">
-      {today}
       {pending}
+      {today}
+      {!pending && <CalendarCheck key={plan.me.uid} plan={plan} lang={lang} onOpen={onOpen} />}
       {/* The one decision waiting (a newer message moved a date) leads; what was read follows. */}
       {!pending && held && (
         <div className="fi-read held">
