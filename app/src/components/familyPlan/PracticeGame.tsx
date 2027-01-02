@@ -1,12 +1,13 @@
+import { translate } from "../../lib/i18n";
 import { useState } from "react";
 
 type Lang = "en" | "he";
-type Mode = "sound" | "move";
+type Mode = "sound" | "movement";
 
 const words = {
   en: {
     title: "Take turns with an echo game", choose: "Pick sounds or movements. You lead the rhythm and your child echoes it. Then switch roles.",
-    sound: "Sounds", move: "Movements", sounds: ["Ta", "Boom"], moves: ["Clap", "Wave"],
+    sound: "Sounds", movement: "Movements", sounds: ["Ta", "Boom"], moves: ["Clap", "Wave"],
     lead: "Your turn to lead", follow: "Your child leads this time. Copy their rhythm.",
     hint: "Show a hint", hide: "Hide hint", help: "Leave a pause after each beat and echo it together before trying the whole rhythm.",
     slow: "Shorter rhythm", more: "Add a beat", again: "Another rhythm", reset: "Start over",
@@ -14,7 +15,7 @@ const words = {
   },
   he: {
     title: "משחק הד בתורות", choose: "בוחרים צלילים או תנועות. מתחילים בקצב קצר והילדים חוזרים עליו. אחר כך מתחלפים.",
-    sound: "צלילים", move: "תנועות", sounds: ["טָה", "בּוּם"], moves: ["מחיאה", "נפנוף"],
+    sound: "צלילים", movement: "תנועות", sounds: ["טָה", "בּוּם"], moves: ["מחיאה", "נפנוף"],
     lead: "עכשיו תורכם להוביל", follow: "עכשיו הילדים מובילים. חזרו על הקצב שלהם.",
     hint: "להציג רמז", hide: "להסתיר רמז", help: "עצרו אחרי כל פעימה וחזרו עליה יחד לפני שמנסים את הקצב כולו.",
     slow: "קצב קצר יותר", more: "להוסיף פעימה", again: "קצב אחר", reset: "להתחיל מחדש",
@@ -42,7 +43,7 @@ export default function PracticeGame({ lang }: { lang: Lang }) {
       {!game ? <>
         <p>{c.choose}</p>
         <div className="flex flex-wrap gap-2">
-          {(["sound", "move"] as const).map(mode => <button key={mode} type="button" className={button}
+          {(["sound", "movement"] as const).map(mode => <button key={mode} type="button" className={button}
             onClick={() => setGame({ mode, round: 0, length: 3, hint: false })}>{c[mode]}</button>)}
         </div>
       </> : game.round === 3 ? <>
@@ -58,7 +59,7 @@ export default function PracticeGame({ lang }: { lang: Lang }) {
           onClick={() => setGame({ ...game, hint: !game.hint })}>{game.hint ? c.hide : c.hint}</button>
         {game.hint && <p>{c.help}</p>}
         <div className="flex flex-wrap gap-2">
-          {game.round === 2 ? <button type="button" className={button} onClick={() => next(0)}>{lang === "he" ? "לסיום המשחק" : "Finish game"}</button> : <>
+          {game.round === 2 ? <button type="button" className={button} onClick={() => next(0)}>{translate(lang, "familyPractice.PracticeGame.finish-game")}</button> : <>
             {game.length > 2 && <button type="button" className={button} onClick={() => next(-1)}>{c.slow}</button>}
             <button type="button" className={button} onClick={() => next(0)}>{c.again}</button>
             {game.length < 4 && <button type="button" className={button} onClick={() => next(1)}>{c.more}</button>}

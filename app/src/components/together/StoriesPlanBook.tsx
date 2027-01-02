@@ -24,11 +24,16 @@ function ScopedPlanBook() {
   return <PlanBookShelf key={JSON.stringify([ownerId, childProfile.id])} />;
 }
 
-function PlanBookShelf() {
+export function useTogetherBookEntry() {
   const { request, step } = useKidModeEntry();
+  return { openBook: (book: string) => request({ view: "library", book, together: true }), step };
+}
+
+function PlanBookShelf() {
+  const { openBook, step } = useTogetherBookEntry();
   return (
     <>
-      <TogetherBookPractices onOpen={(book) => request({ view: "library", book, together: true })} />
+      <TogetherBookPractices onOpen={openBook} />
       {step}
     </>
   );

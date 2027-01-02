@@ -1,10 +1,11 @@
+import { translate } from "../../lib/i18n";
 import { useArbor } from "../../context/ArborContext";
 import { useAuth } from "../../context/AuthContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { kidModeOpenFor } from "../../lib/age/playGate";
 import { stockLibraryBookEntries } from "../../lib/bookAssets";
 import { publishedBook } from "../../lib/library/books";
-import { useKidModeEntry } from "../kidmode/useKidModeEntry";
+import { useTogetherBookEntry } from "../together/StoriesPlanBook";
 
 const themes = new Map([
   ["last-little-sound", { en: "Wind down", he: "להירגע לפני השינה" }],
@@ -43,18 +44,19 @@ export default function PracticeStory() {
 }
 
 function Preview({ stories, he }: { stories: ReturnType<typeof practiceStories>; he: boolean }) {
-  const { request, step } = useKidModeEntry();
+  const { openBook, step } = useTogetherBookEntry();
+  const lang = he ? "he" : "en";
   return <>
     <details dir={he ? "rtl" : "ltr"} data-practice-story="">
-      <summary className="cursor-pointer py-3 font-semibold">{he ? "לתרגל יחד דרך סיפור" : "Practise together with a story"}</summary>
+      <summary className="cursor-pointer py-3 font-semibold">{translate(lang, "familyPractice.PracticeStory.practise-together-with-a-story")}</summary>
       {stories.map(s => <details key={s.target.book}>
         <summary className="cursor-pointer py-3">{s.theme}</summary>
         <div className="grid gap-2 pb-3">
           <strong>{s.title}</strong>
           <p>{s.practice}</p>
-          <p className="text-sm">{he ? "לבחירה בסיפור" : "Choices in the story"} · {s.choices.join(" / ")}</p>
+          <p className="text-sm">{translate(lang, "familyPractice.PracticeStory.choices-in-the-story")} · {s.choices.join(" / ")}</p>
           <button type="button" className="min-h-11 rounded-full border px-4 font-semibold"
-            onClick={() => request(s.target)}>{he ? "לקרוא יחד בסטודיו" : "Read together in Kids Studio"}</button>
+            onClick={() => openBook(s.target.book)}>{translate(lang, "familyPractice.PracticeStory.read-together-in-kids-studio")}</button>
         </div>
       </details>)}
     </details>

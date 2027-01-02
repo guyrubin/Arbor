@@ -1,3 +1,4 @@
+import { translate } from "../../lib/i18n";
 import { useState } from "react";
 import { useArbor } from "../../context/ArborContext";
 import { useAuth } from "../../context/AuthContext";
@@ -23,14 +24,14 @@ export function careDraft(rows: ReturnType<typeof careChoices>, selected: readon
   const picked = rows.filter(row => selected.includes(row.key));
   if (!picked.length) return [];
   if (audience === "home") return [
-    he ? "הרגעים האלה משכו את תשומת ליבי." : "These moments caught my attention.",
+    translate(lang, "familyPractice.CarePreview.these-moments-caught-my-attention"),
     ...picked.map(row => row.text),
-    he ? "מה ראית כשזה קרה? מה כדאי לנסות יחד?" : "What did you notice? What could we try together?",
+    translate(lang, "familyPractice.CarePreview.what-did-you-notice-what"),
   ];
   return [
-    he ? "תצפיות מהיומן המשפחתי" : "Observations from our family journal",
+    translate(lang, "familyPractice.CarePreview.observations-from-our-family-journal"),
     ...picked.slice().reverse().map(row => fmtDayLong(row.at, lang) + " — " + row.text),
-    he ? "למה כדאי לשים לב עד הפגישה הבאה?" : "What should we look for before our next visit?",
+    translate(lang, "familyPractice.CarePreview.what-should-we-look-for"),
   ];
 }
 
@@ -51,12 +52,12 @@ function Picker({ rows, lang }: { rows: ReturnType<typeof careChoices>; lang: La
   return <details dir={he ? "rtl" : "ltr"} data-care-preview="" onToggle={e => {
     if (!e.currentTarget.open) setSelected([]);
   }}>
-    <summary className="cursor-pointer py-3 font-semibold">{he ? "להתכונן לשיחה" : "Prepare for a conversation"}</summary>
-    <p className="small">{he ? "בחרו רגעים מהיומן לתצוגה מקדימה בלבד. שום דבר לא נשלח." : "Choose journal moments for a private preview. Nothing is sent."}</p>
+    <summary className="cursor-pointer py-3 font-semibold">{translate(lang, "familyPractice.CarePreview.prepare-for-a-conversation")}</summary>
+    <p className="small">{translate(lang, "familyPractice.CarePreview.choose-journal-moments-for-a")}</p>
     <div className="flex flex-wrap gap-2 py-2">
       {(["home", "visit"] as const).map(a => <button key={a} type="button" className="min-h-11 rounded-full border px-4 aria-pressed:bg-emerald-100"
         aria-pressed={a === audience} onClick={() => setAudience(a)}>
-        {a === "home" ? (he ? "בין ההורים" : "With a co-parent") : (he ? "בפגישה מקצועית" : "At a professional visit")}
+        {a === "home" ? (translate(lang, "familyPractice.CarePreview.with-a-co-parent")) : (translate(lang, "familyPractice.CarePreview.at-a-professional-visit"))}
       </button>)}
     </div>
     {rows.map(row => <label key={row.key} className="flex min-h-11 cursor-pointer items-center gap-2 py-1">
@@ -66,7 +67,7 @@ function Picker({ rows, lang }: { rows: ReturnType<typeof careChoices>; lang: La
     </label>)}
     {draft.length > 0 && <div className="space-y-2 rounded-xl border p-3" aria-live="polite">
       {draft.map((line, i) => <p key={i} dir="auto" className="break-words">{line}</p>)}
-      <button type="button" className="ds-link min-h-11" onClick={() => setSelected([])}>{he ? "ניקוי הבחירה" : "Clear selection"}</button>
+      <button type="button" className="ds-link min-h-11" onClick={() => setSelected([])}>{translate(lang, "familyPractice.CarePreview.clear-selection")}</button>
     </div>}
   </details>;
 }

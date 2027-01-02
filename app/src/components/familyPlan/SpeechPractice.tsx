@@ -1,3 +1,4 @@
+import { translate } from "../../lib/i18n";
 import { useState } from "react";
 import { EXPRESS_PROMPTS, type ExpressPrompt } from "../../practice/playContent";
 
@@ -18,20 +19,20 @@ export default function SpeechPractice({ lang }: { lang: Lang }) {
   const [card, setCard] = useState<ExpressPrompt | null>(EXPRESS_PROMPTS[0]);
   const button = "min-h-11 rounded-full border px-4 text-sm font-semibold";
   return <details dir={he ? "rtl" : "ltr"} data-speech-practice="">
-    <summary className="cursor-pointer py-3 font-semibold">{he ? "לפתוח בשיחה קצרה" : "Start a short conversation"}</summary>
+    <summary className="cursor-pointer py-3 font-semibold">{translate(lang, "familyPractice.SpeechPractice.start-a-short-conversation")}</summary>
     <div className="grid gap-3 pb-3">
       <div aria-live="polite" aria-atomic="true">
         {card ? <>
           <p className="font-semibold">{he ? card.promptHe : card.prompt}</p>
           <p className="mt-2 text-sm">{he ? card.parentTipHe : card.parentTip}</p>
-        </> : <p>{he ? "נעצור כאן. אפשר לחזור כשיתאים לכם." : "Pause here. Come back when it suits you."}</p>}
+        </> : <p>{translate(lang, "familyPractice.SpeechPractice.pause-here-come-back-when")}</p>}
       </div>
       <div className="flex flex-wrap gap-2">
         {card ? <>
-          <button type="button" className={button} onClick={() => setCard(nextConversation(card, "more"))}>{he ? "זה התאים לנו, עוד אחד" : "That worked, one more"}</button>
-          <button type="button" className={button} onClick={() => setCard(nextConversation(card, "switch"))}>{he ? "ננסה דרך אחרת" : "Try a different approach"}</button>
-          <button type="button" className={button} onClick={() => setCard(null)}>{he ? "לא עכשיו" : "Not now"}</button>
-        </> : <button type="button" className={button} onClick={() => setCard(EXPRESS_PROMPTS[0])}>{he ? "להתחיל מחדש" : "Start again"}</button>}
+          <button type="button" className={button} onClick={() => setCard(nextConversation(card, "more"))}>{translate(lang, "familyPractice.SpeechPractice.that-worked-one-more")}</button>
+          <button type="button" className={button} onClick={() => setCard(nextConversation(card, "switch"))}>{translate(lang, "familyPractice.SpeechPractice.try-a-different-approach")}</button>
+          <button type="button" className={button} onClick={() => setCard(null)}>{translate(lang, "familyPractice.SpeechPractice.not-now")}</button>
+        </> : <button type="button" className={button} onClick={() => setCard(EXPRESS_PROMPTS[0])}>{translate(lang, "familyPractice.SpeechPractice.start-again")}</button>}
       </div>
     </div>
   </details>;

@@ -1,3 +1,4 @@
+import { translate } from "../../lib/i18n";
 import React, { useEffect, useState } from "react";
 import type { FamilyPrimaryMove, FamilyStamps } from "./familyPlanPrimary";
 import { useArbor } from "../../context/ArborContext";
@@ -202,8 +203,8 @@ export default function FamilyPlanView() {
       {view === "inbox" && !draft.length && !pending && <details key={childProfile.id + lang} data-family-practice=""
         className="mx-auto my-3 w-full max-w-2xl rounded-2xl border border-current/10 px-4"
         onToggle={e => setPracticeOpen(e.currentTarget.open)}>
-        <summary className="cursor-pointer py-4 font-semibold">{lang === "he" ? "מה נתרגל יחד היום?" : "What can we practise together?"}</summary>
-        {practiceOpen && <React.Suspense fallback={<p role="status">{lang === "he" ? "רגע…" : "Loading…"}</p>}>
+        <summary className="cursor-pointer py-4 font-semibold">{translate(lang, "familyPractice.FamilyPlanView.what-can-we-practise-together")}</summary>
+        {practiceOpen && <React.Suspense fallback={<p role="status">{translate(lang, "familyPractice.FamilyPlanView.loading")}</p>}>
           <FamilyPractice key={childProfile.id + lang} lang={lang} />
         </React.Suspense>}
       </details>}

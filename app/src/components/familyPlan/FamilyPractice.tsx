@@ -1,3 +1,4 @@
+import { translate } from "../../lib/i18n";
 import React, { useState } from "react";
 import { useArbor } from "../../context/ArborContext";
 import { isObservationAction, type ActionOutcome } from "../../actionLoop/model";
@@ -27,17 +28,17 @@ export default function FamilyPractice({ lang }: { lang: Lang }) {
   const outcome = last && last.outcome;
   return <div className="grid gap-2 py-3 text-start" dir={he ? "rtl" : "ltr"}>
     {last && outcome && later !== last.id && <div className="rounded-2xl p-4" style={{background:"var(--arbor-green-soft)"}}>
-      <p className="small">{he ? "מהצעד האחרון שסימנתם" : "From your last rated step"}</p>
+      <p className="small">{translate(lang, "familyPractice.FamilyPractice.from-your-last-rated-step")}</p>
       <p dir="auto" className="my-2">{last.recommendation}</p>
       <button type="button" className="min-h-11 ds-link" onClick={() => {
         if (outcome === "not_attempted") { setLater(last.id); return; }
         const instruction = outcome === "did_not_help"
-          ? (he ? "ניסינו וזה לא עזר. אפשר דרך אחרת לאותה מטרה?" : "We tried this and it didn’t help. Suggest a different method for the same goal.")
+          ? (translate(lang, "familyPractice.FamilyPractice.we-tried-this-and-it"))
           : outcome === "somewhat"
-          ? (he ? "זה עזר חלקית. קודם שאלו אותי מה עזר." : "This partly helped. Ask me which part helped before adapting it.")
+          ? (translate(lang, "familyPractice.FamilyPractice.this-partly-helped-ask-me"))
           : outcome === "helped"
-          ? (he ? "זה עזר. איך נחזור על זה היום?" : "This helped. How can we repeat it today?")
-          : (he ? "בואו נברר קודם אם הספקנו לנסות." : "First ask whether we got a chance to try this.");
+          ? (translate(lang, "familyPractice.FamilyPractice.this-helped-how-can-we"))
+          : (translate(lang, "familyPractice.FamilyPractice.first-ask-whether-we-got"));
         seedCoach({ source:"family-practice", prompt: instruction + "\n" + last.recommendation });
       }}>{decisions[outcome][he ? 1 : 0]}</button>
     </div>}

@@ -7,6 +7,7 @@
  * NOTE: Hebrew strings are a solid first draft; a native review is recommended
  * before wide release (child-health product).
  */
+import { familyPracticeEn, familyPracticeHe } from "./i18nFamilyPractice";
 import { gameNextEn, gameNextHe } from "./i18nGameNext";
 import { companionEn, companionHe } from "./i18nCompanion";
 import { keptEn, keptHe } from "./i18nKept";
@@ -18,6 +19,7 @@ export type UiLang = "en" | "he";
 type Dict = Record<string, string>;
 
 export const en: Dict = {
+  ...familyPracticeEn,
   ...gameNextEn,
   ...keptEn,
   ...companionEn,
@@ -2868,6 +2870,7 @@ export const en: Dict = {
 };
 
 export const he: Dict = {
+  ...familyPracticeHe,
   ...gameNextHe,
   ...keptHe,
   ...companionHe,

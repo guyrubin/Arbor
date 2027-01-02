@@ -1,3 +1,4 @@
+import { translate } from "../../lib/i18n";
 import React, { useState } from "react";
 import { useArbor } from "../../context/ArborContext";
 import { useChildCollection } from "../../hooks/useChildCollection";
@@ -42,17 +43,17 @@ export default function SkillPractice({ lang }: { lang: Lang }) {
   if (!rows.confirmed) return null;
   const now = new Date();
   const step = skillForWindow(rows.items, id, ageMonthsFromProfile(childProfile), lang, now, gender, readTodayPin(id, now));
-  if (!step) return <a className="ds-link" href="#/development?view=program">{he ? "לתוכניות התרגול" : "Explore practice programs"}</a>;
+  if (!step) return <a className="ds-link" href="#/development?view=program">{translate(lang, "familyPractice.SkillPractice.explore-practice-programs")}</a>;
   const key = JSON.stringify([id, step.id, step.week, lang]);
   const full = expanded === key;
   return <section className="space-y-2" dir={he ? "rtl" : "ltr"} data-testid="skill-practice">
-    <p className="small">{step.name} · {he ? "שבוע" : "Week"} {step.week}{step.pilot && <> · {programPilotText(lang, "one").status}</>}</p>
+    <p className="small">{step.name} · {translate(lang, "familyPractice.SkillPractice.week")} {step.week}{step.pilot && <> · {programPilotText(lang, "one").status}</>}</p>
     <p className="font-semibold">{step.skill}</p>
-    <p>{full ? step.action : he ? "יש רק שתי דקות? נתרגל בקול משפט אחד לקראת הרגע המתאים." : "Only two minutes? Rehearse this line out loud for later."}</p>
+    <p>{full ? step.action : translate(lang, "familyPractice.SkillPractice.only-two-minutes-rehearse-this")}</p>
     {full && step.materials && <p>{step.materials}</p>}
     <blockquote>{step.say}</blockquote>
     <button type="button" className="ds-link min-h-11" aria-expanded={full} onClick={() => setExpanded(full ? "" : key)}>
-      {full ? (he ? "חזרה למשפט אחד" : "Back to one line") : (he ? `לתרגול המלא · ${step.minutes} דקות` : `Full practice · ${step.minutes} min`)}
+      {full ? (translate(lang, "familyPractice.SkillPractice.back-to-one-line")) : (translate(lang, "familyPractice.SkillPractice.full-practice-step-minutes-min", { minutes: step.minutes }))}
     </button>
   </section>;
 }

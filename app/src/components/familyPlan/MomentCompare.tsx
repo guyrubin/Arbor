@@ -1,3 +1,4 @@
+import { translate } from "../../lib/i18n";
 import { useState } from "react";
 import { useArbor } from "../../context/ArborContext";
 import { fmtDay } from "../../lib/formatDate";
@@ -34,9 +35,9 @@ export default function MomentCompare({ lang }: { lang: Lang }) {
   const pair = selected.map(key => options.find(o => o.key === key)).filter(o => !!o);
   const valid = pair.map(o => o.key);
   return <details dir={he ? "rtl" : "ltr"} data-moment-compare="" onToggle={e => { if (!e.currentTarget.open) setSelected([]); }}>
-    <summary className="cursor-pointer py-3 font-semibold">{he ? "מה השתנה בין שני רגעים?" : "What changed between two moments?"}</summary>
+    <summary className="cursor-pointer py-3 font-semibold">{translate(lang, "familyPractice.MomentCompare.what-changed-between-two-moments")}</summary>
     <fieldset className="grid max-h-52 overflow-auto">
-      <legend>{he ? "בחרו שני רגעים. רק המקומות יופיעו בטיוטה." : "Choose two moments. Only the settings go into the draft."}</legend>
+      <legend>{translate(lang, "familyPractice.MomentCompare.choose-two-moments-only-the")}</legend>
       {options.map(o => <label key={o.key} className="flex min-h-11 items-center gap-2">
         <input type="checkbox" checked={valid.includes(o.key)} disabled={pair.length === 2 && !valid.includes(o.key)}
           onChange={e => setSelected(e.target.checked ? [...valid, o.key] : valid.filter(k => k !== o.key))} />
@@ -53,10 +54,10 @@ function Draft({ initial, lang, occupied, onReview }: { initial: string; lang: L
   const [text, setText] = useState(initial);
   const he = lang === "he";
   return <div className="grid gap-2 py-3">
-    <textarea className="rounded-xl border p-3" rows={5} maxLength={700} aria-label={he ? "שאלה לעריכה" : "Edit question"}
+    <textarea className="rounded-xl border p-3" rows={5} maxLength={700} aria-label={translate(lang, "familyPractice.MomentCompare.edit-question")}
       value={text} onChange={e => setText(e.target.value)} />
-    {occupied && <p>{he ? "יש טיוטה פתוחה בשיחה. סיימו אותה קודם." : "Finish the open conversation draft first."}</p>}
+    {occupied && <p>{translate(lang, "familyPractice.MomentCompare.finish-the-open-conversation-draft")}</p>}
     <button type="button" className="ds-link min-h-11" disabled={occupied || !text.trim()}
-      onClick={() => onReview(text.trim())}>{he ? "לעבור על הטיוטה בשיחה" : "Review draft in chat"}</button>
+      onClick={() => onReview(text.trim())}>{translate(lang, "familyPractice.MomentCompare.review-draft-in-chat")}</button>
   </div>;
 }
