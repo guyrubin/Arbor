@@ -1,3 +1,5 @@
+import { AreaHeading } from "../scene/AreaHeading";
+import { MOMENT_ART } from "../../lib/parentArt";
 import React, { useMemo, useState } from "react";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
@@ -62,7 +64,7 @@ export default function KeptThingsPage({ onOpenYear, heading = true }: {
 
   const settled = !loading && !error && confirmed;
   return <section className="kept-reader" data-testid="kept-reader" aria-label={t("kept.title", { name: first })}>
-    {heading && !yearRequest && <h2 data-testid="kept-reader-title">{t("kept.title", { name: first })}</h2>}
+    {heading && !yearRequest && <h2 data-testid="kept-reader-title"><AreaHeading art={MOMENT_ART}>{t("kept.title", { name: first })}</AreaHeading></h2>}
     {!yearRequest && <div className="kept-filters" role="group" aria-label={t("kept.filter")}>
       {filters.map(kind => <button key={kind} type="button" aria-pressed={filter === kind} onClick={() => setFilter(kind)}>{t(`kept.filter.${kind}`)}</button>)}
     </div>}

@@ -1,6 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { AreaHeading } from "../scene/AreaHeading";
-import { MOMENT_ART } from "../../lib/parentArt";
 import { useLanguage } from "../../context/LanguageContext";
 import { keptDay } from "../../lib/kept/keptThings";
 import type { YearBook } from "../../lib/keepsakeYear";
@@ -39,7 +37,7 @@ export default function KeptYearBook({ book, childName, disabled, beforeExport }
   const year = Number(book.yearKey);
   useEffect(() => { if (disabled) setSend(false); }, [disabled]);
   return <article className="kept-year-book" data-testid="kept-year-book">
-    <h2 data-testid="kept-year-title"><AreaHeading art={MOMENT_ART}>{t("kept.year", { year: book.yearKey, name: childName })}</AreaHeading></h2>
+    <h2 data-testid="kept-year-title">{t("kept.year", { year: book.yearKey, name: childName })}</h2>
     <p className="kept-year-line">{t("kept.yearLine")}</p>
     <div className="kept-year-actions">
       <button type="button" className="kept-text-button" data-testid="kept-year-print" disabled={disabled} onClick={() => { if (beforeExport()) void openPrintableReport(yearPageDoc(book, childName, lang), childName, lang); }}>{t("kept.yearPrint")}</button>

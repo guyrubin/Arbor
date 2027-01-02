@@ -76,7 +76,7 @@ async function mountedRouteProof() {
     "./PlaceTabs": { PillTabs: () => null, usePlaceTabsState: () => ({ inHead: 0, counts: {} }) },
     // Painted home: the wall follows the place and the hour.
     "../companion/useNowClock": { useNowClock: () => new Date(0) },
-    "../../lib/placeScenes": { groundFor: () => "now-morning" },
+    "../../lib/placeScenes": { groundFor: () => "now-morning", placeSceneArt: () => ({ phone: "/morning-phone.webp", wide: "/morning-wide.webp" }) },
     "../../lib/surfaceContract": { contractFor: () => undefined },
     "../../lib/shellSlots": { useShellSlots: () => ({ crumb: null, rowEnd: null }) },
     "../../lib/kidModeGate": { isKidModeActive: () => false, subscribeKidMode: () => noOp },
