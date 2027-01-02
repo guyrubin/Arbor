@@ -1,3 +1,4 @@
+import { GuideDoor } from "../../guided/GuideDoor";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useArbor } from "../../../context/ArborContext";
 import { useHashQuery } from "../../../hooks/useHashQuery";
@@ -399,6 +400,7 @@ function DomainWorkspace({ ctx, domain, family }: { ctx: Ctx; domain: AtlasDomai
           </div>
         </header>
         <p className="atl-blurb" dir="auto">{slash(domain.blurb[lang])}</p>
+        <GuideDoor domain={domain.id} />
 
         {domain.families.length > 0 ? (
           <section className="atl-regions-wrap" aria-labelledby="atl-regions-t">

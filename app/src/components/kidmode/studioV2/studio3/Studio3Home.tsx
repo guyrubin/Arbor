@@ -1,3 +1,4 @@
+import { Turn } from "../../../guided/Turn";
 import { MoonPicnicCard, type PicnicDoor } from "./MoonPicnicCard";
 import type { PicnicBookmark } from "./moonPicnic";
 import { horizonCopy } from "../games/horizon/catalogue";
@@ -353,6 +354,7 @@ export default function Studio3Home({ picnic, returnTile, games = [], onValleyGa
       <div className="s3-home__hud">{hud}<HoldExitButton onExit={onExit} /></div>
     </header>
     <div className="s3-home__main">
+      <Turn key={childProfile.id} child={childProfile.id} lang={lang} speak={line=>kidSay(childProfile.id,line,lang)} buddy={<img src={STUDIO3_WORLD_PALS[rooms[0] ?? "story"].src480} alt="" />} />
     {/* One sheet of colour per open world (P0, 6 Dec: a world with nothing to open is absent, never
         locked). The whole sheet is the door; the open one also carries the invitation. */}
     {rooms.length > 0 ? <nav className="s3-home__places" aria-label={copy.whereTo} onKeyDown={moveAmongPlaces}>

@@ -1,3 +1,4 @@
+import { GuideDoor } from "../guided/GuideDoor";
 import FamilyNext from "./FamilyNext";
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { savedOnPhoneKey } from "../../lib/firestoreWrite";
@@ -709,7 +710,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
   const noticeStep = showNotice ? <div data-module="today-notice"><NowNoticeBlock loop={noticeLoop} name={name} practiceLeads={lead === "practice"}
     extras={<NowNoticeExtras keepsakeDocs={loop.keepsakeDocs} now={loop.now} isReturning={isReturning} suppressSayBack={lead === "record"} />} /></div>
     : lead !== "urgent" ? <NowNoticeExtras keepsakeDocs={loop.keepsakeDocs} now={loop.now} isReturning={isReturning} suppressSayBack={lead === "record"} /> : null;
-  const practiceShelf = lead !== "urgent" ? <PracticeShelf lang={lang} /> : null;
+  const practiceShelf = lead !== "urgent" ? <><PracticeShelf lang={lang} /><GuideDoor /></> : null;
   const waiting: WaitingStep[] = [];
   if (noticeStep) waiting.push({ key: "now", when: v10.whenNow, sub: showNotice ? v10.oneQuestion(noticeRows.filter(c => !c.milestone.observationStatus).length || noticeRows.length) : null, current: true, grow: 1, body: noticeStep });
   // H04: when the plan book is the Focus, Tonight's step is not drawn again in "Waiting for you".

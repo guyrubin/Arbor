@@ -1,0 +1,1460 @@
+[
+  {
+    "id": "feelings-playground",
+    "domain": "area-feelings",
+    "area": "feelings",
+    "min": 2,
+    "max": 10,
+    "en": {
+      "title": "Leaving the playground",
+      "trigger": "Play is ending and your child wants to stay.",
+      "notice": "Does a warning help, or does it start a negotiation?",
+      "say": "You want to stay. One last slide, then we go. Shall we walk or hop to the gate?",
+      "action": "Before the last turn, point to the gate. When the turn ends, stay close and start the walk together.",
+      "alternative": "If choices feel like too much, skip the question. Say “It’s time to go. I’m right here.”",
+      "play": "Take turns being the slide and the visitor. Make up a goodbye sound for the last turn.",
+      "review": "What helped most at the gate, the last turn, the silly walk or just staying close?"
+    },
+    "he": {
+      "title": "נפרדים מגן המשחקים",
+      "trigger": "הגיע הזמן ללכת, אבל המשחק עוד בשיאו.",
+      "notice": "האם הודעה מראש עוזרת או פותחת משא ומתן?",
+      "say": "ממש בא לך להישאר. עוד גלישה אחת ויוצאים. נלך לשער בצעדים או בקפיצות?",
+      "action": "לפני הגלישה האחרונה מצביעים על השער. בסיומה נשארים קרוב ומתחילים ללכת יחד.",
+      "alternative": "אם קשה לבחור, מוותרים על השאלה. אפשר לומר ״הגיע הזמן ללכת. אני כאן איתך״.",
+      "play": "בתורות משחקים את המגלשה ואת מי שבא לגלוש. ממציאים יחד צליל פרידה לגלישה האחרונה.",
+      "review": "מה הכי עזר בדרך לשער, הגלישה האחרונה, ההליכה המצחיקה או פשוט הקרבה?"
+    }
+  },
+  {
+    "id": "feelings-dropoff",
+    "domain": "area-feelings",
+    "area": "feelings",
+    "min": 2,
+    "max": 10,
+    "en": {
+      "title": "A hard goodbye",
+      "trigger": "Your child holds on tight at the classroom door.",
+      "notice": "Is the hard part saying goodbye or knowing what to do next?",
+      "say": "It’s hard to say goodbye. I love you. Shall we wave or do our secret handshake?",
+      "action": "Name who will collect them and when. Wait for a trusted adult to take over, then say goodbye and leave as promised.",
+      "alternative": "If the doorway is busy, agree on a quieter meeting spot with the teacher. Keep the goodbye familiar.",
+      "play": "Act out a school day with two toys. Let your child invent a goodbye and a reunion.",
+      "review": "What did the teacher notice just after you left?"
+    },
+    "he": {
+      "title": "כשקשה להיפרד בבוקר",
+      "trigger": "מגיעים לפתח הגן או הכיתה וקשה להרפות מהחיבוק.",
+      "notice": "מה קשה יותר, הפרידה עצמה או חוסר הוודאות לגבי מה שיקרה אחריה?",
+      "say": "קשה להיפרד. הנה נשיקה לדרך. ננופף לשלום או נעשה את לחיצת היד הסודית שלנו?",
+      "action": "אומרים מי יבוא לאסוף ומתי. מחכים שמישהו מוכר מהצוות יקבל את פני הילד או הילדה, נפרדים ויוצאים כמו שסיכמנו.",
+      "alternative": "אם עמוס בכניסה, מתאמים עם הצוות מפגש בפינה שקטה יותר. שומרים על טקס הפרידה המוכר.",
+      "play": "משחקים בשתי בובות שיוצאות לגן או לבית הספר. נותנים לילדים להמציא איך נפרדים ואיך נפגשים שוב.",
+      "review": "מה הצוות ראה בדקות הראשונות אחרי הפרידה?"
+    }
+  },
+  {
+    "id": "feelings-disappointment",
+    "domain": "area-feelings",
+    "area": "feelings",
+    "min": 2,
+    "max": 10,
+    "en": {
+      "title": "When a plan falls through",
+      "trigger": "An outing your child was looking forward to gets cancelled.",
+      "notice": "Is your child ready for another idea or still taking in the news?",
+      "say": "You really wanted to go. It’s disappointing. We can sit together for a bit.",
+      "action": "Pause before offering a replacement. When your child is ready, offer two things you can actually do today.",
+      "alternative": "If neither idea works, leave the choice for later. Keep the next familiar part of the day.",
+      "play": "Pretend a picnic gets rained out. Invent a funny indoor picnic and let a toy feel sad about the rain too.",
+      "review": "Did waiting before offering another idea help, or did your child want a new plan right away?"
+    },
+    "he": {
+      "title": "כשמשהו שחיכינו לו מתבטל",
+      "trigger": "בילוי שחיכו לו בהתרגשות מתבטל.",
+      "notice": "יש כבר מקום לרעיון אחר או שעוד צריך רגע לעכל את החדשות?",
+      "say": "כל כך רצית ללכת. זה ממש מאכזב. אפשר לשבת קצת יחד.",
+      "action": "עוצרים רגע לפני שמציעים תחליף. כשיש נכונות לשמוע, מציעים שתי אפשרויות שבאמת אפשר לקיים היום.",
+      "alternative": "אם אף רעיון לא מתאים, משאירים את הבחירה להמשך וחוזרים לדבר המוכר הבא בסדר היום.",
+      "play": "מדמיינים שגשם קטע פיקניק. ממציאים פיקניק מצחיק בבית ונותנים גם לבובה להתבאס מהגשם.",
+      "review": "האם ההמתנה לפני שהצענו רעיון אחר עזרה, או שדווקא היה צורך בתוכנית חדשה מיד?"
+    }
+  },
+  {
+    "id": "talking-home",
+    "domain": "area-talking",
+    "area": "talking",
+    "min": 1,
+    "max": 3,
+    "en": {
+      "title": "Two languages at breakfast",
+      "trigger": "I ask in one language and hear a word in another.",
+      "notice": "What is my child asking for, in words or gestures?",
+      "say": "Banana! Here’s your banana.",
+      "action": "Answer in a language you enjoy speaking. Add a word to the idea and leave room for a reply in any language.",
+      "alternative": "If there’s only a point, name the food and pass it over without asking for a word.",
+      "play": "Set a pretend table for a bear. Take turns choosing what to serve by pointing or naming it in any language.",
+      "review": "Which word or gesture kept our breakfast conversation going?"
+    },
+    "he": {
+      "title": "שתי שפות בארוחת הבוקר",
+      "trigger": "השאלה שלי בשפה אחת והתשובה בשפה אחרת.",
+      "notice": "מה הבקשה שמאחורי המילה או המחווה?",
+      "say": "בננה! הנה הבננה שלך.",
+      "action": "עונים בשפה שנעים לדבר בה. מוסיפים מילה למה שנאמר ומחכים לתגובה בכל שפה.",
+      "alternative": "אם יש רק הצבעה, אומרים את שם המאכל ומגישים אותו בלי לבקש שיגידו מילה.",
+      "play": "עורכים לדובי ארוחה בכאילו. בוחרים בתורות מה להגיש לו, בהצבעה או במילים בכל שפה.",
+      "review": "איזו מילה או מחווה עזרה לנו להמשיך בשיחה בארוחת הבוקר?"
+    }
+  },
+  {
+    "id": "talking-gestures",
+    "domain": "area-talking",
+    "area": "talking",
+    "min": 1,
+    "max": 3,
+    "en": {
+      "title": "A turn without words",
+      "trigger": "My child taps the table and pauses.",
+      "notice": "What sound or movement could I copy?",
+      "say": "Tap, tap… your turn!",
+      "action": "Copy the tap once, then wait quietly. Respond to a glance, wiggle or sound as the next turn.",
+      "alternative": "If tapping feels too loud, try a slow wave and wait. Stop if your child turns away.",
+      "play": "Make a tiny band. One person leads with a clap, tap or wave and the other copies. Switch when you’re ready.",
+      "review": "What happened when I left a little more time between turns?"
+    },
+    "he": {
+      "title": "תור בלי מילים",
+      "trigger": "יש טפיחה קטנה על השולחן ואז שקט.",
+      "notice": "איזה צליל או איזו תנועה אפשר לחקות?",
+      "say": "טַק, טַק… עכשיו תורך!",
+      "action": "מחקים את הטפיחה פעם אחת ומחכים בשקט. גם מבט, תזוזה או צליל נחשבים לתור ואפשר להגיב להם.",
+      "alternative": "אם הטפיחה רועשת מדי, מנופפים לאט ומחכים. אם הילד או הילדה פונים הצידה, עוצרים.",
+      "play": "מקימים להקה קטנה. אחד מתחיל במחיאת כף, בטפיחה או בנפנוף והשני מחקה. כשמתחשק, מתחלפים.",
+      "review": "מה קרה כשהשארתי קצת יותר זמן בין התורות?"
+    }
+  },
+  {
+    "id": "talking-story",
+    "domain": "area-talking",
+    "area": "talking",
+    "min": 3,
+    "max": 10,
+    "en": {
+      "title": "The sock that ran away",
+      "trigger": "We’re folding laundry and one sock is missing.",
+      "notice": "Which detail makes my child curious or amused?",
+      "say": "This sock slipped out of the basket at midnight. Where did it go?",
+      "action": "Build on your child’s idea with one sentence. Hand the story back for the next twist.",
+      "alternative": "Offer two destinations, the moon or the sofa. A point or a drawing can decide.",
+      "play": "Use a sock as a puppet. Take turns telling its escape story, then act out two different endings.",
+      "review": "Which part did my child want to tell again or change?"
+    },
+    "he": {
+      "title": "הגרב שברח",
+      "trigger": "מקפלים כביסה וגרב אחד חסר.",
+      "notice": "איזה פרט מעורר סקרנות או צחוק?",
+      "say": "בחצות הגרב התגנב החוצה מהסל. לאן הוא הלך?",
+      "action": "ממשיכים את הרעיון של הילד או הילדה במשפט אחד ומחזירים להם את התור להפתיע אותנו.",
+      "alternative": "מציעים שני יעדים, הירח או הספה. אפשר לבחור גם בהצבעה או בציור.",
+      "play": "הופכים גרב לבובת יד. מספרים בתורות איך הגרב ברח, ואז מציגים שני סופים שונים.",
+      "review": "איזה חלק הילד או הילדה רצו לספר שוב או לשנות?"
+    }
+  },
+  {
+    "id": "body-bedtime",
+    "domain": "area-body",
+    "area": "body",
+    "min": 1,
+    "max": 10,
+    "en": {
+      "title": "A familiar ending to the day",
+      "trigger": "We keep adding one more thing before bed.",
+      "notice": "Which part of bedtime already feels easy?",
+      "say": "One little story, then our goodnight. Which book?",
+      "action": "Offer two books and wait for a look, a point or a word. Close the book together and use the same goodnight phrase.",
+      "alternative": "If a whole story feels too long, pick one picture and say goodnight to the characters.",
+      "play": "Take turns saying goodnight to things in the room. A wave counts too.",
+      "review": "Which part was easy enough to repeat tomorrow?"
+    },
+    "he": {
+      "title": "סיום מוכר ליום",
+      "trigger": "כל ערב מתווסף עוד משהו לפני השינה.",
+      "notice": "איזה חלק בשגרת הערב כבר הולך לנו בקלות?",
+      "say": "סיפור קצר ואז נאחל לילה טוב. איזה ספר נבחר?",
+      "action": "מציעים שני ספרים ומחכים למבט, להצבעה או למילה. סוגרים יחד את הספר ונפרדים מהיום במשפט קבוע.",
+      "alternative": "אם סיפור שלם מרגיש ארוך מדי, בוחרים תמונה אחת ומאחלים לדמויות לילה טוב.",
+      "play": "מאחלים בתורות לילה טוב לחפצים בחדר. גם נפנוף ביד נחשב.",
+      "review": "איזה חלק היה מספיק קל כדי לחזור עליו מחר?"
+    }
+  },
+  {
+    "id": "body-away",
+    "domain": "area-body",
+    "area": "body",
+    "min": 1,
+    "max": 10,
+    "en": {
+      "title": "Bedtime away from home",
+      "trigger": "We’re sleeping somewhere new and the usual routine is hard to follow.",
+      "notice": "Which sound or phrase from home could we bring into this room?",
+      "say": "Different room, same goodnight song. Shall we hum it together?",
+      "action": "Point out where you’ll be. Keep one familiar part of the evening and let the rest of the routine be shorter tonight.",
+      "alternative": "If singing feels like too much, stay close and say the familiar goodnight words softly.",
+      "play": "Hum two soft notes. Leave a gap for an echo, a smile or a sound. Switch who starts.",
+      "review": "What felt familiar here, and what could we skip next time?"
+    },
+    "he": {
+      "title": "כשישנים מחוץ לבית",
+      "trigger": "אנחנו ישנים במקום חדש וקשה לשמור על שגרת הערב.",
+      "notice": "איזה צליל או משפט מוכר מהבית אפשר להביא לחדר הזה?",
+      "say": "חדר אחר, אותו שיר לילה טוב. נזמזם יחד?",
+      "action": "מראים איפה נהיה. שומרים על חלק מוכר אחד מהערב ומקצרים הפעם את שאר הטקס.",
+      "alternative": "אם השיר מכביד, נשארים קרוב ואומרים בשקט את מילות הלילה הטוב המוכרות.",
+      "play": "מזמזמים שני צלילים בשקט ומחכים לתשובה בזמזום, בחיוך או בקול. מתחלפים בתור להתחיל.",
+      "review": "מה הרגיש מוכר גם כאן, ועל מה נוכל לוותר בפעם הבאה?"
+    }
+  },
+  {
+    "id": "body-mealtime",
+    "domain": "area-body",
+    "area": "body",
+    "min": 1,
+    "max": 10,
+    "en": {
+      "title": "A meal without bargaining",
+      "trigger": "Dinner has turned into a negotiation over one more bite.",
+      "notice": "Am I watching every bite instead of enjoying our time together?",
+      "say": "We can leave that on the plate. I’m glad we’re here together.",
+      "action": "Pause the requests to taste. Let your child decide whether and how much to eat from what’s offered. Share a small moment from your day.",
+      "alternative": "If talking adds pressure, sit together quietly and follow your child’s cues.",
+      "play": "Before sitting down to eat, find two things at the table that match in colour. Take turns pointing.",
+      "review": "What changed when we stopped talking about bites?"
+    },
+    "he": {
+      "title": "ארוחה בלי משא ומתן",
+      "trigger": "ארוחת הערב הפכה למשא ומתן על עוד ביס.",
+      "notice": "האם כל תשומת הלב שלי הולכת לכל ביס במקום לזמן שלנו יחד?",
+      "say": "אפשר להשאיר את זה בצלחת. כיף לי שאנחנו כאן יחד.",
+      "action": "מפסיקים לבקש עוד טעימה. נותנים לילדים לבחור אם וכמה לאכול ממה שהוגש. משתפים ברגע קטן מהיום שלנו.",
+      "alternative": "אם השיחה מוסיפה לחץ, יושבים יחד בשקט ושמים לב לאיתותים של הילדים.",
+      "play": "לפני שמתיישבים לאכול, מוצאים שני דברים על השולחן באותו צבע. מצביעים בתורות.",
+      "review": "מה השתנה כשהפסקנו לדבר על ביסים?"
+    }
+  },
+  {
+    "id": "playing-join",
+    "domain": "area-playing",
+    "area": "playing",
+    "min": 3,
+    "max": 12,
+    "en": {
+      "title": "Join a game",
+      "trigger": "My child wants to play but stays at the edge.",
+      "notice": "Are they watching to learn the game or looking for a way in?",
+      "say": "Want to watch together or try asking, “Can I play too?”",
+      "action": "Watch one round together. If your child wants to ask, wait for a break and leave room for the answer.",
+      "alternative": "Offer to play alongside the group. Joining can wait.",
+      "play": "Pretend you run a café. A new player asks to join as a customer or a cook. Switch roles and invent a dish.",
+      "review": "What made approaching the game feel easier?"
+    },
+    "he": {
+      "title": "להצטרף למשחק",
+      "trigger": "יש רצון לשחק עם כולם, אבל בינתיים נשארים בצד.",
+      "notice": "אולי עוד לומדים את הכללים, ואולי מחפשים דרך להצטרף?",
+      "say": "נראה ביחד איך משחקים או שננסה לשאול ״אפשר גם לשחק?״",
+      "action": "צופים יחד בסיבוב אחד. אם יש רצון להצטרף, שואלים בהפסקה בין הסיבובים ומחכים לתשובה.",
+      "alternative": "אפשר לשחק יחד ליד הקבוצה ולהצטרף אחר כך.",
+      "play": "פותחים בית קפה בכאילו. מי שמצטרף מבקש לשבת לאכול או לעזור במטבח. מתחלפים וממציאים מנה חדשה.",
+      "review": "מה הקל על ההתקרבות לקבוצה?"
+    }
+  },
+  {
+    "id": "playing-no",
+    "domain": "area-playing",
+    "area": "playing",
+    "min": 3,
+    "max": 12,
+    "en": {
+      "title": "When someone says no",
+      "trigger": "Another child said no and my child keeps asking.",
+      "notice": "Does my child need a moment to feel disappointed before choosing another game?",
+      "say": "You wanted to play together. That hurts. They said no, so we’ll give them space.",
+      "action": "Step back together. Acknowledge the disappointment and let your child choose a different activity when ready.",
+      "alternative": "If choosing feels hard, offer to sit together quietly.",
+      "play": "Invite each other to a pretend dance party. Practice saying “No thanks” and answering “Okay.” Swap roles and choose your own moves.",
+      "review": "What helped my child respect the answer and move on?"
+    },
+    "he": {
+      "title": "כשאומרים לנו לא",
+      "trigger": "ילד אחר אמר לא, והבקשה להצטרף חוזרת שוב ושוב.",
+      "notice": "אולי צריך רגע להתאכזב לפני שבוחרים משחק אחר?",
+      "say": "רצית לשחק יחד וזה מאכזב. שמענו ״לא״, אז ניתן קצת מרחב.",
+      "action": "מתרחקים יחד קצת. נותנים מקום לאכזבה ומחכים עד שיש חשק לבחור פעילות אחרת.",
+      "alternative": "אם קשה לבחור, אפשר פשוט לשבת יחד בשקט.",
+      "play": "מזמינים זה את זה למסיבת ריקודים בכאילו. מתאמנים בלומר ״לא, תודה״ ולענות ״בסדר״. מתחלפים וכל אחד ממציא תנועה משלו.",
+      "review": "מה עזר לכבד את התשובה ולהמשיך הלאה?"
+    }
+  },
+  {
+    "id": "playing-turns",
+    "domain": "area-playing",
+    "area": "playing",
+    "min": 3,
+    "max": 12,
+    "en": {
+      "title": "Take turns together",
+      "trigger": "We both want the same part in a game.",
+      "notice": "Can everyone tell when one turn ends and the next begins?",
+      "say": "One move each. Want to go first or show me when to start?",
+      "action": "Agree on a short turn and a hand signal for switching. Model one turn, then pause for your partner.",
+      "alternative": "If waiting gets frustrating, copy each other at the same time.",
+      "play": "Play mirror robots. One robot makes a funny face and the other copies it. Wave to swap leaders. Try two moves in a row.",
+      "review": "Which signal helped both players know it was time to switch?"
+    },
+    "he": {
+      "title": "לשחק בתורות",
+      "trigger": "שנינו רוצים את אותו התפקיד במשחק.",
+      "notice": "ברור לכולם מתי נגמר תור אחד ומתחיל התור הבא?",
+      "say": "כל אחד עושה תנועה אחת. רוצה להתחיל או לתת לי סימן להתחיל?",
+      "action": "מסכימים על תור קצר ועל סימן ביד להחלפה. מדגימים תור אחד ועוצרים כדי לתת לצד השני להוביל.",
+      "alternative": "אם קשה לחכות, עושים את התנועות יחד.",
+      "play": "משחקים ברובוטים מול המראה. רובוט אחד עושה פרצוף מצחיק והשני מחקה אותו. מנופפים ביד ומתחלפים. אפשר לנסות שתי תנועות ברצף.",
+      "review": "איזה סימן עזר לשנינו לדעת מתי מתחלפים?"
+    }
+  },
+  {
+    "id": "thinking-pack",
+    "domain": "area-thinking",
+    "area": "thinking",
+    "min": 3,
+    "max": 12,
+    "en": {
+      "title": "Pack for a tiny expedition",
+      "trigger": "We start packing, then forget what comes next.",
+      "notice": "Does seeing the next step help us get started?",
+      "say": "What will we need on our trip? Let’s draw the first two things.",
+      "action": "Sketch two items together. Pack each one in a bag and tick it off. Let your child check the bag.",
+      "alternative": "Start with one item in sight. For a challenge, plan for a change in weather and revise the list.",
+      "play": "Pack for a pretend island trip. Take turns choosing a destination and checking the packing list.",
+      "review": "When did the list help us keep going without a reminder?"
+    },
+    "he": {
+      "title": "אורזים למסע קטן",
+      "trigger": "מתחילים לארוז ואז שוכחים מה השלב הבא.",
+      "notice": "קל לנו יותר להתחיל כשהשלב הבא מול העיניים?",
+      "say": "מה נצטרך לטיול שלנו? נצייר יחד את שני הדברים הראשונים.",
+      "action": "מציירים יחד שני פריטים. מכניסים לתיק פריט אחד בכל פעם ומסמנים אותו ברשימה. משאירים לילדים את בדיקת התיק.",
+      "alternative": "מתחילים בפריט אחד שנמצא מול העיניים. לאתגר נוסף, מדמיינים שמזג האוויר השתנה ומעדכנים את הרשימה.",
+      "play": "אורזים לטיול דמיוני באי. בוחרים בתורות יעד חדש ובודקים יחד את רשימת הציוד.",
+      "review": "מתי הרשימה עזרה לנו להמשיך בלי תזכורת?"
+    }
+  },
+  {
+    "id": "thinking-switch",
+    "domain": "area-thinking",
+    "area": "thinking",
+    "min": 3,
+    "max": 12,
+    "en": {
+      "title": "Switch the sorting rule",
+      "trigger": "We’ve changed the rules, but the old way keeps popping up.",
+      "notice": "Does a pause before the switch make it easier?",
+      "say": "Same socks, new rule! This time, can we sort by length?",
+      "action": "Sort a few clean socks by colour. Mix them up, pause and sort the same socks by length.",
+      "alternative": "Show one example for each pile. For a challenge, let your child invent a third rule and teach it to you.",
+      "play": "Run a sock shop. Take turns being the shopkeeper and changing the display from colour to length and back.",
+      "review": "What made the new rule easier to remember?"
+    },
+    "he": {
+      "title": "מחליפים את כלל המיון",
+      "trigger": "החלפנו את הכלל, אבל שוב ושוב חוזרים לכלל הישן.",
+      "notice": "האם עצירה קצרה לפני השינוי מקלה על המעבר?",
+      "say": "אותם גרביים, כלל חדש! הפעם נמיין לפי האורך?",
+      "action": "ממיינים כמה גרביים נקיים לפי צבע. מערבבים, עוצרים לרגע וממיינים את אותם הגרביים לפי אורך.",
+      "alternative": "מניחים גרב אחד לדוגמה בכל ערימה. לאתגר נוסף, נותנים לילדים להמציא כלל שלישי וללמד אותנו.",
+      "play": "פותחים חנות גרביים. מתחלפים בתפקיד המוכר ומסדרים את התצוגה פעם לפי צבע ופעם לפי אורך.",
+      "review": "מה עזר לנו לזכור את הכלל החדש?"
+    }
+  },
+  {
+    "id": "thinking-count",
+    "domain": "area-thinking",
+    "area": "thinking",
+    "min": 3,
+    "max": 12,
+    "en": {
+      "title": "Set a place for everyone",
+      "trigger": "We count the napkins but still wonder if everyone has one.",
+      "notice": "What happens when we match one napkin to each place?",
+      "say": "A guest just arrived. How many more napkins do we need?",
+      "action": "Start with three seats. Put one napkin at each place, touching each napkin once as you count together.",
+      "alternative": "Try two seats side by side. For a challenge, predict the total number of napkins if two more guests join, then check.",
+      "play": "Open a café for toys. Take turns adding or removing guests and making sure each guest has one napkin.",
+      "review": "How did we work out whether there were enough?"
+    },
+    "he": {
+      "title": "מקום לכולם סביב השולחן",
+      "trigger": "ספרנו את המפיות ועדיין לא ברור אם יש מפית לכל אחד.",
+      "notice": "מה קורה כשמתאימים מפית אחת לכל מקום?",
+      "say": "הגיע עוד אורח. כמה מפיות צריך להוסיף?",
+      "action": "מתחילים בשלושה מקומות ישיבה. מניחים מפית בכל מקום ונוגעים בכל מפית פעם אחת כשסופרים יחד.",
+      "alternative": "מנסים עם שני מקומות זה לצד זה. לאתגר נוסף, מנחשים כמה מפיות נצטרך בסך הכול אם יצטרפו עוד שני אורחים, ואז בודקים.",
+      "play": "פותחים בית קפה לצעצועים. בתורות מוסיפים אורחים או נפרדים מהם ובודקים שלכל אורח יש מפית אחת.",
+      "review": "איך גילינו אם היו מספיק מפיות?"
+    }
+  },
+  {
+    "id": "hands-sleeve",
+    "domain": "area-hands",
+    "area": "hands",
+    "min": 3,
+    "max": 10,
+    "en": {
+      "title": "One sleeve at a time",
+      "trigger": "Getting dressed stalls at the jacket.",
+      "notice": "Is it hard to find the opening or to slide an arm through?",
+      "say": "Which sleeve first? I can hold it open if you like.",
+      "action": "Lay the jacket open. Wait for a first try, then point to the sleeve if needed. Let your child finish the move.",
+      "alternative": "Offer to hold the sleeve steady. Next time, ask if a hint is enough.",
+      "play": "Make each sleeve a tunnel. Take turns sending a hand through and waving from the other end.",
+      "review": "Which part could I leave to my child next time?"
+    },
+    "he": {
+      "title": "שרוול אחד בכל פעם",
+      "trigger": "ההתלבשות נתקעת כשמגיעים למעיל.",
+      "notice": "קשה למצוא את הפתח או להשחיל את היד?",
+      "say": "באיזה שרוול נתחיל? אפשר שאחזיק אותו פתוח?",
+      "action": "פורשים את המעיל כשהוא פתוח. מחכים לניסיון ראשון, ואם צריך מצביעים על השרוול. משאירים לילד או לילדה את סיום התנועה.",
+      "alternative": "מציעים להחזיק את השרוול במקום. בפעם הבאה שואלים אם מספיק רמז.",
+      "play": "כל שרוול הוא מנהרה. בתורות משחילים יד ומנופפים מהצד השני.",
+      "review": "באיזה שלב אוכל לעזור פחות בפעם הבאה?"
+    }
+  },
+  {
+    "id": "hands-wash",
+    "domain": "area-hands",
+    "area": "hands",
+    "min": 3,
+    "max": 10,
+    "en": {
+      "title": "Lead the handwashing routine",
+      "trigger": "I give a reminder for every step at the sink.",
+      "notice": "Where does the routine stop without a reminder?",
+      "say": "You lead. What comes after the soap?",
+      "action": "Stay beside your child at a sink within easy reach. Wait, then mime rubbing your hands. Model the next step only if needed.",
+      "alternative": "Help with the tap and leave the drying to your child. Next time let them choose another step.",
+      "play": "Play mirror at the sink. Copy each other rubbing soapy palms, backs of hands and between fingers, then rinse and dry.",
+      "review": "Which step started with just a gesture?"
+    },
+    "he": {
+      "title": "מי מוביל את שטיפת הידיים?",
+      "trigger": "ליד הכיור אני מזכיר כל שלב מחדש.",
+      "notice": "באיזה שלב נעצרים בלי תזכורת?",
+      "say": "הפעם אני עושה כמוך. מה עושים אחרי הסבון?",
+      "action": "נשארים יחד ליד כיור בגובה נוח. מחכים רגע ואז מדגימים תנועת שפשוף באוויר. מדגימים את השלב הבא רק אם צריך.",
+      "alternative": "עוזרים עם הברז ומשאירים את הניגוב לילד או לילדה. בפעם הבאה מציעים לבחור עוד שלב.",
+      "play": "משחקים במשחק המראה. מחקים זה את זה כשמסבנים את כפות הידיים, את גב הידיים ובין האצבעות, ואז שוטפים ומנגבים.",
+      "review": "באיזה שלב הספיק רמז בתנועה?"
+    }
+  },
+  {
+    "id": "hands-draw",
+    "domain": "area-hands",
+    "area": "hands",
+    "min": 3,
+    "max": 10,
+    "en": {
+      "title": "Turn a line into a picture",
+      "trigger": "My child asks me to draw the whole picture.",
+      "notice": "Is the tricky part getting started or keeping the paper still?",
+      "say": "One line each. Who goes first?",
+      "action": "Offer paper and a chunky crayon. Wait for a mark. If invited, add a single line and pass the turn back.",
+      "alternative": "Offer to steady the page or try a bigger sheet. Let your child choose when to stop.",
+      "play": "Draw a winding road together. Take turns adding a bend, then trace your route with a finger and invent a destination.",
+      "review": "What helped my child take the next turn?"
+    },
+    "he": {
+      "title": "מקו אחד לתמונה",
+      "trigger": "מבקשים ממני לצייר את כל הציור.",
+      "notice": "קשה להתחיל או שהדף זז בזמן הציור?",
+      "say": "כל אחד מוסיף קו בתורו. מי מתחיל?",
+      "action": "מציעים דף וצבע שעווה עבה. מחכים לסימן ראשון. אם מבקשים עזרה, מוסיפים קו אחד ומחזירים את התור.",
+      "alternative": "מציעים להחזיק את הדף או לנסות דף גדול יותר. נותנים לילד או לילדה לבחור מתי לעצור.",
+      "play": "מציירים יחד כביש מתפתל. בתורות מוסיפים סיבוב, עוברים עם האצבע לאורך המסלול וממציאים לאן נוסעים.",
+      "review": "מה עזר לילד או לילדה להמשיך בתור הבא?"
+    }
+  },
+  {
+    "id": "moving-mirror",
+    "domain": "area-moving",
+    "area": "moving",
+    "min": 3,
+    "max": 12,
+    "en": {
+      "title": "Mirror moves indoors",
+      "trigger": "We have room to move in place.",
+      "notice": "Which movement looks comfortable today?",
+      "say": "You lead. I’ll be your mirror!",
+      "action": "Clear a little space. Face each other sitting or standing. Copy one slow movement your child chooses.",
+      "alternative": "Try a tiny movement like raising your eyebrows. Take a break whenever you like.",
+      "play": "Take turns leading. Add a secret freeze to see if the mirror stops too.",
+      "review": "Which move did we want to repeat?"
+    },
+    "he": {
+      "title": "משחק המראה בבית",
+      "trigger": "יש לנו מקום לזוז בלי להתקדם.",
+      "notice": "איזו תנועה נוחה היום?",
+      "say": "מי רוצה להוביל? אני אהיה המראה!",
+      "action": "מפנים קצת מקום. יושבים או עומדים פנים אל פנים. מחקים תנועה איטית אחת שהילד או הילדה בוחרים.",
+      "alternative": "אפשר לנסות תנועה קטנה כמו הרמת גבות. נחים מתי שרוצים.",
+      "play": "מובילים בתורות. פתאום קופאים במקום ובודקים אם גם המראה נעצרת.",
+      "review": "על איזו תנועה רצינו לחזור?"
+    }
+  },
+  {
+    "id": "moving-park",
+    "domain": "area-moving",
+    "area": "moving",
+    "min": 3,
+    "max": 12,
+    "en": {
+      "title": "A colour trail outside",
+      "trigger": "We’re out together and want a short game.",
+      "notice": "Is there a clear, level path away from traffic?",
+      "say": "I spy something green. Shall we find it together?",
+      "action": "Pick a nearby landmark you can both reach easily. Walk or roll there together at your child’s pace.",
+      "alternative": "Stay in one spot and find colours by looking or pointing.",
+      "play": "Swap roles at each stop. Pick a new colour or head back together.",
+      "review": "Which worked better, exploring the path or spotting colours from one place?"
+    },
+    "he": {
+      "title": "שביל צבעים בחוץ",
+      "trigger": "אנחנו בחוץ ומתחשק לנו משחק קצר.",
+      "notice": "יש שביל פנוי ומישורי, רחוק מתנועת כלי רכב?",
+      "say": "מצאתי משהו ירוק. נחפש אותו יחד?",
+      "action": "בוחרים יעד קרוב שקל לשנינו להגיע אליו. מתקדמים יחד ברגל או על גלגלים, בקצב שנוח לילד או לילדה.",
+      "alternative": "אפשר להישאר במקום ולסמן צבעים במבט או בהצבעה.",
+      "play": "בכל תחנה מתחלפים. בוחרים צבע חדש או חוזרים יחד לנקודת ההתחלה.",
+      "review": "מה התאים לנו יותר, להתקדם בשביל או לחפש צבעים ממקום אחד?"
+    }
+  },
+  {
+    "id": "moving-rhythm",
+    "domain": "area-moving",
+    "area": "moving",
+    "min": 3,
+    "max": 12,
+    "en": {
+      "title": "A seated rhythm band",
+      "trigger": "We’d like to play without getting up.",
+      "notice": "Would quiet movements or a little sound feel better?",
+      "say": "Here comes my beat. What’s yours?",
+      "action": "Sit comfortably with support. Tap your lap twice, then pause for any movement or sound in reply.",
+      "alternative": "Play silently with a nod or a blink. Let your child decide when to stop.",
+      "play": "Echo each other’s beats. Try a slow round, then let the next bandleader choose the tempo.",
+      "review": "Which rhythm made it easiest to join in?"
+    },
+    "he": {
+      "title": "להקת קצב בישיבה",
+      "trigger": "מתחשק לנו לשחק בלי לקום.",
+      "notice": "מה יתאים עכשיו, תנועות שקטות או קצת צלילים?",
+      "say": "הנה הקצב שלי. מה הקצב שלך?",
+      "action": "יושבים בנוח עם תמיכה. מקישים בעדינות פעמיים על הברכיים ומחכים לתגובה בתנועה או בצליל.",
+      "alternative": "אפשר לשחק בשקט בהנהון או במצמוץ. נותנים לילד או לילדה לבחור מתי לעצור.",
+      "play": "חוזרים בתורות על הקצב של מי שמולנו. מתחילים לאט ואז מתחלפים בהובלה ובבחירת הקצב.",
+      "review": "באיזה קצב היה הכי קל להצטרף?"
+    }
+  },
+  {
+    "id": "family-goodbye",
+    "domain": "area-family",
+    "area": "family",
+    "min": 2,
+    "max": 12,
+    "en": {
+      "title": "Our goodbye signal",
+      "trigger": "Everyone says goodbye differently and leaving takes a long time.",
+      "notice": "Which goodbye does my child already like?",
+      "say": "Shall we wave or do our secret sign?",
+      "action": "Pick a signal together. Show the adult staying with your child and try it at the next goodbye.",
+      "alternative": "If choosing feels hard, give a familiar wave. No need to wave back.",
+      "play": "Invent a secret wave. Take turns leaving an imaginary spaceship and waving from the window.",
+      "review": "Would we use the same signal next time or change it?"
+    },
+    "he": {
+      "title": "סימן הפרידה שלנו",
+      "trigger": "כל אחד נפרד אחרת והפרידה מתארכת.",
+      "notice": "איזו דרך להיפרד כבר נעימה לילד שלי?",
+      "say": "ננופף לשלום או נעשה את הסימן הסודי שלנו?",
+      "action": "בוחרים סימן יחד. מראים אותו למי שנשאר עם הילד ומנסים אותו בפרידה הבאה.",
+      "alternative": "אם קשה לבחור, מנופפים לשלום כמו תמיד. אין צורך לנופף בחזרה.",
+      "play": "ממציאים נפנוף סודי. בתורות יוצאים מחללית דמיונית ומי שנשאר בחללית מנופף מהחלון.",
+      "review": "בפעם הבאה נשתמש באותו סימן או נשנה אותו?"
+    }
+  },
+  {
+    "id": "family-handoff",
+    "domain": "area-family",
+    "area": "family",
+    "min": 2,
+    "max": 12,
+    "en": {
+      "title": "Pick up where we left off",
+      "trigger": "A different adult takes over halfway through an activity.",
+      "notice": "What would my child like to keep doing?",
+      "say": "Shall we show where we stopped?",
+      "action": "Let your child point to the next step. Tell the other adult just what they need to continue.",
+      "alternative": "If your child wants a break, mark the spot and leave the activity for later.",
+      "play": "Start a drawing. Pass it back and forth, adding one line each. Decide together when it’s done.",
+      "review": "What helped the next person join in?"
+    },
+    "he": {
+      "title": "ממשיכים מאיפה שעצרנו",
+      "trigger": "באמצע פעילות מתחלפים המבוגרים.",
+      "notice": "מה הילד שלי היה רוצה להמשיך לעשות?",
+      "say": "נראה יחד איפה עצרנו?",
+      "action": "נותנים לילד להצביע על השלב הבא. מספרים למי שמצטרף רק מה שצריך כדי להמשיך.",
+      "alternative": "אם הילד רוצה הפסקה, מסמנים איפה עצרנו ושומרים את הפעילות להמשך.",
+      "play": "מתחילים ציור ומעבירים אותו בינינו. בכל תור מוסיפים קו אחד ומחליטים יחד מתי הציור מוכן.",
+      "review": "מה עזר למי שהצטרף להיכנס למשחק?"
+    }
+  },
+  {
+    "id": "family-school",
+    "domain": "area-family",
+    "area": "family",
+    "min": 2,
+    "max": 12,
+    "en": {
+      "title": "One idea for the teacher",
+      "trigger": "Something that helps at home might help at school or daycare.",
+      "notice": "What exactly did we try, and what happened next?",
+      "say": "What would you like your teacher to know?",
+      "action": "Draft one example together. Check what feels okay to share, then ask the teacher what works there.",
+      "alternative": "For a private moment, leave out the story. Ask about the classroom routine instead.",
+      "play": "Pretend to be a teacher and a visitor. Show the visitor how to start the day, then swap roles.",
+      "review": "Which idea from home or school is worth trying again?"
+    },
+    "he": {
+      "title": "רעיון אחד לצוות החינוכי",
+      "trigger": "משהו שעוזר בבית אולי יעזור גם בגן או בבית הספר.",
+      "notice": "מה בדיוק ניסינו ומה קרה אחר כך?",
+      "say": "מה חשוב לך שידעו בגן או בכיתה?",
+      "action": "מנסחים יחד דוגמה אחת. בודקים מה נוח לשתף ושואלים את הצוות מה עוזר אצלם.",
+      "alternative": "אם מדובר ברגע פרטי, משאירים את הסיפור בבית ושואלים איך נראה הבוקר בגן או בכיתה.",
+      "play": "מדמיינים שהגיע אורח לגן או לכיתה. מראים לו איך מתחילים את היום ואז מתחלפים בתפקידים.",
+      "review": "איזה רעיון מהבית או מהצוות כדאי לנסות שוב?"
+    }
+  },
+  {
+    "id": "emotion-pause",
+    "domain": "emotion",
+    "area": "feelings",
+    "min": 2,
+    "max": 12,
+    "en": {
+      "title": "Catch my voice rising",
+      "trigger": "We’re running late and I’ve asked three times.",
+      "notice": "Is my jaw tight? Am I speaking faster?",
+      "say": "I’m rushing. Let’s slow down. Shoes first.",
+      "action": "Stay close, soften your shoulders and breathe out slowly. Give one instruction, then wait.",
+      "alternative": "If words add pressure, point to the shoes and offer a hand.",
+      "play": "Take turns being the conductor. Lower a hand to slow the other person’s clapping.",
+      "review": "What helped me slow down before I asked again?"
+    },
+    "he": {
+      "title": "רגע לפני שהקול עולה",
+      "trigger": "אנחנו מאחרים וכבר ביקשתי שלוש פעמים.",
+      "notice": "הלסת שלי מכווצת? קצב הדיבור שלי עולה?",
+      "say": "אני בלחץ. בואו נאט רגע. קודם נעליים.",
+      "action": "נשארים קרוב, מרפים את הכתפיים ומוציאים אוויר לאט. מבקשים דבר אחד ומחכים.",
+      "alternative": "אם הדיבור מוסיף לחץ, מצביעים על הנעליים ומציעים עזרה.",
+      "play": "מנצחים בתורות על התזמורת. כשהיד יורדת, הצד השני מאט את קצב מחיאות הכפיים.",
+      "review": "מה עזר לי להאט לפני שביקשתי שוב?"
+    }
+  },
+  {
+    "id": "emotion-boundary",
+    "domain": "emotion",
+    "area": "feelings",
+    "min": 2,
+    "max": 12,
+    "en": {
+      "title": "Hold a limit without arguing",
+      "trigger": "The show is over and the requests for one more episode keep coming.",
+      "notice": "Am I about to give a long explanation because the crying is hard for me?",
+      "say": "You wanted more. We’re done for today. I’m here.",
+      "action": "Turn off autoplay. Keep the limit brief and stay nearby while the disappointment settles.",
+      "alternative": "If talking makes things harder, pause. Later, offer a choice of two things to do together.",
+      "play": "Take turns leading a freeze dance. Pick a signal together for the last round.",
+      "review": "Could I keep the limit and still make room for disappointment?"
+    },
+    "he": {
+      "title": "לשמור על הגבול בלי ויכוח",
+      "trigger": "הפרק נגמר והבקשות לעוד פרק נמשכות.",
+      "notice": "האם מתחשק לי להסביר שוב באריכות כי קשה לי לשמוע את הבכי?",
+      "say": "רצית עוד פרק. להיום סיימנו. אני כאן.",
+      "action": "מכבים את ההפעלה האוטומטית. אומרים בקצרה מה הגבול ונשארים קרוב עד שהאכזבה שוככת.",
+      "alternative": "אם הדיבור מקשה, עוצרים רגע. אחר כך מציעים לבחור בין שתי פעילויות משותפות.",
+      "play": "משחקים פסלים לפי תור. בוחרים יחד סימן לסיבוב האחרון.",
+      "review": "הצלחתי לשמור על הגבול וגם לתת מקום לאכזבה?"
+    }
+  },
+  {
+    "id": "emotion-repair",
+    "domain": "emotion",
+    "area": "feelings",
+    "min": 2,
+    "max": 12,
+    "en": {
+      "title": "Reconnect after I shouted",
+      "trigger": "I shouted about a spill. Now there’s silence between us.",
+      "notice": "Can I apologize without asking my child to reassure me?",
+      "say": "I’m sorry I shouted. That was my mistake. Next time I’ll pause.",
+      "action": "Once calm, apologize and give your child time to respond. Offer to wipe up together.",
+      "alternative": "If your child wants space, do the cleanup and offer to reconnect later. A hug is optional.",
+      "play": "Use two toys to replay a small mistake. Try a kinder second take together.",
+      "review": "What can I do at the first sign of frustration next time?"
+    },
+    "he": {
+      "title": "להתקרב שוב אחרי שצעקתי",
+      "trigger": "צעקתי כשנשפך משהו. עכשיו יש בינינו שתיקה.",
+      "notice": "האם אוכל לבקש סליחה בלי לצפות שירגיעו אותי?",
+      "say": "סליחה שצעקתי. זאת הייתה טעות שלי. בפעם הבאה אעצור רגע.",
+      "action": "אחרי שנרגעים, מבקשים סליחה ונותנים זמן לתגובה. מציעים לנגב יחד.",
+      "alternative": "אם יש צורך במרחב, מנקים לבד ומציעים להיות יחד מאוחר יותר. לא חייבים להתחבק.",
+      "play": "מציגים בעזרת שני צעצועים רגע שבו אחד מהם טועה. מנסים יחד תגובה נעימה יותר.",
+      "review": "מה אוכל לעשות בפעם הבאה ברגע שארגיש תסכול?"
+    }
+  },
+  {
+    "id": "state-fatigue",
+    "domain": "state",
+    "area": "body",
+    "min": 2,
+    "max": 12,
+    "en": {
+      "title": "Running out of steam",
+      "trigger": "After a long day, even taking off a coat feels hard.",
+      "notice": "Is this usually easier after a little rest?",
+      "say": "Let’s sit together. I can help with the coat when you’re ready.",
+      "action": "Sit nearby for a quiet minute. Offer help with just the first sleeve.",
+      "alternative": "Hang up the coat together later. Leave the rest of the unpacking for now.",
+      "play": "Pretend your hands are sleepy cats. Take turns curling up and stretching one paw at a time.",
+      "review": "What changed after we paused together?"
+    },
+    "he": {
+      "title": "כשנגמר הכוח בסוף היום",
+      "trigger": "אחרי יום ארוך, אפילו להוריד מעיל מרגיש קשה.",
+      "notice": "אחרי מנוחה קצרה זה בדרך כלל קל יותר?",
+      "say": "נשב קצת ביחד. כשיתאים לך, אעזור עם המעיל.",
+      "action": "יושבים יחד דקה בשקט. מציעים עזרה רק עם השרוול הראשון.",
+      "alternative": "אפשר לתלות את המעיל יחד אחר כך. שאר הדברים יחכו.",
+      "play": "מדמיינים שכפות הידיים הן חתולים ישנוניים. בתורות מתכרבלים ומותחים כל פעם כפה אחת.",
+      "review": "מה השתנה אחרי שעצרנו לרגע יחד?"
+    }
+  },
+  {
+    "id": "state-noise",
+    "domain": "state",
+    "area": "body",
+    "min": 2,
+    "max": 12,
+    "en": {
+      "title": "When the room gets loud",
+      "trigger": "At a gathering, my child covers their ears or moves away.",
+      "notice": "What changed nearby just before that happened?",
+      "say": "It’s loud here. Shall we find a quieter spot together?",
+      "action": "Offer a quieter place together. Wait for a word or gesture before suggesting a return.",
+      "alternative": "If you can’t move away, ask to turn down the music and stay close.",
+      "play": "In a quiet spot, take turns making silent animal faces and guessing the animal.",
+      "review": "Which change, if any, helped my child feel more comfortable?"
+    },
+    "he": {
+      "title": "כשנהיה רועש מדי",
+      "trigger": "במפגש משפחתי הילד או הילדה מכסים את האוזניים או מתרחקים.",
+      "notice": "מה השתנה סביבנו ממש לפני כן?",
+      "say": "רועש כאן. נלך יחד לפינה שקטה יותר?",
+      "action": "מציעים לעבור יחד למקום שקט יותר. מחכים למילה או לסימן לפני שמציעים לחזור.",
+      "alternative": "אם אי אפשר להתרחק, מבקשים להנמיך את המוזיקה ונשארים קרוב.",
+      "play": "בפינה שקטה מחקים בתורות חיות בהבעות פנים בלי קול ומנחשים איזו חיה זו.",
+      "review": "איזה שינוי עזר להרגיש יותר בנוח, אם בכלל?"
+    }
+  },
+  {
+    "id": "state-energy",
+    "domain": "state",
+    "area": "body",
+    "min": 2,
+    "max": 12,
+    "en": {
+      "title": "I have little energy for play",
+      "trigger": "My child wants to play and I need to sit down.",
+      "notice": "What can I genuinely offer for the next two minutes?",
+      "say": "I need to sit. Want to play a little game beside me?",
+      "action": "Choose one seated game together. Agree on a clear ending, such as two turns each.",
+      "alternative": "If a game feels like too much, invite your child to show you a favourite toy.",
+      "play": "Draw a shape in the air with one finger. Copy each other and switch leaders.",
+      "review": "Which small moment felt manageable for me and fun for us?"
+    },
+    "he": {
+      "title": "אין לי הרבה כוח למשחק",
+      "trigger": "יש בקשה לשחק יחד וכל מה שבא לי זה לשבת.",
+      "notice": "מה באמת יש לי כוח לעשות בשתי הדקות הקרובות?",
+      "say": "אני רוצה לשבת רגע. מתאים לך משחק קצר לידי?",
+      "action": "בוחרים יחד משחק בישיבה וקובעים מראש מתי מסיימים, למשל אחרי שני תורות לכל אחד.",
+      "alternative": "אם גם משחק קצר מרגיש כרגע יותר מדי, אפשר לבקש לראות צעצוע אהוב.",
+      "play": "מציירים צורה באוויר באצבע אחת. מחקים זה את זה ומתחלפים בתפקיד המוביל.",
+      "review": "איזה רגע קטן היה גם אפשרי מבחינתי וגם כיפי לשנינו?"
+    }
+  },
+  {
+    "id": "cognition-overload",
+    "domain": "cognition",
+    "area": "thinking",
+    "min": 3,
+    "max": 12,
+    "en": {
+      "title": "Too much on my mind",
+      "trigger": "I’m cooking, answering messages and losing track of what my child is asking.",
+      "notice": "Which task can I safely pause?",
+      "say": "I missed that. Can you show me again?",
+      "action": "Put the phone down. When it’s safe, turn towards your child and repeat what you understood.",
+      "alternative": "If you need a moment, name when you’ll listen and follow through.",
+      "play": "Play sound detective. Close your eyes together, then take turns copying one sound you heard.",
+      "review": "What could I put aside next time to make listening easier?"
+    },
+    "he": {
+      "title": "יותר מדי דברים בראש",
+      "trigger": "בין הבישול להודעות פספסתי מה ביקשו ממני.",
+      "notice": "איזו משימה אפשר לעצור לרגע בבטחה?",
+      "say": "פספסתי את זה. אפשר להראות לי שוב?",
+      "action": "מניחים את הטלפון. כשבטוח להתפנות, פונים לילד או לילדה וחוזרים במילים שלנו על מה שהבנו.",
+      "alternative": "אם צריך עוד רגע, אומרים מתי נוכל להקשיב ומקיימים את ההבטחה.",
+      "play": "משחקים בבלשי צלילים. עוצמים עיניים יחד ומחקים בתורות צליל אחד ששמענו.",
+      "review": "מה אוכל להניח בצד בפעם הבאה כדי להקשיב טוב יותר?"
+    }
+  },
+  {
+    "id": "cognition-one-step",
+    "domain": "cognition",
+    "area": "thinking",
+    "min": 3,
+    "max": 12,
+    "en": {
+      "title": "One clear step",
+      "trigger": "I asked for the whole room to be tidied and nothing’s moving.",
+      "notice": "Would we both know where to start?",
+      "say": "Let’s put the books on the shelf first.",
+      "action": "Point to the shelf. Wait for the first book to land before suggesting anything else.",
+      "alternative": "Put one book away together and let your child choose the next one.",
+      "play": "Take turns programming a robot. Give one silly instruction at a time and act it out exactly.",
+      "review": "Which cue helped us get started?"
+    },
+    "he": {
+      "title": "צעד אחד ברור",
+      "trigger": "ביקשתי לסדר את כל החדר ושום דבר לא זז.",
+      "notice": "האם ברור לשנינו מאיפה להתחיל?",
+      "say": "קודם נניח את הספרים על המדף.",
+      "action": "מצביעים על המדף. מחכים שהספר הראשון יגיע למקום לפני שמציעים משהו נוסף.",
+      "alternative": "מניחים ספר אחד יחד ונותנים לילד או לילדה לבחור את הספר הבא.",
+      "play": "מתכנתים רובוט בתורות. נותנים בכל פעם הוראה מצחיקה אחת והרובוט מבצע אותה בדיוק.",
+      "review": "איזה רמז עזר לנו להתחיל?"
+    }
+  },
+  {
+    "id": "cognition-show-it",
+    "domain": "cognition",
+    "area": "thinking",
+    "min": 3,
+    "max": 12,
+    "en": {
+      "title": "Explain it another way",
+      "trigger": "I’ve explained the game twice and we’re still stuck.",
+      "notice": "Which part could I show instead of repeating?",
+      "say": "Let’s try one round together. I’ll go first.",
+      "action": "Demonstrate one move slowly. Offer your child a turn or another look.",
+      "alternative": "Draw a simple picture of the move and let your child point to what comes next.",
+      "play": "Build a tiny tower in silence. One person adds a block, the other copies with a second tower. Swap leaders.",
+      "review": "What helped the game make sense this time?"
+    },
+    "he": {
+      "title": "להסביר בדרך אחרת",
+      "trigger": "הסברתי את המשחק פעמיים ואנחנו עדיין תקועים.",
+      "notice": "איזה חלק אפשר להדגים במקום לחזור על ההסבר?",
+      "say": "ננסה סיבוב אחד יחד. אני אתחיל.",
+      "action": "מדגימים לאט מהלך אחד. מציעים לנסות לבד או לראות הדגמה נוספת.",
+      "alternative": "מציירים את המהלך בפשטות ומזמינים את הילד או הילדה להצביע על הצעד הבא.",
+      "play": "בונים שני מגדלים בלי לדבר. אחד מוסיף קובייה והשני מחקה אותו במגדל משלו. מתחלפים בהובלה.",
+      "review": "מה עזר הפעם להבין את המשחק?"
+    }
+  },
+  {
+    "id": "identity-spot-a-strength",
+    "domain": "identity",
+    "area": "playing",
+    "min": 2,
+    "max": 12,
+    "en": {
+      "title": "Spot a strength in action",
+      "trigger": "A tower falls and your child tries a different way.",
+      "notice": "What changed on the second try? A pause or asking for help counts too.",
+      "say": "I saw you move that block. Can you show me what you tried?",
+      "action": "Name one thing you saw. Leave room for a gesture, a story or quiet play.",
+      "alternative": "If the attention gets in the way, play alongside and follow your child’s lead.",
+      "play": "Take turns building a bridge with blocks. Each person can copy the last move or invent a new one.",
+      "review": "Which move did your child choose again? Where else have you seen it?"
+    },
+    "he": {
+      "title": "לזהות חוזקה בזמן משחק",
+      "trigger": "המגדל נפל, והפעם הבנייה מתחילה בדרך אחרת.",
+      "notice": "מה השתנה בניסיון השני? גם עצירה לרגע או בקשת עזרה נחשבות.",
+      "say": "ראיתי שהזזת את הקובייה הזאת. אפשר להראות לי מה ניסית?",
+      "action": "ציינו דבר אחד שראיתם. תנו מקום לתשובה בתנועה, במילים או פשוט להמשך המשחק.",
+      "alternative": "אם תשומת הלב מפריעה, שחקו ליד הילד ותנו לו להוביל.",
+      "play": "בנו יחד גשר מקוביות. בכל תור אפשר לחזור על המהלך הקודם או להמציא מהלך חדש.",
+      "review": "על איזה מהלך הילד חזר מבחירתו? מתי עוד ראיתם אותו עושה את זה?"
+    }
+  },
+  {
+    "id": "identity-two-settings",
+    "domain": "identity",
+    "area": "playing",
+    "min": 2,
+    "max": 12,
+    "en": {
+      "title": "Find a comfortable way in",
+      "trigger": "Your child dives into play with a cousin but hangs back in a group.",
+      "notice": "Compare the two moments. Who was there? How noisy was it? Was the game familiar?",
+      "say": "We can watch together. If you want a turn, I can come with you.",
+      "action": "Offer one familiar starting point, like sitting near a friend. Let your child decide when to join.",
+      "alternative": "If watching feels uncomfortable, find a quieter spot or play together nearby.",
+      "play": "Use two toys to act out joining a game. One watches first, the other waves. Let your child choose a third way.",
+      "review": "What helped in this setting? Can you remember a time your child preferred a different approach?"
+    },
+    "he": {
+      "title": "למצוא דרך נוחה להצטרף",
+      "trigger": "עם בן הדוד המשחק מתחיל מיד, אבל בקבוצה הילד נשאר בצד.",
+      "notice": "השוו בין שני המצבים. מי היה שם? כמה רעש היה? האם המשחק היה מוכר?",
+      "say": "אפשר להסתכל ביחד. אם יתחשק לך להצטרף, אני אבוא איתך.",
+      "action": "הציעו נקודת פתיחה מוכרת, כמו לשבת ליד חבר. תנו לילד לבחור מתי להצטרף.",
+      "alternative": "אם גם ההסתכלות מהצד לא נעימה, מצאו פינה שקטה יותר או שחקו יחד בקרבת מקום.",
+      "play": "המחיזו בעזרת שתי בובות איך מצטרפים למשחק. אחת מסתכלת קודם והשנייה מנופפת לשלום. תנו לילד להמציא דרך שלישית.",
+      "review": "מה עזר הפעם? מתי הילד העדיף להצטרף בדרך אחרת?"
+    }
+  },
+  {
+    "id": "identity-room-to-try",
+    "domain": "identity",
+    "area": "feelings",
+    "min": 2,
+    "max": 12,
+    "en": {
+      "title": "Notice the urge to take over",
+      "trigger": "You reach for the zipper while your child is still trying.",
+      "notice": "Ask yourself privately, “Am I responding to a request for help or to my own hurry?”",
+      "say": "Want a little help, or shall I wait?",
+      "action": "Pause for a reply or gesture. If help is welcome, do one small part and hand the rest back.",
+      "alternative": "If you need to leave now, explain that and offer another chance to practice when there’s time.",
+      "play": "Swap roles. Pretend you’re stuck putting on a hat. Let your child ask before helping.",
+      "review": "When was it easier for you to wait? What would give you that breathing room next time?"
+    },
+    "he": {
+      "title": "לשים לב לדחף לעשות במקומם",
+      "trigger": "היד שלכם כבר נשלחת לרוכסן בזמן שהילד עדיין מנסה לסגור אותו.",
+      "notice": "שאלו את עצמכם בשקט, ״הילד ביקש עזרה או שפשוט בוער לי לצאת?״",
+      "say": "לעזור קצת או לחכות?",
+      "action": "חכו למילה או לסימן. אם הילד רוצה עזרה, עשו רק חלק קטן ותנו לו להמשיך.",
+      "alternative": "אם חייבים לצאת עכשיו, הסבירו למה והציעו לנסות שוב כשיהיה יותר זמן.",
+      "play": "החליפו תפקידים. העמידו פנים שקשה לכם לחבוש כובע ותנו לילד לשאול אם תרצו עזרה.",
+      "review": "מתי היה לכם קל יותר לחכות? מה יאפשר לכם לתת עוד רגע בפעם הבאה?"
+    }
+  },
+  {
+    "id": "relation-perspective",
+    "domain": "relation",
+    "area": "playing",
+    "min": 3,
+    "max": 12,
+    "en": {
+      "title": "See the game through two pairs of eyes",
+      "trigger": "I thought the game was over and started putting the pieces away.",
+      "notice": "What did I see? What did I assume?",
+      "say": "I thought we were done. What was going to happen next?",
+      "action": "Pause the cleanup. Let your child show or tell you the plan, then check you understood.",
+      "alternative": "If it’s time to go, pick one part together to save for later.",
+      "play": "Sit opposite each other with a picture book between you. Describe what you see, then swap seats and look again.",
+      "review": "What did I learn by asking instead of guessing?"
+    },
+    "he": {
+      "title": "לראות את המשחק משני הצדדים",
+      "trigger": "חשבתי שהמשחק נגמר והתחלתי לאסוף את החלקים.",
+      "notice": "מה ראיתי ומה הנחתי בלי לבדוק?",
+      "say": "חשבתי שסיימנו. מה היה אמור לקרות עכשיו?",
+      "action": "עוצרים רגע את הסידור. נותנים לילד או לילדה להראות או לספר מה הייתה התוכנית ובודקים אם הבנו נכון.",
+      "alternative": "אם הגיע הזמן לצאת, בוחרים יחד חלק אחד מהמשחק לשמור להמשך.",
+      "play": "יושבים זה מול זה עם ספר תמונות באמצע. מתארים מה רואים, מחליפים מקומות ומסתכלים שוב.",
+      "review": "מה למדתי כששאלתי במקום לנחש?"
+    }
+  },
+  {
+    "id": "relation-apology",
+    "domain": "relation",
+    "area": "playing",
+    "min": 3,
+    "max": 12,
+    "en": {
+      "title": "Make an apology count",
+      "trigger": "I added something to my child’s drawing without asking.",
+      "notice": "Can I take responsibility and let my child choose what happens to the drawing?",
+      "say": "I’m sorry I drew on your picture without asking. Next time I’ll ask first.",
+      "action": "Put the pencil down. Offer to help change the picture or leave it alone. Wait for permission.",
+      "alternative": "If neither option feels right, set the drawing aside and give your child time.",
+      "play": "Each start a drawing. Ask before adding a line to each other’s page. A yes, a no or a new idea all work.",
+      "review": "How did I respond when my child chose what to do?"
+    },
+    "he": {
+      "title": "לבקש סליחה וגם לתקן",
+      "trigger": "הוספתי משהו לציור של הילד או הילדה שלי בלי לשאול.",
+      "notice": "האם אוכל לקחת אחריות ולהשאיר את ההחלטה מה יקרה לציור למי שצייר אותו?",
+      "say": "סליחה שציירתי על הציור שלך בלי לשאול. בפעם הבאה אשאל קודם.",
+      "action": "מניחים את העיפרון. מציעים לעזור לשנות את הציור או להשאיר אותו כמו שהוא. מחכים לאישור.",
+      "alternative": "אם אף אפשרות לא מתאימה, מניחים את הציור בצד ונותנים זמן לחשוב.",
+      "play": "מתחילים שני ציורים, כל אחד על דף משלו. לפני שמוסיפים קו בדף השני, מבקשים רשות. אפשר להסכים, לסרב או להציע רעיון אחר.",
+      "review": "איך הגבתי לבחירה של הילד או הילדה שלי?"
+    }
+  },
+  {
+    "id": "relation-reconnect",
+    "domain": "relation",
+    "area": "playing",
+    "min": 3,
+    "max": 12,
+    "en": {
+      "title": "Find our way back after a busy day",
+      "trigger": "We’ve been apart all day and my questions get one-word answers.",
+      "notice": "Is my child inviting conversation, quiet company or space?",
+      "say": "It’s good to see you. Want to invent a secret hello together?",
+      "action": "Put distractions aside. Offer a wave or silly sound and let your child decide whether to join.",
+      "alternative": "If your child wants space, give it and offer another chance later.",
+      "play": "Take turns adding a move to your secret hello. Try the whole greeting together in slow motion.",
+      "review": "Which kind of welcome would we both like to repeat?"
+    },
+    "he": {
+      "title": "להיפגש מחדש אחרי יום עמוס",
+      "trigger": "לא התראינו כל היום ועל כל שאלה קיבלתי תשובה של מילה אחת.",
+      "notice": "מה מתאים עכשיו לילד או לילדה שלי — שיחה, לשבת יחד בשקט או קצת זמן לבד?",
+      "say": "איזה כיף לראות אותך. בא לך שנמציא ברכת שלום סודית?",
+      "action": "מניחים בצד את מה שמסיח את הדעת. מנופפים לשלום או משמיעים צליל מצחיק ומשאירים מקום להצטרף אם מתחשק.",
+      "alternative": "אם יש צורך בזמן לבד, נותנים מרחב ומציעים שוב בהמשך.",
+      "play": "מוסיפים בתורות תנועה לברכת השלום הסודית. מנסים לבצע יחד את כל הברכה בהילוך איטי.",
+      "review": "איזו ברכת שלום נרצה לאמץ לפעם הבאה?"
+    }
+  },
+  {
+    "id": "caregiver-energy",
+    "domain": "caregiver",
+    "area": "family",
+    "min": 2,
+    "max": 12,
+    "en": {
+      "title": "Choose a game I have energy for",
+      "trigger": "My child wants to play and I’m running on empty.",
+      "notice": "What feels possible right now, moving around or sitting together?",
+      "say": "I have enough energy for a quiet game. Shall we make funny faces or draw together?",
+      "action": "Offer two choices you can enjoy. Agree on one short round to start.",
+      "alternative": "If even that feels like too much, sit close and watch your child play.",
+      "play": "Sit face to face. Make a silly face for the other person to copy, then switch.",
+      "review": "Which kind of play let us connect without wearing me out?"
+    },
+    "he": {
+      "title": "משחק שיש לי כוח אליו",
+      "trigger": "יש בבית חשק לשחק, אבל לי כבר נגמר הכוח.",
+      "notice": "מה מתאים לי עכשיו, לזוז קצת או לשבת יחד?",
+      "say": "יש לי כוח למשחק שקט. נעשה פרצופים או נצייר יחד?",
+      "action": "מציעים שתי אפשרויות שנעימות גם לכם. מתחילים בסיבוב קצר אחד.",
+      "alternative": "אם גם זה מרגיש יותר מדי, אפשר לשבת קרוב ולצפות במשחק.",
+      "play": "יושבים זה מול זה. אחד עושה פרצוף מצחיק והשני מחקה אותו, ואז מתחלפים.",
+      "review": "איזה משחק אפשר לנו ליהנות יחד בלי שאסיים אותו בלי כוחות?"
+    }
+  },
+  {
+    "id": "caregiver-short-routine",
+    "domain": "caregiver",
+    "area": "family",
+    "min": 2,
+    "max": 12,
+    "en": {
+      "title": "The short version of bedtime",
+      "trigger": "It’s late and our usual bedtime routine feels too long.",
+      "notice": "Which familiar moment matters most to us tonight?",
+      "say": "Tonight we’ll brush teeth, get into pajamas and choose one page to read together.",
+      "action": "Keep essential care in place. Shorten one extra and keep a familiar goodnight.",
+      "alternative": "If opening a book feels like a big job, tell one tiny story about today.",
+      "play": "Tuck an imaginary bear into bed. Take turns making up the bear’s goodnight sound.",
+      "review": "What could we shorten while keeping bedtime familiar?"
+    },
+    "he": {
+      "title": "הגרסה הקצרה של הערב",
+      "trigger": "כבר מאוחר וטקס השינה הרגיל מרגיש ארוך מדי.",
+      "notice": "על איזה רגע מוכר חשוב לנו לשמור הערב?",
+      "say": "הערב נצחצח שיניים, נלבש פיג׳מה ונבחר עמוד אחד לקרוא יחד.",
+      "action": "שומרים על כל מה שחיוני, מקצרים תוספת אחת ונפרדים מהיום בדרך המוכרת.",
+      "alternative": "אם אין כוח לפתוח ספר, מספרים סיפור קטנטן על משהו שקרה היום.",
+      "play": "משכיבים דוב דמיוני לישון וממציאים בתורות איך הוא אומר לילה טוב.",
+      "review": "מה הצלחנו לקצר ועדיין לשמור על תחושה מוכרת?"
+    }
+  },
+  {
+    "id": "caregiver-ask",
+    "domain": "caregiver",
+    "area": "family",
+    "min": 2,
+    "max": 12,
+    "en": {
+      "title": "Ask another adult for one thing",
+      "trigger": "I need ten minutes to finish dinner and my child wants company.",
+      "notice": "Is there a trusted adult here who can take over for a few minutes?",
+      "say": "Could you play with the kids for ten minutes while I finish dinner? I’ll take over when I’m done.",
+      "action": "Ask the adult directly. Wait for a clear yes and make sure they’ve taken over before stepping away.",
+      "alternative": "If nobody is available, simplify dinner and keep your child in sight, away from hot surfaces.",
+      "play": "Play pretend café. One person orders an imaginary meal and the other serves it. Swap roles.",
+      "review": "Was it easier to ask for help with a clear task and end time?"
+    },
+    "he": {
+      "title": "לבקש עזרה בדבר אחד",
+      "trigger": "חסרות לי עשר דקות להכנת ארוחת הערב ובדיוק עכשיו יש בבית מי שרוצה לשחק איתי.",
+      "notice": "יש כאן מבוגר שאפשר לסמוך עליו ולבקש ממנו להחליף אותי לכמה דקות?",
+      "say": "יש לך עשר דקות לשחק עם הילדים בזמן שאסיים להכין את הארוחה? כשאסיים אחליף אותך.",
+      "action": "פונים ישירות למבוגר. מחכים להסכמה ברורה ומוודאים שהוא כבר משגיח לפני שמתרחקים.",
+      "alternative": "אם אין מי שיכול לעזור, מכינים משהו פשוט ושומרים על קשר עין עם הילדים, הרחק ממשטחים חמים.",
+      "play": "פותחים בית קפה דמיוני. אחד מזמין ארוחה והשני מגיש אותה, ואז מתחלפים.",
+      "review": "היה לי קל יותר לבקש עזרה כשהיה ברור מה צריך ולכמה זמן?"
+    }
+  },
+  {
+    "id": "responsive-follow",
+    "domain": "responsive",
+    "area": "talking",
+    "min": 1,
+    "max": 8,
+    "en": {
+      "title": "Let my child lead",
+      "trigger": "I’m reading a story, but my child keeps going back to the dog on one page.",
+      "notice": "What has caught my child’s attention?",
+      "say": "There’s that dog again! Woof!",
+      "action": "Stay on that page. Follow a point, sound or comment and add one detail. Wait for the next cue.",
+      "alternative": "If the book closes, see what your child chooses next. It’s fine to stop.",
+      "play": "Pick a picture for the other person to bring to life with a sound or a movement. Swap roles.",
+      "review": "What did I discover when I let my child choose the pace?"
+    },
+    "he": {
+      "title": "לתת לילדים להוביל",
+      "trigger": "באמצע הסיפור אנחנו חוזרים שוב ושוב לעמוד עם הכלב.",
+      "notice": "מה תפס את תשומת הלב של הילד או הילדה שלי?",
+      "say": "הנה שוב הכלב הזה! הב הב!",
+      "action": "נשארים בעמוד הזה. מגיבים להצבעה, לצליל או להערה, מוסיפים פרט אחד ומחכים לסימן הבא.",
+      "alternative": "אם הספר נסגר, רואים מה מסקרן עכשיו. אפשר גם לסיים כאן.",
+      "play": "בוחרים תמונה, והצד השני מחיה אותה בצליל או בתנועה. מתחלפים בתפקידים.",
+      "review": "מה גיליתי כשנתתי לילדים לקבוע את הקצב?"
+    }
+  },
+  {
+    "id": "responsive-gesture",
+    "domain": "responsive",
+    "area": "talking",
+    "min": 1,
+    "max": 8,
+    "en": {
+      "title": "Take turns without words",
+      "trigger": "My child taps the table and pauses.",
+      "notice": "Is there a pause where I could join in?",
+      "say": "Tap, tap. Your turn if you like.",
+      "action": "Echo the rhythm softly once. Wait a few seconds. Treat a movement, a sound or a word as a turn.",
+      "alternative": "If tapping feels too loud, try a quiet wave. Stop if your child turns away.",
+      "play": "Play mirror. One person wiggles fingers or raises a hand and the other copies. Switch leaders.",
+      "review": "Which small movement or sound kept our exchange going?"
+    },
+    "he": {
+      "title": "לשחק בתורות בלי מילים",
+      "trigger": "הילד או הילדה שלי מקישים על השולחן ועוצרים לרגע.",
+      "notice": "יש הפסקה קטנה שבה אפשר להצטרף?",
+      "say": "טוק טוק. עכשיו תורך, אם בא לך.",
+      "action": "חוזרים בעדינות על הקצב פעם אחת ומחכים כמה שניות. גם תנועה, צליל או מילה נחשבים לתור.",
+      "alternative": "אם ההקשה רועשת מדי, אפשר לנופף בשקט. אם המבט פונה הצידה, עוצרים.",
+      "play": "משחקים במראה. אחד מניע את האצבעות או מרים יד, והשני מחקה. ואז מתחלפים.",
+      "review": "איזו תנועה קטנה או איזה צליל עזרו לנו להמשיך לשחק יחד?"
+    }
+  },
+  {
+    "id": "responsive-name",
+    "domain": "responsive",
+    "area": "talking",
+    "min": 1,
+    "max": 8,
+    "en": {
+      "title": "Find a word for a feeling",
+      "trigger": "The tower falls and my child pushes the blocks away.",
+      "notice": "What did I actually see? Which part am I guessing?",
+      "say": "It fell. Maybe that felt frustrating. I’m here.",
+      "action": "Offer one feeling as a guess. Pause and accept a correction, a gesture or silence.",
+      "alternative": "If words get in the way, sit nearby. Wait until your child is ready before offering help.",
+      "play": "Pretend a teddy’s tower fell. Give teddy two different reactions. Let your child choose or invent another.",
+      "review": "What helped me notice whether my guess fit?"
+    },
+    "he": {
+      "title": "למצוא מילה לרגש",
+      "trigger": "המגדל נפל והילד או הילדה שלי דחפו את הקוביות הצידה.",
+      "notice": "מה ראיתי בפועל ומה רק ניחשתי?",
+      "say": "המגדל נפל. אולי זה מתסכל. אני כאן.",
+      "action": "מציעים שם אחד לרגש בתור ניחוש. עוצרים ונותנים מקום לתיקון, לתנועה או לשתיקה.",
+      "alternative": "אם המילים מפריעות, יושבים קרוב ומחכים לסימן שאפשר להציע עזרה.",
+      "play": "מדמיינים שהמגדל של הדובי נפל. מציגים שתי תגובות שונות שלו ונותנים לילדים לבחור או להמציא תגובה אחרת.",
+      "review": "מה עזר לי להבין אם הניחוש שלי התאים?"
+    }
+  },
+  {
+    "id": "daily-morning",
+    "domain": "daily",
+    "area": "family",
+    "min": 2,
+    "max": 10,
+    "en": {
+      "title": "Get dressed together",
+      "trigger": "The morning stalls at the closet.",
+      "notice": "Is choosing clothes harder than putting them on?",
+      "say": "Shirt or trousers first? You can point.",
+      "action": "Lay out one outfit. Wait for a choice and offer help with the first piece.",
+      "alternative": "If choosing feels like too much, start with one sleeve together.",
+      "play": "Pretend to put a shirt on your knee. Can your partner show you where it goes? Swap roles.",
+      "review": "What made the first step easier this morning?"
+    },
+    "he": {
+      "title": "מתלבשים ביחד",
+      "trigger": "כל בוקר אנחנו נתקעים מול הארון.",
+      "notice": "מה קשה יותר, לבחור בגדים או ללבוש אותם?",
+      "say": "מה קודם, חולצה או מכנסיים? אפשר להצביע.",
+      "action": "מניחים על המיטה סט אחד של בגדים. מחכים לבחירה ומציעים עזרה עם הבגד הראשון.",
+      "alternative": "אם קשה לבחור, מתחילים ביחד בשרוול אחד.",
+      "play": "עושים כאילו לובשים חולצה על הברך. מי יכול להראות איפה באמת לובשים אותה? מתחלפים.",
+      "review": "מה הקל עלינו להתחיל הבוקר?"
+    }
+  },
+  {
+    "id": "daily-leaving",
+    "domain": "daily",
+    "area": "family",
+    "min": 2,
+    "max": 10,
+    "en": {
+      "title": "Save the game for later",
+      "trigger": "We need to leave and the game is still going.",
+      "notice": "Is there a part of the game worth saving?",
+      "say": "One last turn, then shoes. Where shall we park the game?",
+      "action": "Choose a spot together for one toy. After the last turn, leave it there and walk to the shoes together.",
+      "alternative": "If the game has to be put away, name the first thing you can rebuild later.",
+      "play": "Pretend a toy is a bus. Call out the last stop, park it and wave goodbye together.",
+      "review": "Did saving a place in the game help us leave?"
+    },
+    "he": {
+      "title": "שומרים את המשחק להמשך",
+      "trigger": "צריך לצאת אבל המשחק עוד בעיצומו.",
+      "notice": "איזה חלק מהמשחק חשוב לשמור?",
+      "say": "עוד תור אחד ואז נועלים נעליים. איפה נחנה את המשחק?",
+      "action": "בוחרים יחד מקום לצעצוע אחד. אחרי התור האחרון משאירים אותו שם וניגשים יחד לנעליים.",
+      "alternative": "אם צריך לסדר הכול, מחליטים מה נבנה קודם כשנחזור.",
+      "play": "מדמיינים שצעצוע הוא אוטובוס. מכריזים על התחנה האחרונה, מחנים ומנופפים יחד לשלום.",
+      "review": "האם היה קל יותר לצאת כששמרנו את המשחק להמשך?"
+    }
+  },
+  {
+    "id": "daily-wind-down",
+    "domain": "daily",
+    "area": "family",
+    "min": 2,
+    "max": 10,
+    "en": {
+      "title": "A quieter last game",
+      "trigger": "Play gets louder just before bedtime.",
+      "notice": "Which part of our evening already feels calm?",
+      "say": "Let’s play one slow round, then it’s time for pajamas.",
+      "action": "Show one slow hand movement. Give your child a turn to lead, then move on to pajamas.",
+      "alternative": "If another game adds excitement, skip it and go straight to the familiar quiet step.",
+      "play": "Make a butterfly with your hands. Slowly fold its wings. Take turns leading and copying.",
+      "review": "Was a slow game or going straight to pajamas easier tonight?"
+    },
+    "he": {
+      "title": "משחק אחרון ושקט",
+      "trigger": "דווקא לפני השינה המשחק נעשה רועש יותר.",
+      "notice": "מתי בערב כבר יש לנו רגע רגוע?",
+      "say": "נשחק סיבוב אחד בהילוך איטי ואז נלבש פיג׳מה.",
+      "action": "מדגימים תנועה איטית אחת בידיים. נותנים לילד או לילדה להוביל תנועה משלהם ואז עוברים לפיג׳מה.",
+      "alternative": "אם עוד משחק מעורר התרגשות, מדלגים עליו ועוברים ישר לחלק השקט והמוכר של הערב.",
+      "play": "יוצרים פרפר בכפות הידיים ומקפלים לאט את הכנפיים. פעם מובילים ופעם מחקים.",
+      "review": "מה היה קל יותר הערב, משחק איטי או מעבר ישר לפיג׳מה?"
+    }
+  },
+  {
+    "id": "dynamics-turns",
+    "domain": "dynamics",
+    "area": "family",
+    "min": 2,
+    "max": 12,
+    "en": {
+      "title": "Two kids, one toy",
+      "trigger": "Both children grab the same truck.",
+      "notice": "Is anyone getting hurt? Who was using the truck?",
+      "say": "You both want the truck. I’ll help you take turns.",
+      "action": "Stop any pushing first. Let the first player finish one trip and invite the other to choose the next stop.",
+      "alternative": "If sharing feels too hard, make space for separate play and try again later.",
+      "play": "Draw two stops on paper. Take turns driving an imaginary truck between them, adding a new stop each round.",
+      "review": "What made waiting or handing over the truck easier?"
+    },
+    "he": {
+      "title": "שני ילדים, משאית אחת",
+      "trigger": "שני הילדים תופסים את אותה משאית.",
+      "notice": "מישהו נפגע? מי שיחק קודם במשאית?",
+      "say": "שניכם רוצים את המשאית. אני אעזור לכם לשחק בתורות.",
+      "action": "קודם עוצרים דחיפות. נותנים למי שכבר שיחק לסיים נסיעה אחת ומציעים למי שמחכה לבחור את התחנה הבאה.",
+      "alternative": "אם קשה לחלוק כרגע, מפנים מקום למשחק בנפרד ומנסים שוב אחר כך.",
+      "play": "מציירים שתי תחנות על דף. מסיעים ביניהן משאית דמיונית בתורות ומוסיפים תחנה בכל סיבוב.",
+      "review": "מה הקל על ההמתנה או על העברת המשאית?"
+    }
+  },
+  {
+    "id": "dynamics-jealousy",
+    "domain": "dynamics",
+    "area": "family",
+    "min": 2,
+    "max": 12,
+    "en": {
+      "title": "A little time for us",
+      "trigger": "One child protests when I give another child attention.",
+      "notice": "Is this a request for closeness, help or a turn?",
+      "say": "You want time with me too. After this page, let’s choose something together.",
+      "action": "Name a moment you can keep. Follow through and let the child lead a short activity.",
+      "alternative": "If you can’t pause yet, offer a spot beside you and agree on a signal for when you’re ready.",
+      "play": "Invent a secret greeting together. Each person adds a sound or a gesture, then tries the whole greeting.",
+      "review": "Did a clear moment to reconnect help?"
+    },
+    "he": {
+      "title": "רגע רק בשבילנו",
+      "trigger": "כשאני מקדיש זמן לילד אחד, הילד השני מוחה.",
+      "notice": "מה חסר כרגע — קרבה, עזרה או תור?",
+      "say": "גם לך חשוב שנהיה קצת יחד. אחרי העמוד הזה נבחר מה לעשות.",
+      "action": "קובעים זמן שאפשר לעמוד בו. כשמגיע הרגע, מקיימים את ההבטחה ונותנים לילד להוביל פעילות קצרה.",
+      "alternative": "אם אי אפשר לעצור כרגע, מציעים מקום לידכם וקובעים סימן שיראה מתי אפשר להתחיל.",
+      "play": "ממציאים יחד ברכת שלום סודית. מוסיפים בתורות צליל או תנועה ואז מנסים את כל הברכה ברצף.",
+      "review": "האם עזר לדעת מתי יהיה לנו זמן יחד?"
+    }
+  },
+  {
+    "id": "dynamics-agreement",
+    "domain": "dynamics",
+    "area": "family",
+    "min": 2,
+    "max": 12,
+    "en": {
+      "title": "One boundary we can both keep",
+      "trigger": "We give different answers about playing ball indoors.",
+      "notice": "What do we both want to protect? What can the child still do?",
+      "say": "We roll the ball inside. We can throw it outside where there’s room.",
+      "action": "Talk privately with the other adult. Agree on one clear limit and one activity you can both offer.",
+      "alternative": "If you still disagree, choose a safe option for now and revisit the rule later, away from the children.",
+      "play": "Sit facing each other and roll a soft ball through a goal made of two cushions. Swap who sets up the goal.",
+      "review": "Could both adults keep the agreement without repeated reminders?"
+    },
+    "he": {
+      "title": "גבול ששנינו יכולים לשמור עליו",
+      "trigger": "כל אחד מאיתנו נותן תשובה אחרת לגבי משחק בכדור בבית.",
+      "notice": "על מה חשוב לשנינו לשמור? מה עדיין אפשר לעשות?",
+      "say": "בבית מגלגלים את הכדור. בחוץ אפשר לזרוק אותו כשיש מספיק מקום.",
+      "action": "מדברים בפרטיות עם המבוגר השני. מסכמים על גבול ברור אחד ועל פעילות ששניכם יכולים להציע.",
+      "alternative": "אם עדיין אין הסכמה, בוחרים בינתיים באפשרות בטוחה וחוזרים לדבר על הכלל אחר כך, בלי הילדים.",
+      "play": "יושבים זה מול זה ומגלגלים כדור רך דרך שער משתי כריות. מתחלפים בתפקיד בוני השער.",
+      "review": "האם שנינו הצלחנו לעמוד במה שסיכמנו בלי להזכיר שוב ושוב?"
+    }
+  },
+  {
+    "id": "media-stop",
+    "domain": "media",
+    "area": "family",
+    "min": 2,
+    "max": 12,
+    "en": {
+      "title": "Stop at the credits",
+      "trigger": "One more episode turns into an argument.",
+      "notice": "Is the next episode starting before we can stop?",
+      "say": "When the names appear, we switch off. Who gets to press the button?",
+      "action": "Turn off autoplay. Point out the credits and follow through together.",
+      "alternative": "If the ending feels hard, switch off gently and stay close while the disappointment passes.",
+      "play": "Pretend to be a remote control. Take turns calling play, pause and rewind while the other person acts it out.",
+      "review": "Did a visible ending make stopping easier?"
+    },
+    "he": {
+      "title": "עוצרים בכתוביות הסיום",
+      "trigger": "הבקשה לעוד פרק הופכת לוויכוח.",
+      "notice": "הפרק הבא מתחיל לפני שהספקנו לעצור?",
+      "say": "כשמופיעים השמות בסוף, מכבים. מי לוחץ על הכפתור?",
+      "action": "מבטלים את ההפעלה האוטומטית. כשהכתוביות מופיעות, מצביעים עליהן ומכבים יחד.",
+      "alternative": "אם קשה להיפרד מהפרק, מכבים ברוגע ונשארים קרוב עד שהאכזבה חולפת.",
+      "play": "משחקים בשלט דמיוני. בתורות, אחד אומר להפעיל, לעצור או להריץ לאחור והשני מציג בתנועה.",
+      "review": "היה קל יותר לעצור כשראינו שהפרק נגמר?"
+    }
+  },
+  {
+    "id": "media-swap",
+    "domain": "media",
+    "area": "family",
+    "min": 2,
+    "max": 12,
+    "en": {
+      "title": "Bring the story into the room",
+      "trigger": "Once the screen goes dark, nothing else sounds fun.",
+      "notice": "Which part of the story made my child light up?",
+      "say": "Let’s make the next scene. Shall we draw it or act it out?",
+      "action": "Put the screen away. Start with one familiar sound or gesture and let your child decide what happens next.",
+      "alternative": "If choosing feels like work, start the scene yourself and leave space to join.",
+      "play": "Turn the sofa into a spaceship. Take turns pointing out imaginary planets and inventing their names.",
+      "review": "Which part of the story carried over into play?"
+    },
+    "he": {
+      "title": "ממשיכים את הסיפור בסלון",
+      "trigger": "אחרי שמכבים את המסך, שום דבר אחר לא נשמע כיף.",
+      "notice": "איזה רגע בסיפור עורר הכי הרבה התלהבות?",
+      "say": "בואו נמציא את הסצנה הבאה. נצייר אותה או נציג אותה?",
+      "action": "מניחים את המסך בצד. מתחילים בצליל או בתנועה מוכרים ומשאירים לילדים להחליט מה קורה בהמשך.",
+      "alternative": "אם קשה לבחור, מתחילים להציג ומאפשרים להצטרף בהמשך.",
+      "play": "הספה הופכת לחללית. בתורות מצביעים על כוכבי לכת דמיוניים וממציאים להם שמות.",
+      "review": "איזה חלק מהסיפור המשיך איתנו למשחק?"
+    }
+  },
+  {
+    "id": "media-together",
+    "domain": "media",
+    "area": "family",
+    "min": 2,
+    "max": 12,
+    "en": {
+      "title": "Watch through their eyes",
+      "trigger": "We sit together but barely connect during a show.",
+      "notice": "What does my child point to, laugh at or look back at me for?",
+      "say": "I saw that little wave too. I wonder who it was for.",
+      "action": "Put your phone aside. Follow one signal from your child, comment briefly and wait for a look, sound or reply.",
+      "alternative": "If talking interrupts the fun, share a smile and save the conversation for later.",
+      "play": "After the show, take turns miming a favorite moment. The other person joins in with sound effects.",
+      "review": "When did we share a moment without needing a question?"
+    },
+    "he": {
+      "title": "לראות דרך העיניים שלהם",
+      "trigger": "אנחנו יושבים יחד מול המסך וכמעט לא מתקשרים.",
+      "notice": "מה מצחיק אותם? מתי הם מצביעים או מחפשים את המבט שלי?",
+      "say": "גם אני ראיתי את הנפנוף הקטן הזה. מעניין למי הוא היה.",
+      "action": "מניחים את הטלפון בצד. שמים לב למה שתפס את תשומת הלב של הילדים, מגיבים בקצרה ומחכים למבט, לצליל או לתשובה.",
+      "alternative": "אם הדיבור מפריע להנאה, מחייכים יחד ושומרים את השיחה לאחר כך.",
+      "play": "אחרי הצפייה מציגים בתורות רגע אהוב בפנטומימה. הצד השני מוסיף אפקטים קוליים.",
+      "review": "מתי נוצר בינינו רגע משותף בלי שהייתי צריך לשאול שאלה?"
+    }
+  }
+]

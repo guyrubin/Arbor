@@ -1,3 +1,4 @@
+import { GuideDoor } from "../guided/GuideDoor";
 import React, { useEffect, useState } from "react";
 import type { FamilyPrimaryMove, FamilyStamps } from "./familyPlanPrimary";
 import { useArbor } from "../../context/ArborContext";
@@ -196,6 +197,7 @@ export default function FamilyPlanView() {
         )}
         {view === "inbox" && <FamilyInbox tabs={tabs} plan={plan} lang={lang} c={c} composition={composition} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} onAddDate={() => setSheet({ at: "manual" })} onCalendar={() => void addToCalendar(plan.dates)} identity={identity} stamp={stamp} pending={pending} draft={draft} />}
       </div>
+      {view === "weeks" && <div className="fp-col"><GuideDoor /></div>}
       {sheets}
     </DsRoot>
   );
