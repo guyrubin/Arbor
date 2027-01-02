@@ -1,3 +1,4 @@
+import { Turn } from "../../../guided/Turn";
 import { arrangedTiles, deliveryBuild } from "./playPaths";
 import { studioNextFlagOn } from "../studioNextFlag";
 import { knownAgeMonthsOf } from "../../../../lib/age/forChild";
@@ -368,6 +369,7 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
       </section>)}
     </div>}
     </div>
+    <Turn key={childProfile.id} child={childProfile.id} lang={lang} speak={line=>kidSay(childProfile.id,line,lang)} buddy={<img src={STUDIO3_WORLD_PALS[room ?? "story"].src480} alt="" />} />
     <nav className="s3-dock" aria-label={copy.mapTitle}>
       {hasGames && <button type="button" ref={gamesButton} className="s3-dock__mini" data-studio3-all="" aria-expanded={allOpen} aria-controls="s3-all-games"
         aria-label={copy.dock.all} onClick={() => setPicker(allOpen ? null : "games")}><Gamepad2 size={32} aria-hidden="true" /><span>{nav.games}</span></button>}

@@ -1,0 +1,28 @@
+.gd-door{display:block;margin:12px 0;max-width:100%}
+.gd-door>button,.gd-box button,.gd-box input{border:1px solid #b9d0c7;border-radius:18px;background:#fff;color:#174f46;min-height:46px;padding:10px 15px;font:inherit;font-size:16px;font-weight:600;cursor:pointer;line-height:1.4}
+.gd-door>button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;text-align:start;background:#eef7f2}
+.gd-door>button span{font-size:21px}
+dialog.gd-box{box-sizing:border-box;inset:0;width:min(520px,94vw);height:fit-content;max-height:88dvh;max-width:94vw;padding:clamp(15px,4vw,26px);margin:auto;border:0;border-radius:26px;background:#faf9f3;color:#173d39;box-shadow:0 14px 60px #0f363652;overflow:auto;overscroll-behavior:contain;text-align:start;font:inherit;font-size:16px;line-height:1.52;overflow-wrap:anywhere}
+.gd-box::backdrop{background:#0a25399e}
+.gd-box :focus-visible,.gd-door>button:focus-visible{outline:3px solid #197883;outline-offset:2px}
+.gd-box h2,.gd-box h3{color:inherit;font-weight:650;letter-spacing:-.018em;line-height:1.19;margin:12px 0}
+.gd-box h2{font-size:clamp(24px,5vw,32px)}
+.gd-box h3{font-size:21px}
+.gd-box p{font-size:16px;line-height:1.54;margin:10px 0}
+.gd-box small,.gd-box .gd-muted{font-size:14px;color:#45655e}
+.gd-box .gd-bar{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:10px 0}
+.gd-box .gd-close{margin-inline-start:auto}
+.gd-box button:disabled{opacity:.6;cursor:default}
+.gd-box button.gd-primary,.gd-box button[aria-pressed=true]{background:#13584e;color:white;border-color:#13584e}
+.gd-box .gd-item{display:grid;text-align:start;gap:4px;width:100%;margin-block:8px;padding:15px}
+.gd-box .gd-item span{color:#49645f;font-weight:400;font-size:15px}
+.gd-box input{display:block;width:100%;font-weight:400;cursor:text}
+.gd-box .gd-panel{border-radius:20px;background:#e1f0e9;margin:12px 0;padding:16px}
+.gd-box .gd-panel>strong{display:block;margin-bottom:8px}
+.gd-box details{padding:14px 0;border-block-start:1px solid #cbdcd5}
+.gd-box summary,.gd-box a{color:#195b52;font-weight:650;cursor:pointer}
+.gd-box [role=status]:not(:empty){margin:12px 0;color:#174f46}
+dialog.gd-turn{text-align:center;background:#fff6dc}
+.gd-turn .gd-bar{justify-content:center}
+.gd-turn .gd-buddy img{height:124px;max-width:100%;margin:auto;object-fit:contain}
+.gd-turn p{font-size:20px}
