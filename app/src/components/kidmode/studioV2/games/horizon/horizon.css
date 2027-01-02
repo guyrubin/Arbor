@@ -158,3 +158,11 @@
   .hzn__stars [data-earned]:nth-child(2) { animation-delay: .42s; }
   .hzn__stars [data-earned]:nth-child(3) { animation-delay: .54s; }
 }
+
+.hzn__end .hzn__replay-hint {
+  padding: 8px 14px;
+  border-radius: 16px;
+  color: var(--mk-night);
+  background: color-mix(in srgb, var(--beam, var(--mk-sun)) 28%, var(--studio-surface));
+  text-wrap: balance;
+}

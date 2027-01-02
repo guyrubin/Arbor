@@ -691,7 +691,7 @@ export function createPainter(c, art, actors, he, low) {
         cake(x, panY - i * 6, 0, 1.13, i === Math.min(g.cakes[j], 5) - 1);
       end();
       let y = g.targetY(j);
-      if (j === order) {
+      if (j === order && g.wait <= 0 && !g.done) {
         oval(x, y + 3, j ? 58 : 71, 19, null, "#472c36", 6);
         oval(x, y + 3, j ? 58 : 71, 19, null, "#fff859", 3.6);
         let top = y - 93;
@@ -699,7 +699,7 @@ export function createPainter(c, art, actors, he, low) {
         label(j ? (he ? "כובע" : "HAT") : he ? "צלחת" : "PLATE", x, top + 1, 24, "#fff98b", "Turbo");
       }
     }
-    if (g.wait <= 0) {
+    if (g.wait <= 0 && !g.done) {
       // The aiming marks and the flying arc both use the flight equations.
       const goal = order ? 794 : px;
       const lined =
@@ -762,7 +762,7 @@ export function createPainter(c, art, actors, he, low) {
         low ? 0 : (b.age / T) * TAU * 1.5 + (b.puff ? (b.age - b.puffAt) * 6.7 : 0),
         low ? 0 : 0.19 * b.age,
       );
-    } else if (g.wait <= 0) flapjack3D(c, panX, panY - 4, 1.08, 0, 0);
+    } else if (g.wait <= 0 && !g.done) flapjack3D(c, panX, panY - 4, 1.08, 0, 0);
     if (b && g.caught) {
       // Collected fruit rides on the spinning cake until it lands.
       for (let i = 0; i < g.caught; i++) topping(g.fruit, b.x + (i - (g.caught - 1) / 2) * 22, b.y - 16, 0.82);

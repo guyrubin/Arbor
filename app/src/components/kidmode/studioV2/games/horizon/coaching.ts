@@ -18,15 +18,25 @@ export function playCue(game: Round, he: boolean): string | undefined {
     if (game.hits && !game.streak)
       return say("Try little taps to stay level.", "הקשות קטנות עוזרות לעוף ישר.");
   } else if (game.id === "flip-fever") {
-    if (game.ball && !game.ball.puff && game.pace !== "gentle") {
+    if (game.done) return;
+    if (game.settling) {
+      if (game.served === game.tosses) return say("Every order served!", "כל ההזמנות מוכנות!");
+      return game.missedOrders === 0
+        ? say("Last order served!", "ההזמנה האחרונה מוכנה!")
+        : say("Time to count the orders!", "סופרים את ההזמנות!");
+    }
+    if (game.ball && !game.canPuff) return say("Watch it land!", "איפה זה ינחת?");
+    if (game.canPuff && game.pace !== "gentle") {
       if (game.fruit === "strawberry") return say("Tap for a soft puff right.", "מקישים לנשיפה קלה ימינה.");
       if (game.fruit === "lemon") return say("Tap for a big puff right!", "מקישים לנשיפה חזקה ימינה!");
     }
     if (game.ball || game.manualAim !== null) return;
     if (game.wait > 0) {
-      if (game.shot + 1 === game.tosses) return say("Last pancake!", "פנקייק אחרון!");
       return orders[game.shot + 1] ? say("Next up: a pancake hat!", "עכשיו כובע פנקייק!") : say("Next up: the plate!", "עכשיו לצלחת!");
     }
+    if (game.lastToss) return orders[game.shot]
+      ? say("Last pancake! Aim for Chock’s hat.", "פנקייק אחרון! מכוונים לכובע של צ׳וק.")
+      : say("Last pancake! Aim for the plate.", "פנקייק אחרון! מכוונים לצלחת.");
     if (game.steady) return game.pace === "gentle"
       ? say("Ready to flip! Tap again to help it land.", "מקפיצים! עוד הקשה תעזור לנחות.")
       : say("Take your time. Drag the arrow to the ring.", "יש זמן. גוררים את החץ לטבעת.");
@@ -48,6 +58,27 @@ export function playCue(game: Round, he: boolean): string | undefined {
   } else if (game.mirrors(2) && game.copies.length >= 2) {
     return say("The orange shadow mirrors your turns.", "הצל הכתום פונה לצד ההפוך.");
   }
+}
+
+/** One concrete next move on the result card, based only on this round. */
+export function replayCue(game: Round, he: boolean): string | undefined {
+  if (!game.done) return;
+  const say = (en: string, heb: string) => he ? heb : en;
+  if (game.id === "flip-fever") {
+    if (game.served < game.tosses) return game.pace === "gentle"
+      ? say("Tap again in the air to help it land.", "עוד הקשה באוויר תעזור לפנקייק לנחות.")
+      : say("Drag the arrow to the yellow ring.", "גוררים את החץ אל הטבעת הצהובה.");
+    return say("Can you catch both pieces of fruit?", "ננסה לתפוס את שני הפירות?");
+  }
+  if (game.id === "skyshift") {
+    if (game.hits) return say("Try small taps between rings.", "בין הטבעות מנסים הקשות קטנות.");
+    return game.gold ? say("Try three stars in a row!", "ננסה לאסוף שלושה כוכבים ברצף!")
+      : say("Fly through gold to call a gull.", "טסים דרך הזהב כדי להזמין שחף.");
+  }
+  if (!game.banks) return say("Take one gem to the gold circle.", "מחזירים יהלום אחד לעיגול הזהוב.");
+  return game.total === game.banks
+    ? say("Can you bring two gems home together?", "אפשר להחזיר שני יהלומים יחד?")
+    : say("Try a dash past your shadow.", "ננסה לעבור את הצל בזינוק.");
 }
 
 // A pass or a rematch must use the same gem map as the score being compared.
