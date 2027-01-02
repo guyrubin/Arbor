@@ -8,6 +8,10 @@ import { settleOrQueue, snapshotWritesConfirmed } from "../lib/firestoreWrite";
 import { sameLocalHistoryRows } from "../lib/historyWindow";
 import { transactRows, type TransactFn } from "../lib/rowTransact";
 
+// Browser storage events skip the writing tab. Guide and Today mount
+// independent sandbox readers. Invalidate just that key, without passing rows.
+const sandboxActionChanges = new EventTarget();
+
 type WithId = { id: string };
 
 export type RowChange<T> = { before: T | null; after: T | null };
@@ -255,7 +259,15 @@ export function useChildCollection<T extends WithId>(
     setItems(readLocal(opts?.sandboxSeed));
     setReceipt(++receiptRef.current);
     setLoaded(true);
-    return () => { active = false; receiptRef.current++; };
+    const refresh = () => {
+      if (active && scopeRef.current === scope) commitLocal(readLocal());
+    };
+    if (name === "actionLoops") sandboxActionChanges.addEventListener(lsKey, refresh);
+    return () => {
+      active = false;
+      receiptRef.current++;
+      if (name === "actionLoops") sandboxActionChanges.removeEventListener(lsKey, refresh);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remote, uid, childId, name, syncVersion]);
 
@@ -439,6 +451,7 @@ export function useChildCollection<T extends WithId>(
       for (const { after } of changes) if (after) next.unshift(after);
       const kept = persistLocal(next);
       commitLocal(kept);
+      if (name === "actionLoops") sandboxActionChanges.dispatchEvent(new Event(lsKey));
       return changes.every(({ after }) => !after || sameLocalHistoryRows(kept.filter(r => r.id === after.id), JSON.stringify([after])));
     };
     return typeof navigator !== "undefined" && navigator.locks ? navigator.locks.request(lsKey, local) : local();

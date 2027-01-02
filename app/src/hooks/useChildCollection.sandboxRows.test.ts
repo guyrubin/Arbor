@@ -318,3 +318,59 @@ describe("A2-10 self-heal (sandbox) · the household reader writes an erased chi
     expect(reader.col().items).toEqual(rows);
   });
 });
+
+describe("Guided Moment / Today sandbox readers in the same tab", () => {
+  function mountPair() {
+    const { react, run } = hooksRuntime();
+    const { useChildCollection } = loadCollectionModule(react);
+    let guide!: ChildCollection<Row>, today!: ChildCollection<Row>, other!: ChildCollection<Row>, separate!: ChildCollection<Row>;
+    let profile = "test";
+    const render = () => run(() => {
+      guide = useChildCollection<Row>("test", "actionLoops");
+      today = useChildCollection<Row>(profile, "actionLoops");
+      other = useChildCollection<Row>("test.other", "actionLoops");
+      separate = useChildCollection<Row>("test", "books");
+    });
+    render();
+    return { render, get guide(){return guide}, get today(){return today}, get other(){return other}, get separate(){return separate},
+      switchTo(id:string) { profile=id; render(); } };
+  }
+  const row = { id:"today.test.2027-01-02", title:"Synthetic step" };
+  it("reflects a confirmed save, completion and removal immediately without a reload or duplicate write", async () => {
+    const h = mountPair();
+    const writes = vi.spyOn(localStorage, "setItem");
+    const completed = { ...row, title:"Synthetic completion" };
+    for (const [before, after] of [[null,row], [row,completed], [completed,null]] as const) {
+      const prior = h.today;
+      expect(await h.guide.replaceIfCurrent(before, after)).toBe(true);
+      expect(prior.isCurrent()).toBe(false);
+      expect(h.render().settled).toBe(true);
+      expect(h.today.items).toEqual(after ? [after] : []);
+      expect(h.guide.items).toEqual(h.today.items);
+      expect(h.other.items).toEqual([]);
+      expect(h.separate.items).toEqual([]);
+    }
+    expect(writes).toHaveBeenCalledTimes(3);
+    writes.mockRestore();
+  });
+  it("does not notify another profile, a different collection, or readers after an invalid or conflicting save", async () => {
+    const h = mountPair();
+    const prior = h.today;
+    expect(await h.guide.replaceIfCurrent(null,row,{valid:()=>false})).toBe(false);
+    expect(prior.isCurrent()).toBe(true);
+    h.switchTo("test.other");
+    const switched=h.today, books=h.separate;
+    expect(await h.guide.replaceIfCurrent(null,row)).toBe(true);
+    expect(switched.isCurrent()).toBe(true);
+    expect(books.isCurrent()).toBe(true);
+    h.render();
+    expect(h.today.items).toEqual([]);
+    h.switchTo("test");
+    expect(h.today.items).toEqual([row]);
+    const beforeConflict=h.today;
+    expect(await h.guide.replaceIfCurrent(null,{...row,title:"conflict"})).toBe(false);
+    expect(beforeConflict.isCurrent()).toBe(true);
+    h.render();
+    expect(h.today.items).toEqual([row]);
+  });
+});
