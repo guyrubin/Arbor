@@ -186,23 +186,42 @@ def main():
     modes = parser.add_mutually_exclusive_group(required=True)
     modes.add_argument("--models", type=Path)
     modes.add_argument("--index", action="store_true", help="Verify and index all published phrase starts")
+    modes.add_argument("--list-selection", action="store_true", help="List exact selected recordings and text hashes; never render or write files")
     parser.add_argument("--lang", choices=["en", "he"])
+    parser.add_argument("--folder", choices=["en", "he-m", "he-f"], help="Limit selection to one exact voice folder")
     parser.add_argument("--file", action="append", help="Render only the specified filename (repeatable)")
     parser.add_argument("--force", action="store_true", help="Re-render even unchanged source lines")
     parser.add_argument("books", nargs="*")
     args = parser.parse_args()
-    if args.index and (args.books or args.lang or args.file or args.force):
+    if args.index and (args.books or args.lang or args.folder or args.file or args.force):
         parser.error("--index reads the complete shelf and cannot be filtered")
+    if args.folder and args.lang and not args.folder.startswith(args.lang):
+        parser.error("--folder and --lang must agree")
+    if args.list_selection and args.force:
+        parser.error("--list-selection does not render; omit --force")
     lines = json.loads(subprocess.check_output(
         ["node", "--import", "tsx", "scripts/stock-voice-input.mts", *args.books], cwd=APP))
     if not lines or set(args.books) - {line["id"] for line in lines}:
         raise ValueError("Expected registered stock books")
     if args.index:
         return index_phrases(lines)
+    # Apply language and folder before validating filenames: a match in another
+    # voice folder must not make an empty or unintended repair appear valid.
+    if args.lang:
+        lines = [line for line in lines if line["folder"].startswith(args.lang)]
+    if args.folder:
+        lines = [line for line in lines if line["folder"] == args.folder]
     if args.file:
         if set(args.file) - {line["file"] for line in lines}:
-            raise ValueError("File is outside the book's shared script")
+            raise ValueError("File is outside the selected book/voice folder script")
         lines = [line for line in lines if line["file"] in args.file]
+    if not lines:
+        raise ValueError("No recordings in selection")
+    if args.list_selection:
+        selected = [{**{k: line[k] for k in ("id", "folder", "file", "cues")},
+                     "textSha256": digest(line["text"].encode())} for line in lines]
+        print(json.dumps(sorted(selected, key=lambda row: (row["id"], row["folder"], row["file"])), indent=2))
+        return
     for lang in ([args.lang] if args.lang else ["en", "he"]):
         renderer = None
         for line in lines:
