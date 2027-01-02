@@ -14,7 +14,9 @@ import { PAGE_TZ, SWEEP_CLOCK, sweepClock } from "./sweep-clock.mjs";
 const port = Number(process.argv[2] ?? 3000);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error("Expected a local port");
 const base = "http://127.0.0.1:" + port;
-const revision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+const revision = process.env.ARBOR_CAPTURE_SHA;
+import { installOfflineFonts, captureFontContextOptions } from "./font-runtime.mjs";
+const cell = process.env.ARBOR_CAPTURE_VIEWPORT;
 const targets = [
   ["iPhone 6.7", 430, 932, 3], ["iPad Pro 13", 1032, 1376, 2],
   ["phoneScreenshots", 360, 720, 3], ["sevenInchScreenshots", 600, 960, 2],
@@ -27,16 +29,17 @@ const root = await mkdtemp("sweeps/store-painted-");
 const shots = [];
 const browser = await chromium.launch();
 try {
-  for (const lang of ["en", "he"]) {
+  for (const lang of [cell.split("-")[1]]) {
     const family = buildDemoFamily({ lang, now });
     const clock = sweepClock(SWEEP_CLOCK, family.seededAt);
     for (const [device, width, height, scale] of targets) {
+      if ((width < 600) !== cell.startsWith("mobile")) continue;
       const ios = device.startsWith("i");
       const folder = ios ? "ios/App/fastlane/screenshots/" + (lang === "he" ? "he" : "en-US")
         : "android/fastlane/metadata/android/" + (lang === "he" ? "iw-IL" : "en-US") + "/images/" + device;
       await mkdir(join(root, folder), { recursive: true });
       const context = await browser.newContext({
-        viewport: { width, height }, deviceScaleFactor: scale, reducedMotion: "reduce",
+        ...captureFontContextOptions(), viewport: { width, height }, deviceScaleFactor: scale, reducedMotion: "reduce",
         locale: lang === "he" ? "he-IL" : "en-US", timezoneId: PAGE_TZ, serviceWorkers: "block",
       });
       try {
@@ -46,7 +49,9 @@ try {
           if (url.pathname === "/sandbox/demo-family.json") return route.fulfill({ json: family });
           return route.continue();
         });
+        await installOfflineFonts(context);
         await context.addInitScript(language => {
+          Object.defineProperty(navigator,"onLine",{get:()=>true});
           localStorage.setItem("arbor.uiLang", language);
           localStorage.setItem("arbor.aiLang", language);
           localStorage.setItem("arbor.kidmode.active", '{"open":false}');
@@ -76,7 +81,7 @@ try {
           }, selector);
           if (errors.length) throw Error("Render failed on " + route);
           const file = join(folder, (index + 1) + "_" + (ios ? device + "_" : "") + route + ".png");
-          const png = await page.screenshot({ path: join(root, file), animations: "disabled", scale: "device" });
+          const png = await page.screenshot({ path: "/capture-output/shots/store-"+lang+"-"+device.replaceAll(" ","_")+"-"+route+".png", animations: "disabled", scale: "device" });
           if (png.readUInt32BE(16) !== width * scale || png.readUInt32BE(20) !== height * scale) throw Error("Wrong output size");
           shots.push({ file, lang, route, width: width * scale, height: height * scale });
           await page.close();
