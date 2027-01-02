@@ -101,3 +101,29 @@ html[dir="rtl"] .place-scene-art, html[lang="he"] .place-scene-art { transform: 
 @keyframes place-scene-arrive { from { opacity: 0; transform: scale(1.03); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .place-scene-art img { animation: none; } }
 @media print { .place-scene-art { display: none; } }
+
+/* The desktop conversation takes nearly half the room. Keep the words on
+   the solid wall and give the people their own band below the action. */
+@media (min-width: 1280px) {
+  .companion-workspace.is-open:not(.is-expanded) .place-scene.is-stage {
+    padding-block-end: 0;
+    --docked-title: clamp(2.25rem, 3.2vw, 3.25rem);
+  }
+  .companion-workspace.is-open:not(.is-expanded) .place-scene.is-stage :is(.place-scene-words, .place-scene-floor) {
+    max-inline-size: 100%;
+  }
+  .companion-workspace.is-open:not(.is-expanded) .place-scene.is-stage .display-title {
+    font-size: var(--docked-title) !important;
+    max-inline-size: 19ch;
+    overflow-wrap: anywhere;
+  }
+  .companion-workspace.is-open:not(.is-expanded) .place-scene.is-stage .place-scene-art {
+    position: relative;
+    order: 2;
+    flex: none;
+    margin-inline: -40px;
+    margin-block-start: auto;
+    block-size: clamp(180px, 29dvh, 320px);
+    mask-image: linear-gradient(transparent, black 32px);
+  }
+}
