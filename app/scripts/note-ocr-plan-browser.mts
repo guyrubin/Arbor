@@ -153,6 +153,19 @@ try {
     await page.getByRole("button", { name: L.addMessage }).first().click();
     const box = page.locator("#fp-message");
     await box.waitFor();
+    // Exercise the built email parser in both directions. The subject and body
+    // are editable, the recipient header stays out, and nothing is submitted.
+    const bodyText = lang === "he" ? "ביום שני להביא כובע" : "Bring a hat on Monday";
+    const beforeMail = requests.length;
+    const mailPicker = page.locator('input[type=file][accept*=".eml"]');
+    await mailPicker.setInputFiles({ name: "class.eml", mimeType: "message/rfc822",
+      buffer: Buffer.from("To: synthetic@example.org\r\nSubject: Trip\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n" + bodyText) });
+    await page.waitForFunction((phrase) => (document.querySelector<HTMLTextAreaElement>("#fp-message")?.value ?? "").includes(phrase), bodyText);
+    const draftText = await box.inputValue();
+    assert.ok(draftText.includes("Trip") && !draftText.includes("synthetic@example.org"));
+    assert.equal(await mailPicker.inputValue(), "");
+    assert.ok(!requests.slice(beforeMail).some(r => r.url().includes("/api/family-plan/extract")));
+    await box.fill("");
     const photo = page.getByTestId("note-photo").getByRole("button", { name: L.photo });
     await photo.waitFor();
     assert.equal(requests.filter((r) => r.url().includes("/assets/ocr/") || /readNoteImage-/.test(r.url())).length, 0, `${lang}: the reader or engine loaded before a photo was picked`);

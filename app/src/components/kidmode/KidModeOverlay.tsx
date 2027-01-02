@@ -24,6 +24,7 @@
 import React, { lazy, Suspense, useState, useEffect, useLayoutEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ChevronLeft, Sticker } from "lucide-react";
+import type { PicnicBookmark } from "./studioV2/studio3/moonPicnic";
 import { useKidMode } from "./KidModeContext";
 import { shieldShellSiblings } from "./kidModeShield";
 import { trapTabKey, type TrapRoot } from "./kidModeFocusTrap";
@@ -352,6 +353,7 @@ export default function KidModeOverlay() {
   // KS3-I A7: the valley's greeting is spoken once per visit (a Kid Mode sitting for one child), not
   // on every return to the valley: Studio3Home unmounts on each view change, so the guard lives here.
   const homeGreetedRef = useRef(false);
+  const picnic = useRef<PicnicBookmark["current"]>(null);
   // KS-Studio §2–3: this sitting began with Sprout's hand-over, so the valley's header is "Where to?".
   const [handedOver, setHandedOver] = useState(false);
   const priorScope = useRef(scopeKey);
@@ -363,7 +365,7 @@ export default function KidModeOverlay() {
     setReturnStoryId(undefined);
     setReturnTile(null);
     setOpenBookId(null); setArcadeWorldId(null); setOrigin(null); setView("home");
-    homeScrollRef.current = 0; homeGreetedRef.current = false; setHandedOver(false); kidHush();
+    homeScrollRef.current = 0; homeGreetedRef.current = false; picnic.current = null; setHandedOver(false); kidHush();
   }, [scopeKey]);
   // On a real closed→open transition, arrive where the door asked
   // (B-KID-11: openKidMode({view, worldId}) persisted it a tick ago), validated
@@ -372,7 +374,7 @@ export default function KidModeOverlay() {
   const wasOpenRef = useRef(isKidModeOpen);
   useEffect(() => {
     if (isKidModeOpen && !wasOpenRef.current) {
-      homeScrollRef.current = 0; homeGreetedRef.current = false;
+      homeScrollRef.current = 0; homeGreetedRef.current = false; picnic.current = null;
       setReturnTile(null);
       // KS-Studio: the sitting the parent planned in the sheet (or an open-ended one from any other door).
       // Sprout's hand-over says hello, so the valley does not say it again this visit.
@@ -813,7 +815,7 @@ export default function KidModeOverlay() {
                 >
                   {!viewAllowed ? null : view === "home" ? (
                     studio3On ? (
-                      <Suspense fallback={<KidStageFallback studio />}><Studio3Home returnTile={returnTile} games={offeredGames} onValleyGame={(game, from) => {
+                      <Suspense fallback={<KidStageFallback studio />}><Studio3Home picnic={picnic} returnTile={returnTile} games={offeredGames} onValleyGame={(game, from) => {
                         if (offeredGames.includes(game)) openStudio("studio-game", game.id, from ?? here());
                       }} rooms={rooms} hud={timeLeftNow !== null ? <KidSessionSun left={timeLeftNow} lang={kidLang} /> : null} initialSheetOpen={arcadeWorldId === ALL_GAMES_SHEET} initialMakeOpen={arcadeWorldId === MAKE_SHEET} visitGreeted={homeGreetedRef} handedOver={handedOver} onRoom={(room) => openStudio("studio-room", room)} onGarage={(from) => openGarage(false, from)} onWorld={(id) => openStudio("studio-world", id)} onCollection={() => openStudio("studio-collection")} onBooks={openBooks} onExit={closeKidMode} onQuest={() => openStudio("studio-quest", undefined, here())} onOpenBook={setOpenBookId} onActivity={openActivity} /></Suspense>
                     ) : (

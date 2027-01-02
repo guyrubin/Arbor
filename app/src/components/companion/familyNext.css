@@ -1,0 +1,14 @@
+.now-page .family-next {
+  display:flex; align-items:center; gap:0.875rem; margin-block:1rem; padding:0.875rem 1rem;
+  width:100%; min-width:0; text-align:start; color:var(--arbor-ink); background:var(--arbor-paper-elevated);
+  border-radius:1.25rem; cursor:pointer;
+}
+.family-next .family-next-icon {
+  display:grid; place-items:center; flex:none; inline-size:2.75rem; block-size:2.75rem;
+  background:var(--paint-peach); color:var(--paint-navy); border-radius:50%;
+}
+.family-next .family-next-text { display:grid; flex:1; min-width:0; gap:0.15rem; overflow-wrap:anywhere; }
+.family-next-text > span { color:var(--arbor-muted); font-size:0.875rem; font-weight:600; }
+.family-next-text strong { font-size:1rem; line-height:1.35; }
+.family-next:focus-visible { outline:3px solid var(--arbor-clay); outline-offset:3px; }
+@media (hover:hover) { .family-next:hover strong { text-decoration:underline; text-underline-offset:0.2em; } }

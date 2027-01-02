@@ -15,8 +15,8 @@ export const en: Record<string, string> = {
   // changed since you left", hero stories). Parent register; no child name
   // exists before sign-in.
   "elev.auth.headline": "A companion that knows your child",
-  "elev.auth.p1": "A calm next step in a hard moment",
-  "elev.auth.p2": "Remembers what you choose, and notices what changes",
+  "elev.auth.p1": "Find the words for a hard moment",
+  "elev.auth.p2": "Remembers family plans and notices what changes",
   "elev.auth.p3": "Stories starring your child",
   "elev.auth.evidence": "Research-anchored · CDC/AAP 2022",
 
@@ -44,8 +44,8 @@ export const he: Record<string, string> = {
   "elev.auth.trial.existing": "כבר יש לכם חשבון? התחברו כדי להמשיך עם הגישה הקיימת שלכם.",
   "elev.auth.trial.setup": "בואו נתאים את ארבור למשפחה שלכם. מוסיפים את הילד ואז בוחרים דבר אחד שמעסיק אתכם. הדוגמאות שראיתם לא נשמרו בפרופיל הזה.",
   "elev.auth.headline": "מלווה שמכיר את הילד שלכם",
-  "elev.auth.p1": "צעד הבא רגוע ברגע קשה",
-  "elev.auth.p2": "זוכר את מה שתבחרו, ושם לב למה שמשתנה",
+  "elev.auth.p1": "מוצאים את המילים ברגע קשה",
+  "elev.auth.p2": "זוכר את התוכניות המשפחתיות ושם לב למה שמשתנה",
   "elev.auth.p3": "סיפורים שהילד שלכם מככב בהם",
   "elev.auth.evidence": "מבוסס מחקר · CDC/AAP 2022",
 
