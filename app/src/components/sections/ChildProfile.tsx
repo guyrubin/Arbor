@@ -1,4 +1,5 @@
 import { GuideDoor } from "../guided/GuideDoor";
+import { AreaHeading, ASPECT_ART } from "../scene/AreaHeading";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
@@ -211,7 +212,7 @@ export default function ChildProfile() {
 
   const panel = (
     <div className="about-card about-panel">
-      <h2 className="about-h" id="about-area-title">{t(`companion.about.aspect.${selectedId}`)}</h2>
+      <h2 className="about-h" id="about-area-title"><AreaHeading art={ASPECT_ART[selectedId]}>{t(`companion.about.aspect.${selectedId}`)}</AreaHeading></h2>
       <GuideDoor domain={({temper:"identity",lang:"area-talking",social:"area-playing",routine:"daily",sleep:"area-body",senses:"state",school:"area-thinking",strengths:"identity"})[selectedId]} />
       <AspectCard
         key={selectedId}

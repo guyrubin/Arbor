@@ -1,4 +1,6 @@
 import React, { type ReactNode } from "react";
+import { AreaHeading } from "../../scene/AreaHeading";
+import { DOMAIN_ART } from "../../../lib/parentArt";
 import { Token, MoreLink, RouteHead } from "../../../design/primitives";
 import Icon from "../../ui/Icon";
 import type { Composition } from "../../../design/useComposition";
@@ -96,7 +98,7 @@ export default function WhatHelped({
       )}
       {words.length > 0 && (
         <section className="wk10-words-kept" data-testid="weekly-words" aria-label={copy.childWords(childFirst)}>
-          <h3 className="wk10-h3">{copy.childWords(childFirst)}</h3>
+          <h3 className="wk10-h3"><AreaHeading art={DOMAIN_ART.talking}>{copy.childWords(childFirst)}</AreaHeading></h3>
           <ul className="wk10-chips">
             {words.map((w) => (
               <li key={w} dir="auto"><bdi>{t("elev.wk.words.quote", { phrase: w })}</bdi></li>

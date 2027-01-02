@@ -22,6 +22,11 @@
 @media (min-width: 1024px) { .ds .wk14 .wk14-title { font-size: var(--display-title-size-desk); } }
 .arbor-app .ds .wk14-head .wk14-title { max-inline-size: 16ch; }
 .ds .wk14-title i { display: block; }
+/* Keep each half in the clear sky on phones. The generic 20ch column wraps
+   the Hebrew first line and pushes the second down onto the clothesline. */
+@media (max-width: 767.98px) {
+  .wk14-head .place-scene-words { max-inline-size: 100%; }
+}
 .ds .wk14-eyebrow { font-weight: 600 !important; }
 
 /* ── section heads and words ── */

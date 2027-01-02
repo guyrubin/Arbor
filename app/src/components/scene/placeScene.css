@@ -46,6 +46,12 @@ html[dir="rtl"] .place-scene-art, html[lang="he"] .place-scene-art { transform: 
   .place-scene { gap: 14px; min-block-size: clamp(340px, 50dvh, 560px); padding: 20px 40px calc(var(--r-sheet) + 28px); }
   .place-scene.is-strip { min-block-size: clamp(230px, 32dvh, 340px); }
   .place-scene-art img { object-position: 100% 62%; }
+  /* Keep the focal point inside the shorter headers, clear of the sheet lip. */
+  .place-scene.is-strip[data-scene="foryou"] .place-scene-art img { object-position: 100% 31%; }
+  .place-scene.is-strip[data-scene="together"] .place-scene-art img { object-position: 100% 76%; }
+  .place-scene.is-strip[data-scene="together"] .place-scene-art { mask-image: linear-gradient(transparent, black 32px); }
+  .place-scene.is-strip[data-scene="care"] .place-scene-art img { object-position: 100% 43%; }
+  .place-scene.is-strip[data-scene="care"] .place-scene-art { mask-image: linear-gradient(to right, transparent 38%, black 58%), linear-gradient(transparent, black 72px); mask-composite: intersect; }
   .place-scene-words { max-inline-size: 46%; }
   .place-scene-words:has(p, .eyebrow) { max-inline-size: 46%; }
   .place-scene-words p { font-size: var(--fs-lede); margin-block-start: 12px; }
@@ -81,6 +87,11 @@ html[dir="rtl"] .place-scene-art, html[lang="he"] .place-scene-art { transform: 
 /* A short phone: the people stand higher, so the words below them stay on the navy floor. */
 @media (max-width: 767.98px) and (max-height: 720px) {
   .place-scene.is-stage .place-scene-art { aspect-ratio: 1 / 1; -webkit-mask-image: linear-gradient(transparent 24%, black 56%, black 74%, transparent 99%); mask-image: linear-gradient(transparent 24%, black 56%, black 74%, transparent 99%); }
+}
+@media (max-width: 767.98px) and (min-height: 481px) {
+  [data-route="school-brief"] .place-scene.is-strip { min-block-size: min(40vw, 23dvh, 180px); }
+  [data-route="school-brief"] .place-scene.is-strip .place-scene-art { mask-image: linear-gradient(transparent, black 36px); }
+  [data-route="school-brief"] .place-scene.is-strip .place-scene-art img { inline-size: 74%; margin-inline: auto; object-position: 50% 63%; mask-image: linear-gradient(to right, transparent, black 14%, black 86%, transparent); }
 }
 /* A short window (a phone on its side) keeps the page's first action in view. */
 @media (max-height: 480px) {
