@@ -113,6 +113,7 @@ async function main() {
   progress('screens');
   await run(cell.group === 'base' ? releaseSweepArguments(output, routeIds, cell) : ['scripts/capture/collect-release.mjs'], env, 'screens', captureDeadlineMs(cell), { lawExit: cell.group === 'base' });
   progress('captured');
+  await run(['--import','tsx','scripts/capture/store-painted.mjs','4805'],env,'store-proofs',180000);
   if (!metadata.completed) throw new Error('EVIDENCE_INCOMPLETE');
 }
 main().catch((error) => {
