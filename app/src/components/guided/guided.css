@@ -26,3 +26,6 @@ dialog.gd-turn{text-align:center;background:#fff6dc}
 .gd-turn .gd-bar{justify-content:center}
 .gd-turn .gd-buddy img{height:124px;max-width:100%;margin:auto;object-fit:contain}
 .gd-turn p{font-size:20px}
+.s3-home__main:has(>.gd-turn[open]){position:relative;isolation:isolate}
+.s3-home__main>dialog.gd-turn[open]{position:absolute;inset:0;display:block;z-index:30;max-height:100%;width:min(94%,540px);pointer-events:auto;box-shadow:0 0 0 150vmax #122d3a88}
+@media(max-height:620px){.gd-turn .gd-buddy{display:none}.gd-turn p{font-size:17px}}

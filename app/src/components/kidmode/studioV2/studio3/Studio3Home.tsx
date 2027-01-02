@@ -328,6 +328,7 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
       <div className="s3-home__hud">{hud}<HoldExitButton onExit={onExit} /></div>
     </header>
     <div className="s3-home__main">
+      <Turn key={childProfile.id} child={childProfile.id} lang={lang} speak={line=>kidSay(childProfile.id,line,lang)} buddy={<img src={STUDIO3_WORLD_PALS[rooms[0] ?? "story"].src480} alt="" />} />
     {/* One sheet of colour per open world (P0, 6 Dec: a world with nothing to open is absent, never
         locked). The whole sheet is the door; the open one also carries the invitation. */}
     {rooms.length > 0 ? <nav className="s3-home__places" aria-label={copy.whereTo} onKeyDown={moveAmongPlaces}>
@@ -369,7 +370,6 @@ export default function Studio3Home({ returnTile, games = [], onValleyGame, onRo
       </section>)}
     </div>}
     </div>
-    <Turn key={childProfile.id} child={childProfile.id} lang={lang} speak={line=>kidSay(childProfile.id,line,lang)} buddy={<img src={STUDIO3_WORLD_PALS[rooms[0] ?? "story"].src480} alt="" />} />
     <nav className="s3-dock" aria-label={copy.mapTitle}>
       {hasGames && <button type="button" ref={gamesButton} className="s3-dock__mini" data-studio3-all="" aria-expanded={allOpen} aria-controls="s3-all-games"
         aria-label={copy.dock.all} onClick={() => setPicker(allOpen ? null : "games")}><Gamepad2 size={32} aria-hidden="true" /><span>{nav.games}</span></button>}

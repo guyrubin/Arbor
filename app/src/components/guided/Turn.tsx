@@ -14,14 +14,21 @@ export function Turn({child,lang,speak,buddy}:{child:string;lang:"en"|"he";speak
     clearInvite();
     const d = ref.current;
     if (!d || !play) return;
-    d.showModal();
-    return () => d.close();
+    // Keep Studio's hold-to-exit and its timed goodbye above the game.
+    // A modal top-layer dialog would escape the session's inert boundary.
+    const siblings=Array.from(d.parentElement?.children??[]).filter((n):n is HTMLElement=>n instanceof HTMLElement && n!==d && !n.inert);
+    const dock=d.closest(".s3-home")?.querySelector<HTMLElement>(".s3-dock");
+    if(dock && !dock.inert)siblings.push(dock);
+    siblings.forEach(n=>{n.inert=true});
+    d.show();
+    d.querySelector("button")?.focus();
+    return () => { d.close(); siblings.forEach(n=>{n.inert=false}); };
   }, [play]);
   if (!play) return null;
   const t = turns[lang];
   const line = play[lang];
   function switchTo(next:"me"|"you") { setTurn(next); speak(t[next]); }
-  return <dialog className="gd-box gd-turn" ref={ref} dir={lang==="he"?"rtl":"ltr"} aria-label={t.title} onCancel={()=>setPlay(undefined)}>
+  return <dialog className="gd-box gd-turn" ref={ref} dir={lang==="he"?"rtl":"ltr"} aria-label={t.title} onKeyDown={ev=>{if(ev.key==="Escape")setPlay(undefined)}}>
     <div className="gd-bar"><strong>{t.title}</strong><button type="button" onClick={()=>setPlay(undefined)}>{t.end}</button></div>
     <div aria-hidden="true" className="gd-buddy">{buddy}</div>
     <h2 aria-live="polite">{turn==="done"?t.celebrate:turn?t[turn]:t.first}</h2>
