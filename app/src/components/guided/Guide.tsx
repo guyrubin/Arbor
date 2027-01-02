@@ -4,6 +4,9 @@ import { useKidMode } from "../kidmode/KidModeContext";
 import { useChildCollection } from "../../hooks/useChildCollection";
 import type { ActionLoopEntry as Entry, FamilyImpact } from "../../actionLoop/model";
 import { ACTION_LOOP_WINDOW } from "../../actionLoop/learnAction";
+import { Portrait, usePortrait } from "./Portrait";
+import { Journeys } from "./Journeys";
+import { studio3FlagOn } from "../kidmode/studioV2/studio3/studio3Flag";
 import { invite } from "./bridge";
 import { copy } from "./copy";
 import { eligible, match, history, propose, aspectFor, type Moment, type Lang } from "./model";
@@ -15,11 +18,12 @@ const layer = (m:Moment)=>m.domain.startsWith("area-")?"child":personal.slice(0,
 
 export default function Guide({domain,lang,age,child,close}:Props) {
   const t=copy[lang];
+  const portrait=usePortrait();
   const {openKidMode}=useKidMode();
   const {seedCoach}=useArbor();
   const ledger=useChildCollection<Entry>(child,"actionLoops",{orderByField:"acceptedAt",orderDir:"desc",max:ACTION_LOOP_WINDOW,trackConfirmation:true});
   const all=eligible(age);
-  const [group,setGroup]=useState(domain??"");
+  const [group,setGroup]=useState(eligible(age,domain).length?domain??"":"");
   const [query,setQuery]=useState("");
   const [m,select]=useState<Moment>();
   const [alt,change]=useState(false);
@@ -40,9 +44,11 @@ export default function Guide({domain,lang,age,child,close}:Props) {
   const rows=ledger.items;
   const pending=all.filter(x=>history(rows,child,x)[0]?.status==="accepted");
   const list=match(all.filter(x=>!group||x.domain===group||layer(x)===group),query);
-  function choose(item?:Moment) {
+  function choose(item?:Moment,preferred?:boolean) {
     select(item); show(""); setRemove(""); setRehearse(false);
-    change(!!item && history(rows,child,item)[0]?.familyImpact==="harder");
+    const last=item?history(rows,child,item)[0]:undefined;
+    const wasAlt=!!item && [item.en.alternative,item.he.alternative].includes(last?.recommendation??"");
+    change(preferred??(last?.familyImpact==="harder"?!wasAlt:wasAlt));
     if(ref.current) {ref.current.scrollTop=0;ref.current.focus()}
   }
   async function write(before:Entry|null, after:Entry|null) {
@@ -52,13 +58,14 @@ export default function Guide({domain,lang,age,child,close}:Props) {
     try {
       const valid=()=>mounted.current && day===new Date().toDateString() && practicePilotOpen();
       const ok=await ledger.replaceIfCurrent(before,after,{valid});
-      if(ok && after?.familyImpact==="harder") change(true);
+      if(ok && after?.familyImpact==="harder" && m) change(![m.en.alternative,m.he.alternative].includes(after.recommendation));
       if(mounted.current) show(ok ? (!before?t.saved:"") : t.retry);
     }catch{if(mounted.current)show(t.retry)}
     finally{writing.current=false;if(mounted.current){setBusy(false);setRemove("")}}
   }
   const previous=m?history(rows,child,m):[];
   const current=previous.find(row=>row.status==="accepted");
+  const latest=previous[0];
   const step=m?.[lang];
   const candidate=m?propose(rows,child,m,lang,alt,new Date()):null;
   function review(value:FamilyImpact|"skip"){
@@ -78,12 +85,17 @@ export default function Guide({domain,lang,age,child,close}:Props) {
         {pending.map(x=><button type="button" key={x.id} onClick={()=>choose(x)}>{x[lang].title}</button>)}</div>}
       <input type="search" placeholder={t.search} aria-label={t.search} value={query} onChange={ev=>{setQuery(ev.target.value);setGroup("")}}/>
       <div className="gd-bar">{(["self","child","family"] as const).map(g=><button type="button" key={g} aria-pressed={g===group} onClick={()=>setGroup(group===g?"":g)}>{t[g]}</button>)}</div>
+      {!query&&!group&&<>
+        <Portrait store={portrait} lang={lang} list={all} alt={false} choose={choose}/>
+        <Journeys list={all} lang={lang} child={child} rows={rows} choose={choose}/>
+      </>}
       {!list.length && <p>{t.none}</p>}
       {list.map(x=><button key={x.id} type="button" className="gd-item" data-guide={x.id} onClick={()=>choose(x)}>
         <strong>{x[lang].title}</strong><span>{x[lang].trigger}</span>
       </button>)}
     </>:<>
       <small>{t[layer(m)]}</small><h2>{step.title}</h2>
+      {!current&&latest&&<p className="gd-muted" role="status">{new Date(latest.acceptedAt).toLocaleDateString(lang)} · {impact(latest)||t.record}</p>}
       {current && <div className="gd-panel">
         <strong>{t.review}</strong><p dir="auto">{current.recommendation}</p><p>{step.review}</p>
         <div className="gd-bar">{(["easier","same","harder","skip"] as const).map(o=><button type="button" key={o} disabled={busy||!ledger.confirmed} onClick={()=>review(o)}>{t[o]}</button>)}</div>
@@ -98,12 +110,13 @@ export default function Guide({domain,lang,age,child,close}:Props) {
       <details><summary>{t.reflect}</summary><p>{step.notice}</p><p>{step.review}</p>
         {personal.includes(m.domain)?<p>{t.quiet}</p>:<a href={"#/profile?aspect="+aspectFor[m.area]} onClick={close}>{t.note}</a>}
       </details>
+      {personal.includes(m.domain)&&<Portrait key={m.id} store={portrait} lang={lang} list={all} selected={m} alt={alt} choose={choose}/>}
       <details><summary>{t.rehearsal}</summary><p>{step.trigger}</p><h3>{step.say}</h3>
         <div className="gd-bar"><button type="button" onClick={()=>{change(true);setRehearse(true)}}>{t.stuck}</button><button type="button" onClick={()=>{change(false);setRehearse(true)}}>{t.ok}</button></div>
         {rehearse&&<p aria-live="polite">{alt?step.alternative:step.action}</p>}
       </details>
       <details><summary>{t.later}</summary><p>{step.play}</p>
-        <button type="button" className="gd-primary" onClick={()=>{invite(child,{en:m.en.play,he:m.he.play});close();openKidMode({view:"home"})}}>{t.play}</button>
+        {studio3FlagOn() && <button type="button" className="gd-primary" onClick={()=>{invite(child,{en:m.en.play,he:m.he.play});close();openKidMode({view:"home"})}}>{t.play}</button>}
       </details>
       <details><summary>{t.hand}</summary><p dir="auto">{message}</p>
         <div className="gd-bar"><button type="button" onClick={()=>{setRecipient(recipient==="he"?"en":"he");show("")}}>{copy[recipient].swap}</button>
