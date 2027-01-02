@@ -1,3 +1,4 @@
+import { labels } from "./familyBriefLabels";
 import React, { useEffect, useRef, useState } from "react";
 import { GoogleAuthProvider, reauthenticateWithPopup } from "firebase/auth";
 import { auth } from "../../lib/firebase";
@@ -20,20 +21,19 @@ export function FamilyDecision({ plan, c, lang, onAsk, onOpen }: Props) {
   const next = nextDecision(plan.all, plan.window.today, plan.clash);
   if (!next) return null;
   const { item, action } = next;
-  const he = lang === "he";
   const suggestion = action === "assign" ? suggestAdults(item, askableAdults(item, plan.roster).filter((a) => a.role === "co_parent"), plan.usual, plan.all, plan.me.uid)[0] : null;
   const label = {
-    assign: suggestion ? (he ? "לבקש מ" : "Ask ") + adultLabel(suggestion.adult, plan.me.uid, c) : c.whoTakes,
-    clash: he ? "בדיקת חפיפה" : "Check timing",
-    waiting: he ? "בדיקת בקשה שטרם נענתה" : "Review unanswered request",
-    prep: he ? "פתיחת רשימת ההכנות" : "Open checklist",
+    assign: suggestion ? (labels[lang].ask) + adultLabel(suggestion.adult, plan.me.uid, c) : c.whoTakes,
+    clash: labels[lang].checkTiming,
+    waiting: labels[lang].reviewUnansweredRequest,
+    prep: labels[lang].openChecklist,
   }[action];
   return (
     <div className="fi-decision">
       <button type="button" className="ds-link" onClick={() => action === "assign" ? onAsk(item.id, suggestion?.adult.uid) : onOpen(item.id)}>
         {label} · <bdi>{item.title}</bdi> · {whenLabel(item, lang)}
       </button>
-      {suggestion && <small>{he ? "לפי השבוע הרגיל" : "From the usual week"} · <bdi>{suggestion.line}</bdi></small>}
+      {suggestion && <small>{labels[lang].fromTheUsualWeek} · <bdi>{suggestion.line}</bdi></small>}
     </div>
   );
 }
@@ -88,17 +88,17 @@ export function CalendarCheck({ plan, lang, onOpen }: Pick<Props, "plan" | "lang
   const matches = current ? busyDates(items, user.uid, current.busy) : [];
   return (
     <details className="fi-calendar">
-      <summary>{he ? "בדיקת חפיפות ביומן Google שלי" : "Check my Google Calendar"}</summary>
-      <p className="small">{he ? "בדיקה חד־פעמית של זמני ההתחלה שלך מול שעות תפוסות ביומן הראשי ב־14 הימים הקרובים. פרטי האירועים לא נקראים. ייתכן שאירוע שכבר ייצאת יופיע כחפיפה." : "Compare your start times with busy periods in your primary calendar for 14 days. No event details are read. An event you exported may match itself."}</p>
+      <summary>{labels[lang].checkMyGoogleCalendar}</summary>
+      <p className="small">{labels[lang].compareYourStartTimesWith}</p>
       <button type="button" className="ds-link touch-target" disabled={state === "working"} onClick={() => void check()}>
-        {state === "working" ? (he ? "בבדיקה…" : "Checking…") : (he ? "בדיקה חד־פעמית עם Google" : "Check once with Google")}
+        {state === "working" ? (labels[lang].checking) : (labels[lang].checkOnceWithGoogle)}
       </button>
-      {state === "error" && <p role="alert">{he ? "הבדיקה לא הושלמה. אפשר לנסות שוב או לבדוק ביומן." : "Check incomplete. Try again or compare in your calendar."}</p>}
+      {state === "error" && <p role="alert">{labels[lang].checkIncompleteTryAgainOr}</p>}
       {current && (
         <div role="status">
-          <p className="small">{new Intl.DateTimeFormat(he ? "he-IL" : "en-GB", { hour: "2-digit", minute: "2-digit" }).format(current.checked)} · {he ? "חפיפות אפשריות" : "Possible overlaps"} ({matches.length})</p>
+          <p className="small">{new Intl.DateTimeFormat(he ? "he-IL" : "en-GB", { hour: "2-digit", minute: "2-digit" }).format(current.checked)} · {labels[lang].possibleOverlaps} ({matches.length})</p>
           {matches.map((d) => <button key={d.id} type="button" className="ds-link touch-target" onClick={() => onOpen(d.id)}><bdi>{d.title}</bdi> · {whenLabel(d, lang)}</button>)}
-          <button type="button" className="ds-link touch-target" onClick={() => setSnapshot(null)}>{he ? "ניקוי הבדיקה" : "Clear results"}</button>
+          <button type="button" className="ds-link touch-target" onClick={() => setSnapshot(null)}>{labels[lang].clearResults}</button>
         </div>
       )}
     </details>
